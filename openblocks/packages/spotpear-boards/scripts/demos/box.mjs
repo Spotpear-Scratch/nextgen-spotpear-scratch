@@ -66,7 +66,6 @@ const HEART =
 
 // Menu shadows of the Pins and Engines categories: the pin menus carry the manifest's logical pin ids.
 const pinMenu = (menu, value) => ({ menu: op('pin', `menu_${menu}`), field: menu, value: String(value) })
-const engMenu = (menu, value) => ({ menu: op('engines', `menu_${menu}`), field: menu, value: String(value) })
 
 export const demos = {
   pin: {
@@ -113,12 +112,10 @@ export const demos = {
         40,
         40,
         block(hat('begin')),
-        block(
-          op('engines', 'enableUart'),
-          { TX: engMenu('uartPins', 3), RX: engMenu('uartPins', 4), BAUD: 115200 },
-          { N: '1' },
-        ),
-        block(op('engines', 'enablePwm'), { PIN: engMenu('pwmPins', 1), FREQ: 1000 }, { N: '1' }),
+        // TX, RX and the PWM pin are fields: their menus take no reporters (an input with a menu shadow is ignored
+        // and the editor falls back to the first pin; test/demos-structure.test.js)
+        block(op('engines', 'enableUart'), { BAUD: 115200 }, { N: '1', TX: '3', RX: '4' }),
+        block(op('engines', 'enablePwm'), { FREQ: 1000 }, { N: '1', PIN: '1' }),
         block(op('engines', 'pwmDuty'), { DUTY: 128 }, { N: '1' }),
         block(op('engines', 'uartWrite'), { TEXT: 'hello from the box' }, { N: '1' }),
         forever(

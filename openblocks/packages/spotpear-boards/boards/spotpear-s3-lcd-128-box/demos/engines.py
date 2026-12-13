@@ -17,7 +17,7 @@ def repeat():
   if get_button(2):
     on_button_2()
 
-enable_uart(1, 1, 1, 115200)
+enable_uart(1, 3, 4, 115200)
 enable_pwm(1, 1, 1000)
 
 import random
