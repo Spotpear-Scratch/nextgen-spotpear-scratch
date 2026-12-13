@@ -231,8 +231,8 @@ def init_display():
         try:
             import cst820
 
-            # The panel's MADCTL mirrors X; whether the touch coordinates need the mirror too is
-            # decided at the bench (README section 7).
+            # The panel's MADCTL mirrors X; the touch coordinates need no mirror (bench 2026-12-13: the dot
+            # lands under the finger across the whole panel).
             _touch = cst820.CST820(touch_i2c(), rst=TOUCH_RST, irq=TOUCH_INT, width=SCREEN_WIDTH,
                                    height=SCREEN_HEIGHT, mirror=False)
             _display.attach_touch(_touch)
