@@ -70,3 +70,30 @@ def test_a_current_image_that_does_not_match_fails(tmp_path, monkeypatch, capsys
                         FakeGh(["fw-spotpear-c3-minitv-144-1.9.0-ccc0000003"], b"something else"))
     assert site_firmware.main(["--boards-dir", str(boards), "--site-dir", str(tmp_path / "s"), "--repo", "O/r"]) == 1
     assert "does not match the manifest" in capsys.readouterr().err
+
+
+def test_a_board_sharing_another_boards_image_is_checked_not_downloaded(tmp_path, monkeypatch, capsys):
+    # example-blink flashes the C3's image: its manifest names the C3's release and `../spotpear-c3-minitv-144/...`
+    # urls. It sorts before the C3, so its files are only there once every board has been downloaded.
+    boards, data = boards_dir(tmp_path)
+    blink = boards / "example-blink"
+    blink.mkdir()
+    c3 = json.loads((boards / "spotpear-c3-minitv-144" / "manifest.json").read_text())
+    shared = dict(c3["firmware"], images=[dict(i, url=f"../spotpear-c3-minitv-144/{i['url']}")
+                                         for i in c3["firmware"]["images"]])
+    (blink / "manifest.json").write_text(json.dumps({"id": "example-blink", "firmware": shared}))
+    gh = FakeGh(["fw-spotpear-c3-minitv-144-1.9.0-ccc0000003"], data)
+    monkeypatch.setattr(site_firmware.subprocess, "run", gh)
+    site = tmp_path / "site"
+    assert site_firmware.main(["--boards-dir", str(boards), "--site-dir", str(site), "--repo", "O/r"]) == 0, \
+        capsys.readouterr().err
+    downloads = [c for c in gh.calls if c[:3] == ["gh", "release", "download"]]
+    assert len(downloads) == 1 and "spotpear-c3-minitv-144" in downloads[0][downloads[0].index("--dir") + 1]
+    assert not (site / "example-blink").exists()
+
+    # the shared image is still checked against example-blink's own manifest
+    shared["images"][0]["sha256"] = "0" * 64
+    (blink / "manifest.json").write_text(json.dumps({"id": "example-blink", "firmware": shared}))
+    assert site_firmware.main(["--boards-dir", str(boards), "--site-dir", str(tmp_path / "s2"), "--repo", "O/r"]) == 1
+    assert "example-blink: ../spotpear-c3-minitv-144/firmware/ccc0000003/micropython.bin does not match" \
+        in capsys.readouterr().err
