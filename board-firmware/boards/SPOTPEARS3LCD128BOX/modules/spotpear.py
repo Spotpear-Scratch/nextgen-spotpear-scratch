@@ -814,24 +814,23 @@ def wav_header(data_size, channels=2, rate=16000, bits=16):
 
 
 def record_wav(path, ms=2000, rate=16000):
-    """Record the microphones (stereo, 16-bit) for ms milliseconds into a WAV file."""
+    """Record the microphones (stereo, 16-bit) for ms milliseconds into a WAV file. The sound goes into memory first
+    and the file is written at the end: a flash write of a 4 KB chunk (64 ms of sound) took 92 ms on the BOX, so
+    writing as it came let the input overflow and the recording had gaps (TODO 117, bench 2026-12-13)."""
     i2s = _i2s_in(rate)
     total = rate * 4 * ms // 1000
-    buf = bytearray(4096)
-    mv = memoryview(buf)
-    written = 0
+    data = bytearray(total)
+    mv = memoryview(data)
+    got = 0
+    while got < total:
+        n = i2s.readinto(mv[got:got + min(4096, total - got)])
+        if not n:
+            break
+        got += n
     with open(path, "wb") as f:
-        f.write(wav_header(total, 2, rate, 16))
-        while written < total:
-            want = min(len(buf), total - written)
-            n = i2s.readinto(mv[:want])
-            if not n:
-                break
-            f.write(mv[:n])
-            written += n
-        f.seek(0)
-        f.write(wav_header(written, 2, rate, 16))
-    return written
+        f.write(wav_header(got, 2, rate, 16))
+        f.write(mv[:got])
+    return got
 
 
 def audio_off():

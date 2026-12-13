@@ -1,0 +1,1 @@
+record_wav: all reads before the data is written True | bytes True | file = header + data True
