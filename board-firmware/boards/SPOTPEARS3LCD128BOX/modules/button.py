@@ -149,7 +149,12 @@ class Button:
 
     # ---- timer hook ------------------------------------------------------------------------
     def _tick(self, t):
-        micropython.schedule(self._poll_sched, None)
+        # A blocking call (a note, a WAV, a long flush) can hold the main loop past several ticks; on a full
+        # schedule queue skip this tick: the next one polls again (TODO 108, "schedule queue full" on the BOX).
+        try:
+            micropython.schedule(self._poll_sched, None)
+        except RuntimeError:
+            pass
 
     def _poll_sched(self, _):
         try:

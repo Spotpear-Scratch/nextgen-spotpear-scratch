@@ -22,3 +22,19 @@ print("after a press and release: get_button(1) ->", sp.get_button(1), "again ->
 calls = []
 sp.set_button_callback(1, lambda: calls.append("click"))
 print("set_button_callback keeps the same detector", sp._button is b, "timers", len(machine.Timer.instances))
+
+# Bench 2026-12-13 (TODO 108): a blocking call (a 300 ms note) held the main loop while the 10 ms poll timer kept
+# firing; its tick called micropython.schedule() on a full queue and printed "RuntimeError: schedule queue full".
+# A scheduled callback runs with the scheduler locked, so ticks fired from one fill the queue the same way.
+import micropython
+errors = []
+def burst(_):
+    for i in range(20):
+        try:
+            b._tick(None)
+        except RuntimeError as e:
+            errors.append(str(e))
+micropython.schedule(burst, None)
+for i in range(2000):
+    pass
+print("ticks on a full queue raise", len(errors), "errors")
