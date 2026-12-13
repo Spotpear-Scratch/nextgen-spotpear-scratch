@@ -110,6 +110,11 @@ const describePort = port => {
  * @type {?function(): Promise<SerialPort>}
  */
 let portProvider = null;
+/**
+ * The port the last session opened (any socket): "Try again" after a flash reuses it instead of asking Chrome
+ * for a port again (docs/design-connect-flow.md decision 21).
+ */
+let lastPort = null;
 let portReacquirer = null;
 /**
  * One console line per recovery step (device-link `RecoveryEvent`).
@@ -264,7 +269,12 @@ class WebSerialLinkSocket {
         deviceLinkModule = module;
     }
 
-    open () {
+    /**
+     * Open the socket: ask for a port and open a session on it.
+     * @param {object} [options] - `reusePort`: take the port the last session used when it is still granted and
+     * present, matched by its USB ids after a reset, and ask Chrome only when it is gone (decision 21).
+     */
+    open (options = {}) {
         if (!(this._onOpen && this._onClose && this._onError && this._handleMessage)) {
             throw new Error('Must set open, close, message and error handlers before calling open on the socket');
         }
@@ -273,7 +283,7 @@ class WebSerialLinkSocket {
         }
 
         this._opening = true;
-        this._openPromise = this._openSession()
+        this._openPromise = this._openSession(options)
             .finally(() => {
                 this._opening = false;
             })
@@ -352,11 +362,17 @@ class WebSerialLinkSocket {
     /**
      * Ask the user for a port (or take the injected one), open a session on it and report `open`.
      */
-    async _openSession () {
-        const {requestPort} = deviceLink();
+    async _openSession (options = {}) {
+        const {requestPort, reacquirePort} = deviceLink();
         // One scan at a time on the port: wait for the previous socket to release it (decision 16).
         await portRelease;
-        const port = await (portProvider ? portProvider() : requestPort());
+        let port = null;
+        if (portProvider) {
+            port = await portProvider();
+        } else {
+            if (options.reusePort && lastPort) port = await reacquirePort(lastPort).catch(() => null);
+            if (!port) port = await requestPort();
+        }
         // Closed while the chooser was up (the dialog went away): leave the port alone and report nothing.
         if (this._closeRequested) return;
         this._createSession(port);
@@ -370,6 +386,7 @@ class WebSerialLinkSocket {
      * @param {SerialPort} port - the Web Serial port.
      */
     _createSession (port) {
+        lastPort = port;
         const {SerialSession, Repl} = deviceLink();
         const session = new SerialSession(port);
         // The console gets the program's output and the REPL's prompts; the raw REPL traffic of uploads and

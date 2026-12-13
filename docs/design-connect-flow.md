@@ -58,6 +58,45 @@ hardware enters through one button.
    chip, decision 5 cannot tell them apart). The reflash button is disabled, with a note, while the
    selected board has no bundled image (the 1.28 BOX until TODO 20).
 
+### The redesign (TODO 105, approved 2026-12-13)
+
+Found at the bench on the test site: the version step was "pretty small and somewhat confusing", the up-to-date case
+"terrible, cramped, unclear if there's a problem", and a flash ended on a second table and a silent fall-back to the
+editor. The mock-up the user approved ("All looks good, I agree to these changes"):
+https://claude.ai/artifact/PVu3zgzf5S9eACuAcr4rnn (nine states). Decisions 4 and 6 above are replaced by these.
+
+9. **A bigger dialog.** 560 px wide (was 480); a board step grows with its content: no fixed 165 px box, no inner
+   scroll bar, no page dots.
+10. **The verdict comes first.** Every board step opens with a coloured round icon, a heading in that colour and one
+    plain sentence: green (connected, installed), amber (update recommended, other software, not back yet), red
+    (must update), blue (board newer than the editor).
+11. **Versions at a glance**: one line, "Board 1.7.0 → This editor 1.9.0" with each image and build date small
+    under it; the full table (Board / This editor headings above the rows) folds under **Details**.
+12. **One recommended button per step**, filled purple; the others outlined; *Stay offline* as a quiet text button
+    at the left when there are three.
+13. **"Stay offline"** replaces "Back to editor" wherever the button leaves without connecting.
+14. **Up to date (same image): no dialog.** The editor connects straight away and shows a green toast under the
+    menu bar ("Connected: <board>, firmware up to date (<image>, API <api>)") that closes itself after 5 s; the
+    details stay in the connection button's popover.
+15. **Update recommended** (API minor behind, or another image of the same API that is not newer): *Update board*
+    (primary), *Use as it is*, *Stay offline*.
+16. **This board needs an update** (API major behind): uploads are blocked until it is updated; *Update board* and
+    *Stay offline* only.
+17. **Your board is newer than this editor** (blue, information): *Use as it is* (primary), *Install <version>*,
+    *Stay offline*.
+18. **Other software**: "Install SpotPear Blocks firmware" (never "the Scratch MicroPython software"); the heading
+    names the 2025 firmware when the board's banner shows it ("This MiniTV runs the 2025 SpotPear firmware", with
+    the note that programs saved by the 2025 editor are not kept), else "This board has other software".
+19. **Installing**: one progress bar under four named stages (Download, Connect, Write, Restart), the log folded
+    under *Show the log*; no buttons (a flash cannot stop half way).
+20. **After installing**: "Firmware <version> installed ✓", the stages all done but Restart, "Reconnecting to the
+    board…", *Stay offline*; the dialog closes by itself once the board is connected (the toast of decision 14).
+21. **Not back within 20 s**: amber "The board has not come back yet", that the firmware was installed and verified,
+    three steps (cable, unplug and replug, *Try again*); *Try again* finds the board among the ports Chrome already
+    granted and asks for one only when there is none.
+22. **The other steps take the same frame** (switch board, BOOT0, unknown board, the flash fallback, no browser):
+    verdict first, one primary button, *Stay offline*.
+
 ## As implemented
 
 * Decision 1 (this commit): `launchPeripheralConnectionFlow: false` for our boards

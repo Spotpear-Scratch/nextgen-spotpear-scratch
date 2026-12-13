@@ -97,10 +97,51 @@ const editorApi = page => page.evaluate(() =>
 const editorImage = page => page.evaluate(() =>
     window.__spotpearTestHooks.vm.runtime.boards.get('spotpear').manifest.firmware.version);
 const uploadButton = page => page.getByTestId('upload-button');
-const goToEditor = async page => {
-    await expect(page.getByText('Connected', {exact: true})).toBeVisible({timeout: 15000});
-    await page.getByRole('button', {name: 'Go to Editor'}).click();
+/** The dialog closed by itself, the toast says connected (decisions 14, 20). */
+const expectConnected = async (page, toastText) => {
+    await expect(page.getByTestId('connection-status')).toHaveAttribute('data-connected', 'true', {timeout: 20000});
+    await expect(page.locator('.ReactModal__Content')).toHaveCount(0);
+    const toast = page.getByTestId('connected-toast');
+    await expect(toast).toBeVisible();
+    if (toastText) await expect(toast).toContainText(toastText);
+    return toast;
 };
+/** The flasher's events, played in the link's order (log lines, the re-identification's verdict, the success). */
+const stubFlash = (page, {verdictAfterMs = 3000, successAfterMs = 3300, verdict = true, lines = true} = {}) =>
+    page.evaluate(options => {
+        const {vm} = window.__spotpearTestHooks;
+        vm.uploadFirmwareToPeripheral = () => {
+            const manifest = vm.runtime.boards.get('spotpear').manifest;
+            const say = (message, ms) => setTimeout(() => vm.emit('PERIPHERAL_UPLOAD_STDOUT', {message}), ms);
+            if (options.lines) {
+                say('Downloading firmware images...\n', 50);
+                say('Connected to ESP32-C3\n', 100);
+                say('Writing app: 40%\n', 400);
+                say('Writing app: 100%\n', 800);
+                say('Finished writing the firmware, the device is restarting.\n', 900);
+            }
+            const report = () => {
+                if (!options.verdict) return;
+                vm.runtime.reportBoardCompatibility({
+                    deviceId: 'spotpear', peripheralId: 1, state: 'compatible', reason: 'Your board is compatible.',
+                    boardId: 'spotpear-c3-minitv-144', boardName: 'Spotpear C3-1.44 MiniTV',
+                    boardApi: manifest.firmware.apiVersion, manifestApi: manifest.firmware.apiVersion,
+                    firmwareVersion: manifest.firmware.version, expectedVersion: manifest.firmware.version,
+                    features: [], api: null, updateAvailable: false, boardNewer: false, uploadBlocked: false
+                });
+            };
+            if (options.verdictAfterMs === options.successAfterMs) {
+                // the real link: the verdict and the success in the same tick (TODO 106)
+                setTimeout(() => {
+                    report();
+                    vm.emit('PERIPHERAL_UPLOAD_SUCCESS', {aborted: false});
+                }, options.successAfterMs);
+                return;
+            }
+            setTimeout(report, options.verdictAfterMs);
+            setTimeout(() => vm.emit('PERIPHERAL_UPLOAD_SUCCESS', {aborted: false}), options.successAfterMs);
+        };
+    }, {verdictAfterMs, successAfterMs, verdict, lines});
 
 test.describe('Offline mode', () => {
     test('picking a board lands in the editor with nothing verified and no connection', async ({page}) => {
@@ -120,16 +161,18 @@ test.describe('Offline mode', () => {
     });
 });
 
-test.describe('Connect dialog', () => {
-    test('unknown board software (MicroPython without spotpear_board.api()): the flash offer, Back to editor stays offline', async ({page}) => {
-        const pageErrors = await openWithFakeBoard(page, {});
+test.describe('Connect dialog (docs/design-connect-flow.md decisions 9-22)', () => {
+    test('other software (MicroPython without spotpear_board.api()): install our firmware, Stay offline stays offline', async ({page}) => {
+        const pageErrors = await openWithFakeBoard(page, {machine: 'Generic ESP32C3 module with ESP32C3'});
         const step = await connectAndExpect(page, 'unknownSoftware');
-        await expect(step).toHaveText('Unknown board software');
+        await expect(step).toHaveText('This board has other software');
+        await expect(step).toHaveAttribute('data-tone', 'update');
         const dialog = page.locator('.ReactModal__Content');
-        await expect(dialog.getByText(/You may flash it with the Scratch MicroPython software for SpotPear C3-1.44/)).toBeVisible();
-        await expect(dialog.getByText(new RegExp(`image ${await editorImage(page)}`)).first()).toBeVisible();
-        await expect(page.getByTestId('connect-flash')).toBeEnabled();
+        await expect(dialog).not.toContainText('Scratch MicroPython');
+        await expect(page.getByTestId('versions-line')).toContainText(await editorImage(page));
+        await expect(page.getByTestId('connect-flash')).toHaveText('Install SpotPear Blocks firmware');
         await expect(page.getByTestId('connect-ok')).toHaveCount(0);
+        await expect(page.getByTestId('connect-back')).toHaveText('Stay offline');
         await page.getByTestId('connect-back').click();
         await expect(page.getByTestId('connection-status')).toHaveAttribute('data-connected', 'false');
         await expect(uploadButton(page)).toBeDisabled();
@@ -137,49 +180,67 @@ test.describe('Connect dialog', () => {
         expect(pageErrors).toEqual([]);
     });
 
-    test('older API (minor behind): the version dialog warns, OK connects, the banner suggests a reflash', async ({page}) => {
+    test('a board on the 2025 SpotPear firmware is named, and told its saved programs are not kept', async ({page}) => {
+        const pageErrors = await openWithFakeBoard(page, {machine: 'Spotpear C3-1.44 MiniTV (version c35f6024f2) with ESP32C3'});
+        const step = await connectAndExpect(page, 'unknownSoftware');
+        await expect(step).toHaveText('This MiniTV runs the 2025 SpotPear firmware');
+        await expect(page.getByTestId('version-verdict')).toContainText('not kept');
+        await expect(page.getByTestId('connect-flash')).toHaveText('Install SpotPear Blocks firmware');
+        expect(pageErrors).toEqual([]);
+    });
+
+    test('older API (minor behind): update recommended; Use as it is connects, the banner suggests a reflash', async ({page}) => {
         const pageErrors = await openWithFakeBoard(page, {boardInfo: INFO, apiVersion: '1.0.0'});
         const step = await connectAndExpect(page, 'version');
         await expect(step).toHaveAttribute('data-state', 'older');
+        await expect(step).toHaveAttribute('data-tone', 'update');
+        await expect(step).toHaveText('Update recommended');
+        await expect(page.getByTestId('versions-line')).toContainText('1.0.0');
+        await expect(page.getByTestId('versions-line')).toContainText(await editorApi(page));
+        // the full table is folded under Details (decision 11)
+        await expect(page.getByTestId('version-table')).toHaveCount(0);
+        await page.getByTestId('connect-details').click();
         await expect(page.getByTestId('version-board-api')).toHaveText('1.0.0');
         await expect(page.getByTestId('version-editor-api')).toHaveText(await editorApi(page));
-        await expect(page.getByTestId('version-verdict')).toContainText('possible incompatibilities');
-        await expect(page.getByTestId('connect-flash')).toHaveText('Reflash');
+        await expect(page.getByTestId('connect-flash')).toHaveText('Update board');
+        await expect(page.getByTestId('connect-flash')).toHaveAttribute('data-primary', 'true');
+        await expect(page.getByTestId('connect-ok')).toHaveText('Use as it is');
+        await expect(page.getByTestId('connect-back')).toHaveText('Stay offline');
         await page.getByTestId('connect-ok').click();
-        await goToEditor(page);
+        await expectConnected(page, 'SpotPear C3-1.44');
         await expect(banner(page)).toHaveAttribute('data-board-state', 'older');
         await expect(page.getByTestId('board-banner-action')).toHaveText('Reflash suggested');
         await expect(uploadButton(page)).toBeEnabled();
         expect(pageErrors).toEqual([]);
     });
 
-    test('incompatible (major behind): no OK, only a reflash or Back to editor', async ({page}) => {
+    test('incompatible (major behind): the board needs an update; no Use as it is', async ({page}) => {
         const pageErrors = await openWithFakeBoard(page, {boardInfo: INFO, apiVersion: '0.9.0'});
         const step = await connectAndExpect(page, 'version');
         await expect(step).toHaveAttribute('data-state', 'incompatible');
+        await expect(step).toHaveAttribute('data-tone', 'blocked');
+        await expect(step).toHaveText('This board needs an update');
         await expect(page.getByTestId('connect-ok')).toHaveCount(0);
-        await expect(page.getByTestId('connect-flash')).toBeEnabled();
+        await expect(page.getByTestId('connect-flash')).toHaveText('Update board');
         await page.getByTestId('connect-back').click();
         await expect(page.getByTestId('connection-status')).toHaveAttribute('data-connected', 'false');
         expect(pageErrors).toEqual([]);
     });
 
-    test('compatible: OK, the connected step shows the board, no banner in the editor', async ({page}) => {
+    test('up to date: no dialog to answer, it connects and a toast says so (decision 14)', async ({page}) => {
         const pageErrors = await openWithFakeBoard(page, {boardInfo: INFO, apiVersion: '__bundled_api__'});
-        const step = await connectAndExpect(page, 'version');
-        await expect(step).toHaveAttribute('data-state', 'compatible');
-        await expect(page.getByTestId('version-board-image')).toHaveText(await editorImage(page));
-        await expect(page.getByTestId('connect-flash')).toHaveText('Reflash');
-        await page.getByTestId('connect-ok').click();
-        await expect(page.getByText('Connected', {exact: true})).toBeVisible({timeout: 15000});
-        await expect(page.getByTestId('connected-board-info')).toBeVisible();
+        await page.getByTestId('connection-status').click();
+        const toast = await expectConnected(page, 'up to date');
+        await expect(toast).toContainText(await editorImage(page));
+        await expect(toast).toHaveAttribute('data-tone', 'ok');
+        await expect(uploadButton(page)).toBeEnabled();
+        await expect(banner(page)).toHaveCount(0);
+        // the details stay one click away: the connection button opens the connected step
+        await page.getByTestId('connection-status').click();
         await expect(page.getByTestId('connected-board-info').getByTestId('version-board-name')).toHaveText('Spotpear C3-1.44 MiniTV');
         await expect(page.getByTestId('connected-board-features')).toContainText('display-128x128');
         await page.getByRole('button', {name: 'Go to Editor'}).click();
-        await expect(page.getByTestId('connection-status')).toHaveAttribute('data-connected', 'true');
-        await expect(uploadButton(page)).toBeEnabled();
-        await expect(banner(page)).toHaveCount(0);
-        // the same information later, from the hardware header's board-information button
+        // and from the hardware header's board-information button
         await page.getByTestId('board-info-button').click();
         await expect(page.getByTestId('board-info-popover').getByTestId('version-board-name')).toHaveText('Spotpear C3-1.44 MiniTV');
         await expect(page.getByTestId('board-info-features')).toContainText('display-128x128');
@@ -188,83 +249,86 @@ test.describe('Connect dialog', () => {
         const report = await page.evaluate(() => window.__spotpearTestHooks.vm.runtime.capabilities.report);
         expect(report.api).toMatchObject({state: 'compatible', boardVersion: await editorApi(page), source: 'live'});
         expect(new Set(Object.values(report.blocks).map(block => block.state))).toEqual(new Set(['ok']));
+        // the toast closes by itself
+        await expect(page.getByTestId('connected-toast')).toHaveCount(0, {timeout: 8000});
         expect(pageErrors).toEqual([]);
     });
 
-    test('compatible with another image: "Flash to latest" is offered, OK still connects', async ({page}) => {
+    test('another image of the same API: update recommended, Use as it is still connects', async ({page}) => {
         const info = Object.assign({}, INFO, {machine: 'Spotpear C3-1.44 MiniTV (version 51c793e3bd)', version: '51c793e3bd'});
         const pageErrors = await openWithFakeBoard(page, {boardInfo: info, apiVersion: '__bundled_api__'});
-        await connectAndExpect(page, 'version');
-        await expect(page.getByTestId('version-board-image')).toHaveText('51c793e3bd');
-        await expect(page.getByTestId('connect-flash')).toHaveText('Flash to latest');
+        const step = await connectAndExpect(page, 'version');
+        await expect(step).toHaveAttribute('data-tone', 'update');
+        await expect(page.getByTestId('versions-line')).toContainText('51c793e3bd');
+        await expect(page.getByTestId('connect-flash')).toHaveText('Update board');
         await page.getByTestId('connect-ok').click();
-        await goToEditor(page);
+        await expectConnected(page);
         await expect(page.getByTestId('board-banner-action')).toHaveText('Update available');
         expect(pageErrors).toEqual([]);
     });
 
-    test('flashing from the dialog: progress, then the board is identified again', async ({page}) => {
-        const pageErrors = await openWithFakeBoard(page, {});
-        await connectAndExpect(page, 'unknownSoftware');
-        // The flasher needs a real ESP32; the VM's entry point is replaced by a script that plays its events
-        // in the link's order: log lines, the verdict of the re-identification, then the success.
-        await page.evaluate(() => {
-            const hooks = window.__spotpearTestHooks;
-            const {vm} = hooks;
-            vm.uploadFirmwareToPeripheral = () => {
-                const manifest = vm.runtime.boards.get('spotpear').manifest;
-                setTimeout(() => vm.emit('PERIPHERAL_UPLOAD_STDOUT', {message: 'Connected to ESP32-C3\n'}), 100);
-                setTimeout(() => vm.emit('PERIPHERAL_UPLOAD_STDOUT', {message: 'Writing app: 40%\n'}), 400);
-                setTimeout(() => vm.emit('PERIPHERAL_UPLOAD_STDOUT', {message: 'Writing app: 100%\n'}), 800);
-                setTimeout(() => vm.runtime.reportBoardCompatibility({
-                    deviceId: 'spotpear', peripheralId: 1, state: 'compatible', reason: 'Your board is compatible.',
-                    boardId: 'spotpear-c3-minitv-144', boardName: 'Spotpear C3-1.44 MiniTV',
-                    boardApi: manifest.firmware.apiVersion, manifestApi: manifest.firmware.apiVersion,
-                    firmwareVersion: manifest.firmware.version, expectedVersion: manifest.firmware.version,
-                    features: [], api: null, updateAvailable: false, boardNewer: false, uploadBlocked: false
-                }), 3000);
-                setTimeout(() => vm.emit('PERIPHERAL_UPLOAD_SUCCESS', {aborted: false}), 3300);
-            };
+    test('a board newer than the editor: information; Use as it is is the recommended button', async ({page}) => {
+        const info = Object.assign({}, INFO, {
+            machine: 'Spotpear C3-1.44 MiniTV (version fedcba9876)', version: 'fedcba9876', built: '2099-01-01'
         });
-        await page.getByTestId('connect-flash').click();
-        await expect(page.getByTestId('connect-outcome')).toHaveAttribute('data-outcome', 'flashing');
-        // the progress bar follows the flasher's "Writing …: N%" lines (an intermediate value may fall between polls)
-        await expect(page.getByTestId('flash-log')).toContainText('Writing app: 40%', {timeout: 5000});
-        await expect(page.getByTestId('flash-percent')).toHaveAttribute('data-percent', '100', {timeout: 5000});
-        await expect(page.getByTestId('connect-outcome')).toHaveAttribute('data-outcome', 'version', {timeout: 10000});
-        await expect(page.getByTestId('connect-outcome')).toHaveAttribute('data-state', 'compatible');
+        const pageErrors = await openWithFakeBoard(page, {boardInfo: info, apiVersion: '__bundled_api__'});
+        const step = await connectAndExpect(page, 'version');
+        await expect(step).toHaveAttribute('data-tone', 'newer');
+        await expect(step).toHaveText('Your board is newer than this editor');
+        await expect(page.getByTestId('connect-ok')).toHaveText('Use as it is');
+        await expect(page.getByTestId('connect-ok')).toHaveAttribute('data-primary', 'true');
+        // the same API on both sides: the button installs the editor's older build
+        await expect(page.getByTestId('connect-flash')).toHaveText('Install older');
         expect(pageErrors).toEqual([]);
     });
 
-    test('the verdict and the success in the same tick, as the real link sends them: the version step stays (TODO 106)', async ({page}) => {
+    test('installing: four stages and one bar, the log folded; then it connects by itself (decisions 19-20)', async ({page}) => {
+        const pageErrors = await openWithFakeBoard(page, {});
+        await connectAndExpect(page, 'unknownSoftware');
+        await stubFlash(page);
+        await page.getByTestId('connect-flash').click();
+        await expect(page.getByTestId('connect-outcome')).toHaveAttribute('data-outcome', 'flashing');
+        const stages = page.getByTestId('flash-stages').locator('li');
+        await expect(stages).toHaveCount(4);
+        await expect(stages.nth(2)).toHaveAttribute('data-stage-state', 'current', {timeout: 5000});
+        await expect(page.getByTestId('flash-percent')).toHaveAttribute('data-percent', '100', {timeout: 5000});
+        await expect(page.getByTestId('flash-log')).toHaveCount(0);
+        await page.getByTestId('flash-log-toggle').click();
+        await expect(page.getByTestId('flash-log')).toContainText('Writing app: 40%');
+        await expectConnected(page, 'up to date');
+        expect(pageErrors).toEqual([]);
+    });
+
+    test('the verdict and the success in the same tick, as the real link sends them: it connects (TODO 106)', async ({page}) => {
         // On the bench (2026-12-13) the link reconnected and identified the board after a flash, then sent its verdict
         // and the success back to back; the success handler read a phase React had not applied yet, put the dialog
         // back to "Looking for the board" and 30 s later reported "The board did not answer after the flash".
         const pageErrors = await openWithFakeBoard(page, {});
         await connectAndExpect(page, 'unknownSoftware');
-        await page.evaluate(() => {
-            const {vm} = window.__spotpearTestHooks;
-            vm.uploadFirmwareToPeripheral = () => {
-                const manifest = vm.runtime.boards.get('spotpear').manifest;
-                setTimeout(() => {
-                    vm.emit('PERIPHERAL_UPLOAD_STDOUT', {message: '[link] reconnected: serial, USB 303a:1001\n'});
-                    vm.runtime.reportBoardCompatibility({
-                        deviceId: 'spotpear', peripheralId: 1, state: 'compatible', reason: 'Your board is compatible.',
-                        boardId: 'spotpear-c3-minitv-144', boardName: 'Spotpear C3-1.44 MiniTV',
-                        boardApi: manifest.firmware.apiVersion, manifestApi: manifest.firmware.apiVersion,
-                        firmwareVersion: manifest.firmware.version, expectedVersion: manifest.firmware.version,
-                        features: [], api: null, updateAvailable: false, boardNewer: false, uploadBlocked: false
-                    });
-                    vm.emit('PERIPHERAL_UPLOAD_SUCCESS', {aborted: false});
-                }, 500);
-            };
-        });
+        await stubFlash(page, {verdictAfterMs: 500, successAfterMs: 500, lines: false});
         await page.getByTestId('connect-flash').click();
-        await expect(page.getByTestId('connect-outcome')).toHaveAttribute('data-outcome', 'version', {timeout: 5000});
-        await expect(page.getByTestId('connect-outcome')).toHaveAttribute('data-state', 'compatible');
-        // and it stays there: no fall-back to "Looking for the board"
+        await expectConnected(page, 'up to date');
         await page.waitForTimeout(1500);
-        await expect(page.getByTestId('connect-outcome')).toHaveAttribute('data-outcome', 'version');
+        await expect(page.getByTestId('connection-status')).toHaveAttribute('data-connected', 'true');
+        await expect(page.locator('.ReactModal__Content')).toHaveCount(0);
+        expect(pageErrors).toEqual([]);
+    });
+
+    test('a board that does not come back: installed and verified, what to do, Try again (decision 21)', async ({page}) => {
+        const pageErrors = await openWithFakeBoard(page, {boardInfo: INFO, apiVersion: '1.0.0'});
+        await connectAndExpect(page, 'version');
+        await stubFlash(page, {verdict: false, successAfterMs: 1000});
+        await page.getByTestId('connect-flash').click();
+        const step = page.getByTestId('connect-outcome');
+        await expect(step).toHaveAttribute('data-outcome', 'reconnecting', {timeout: 5000});
+        await expect(step).toContainText('installed');
+        await expect(page.getByTestId('connect-back')).toHaveText('Stay offline');
+        await expect(step).toHaveAttribute('data-outcome', 'notBack', {timeout: 25000});
+        await expect(step).toHaveText('The board has not come back yet');
+        await expect(page.locator('.ReactModal__Content')).toContainText('installed and verified');
+        // Try again scans the port again (the fake board still answers, with its older API)
+        await page.getByTestId('connect-retry').click();
+        await expect(step).toHaveAttribute('data-outcome', 'version', {timeout: 20000});
         expect(pageErrors).toEqual([]);
     });
 
@@ -274,19 +338,17 @@ test.describe('Connect dialog', () => {
         const pageErrors = await openWithFakeBoard(page, {boardInfo: INFO, apiVersion: '__bundled_api__', deaf: true});
         await page.getByTestId('connection-status').click();
         await expect(page.getByText('Looking for the board and checking it')).toBeVisible();
+        await expect(page.getByTestId('connect-back')).toHaveText('Stay offline');
         await page.getByTestId('connect-back').click();
         await expect(page.locator('.ReactModal__Content')).toHaveCount(0);
         await page.waitForFunction(() => window.__spotpearTestHooks.fakePort.readable === null, null, {timeout: 10000});
         await expect(page.getByTestId('connection-status')).toHaveAttribute('data-connected', 'false');
         const resets = () => page.evaluate(() => window.__spotpearTestHooks.fakePort.board.resets);
         expect(await resets()).toBe(0); // nothing pulsed the board behind the closed dialog
-        // The second scan runs the ladder (the pulse revives the deaf board) and reaches the version dialog.
-        const step = await connectAndExpect(page, 'version');
-        await expect(step).toHaveAttribute('data-state', 'compatible');
+        // The second scan runs the ladder (the pulse revives the deaf board): up to date, it connects by itself.
+        await page.getByTestId('connection-status').click();
+        await expectConnected(page);
         expect(await resets()).toBe(1);
-        await page.getByTestId('connect-ok').click();
-        await goToEditor(page);
-        await expect(page.getByTestId('connection-status')).toHaveAttribute('data-connected', 'true');
         expect(pageErrors).toEqual([]);
     });
 
@@ -296,6 +358,7 @@ test.describe('Connect dialog', () => {
         const pageErrors = await openWithFakeBoard(page, {boardInfo: INFO, apiVersion: '__bundled_api__', romDownload: 'stuck'});
         const step = await connectAndExpect(page, 'inBootloader');
         await expect(step).toHaveText('Board in BOOT0 reflash mode');
+        await expect(step).toHaveAttribute('data-tone', 'update');
         const dialog = page.locator('.ReactModal__Content');
         await expect(dialog.getByText(/BOOT0 key is held down or GPIO0 is tied low/)).toBeVisible();
         await expect(dialog.getByText(/Release the key and try again to boot normally, or flash/)).toBeVisible();
@@ -307,13 +370,12 @@ test.describe('Connect dialog', () => {
             window.__spotpearTestHooks.fakePort.board.romDownload = 'until-reset'; // the user released the key
         });
         await page.getByTestId('connect-retry').click();
-        await expect(page.getByTestId('connect-outcome')).toHaveAttribute('data-outcome', 'version', {timeout: 30000});
-        await expect(page.getByTestId('connect-outcome')).toHaveAttribute('data-state', 'compatible');
+        await expectConnected(page);
         expect(await resets()).toBe(2);
         expect(pageErrors).toEqual([]);
     });
 
-    test('our firmware with an id this editor has no profile for: the info and the URL hint, back to the editor only', async ({page}) => {
+    test('our firmware with an id this editor has no profile for: the info and the URL hint, Stay offline only', async ({page}) => {
         const info = Object.assign({}, INFO, {board: 'vendor-x-round', machine: 'Vendor X Round (version 0123456789)', version: '0123456789'});
         const pageErrors = await openWithFakeBoard(page, {boardInfo: info, apiVersion: '__bundled_api__'});
         const step = await connectAndExpect(page, 'unknownBoard');
@@ -322,6 +384,7 @@ test.describe('Connect dialog', () => {
         await expect(page.getByText(/added from its URL on the boards page/)).toBeVisible();
         await expect(page.getByTestId('connect-ok')).toHaveCount(0);
         await expect(page.getByTestId('connect-flash')).toHaveCount(0);
+        await expect(page.getByTestId('connect-back')).toHaveText('Stay offline');
         await page.getByTestId('connect-back').click();
         await expect(page.getByTestId('connection-status')).toHaveAttribute('data-connected', 'false');
         expect(pageErrors).toEqual([]);
@@ -353,15 +416,9 @@ test.describe('Connect dialog', () => {
         await expect(page.getByTestId('connect-reflash')).toBeEnabled();
         // a new, unchanged project: the switch needs no save and no replace warning
         await page.getByTestId('connect-switch').click();
-        // the dialog reopens for the AMOLED and identifies the same board: now it matches
-        const reopened = page.getByTestId('connect-outcome');
-        await expect(reopened).toHaveAttribute('data-outcome', 'version', {timeout: 30000});
-        await expect(page.getByTestId('version-board-name')).toHaveText('Spotpear S3-1.43 AMOLED');
-        await expect(page.getByText('SpotPear S3-1.43 AMOLED').first()).toBeVisible();
-        await page.getByTestId('connect-ok').click();
-        await goToEditor(page);
+        // the dialog starts over for the AMOLED and identifies the same board: up to date, it connects by itself
+        await expectConnected(page, 'SpotPear S3-1.43 AMOLED');
         await expect(page.locator('.blocklyToolboxCategoryLabel', {hasText: 'Touch'}).first()).toBeVisible();
-        await expect(page.getByTestId('connection-status')).toHaveAttribute('data-connected', 'true');
         expect(pageErrors).toEqual([]);
     });
 
@@ -378,37 +435,10 @@ test.describe('Connect dialog', () => {
         };
         const pageErrors = await openWithFakeBoard(page, {boardInfo: amoled, apiVersion: '__bundled_api__', apiBoard: 'spotpear-s3-amoled-143'});
         await connectAndExpect(page, 'switchBoard');
-        await page.evaluate(() => {
-            const hooks = window.__spotpearTestHooks;
-            const {vm} = hooks;
-            vm.uploadFirmwareToPeripheral = () => {
-                const manifest = vm.runtime.boards.get('spotpear').manifest;
-                setTimeout(() => vm.emit('PERIPHERAL_UPLOAD_STDOUT', {message: 'Writing app: 100%\n'}), 200);
-                setTimeout(() => vm.runtime.reportBoardCompatibility({
-                    deviceId: 'spotpear',
-                    peripheralId: 1,
-                    state: 'compatible',
-                    reason: 'Your board is compatible.',
-                    boardId: 'spotpear-c3-minitv-144',
-                    boardName: 'Spotpear C3-1.44 MiniTV',
-                    boardApi: manifest.firmware.apiVersion,
-                    manifestApi: manifest.firmware.apiVersion,
-                    firmwareVersion: manifest.firmware.version,
-                    expectedVersion: manifest.firmware.version,
-                    features: [],
-                    api: null,
-                    updateAvailable: false,
-                    boardNewer: false,
-                    uploadBlocked: false
-                }), 800);
-                setTimeout(() => vm.emit('PERIPHERAL_UPLOAD_SUCCESS', {aborted: false}), 1000);
-            };
-        });
+        await stubFlash(page, {verdictAfterMs: 800, successAfterMs: 1000});
         await page.getByTestId('connect-reflash').click();
         await expect(page.getByTestId('connect-outcome')).toHaveAttribute('data-outcome', 'flashing');
-        await expect(page.getByTestId('connect-outcome')).toHaveAttribute('data-outcome', 'version', {timeout: 10000});
-        await expect(page.getByTestId('version-board-name')).toHaveText('Spotpear C3-1.44 MiniTV');
-        await expect(page.getByTestId('connection-status')).toHaveAttribute('data-connected', 'false');
+        await expectConnected(page, 'SpotPear C3-1.44');
         expect(pageErrors).toEqual([]);
     });
 
@@ -433,8 +463,7 @@ test.describe('Connect dialog', () => {
         await expect(step).toHaveAttribute('data-stage', 'replace');
         await expect(page.getByText(/replaced with a blank one because the board changed/)).toBeVisible();
         await page.getByTestId('connect-replace').click();
-        await expect(page.getByTestId('connect-outcome')).toHaveAttribute('data-outcome', 'version', {timeout: 30000});
-        await expect(page.getByTestId('version-board-name')).toHaveText('Spotpear S3-1.43 AMOLED');
+        await expectConnected(page, 'SpotPear S3-1.43 AMOLED');
         // the workspace is blank under the new board
         const blocks = await page.evaluate(() => window.__spotpearTestHooks.ScratchBlocks.getMainWorkspace().getTopBlocks().length);
         expect(blocks).toBe(0);

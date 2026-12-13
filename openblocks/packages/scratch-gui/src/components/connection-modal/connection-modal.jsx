@@ -1,3 +1,4 @@
+import classNames from 'classnames';
 import PropTypes from 'prop-types';
 import React from 'react';
 import keyMirror from 'keymirror';
@@ -13,8 +14,8 @@ import ErrorStep from './error-step.jsx';
 import UnavailableStep from './unavailable-step.jsx';
 import UpdatePeripheralStep from './update-peripheral-step.jsx';
 import {
-    FilesReadyStep, FlashFailedStep, FlashingStep, IdentifyStep, InBootloaderStep, NoBrowserStep, SwitchBoardStep,
-    UnknownBoardStep, UnknownSoftwareStep, VersionStep
+    FilesReadyStep, FlashFailedStep, FlashingStep, IdentifyStep, InBootloaderStep, NoBrowserStep, NotBackStep,
+    ReconnectingStep, SwitchBoardStep, UnknownBoardStep, UnknownSoftwareStep, VersionStep
 } from './board-steps.jsx';
 
 import styles from './connection-modal.css';
@@ -34,6 +35,8 @@ const PHASES = keyMirror({
     switchBoard: null,
     version: null,
     flashing: null,
+    reconnecting: null, // installed; the board restarts and the editor reconnects (decision 20)
+    notBack: null, //  ... it did not come back in time (decision 21)
     flashFailed: null, // the flash fallback: an image could not be downloaded or did not match
     filesReady: null, //  ... the files the user chose, checked
     noBrowser: null // this browser cannot reach boards (TODO 24)
@@ -56,7 +59,7 @@ const ConnectionModalComponent = props => {
             ScanningStep
     );
     return (<Modal
-        className={styles.modalContent}
+        className={classNames(styles.modalContent, {[styles.modalContentBoard]: props.isSerialport})}
         contentLabel={props.name}
         headerClassName={styles.header}
         headerImage={props.connectionSmallIconURL}
@@ -85,8 +88,8 @@ const ConnectionModalComponent = props => {
             )}
             {props.phase === PHASES.unknownSoftware && (
                 <UnknownSoftwareStep
-                    boardName={props.name}
                     canFlash={props.canFlash}
+                    compatibility={props.compatibility}
                     detail={props.compatibility ? props.compatibility.reason : null}
                     editor={props.columns.editor}
                     onCancel={props.onCancel}
@@ -125,10 +128,10 @@ const ConnectionModalComponent = props => {
             )}
             {props.phase === PHASES.version && (
                 <VersionStep
-                    buttons={props.versionButtons}
                     canFlash={props.canFlash}
                     columns={props.columns}
                     compatibility={props.compatibility}
+                    verdict={props.versionVerdict}
                     onCancel={props.onCancel}
                     onFlash={props.onFlash}
                     onOk={props.onOk}
@@ -136,9 +139,23 @@ const ConnectionModalComponent = props => {
             )}
             {props.phase === PHASES.flashing && (
                 <FlashingStep
-                    boardName={props.name}
                     lines={props.flashLines}
                     percent={props.flashPercent}
+                    stage={props.flashStage}
+                    version={props.columns.editor.api}
+                />
+            )}
+            {props.phase === PHASES.reconnecting && (
+                <ReconnectingStep
+                    version={props.columns.editor.api}
+                    onCancel={props.onCancel}
+                />
+            )}
+            {props.phase === PHASES.notBack && (
+                <NotBackStep
+                    seconds={props.notBackSeconds}
+                    onCancel={props.onCancel}
+                    onRetry={props.onRetryAfterFlash}
                 />
             )}
             {props.phase === PHASES.flashFailed && (
@@ -176,6 +193,9 @@ ConnectionModalComponent.propTypes = {
     compatibility: PropTypes.object,
     flashLines: PropTypes.arrayOf(PropTypes.string),
     flashPercent: PropTypes.number,
+    flashStage: PropTypes.number,
+    notBackSeconds: PropTypes.number,
+    onRetryAfterFlash: PropTypes.func,
     fileCheck: PropTypes.object,
     flashFailure: PropTypes.object,
     onChooseFirmwareFiles: PropTypes.func,
@@ -190,7 +210,7 @@ ConnectionModalComponent.propTypes = {
     projectHasBlocks: PropTypes.bool,
     switchTarget: PropTypes.object,
     switchingTo: PropTypes.string,
-    versionButtons: PropTypes.object,
+    versionVerdict: PropTypes.object,
     connectingMessage: PropTypes.node.isRequired,
     connectionIconURL: PropTypes.string,
     connectionSmallIconURL: PropTypes.string,

@@ -253,8 +253,9 @@ class CommonPeripheral {
      * Called by the runtime when user wants to scan for a peripheral.
      * @param {Array.<string>} pnpidList - the array of pnp id list
      * @param {bool} listAll - whether to list all connectable devices
+     * @param {object} [options] - `{reusePort}`: open the port the last session used (connect flow decision 21)
      */
-    scan (pnpidList, listAll) {
+    scan (pnpidList, listAll, options) {
         if (this._serialport) {
             this._serialport.disconnect();
         }
@@ -262,7 +263,8 @@ class CommonPeripheral {
             filters: {
                 pnpid: listAll ? ['*'] : (pnpidList ? pnpidList : this.pnpidList)
             },
-            firmware: this.firmware
+            firmware: this.firmware,
+            reusePort: Boolean(options && options.reusePort)
         }, this._onConnect, this.reset);
     }
 

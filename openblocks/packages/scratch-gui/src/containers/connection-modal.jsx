@@ -12,7 +12,8 @@ import {closeConnectionModal} from '../reducers/modals';
 import {setConnectionModalPeripheralName, setListAll} from '../reducers/connection-modal';
 import {isMicroBitUpdateSupported, selectAndUpdateMicroBit} from '../lib/microbit-update';
 // OpenBlock / SpotPear: the board flow (docs/design-connect-flow.md)
-import {OUTCOMES, flashPercentOf, outcomeFor, versionButtons, versionColumns} from '../lib/connect-flow';
+import {OUTCOMES, flashPercentOf, flashStageOf, outcomeFor, versionColumns, versionVerdict} from '../lib/connect-flow';
+import {announceConnected, connectedToastDetail} from '../lib/spotpear-toast';
 import {buildDeviceCatalogue} from '../lib/boards/catalogue';
 import {checkChosenFiles, imageName, releaseUrl} from '../lib/firmware-fallback';
 import {canReachBoards} from '../lib/spotpear-browser';
@@ -20,8 +21,8 @@ import {selectDevice} from '../lib/boards/select-device';
 import {getIsShowingProject, requestNewProject} from '../reducers/project-state';
 import SB3Downloader from './sb3-downloader.jsx';
 
-/** How long the dialog waits for the board to answer again after a flash before calling it lost. */
-const REIDENTIFY_TIMEOUT_MS = 30000;
+/** How long the dialog waits for the board to answer again after a flash (decision 21). */
+const REIDENTIFY_TIMEOUT_MS = 20000;
 /** How many flasher log lines the flashing step keeps on screen. */
 const FLASH_LOG_LINES = 12;
 
@@ -48,6 +49,7 @@ class ConnectionModal extends React.Component {
             'handleFlashStdout',
             'handleFlashSuccess',
             'handleOk',
+            'handleRetryAfterFlash',
             'handlePeripheralListUpdate',
             'handleScanTimeout',
             'handleSwitchBoard',
@@ -75,10 +77,19 @@ class ConnectionModal extends React.Component {
             compatibility: connected && checker ? checker.compatibility : null,
             flashLines: [],
             flashPercent: 0,
+            flashStage: 0,
             // a board switch in progress: `{target, stage: 'project' | 'device', armed}` (see componentDidUpdate)
             switching: null
         };
         this.reidentifyTimer = null;
+        // a connect the dialog made: on PERIPHERAL_CONNECTED it closes and the toast says so (decisions 14, 20)
+        this.toastPending = false;
+        // what the connect in flight is about: the verdict that led to it (the toast and the status name use it; a
+        // list update or a later verdict may not have reached the state yet)
+        this.connecting = null;
+        this.pendingCompatibility = null;
+        // the board's verdict arrived during this flash (the link sends it with, or before, the success)
+        this.verdictSeen = false;
     }
     componentDidUpdate () {
         const {switching} = this.state;
@@ -164,10 +175,39 @@ class ConnectionModal extends React.Component {
     findBoard (boardId) {
         return this.catalogue().find(entry => entry.boardId === boardId) || null;
     }
-    /** Scan the port and identify what answers; the verdict picks the next step. */
-    startIdentify () {
+    /**
+     * Scan the port and identify what answers; the verdict picks the next step.
+     * @param {object} [options] - `{reusePort}`: the port the last session used, no chooser (decision 21)
+     */
+    startIdentify (options) {
         this.setState({phase: PHASES.identifying, compatibility: null, errorMessage: null});
-        this.props.vm.scanForPeripheral(this.state.peripheralExtensionId, this.props.isListAll);
+        this.props.vm.scanForPeripheral(this.state.peripheralExtensionId, this.props.isListAll, options);
+    }
+    /** Try again after a board that did not come back: scan the port it had, without asking Chrome again. */
+    handleRetryAfterFlash () {
+        this.startIdentify({reusePort: true});
+    }
+    /**
+     * Connect to the identified board; the dialog closes once connected and the toast announces it.
+     * @param {boolean} [keepStep] - stay on the current step while connecting (an automatic connect)
+     * @param {?number} [verdictPeripheralId] - the verdict's peripheral id: the list update that names it may not be
+     * applied to the state yet (it comes in the same tick as the verdict)
+     */
+    connectBoard (keepStep, verdictPeripheralId) {
+        this.toastPending = true;
+        this.connecting = {compatibility: this.pendingCompatibility || this.state.compatibility};
+        this.pendingCompatibility = null;
+        if (keepStep) {
+            const id = this.state.peripheralExtensionId;
+            const peripheralId = verdictPeripheralId || this.state.peripheralId;
+            if (this.state.isDevice && this.props.isRealtimeMode === false) {
+                this.props.vm.connectPeripheral(id, peripheralId, parseInt(this.props.baudrate, 10));
+            } else {
+                this.props.vm.connectPeripheral(id, peripheralId);
+            }
+            return;
+        }
+        this.handleConnecting(this.state.peripheralId, this.state.peripheralName);
     }
     handlePeripheralListUpdate (list) {
         const found = Object.keys(list || {}).map(id => list[id]);
@@ -180,7 +220,11 @@ class ConnectionModal extends React.Component {
     handleBoardCompatibility (info) {
         if (!info || (info.deviceId && info.deviceId !== this.state.peripheralExtensionId)) return;
         // A verdict is only acted on while the dialog is identifying (a scan, or the check after a flash).
-        if (this.state.phase !== PHASES.identifying && this.state.phase !== PHASES.flashing) return;
+        const {phase} = this.state;
+        const afterFlash = phase === PHASES.flashing || phase === PHASES.reconnecting || phase === PHASES.notBack;
+        if (phase !== PHASES.identifying && !afterFlash) return;
+        if (this.toastPending) return; // a connect is in flight: its verdict stands
+        if (afterFlash) this.verdictSeen = true;
         this.clearReidentifyTimer();
         const board = this.selectedBoard();
         const selectedBoardId = board ? board.manifest.id : null;
@@ -189,15 +233,24 @@ class ConnectionModal extends React.Component {
             this.setState({compatibility: info, phase: PHASES.error, errorMessage: info.reason || null});
             return;
         }
+        const verdict = outcome === OUTCOMES.version ? versionVerdict(info) : null;
+        if (verdict && verdict.autoConnect) {
+            // Up to date (decision 14), or just installed (decision 20): connect without asking.
+            this.setState({compatibility: info, phase: afterFlash ? PHASES.reconnecting : PHASES.identifying});
+            this.pendingCompatibility = info;
+            this.connectBoard(true, info.peripheralId);
+            return;
+        }
         this.setState({compatibility: info, phase: PHASES[outcome]});
     }
-    /** OK in the version dialog: connect to the board as it is. */
+    /** Use as it is (the version step): connect to the board as it is. */
     handleOk () {
-        this.handleConnecting(this.state.peripheralId, this.state.peripheralName);
+        this.connectBoard(false);
     }
-    /** Reflash / Flash to latest / Flash-Update board: the selected profile's image, progress in the dialog. */
+    /** Update board / Install / Reflash: the selected profile's image, progress in the dialog. */
     handleFlash () {
-        this.setState({phase: PHASES.flashing, flashLines: [], flashPercent: 0});
+        this.verdictSeen = false;
+        this.setState({phase: PHASES.flashing, flashLines: [], flashPercent: 0, flashStage: 0});
         this.props.vm.uploadFirmwareToPeripheral(this.state.peripheralExtensionId);
     }
     /** The flash fallback: check the firmware files the user chose (the file input's change) against the manifest. */
@@ -219,7 +272,8 @@ class ConnectionModal extends React.Component {
     handleFlashFiles () {
         const {fileCheck} = this.state;
         if (!fileCheck || !fileCheck.ready) return;
-        this.setState({phase: PHASES.flashing, flashLines: [], flashPercent: 0});
+        this.verdictSeen = false;
+        this.setState({phase: PHASES.flashing, flashLines: [], flashPercent: 0, flashStage: 0});
         this.props.vm.uploadFirmwareToPeripheral(this.state.peripheralExtensionId, fileCheck.files);
     }
     handleFlashStdout (data) {
@@ -229,9 +283,12 @@ class ConnectionModal extends React.Component {
         const lines = String(text || '').split(/\r?\n/).filter(line => line.length);
         if (!lines.length) return;
         const percent = lines.map(flashPercentOf).filter(value => value !== null).pop();
+        const stages = lines.map(flashStageOf).filter(value => value !== null);
+        const stage = Math.max(-1, ...stages);
         this.setState(state => ({
             flashLines: state.flashLines.concat(lines).slice(-FLASH_LOG_LINES),
-            flashPercent: percent === undefined ? state.flashPercent : percent
+            flashPercent: percent === undefined ? state.flashPercent : percent,
+            flashStage: Math.max(state.flashStage, stage)
         }));
     }
     handleFlashError (data) {
@@ -244,18 +301,16 @@ class ConnectionModal extends React.Component {
         this.setState({phase: PHASES.error, errorMessage: (data && data.message) || 'the flash failed'});
     }
     handleFlashSuccess () {
-        // The link identifies the board again after a flash and its verdict arrives before this event; only a
-        // board that has not answered yet leaves the dialog waiting here.
-        // The link sends that verdict and this success in the same tick, so React has not applied the verdict's
-        // phase yet: decide on the state the update will see, not on `this.state` (TODO 106: on the bench the
-        // version step was overwritten by "Looking for the board", then "did not answer after the flash").
-        this.setState(state => (state.phase === PHASES.flashing ? {phase: PHASES.identifying} : null));
+        // The link identifies the board again after a flash and sends that verdict in the same tick as this success,
+        // so React has not applied the verdict's phase yet: decide on the state the update will see, not on
+        // `this.state` (TODO 106). Installed: say so and reconnect (decision 20).
+        this.setState(state => (state.phase === PHASES.flashing ? {phase: PHASES.reconnecting} : null));
+        if (this.verdictSeen) return;
         this.clearReidentifyTimer();
         this.reidentifyTimer = setTimeout(() => {
             this.reidentifyTimer = null;
-            if (this.state.phase === PHASES.identifying) {
-                this.setState({phase: PHASES.error, errorMessage: 'The board did not answer after the flash'});
-            }
+            // not back in time: the board is fine, say what to do (decision 21)
+            if (this.state.phase === PHASES.reconnecting) this.setState({phase: PHASES.notBack});
         }, REIDENTIFY_TIMEOUT_MS);
     }
     /** The board on the cable is another known profile: a blank project under it, then identify again. */
@@ -356,6 +411,22 @@ class ConnectionModal extends React.Component {
         }
     }
     handleConnected () {
+        if (this.state.boardFlow && this.toastPending) {
+            // A connect the dialog made: close and let the toast say it (decisions 14, 20).
+            this.toastPending = false;
+            this.clearReidentifyTimer();
+            const compatibility = (this.connecting && this.connecting.compatibility) || this.state.compatibility;
+            this.connecting = null;
+            this.props.onConnected(this.state.peripheralName || (compatibility && compatibility.name) ||
+                (this.state.extension && this.state.extension.name));
+            announceConnected(connectedToastDetail({
+                boardName: this.state.extension && this.state.extension.name,
+                compatibility,
+                verdict: versionVerdict(compatibility)
+            }));
+            this.props.onCancel();
+            return;
+        }
         this.setState({
             phase: PHASES.connected
         });
@@ -427,6 +498,9 @@ class ConnectionModal extends React.Component {
                     compatibility={compatibility}
                     flashLines={this.state.flashLines}
                     flashPercent={this.state.flashPercent}
+                    flashStage={this.state.flashStage}
+                    notBackSeconds={REIDENTIFY_TIMEOUT_MS / 1000}
+                    onRetryAfterFlash={this.handleRetryAfterFlash}
                     fileCheck={this.state.fileCheck}
                     flashFailure={flashFailure}
                     onChooseFirmwareFiles={this.handleChooseFirmwareFiles}
@@ -436,7 +510,7 @@ class ConnectionModal extends React.Component {
                     projectHasBlocks={this.projectHasBlocks()}
                     switchTarget={switchTarget}
                     switchingTo={this.state.switching ? this.state.switching.target.name : null}
-                    versionButtons={versionButtons(compatibility)}
+                    versionVerdict={versionVerdict(compatibility)}
                     onFlash={this.handleFlash}
                     onOk={this.handleOk}
                     onSaveProject={downloadProject}

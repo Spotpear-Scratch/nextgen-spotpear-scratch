@@ -1864,11 +1864,13 @@ class Runtime extends EventEmitter {
      * Tell the specified extension to scan for a peripheral.
      * @param {string} extensionId - the id of the extension or device.
      * @param {boolean} [listAll] - whether to list every connectable port rather than only known devices.
+     * @param {object} [options] - OpenBlock / SpotPear: `{reusePort}`, reuse the last port (connect flow decision 21).
      */
-    scanForPeripheral (extensionId, listAll) {
+    scanForPeripheral (extensionId, listAll, options) {
         extensionId = this.analysisRealDeviceId(extensionId);
         if (this.peripheralExtensions[extensionId]) {
-            this.peripheralExtensions[extensionId].scan(this._device.pnpIdList, listAll);
+            // OpenBlock / SpotPear: `options` (reusePort, connect flow decision 21)
+            this.peripheralExtensions[extensionId].scan(this._device.pnpIdList, listAll, options);
         }
     }
 

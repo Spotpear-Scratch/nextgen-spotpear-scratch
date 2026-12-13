@@ -838,6 +838,75 @@ test('uploadFirmware that cannot download an image reports kind "download" and t
     t.end();
 });
 
+/**
+ * A bare socket with its handlers wired, as io/serialport.js wires them.
+ * @returns {{socket: WebSerialLinkSocket, opened: Promise, errors: Array<Error>}} the socket and what it reports
+ */
+const bareSocket = () => {
+    const socket = new WebSerialLinkSocket('WSERIALPORT');
+    const errors = [];
+    const opened = new Promise(resolve => socket.setOnOpen(resolve));
+    socket.setOnClose(() => {});
+    socket.setOnError(error => errors.push(error));
+    socket.setHandleMessage(() => {});
+    return {socket, opened, errors};
+};
+
+test('open({reusePort}): the port the last session used, no chooser (connect flow decision 21)', async t => {
+    const first = new FakeSerialPort({});
+    WebSerialLinkSocket.setPortProviderForTests(() => Promise.resolve(first));
+    const a = bareSocket();
+    a.socket.open();
+    await a.opened;
+    a.socket.close();
+    WebSerialLinkSocket.setPortProviderForTests(null);
+
+    let asked = 0;
+    let reacquiredFrom = null;
+    WebSerialLinkSocket.setDeviceLinkForTests(Object.assign({}, require('@spotpear/device-link'), {
+        requestPort: () => {
+            asked++;
+            return Promise.reject(new Error('the chooser'));
+        },
+        reacquirePort: previous => {
+            reacquiredFrom = previous;
+            return Promise.resolve(previous);
+        }
+    }));
+    const b = bareSocket();
+    b.socket.open({reusePort: true});
+    await b.opened;
+    t.equal(asked, 0, 'no chooser');
+    t.equal(reacquiredFrom, first, 'the granted port of the last session');
+    b.socket.close();
+
+    // a plain open (a new connection from the menu) still asks: there may be several boards to choose from
+    const c = bareSocket();
+    c.socket.open();
+    await new Promise(resolve => setTimeout(resolve, 50));
+    t.equal(asked, 1);
+    t.match(c.errors[0] && c.errors[0].message, /the chooser/);
+    WebSerialLinkSocket.setDeviceLinkForTests(null);
+    t.end();
+});
+
+test('open({reusePort}) asks after all when the last port is gone', async t => {
+    let asked = 0;
+    WebSerialLinkSocket.setDeviceLinkForTests(Object.assign({}, require('@spotpear/device-link'), {
+        requestPort: () => {
+            asked++;
+            return Promise.reject(new Error('the chooser'));
+        },
+        reacquirePort: () => Promise.resolve(null)
+    }));
+    const d = bareSocket();
+    d.socket.open({reusePort: true});
+    await new Promise(resolve => setTimeout(resolve, 50));
+    t.equal(asked, 1);
+    WebSerialLinkSocket.setDeviceLinkForTests(null);
+    t.end();
+});
+
 test('teardown', t => {
     WebSerialLinkSocket.setPortProviderForTests(null);
     WebSerialLinkSocket.setPortReacquirerForTests(null);
