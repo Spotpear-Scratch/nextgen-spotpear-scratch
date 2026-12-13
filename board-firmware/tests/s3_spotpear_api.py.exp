@@ -34,7 +34,7 @@ i2s tx 0 True 16000 True 39 40 41 38
 tone bytes >= True codec LDO 1 PA 1
 es8311 writes 45 first [(68, 8), (68, 8), (1, 48)] volume reg 159
 set_volume -> 100 179
-tone samples True 12000 -12000
+tone samples True 30000 -30000
 record 6400 True 42 16000 tx released True
 wav (2, 16000, 16, 44, 6400)
 es7210 writes True

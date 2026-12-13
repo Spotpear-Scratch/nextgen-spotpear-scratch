@@ -17,7 +17,9 @@ reset pin (16, 3, -1) level 1
 chip id 0xb7
 read (True, 456, 446, 12) last (True, 456, 446, 12)
 bus ('r', 21, 1, 6)
+lift (False, 456, 446, 5) last (False, 456, 446, 5)
+next press (True, 366, 266, 0)
 irq pin (17, 1, 2) handler True
-delivered [(True, 456, 446, 12)]
+delivered [(True, 366, 266, 0)]
 handler removed True
 sleep ('w', 21, 165, b'\x03')

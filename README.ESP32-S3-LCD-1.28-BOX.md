@@ -111,7 +111,7 @@ Not used: GPIO 33–37 are the octal PSRAM bus; 22–32 do not exist on the S3.
   in `spotpear.py`, `swapGB: false` in the manifest: with the exchange on, the R G B W Y C M strip read
   R B G W M C Y — session 16), inversion on, MADCTL mirror X; backlight
   PWM inverted, brightness through the PWM duty (the AMOLED uses the panel register).
-* Touch: `cst820.py` as is (CST8xx register map, 0x15), on I2C1, with `mirror` decided at the bench.
+* Touch: `cst820.py` as is (CST8xx register map, 0x15), on I2C1, `mirror=False` (checked on the bench 2026-12-13: the dot lands under the finger across the whole panel). After a lift, x and y keep the last touched point (TODO 120).
 * Audio: `es8311.py` as is on I2C0, `power.amplifier` on GPIO46; the microphones through the ES8311
   ADC on DIN 10 (no ES7210 here), so `mic_level` / `record_wav` read the ES8311.
 * Battery: `battery.py` with `ADC_PIN = 1` and the divider from the bench; no charger STAT pin is

@@ -73,6 +73,7 @@ when `git apply --check -R` says it is already in). `link-boards`, and so every 
 | `0005-esp32-machine-i2s-mck.patch` | `ports/esp32/machine_i2s.c` + `mpconfigport.h`: `machine.I2S(..., mck=Pin(n))` drives the I2S master clock out of a pin (`MICROPY_PY_MACHINE_I2S_MCK`, the extmod already parses the keyword; the ESP32 port hard-coded `mclk = I2S_GPIO_UNUSED`). The ES8311 of the S3 boards needs MCLK = 256 x the sample rate; without the patch every `machine.I2S(mck=...)` raised `TypeError: extra keyword arguments given` (the user on the 1.28 BOX, 2026-09-12: no playback, no tone, no recording). |
 | `0002-lvgl-fonts.patch` | The font set of both images in the binding's `lv_conf.h` (docs/design-display-drawing.md, decision 11): Montserrat 14/16 (4 bpp) off, UNSCII 8/16 on, `LV_FONT_CUSTOM_DECLARE` for the three fonts of `cmodules/spotpear_fonts/`, `LV_FONT_DEFAULT` = our 2-bit Montserrat 14. |
 | `0006-esp32-sdcard-sdmode-gpio-matrix-pins.patch` | `ports/esp32/machine_sdcard.c`: `machine.SDCard(slot=1, width=1, sck=17, cmd=18, data=(21,))` puts SD (SD/MMC) mode on any pins where the controller routes through the GPIO matrix (the ESP32-S3); 1.24.1 had no `cmd` / `data` and used the slot's default pins. A backport of the same keywords in MicroPython 1.25. The 1.28 BOX's boot passed `d0=21`, the firmware raised `TypeError: extra keyword arguments given`, `_boot.py` swallowed it and no card was ever mounted (found on the bench 2026-12-13, TODO 111). |
+| `0007-esp32-machine-timer-virtual-timers.patch` | `ports/esp32/machine_timer.c` / `.h`: `machine.Timer(-1)` is a FreeRTOS software timer of its own (the user's 2025 `esp32softtimer` commit `566a0c12a`, written for 1.26.1, ported). In 1.24.1 `Timer(-1)` was hardware timer 3, the same object for every caller: the program timers A-E, the button poll, the sound pump, the BLE serial timer and the tone feed all took it from each other, so only the last one started ran (bench 2026-12-13: a tone's stop killed the BOX's button poll). The port also: deletes the previous FreeRTOS timer on a re-init, links a virtual timer into `machine_timer_obj_head` only while it runs (collectable after `deinit()`), stops and deletes them on a soft reset, and keeps the hardware lookup from matching a virtual timer. 10 ms steps at the default CONFIG_FREERTOS_HZ (100). |
 
 ### Updating MicroPython for our boards
 
@@ -84,6 +85,7 @@ benches and a release. Known so far:
 | Patch | Upstream |
 |---|---|
 | `0006` (SD mode pins) | in MicroPython 1.25 (`cmd=`, `data=`): drop it, keep the same call |
+| `0007` (virtual timers) | ours (the user's commit on 1.26.1): re-make; worth offering upstream |
 | `0005` (I2S `mck=`) | check: the ESP32 port's `machine_i2s.c` in the new version |
 | `0001`, `0003`, `0004` | ours (soft-reset teardown, the USB-Serial-JTAG drain): re-make |
 | `0002` | our font set in the binding's `lv_conf.h`: re-make |

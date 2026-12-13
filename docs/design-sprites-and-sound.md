@@ -132,6 +132,13 @@ session under these numbered assumptions (the user was not on hand; each can be 
 13. **API 1.9.0** on every board: `switch_backdrop(name)`, `next_backdrop()`, `backdrop_name()`;
     the board-side logic lives in `spotpear_sprites` (the index) and `spotpear_draw.Canvas.image`
     (the paint), the board files only delegate.
+14. **Tones on the ES8311 codec** (the S3 boards; bench 2026-12-13, the user chose option 3, "both"): a softened square
+    wave near full scale (amplitude 30000, each edge ramped over a sixteenth of the period) instead of a sine at 12000,
+    which was barely audible below ~500 Hz on the BOX's small speaker; the volume block still sets the loudness (the
+    codec's DAC volume). `start tone` returns at once: the codec output's own `tone_start()` is fed by a 20 ms soft timer,
+    a slice per tick (not I2S's irq mode, which hung the board when stopped), and a tone or a sound that follows stops
+    it first (the output had none, and the engines' fallback
+    played a blocking 10 s tone).
 
 As implemented (session 16): the blocks and the `projectBackdrops` menu in `boards/common/blocks.json`
 (`project:backdrops` accepted by `validate-blocks.ts`, listed by `scratch-vm/src/devices/project-menus.js`

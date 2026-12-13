@@ -571,7 +571,7 @@
             },
             {
               "name": "amplitude",
-              "default": "12000"
+              "default": "30000"
             },
             {
               "name": "min_samples",

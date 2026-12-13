@@ -110,8 +110,12 @@ class CST820:
         return decode(self._buf, self.width, self.height, self.mirror)
 
     def read(self):
-        """(pressed, x, y, gesture). Also stored in .last."""
+        """(pressed, x, y, gesture). Also stored in .last. After a lift, x and y stay at the last touched point (like
+        Scratch's mouse x / y): the generated code reads once per reporter, and the (0, 0) of a lift between the x and
+        the y read put a stray dot at the top edge (TODO 120, bench 2026-12-13)."""
         pressed, x, y, gesture, _, _ = self.read_raw()
+        if not pressed:
+            x, y = self.last[1], self.last[2]
         self.last = (pressed, x, y, gesture)
         return self.last
 

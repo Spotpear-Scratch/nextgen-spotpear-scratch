@@ -23,6 +23,13 @@ print("reset pin", machine.Pin.created[-1], "level", machine.Pin.levels[16])
 print("chip id 0x%02x" % t.chip_id())
 print("read", t.read(), "last", t.last)
 print("bus", i2c.log[-1])
+# A lift keeps the last touched point (TODO 120, bench 2026-12-13): the generated code reads the touch once per
+# reporter, so draw circle at (touch x, touch y) read x while pressed and y after the finger lifted, and the (0, 0) of
+# a lift put a stray dot at the top edge. Like Scratch's mouse x / y, x and y now stay at the last point.
+i2c.script[(0x15, 0x01)] = bytes([0x05, 0, 0x40, 0xC2, 0x00, 0xA8])  # the BOX's real lift packet: click, 0 fingers, up
+print("lift", t.read(), "last", t.last)
+i2c.script[(0x15, 0x01)] = bytes([0x00, 1, 0x80, 100, 0x00, 200])
+print("next press", t.read())
 got = []
 t.irq(lambda *a: got.append(a))
 print("irq pin", machine.Pin.created[-1], "handler", 17 in machine.Pin.handlers)
