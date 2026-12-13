@@ -142,3 +142,21 @@ https://claude.ai/artifact/PVu3zgzf5S9eACuAcr4rnn (nine states). Decisions 4 and
   button is gone: the dialog is the one place a board is flashed from. "Files on device…" moved from the
   menu bar to the hardware header, next to Upload (`FilesButton` in `spotpear-buttons.jsx`,
   `data-testid="files-button"`, an icon button titled "Files on device…").
+
+## A refused port (TODO 46; proposed 2026-12-13, waiting for the user's approval)
+
+Today a port the operating system refuses shows Chrome's own words in the error step: "Oops, the connection
+failed: Failed to open serial port." On Linux that is almost always a permission problem (the user is not in
+`dialout`); on Windows and macOS it is almost always another program holding the port. The mock-up (rendered
+2026-12-13) shows today's step next to the two proposed texts.
+
+23. **The error step names the likely cause**, chosen by the browser's platform. On Linux: "This computer didn't let
+    the browser open the port", the one-time udev command (`303a` is Espressif's vendor id, shared by all three
+    boards), and "then unplug the board and plug it back in". Elsewhere: "The port is busy or was refused", and
+    a list of what to close (another editor tab, Arduino, a serial terminal).
+24. **Linux gets a "Copy command" button** next to "Try again". The command goes to the clipboard, because typing
+    it is error-prone. "Help" opens the guide's "Linux: the port is refused" section, which also gives the
+    `dialout` alternative.
+25. **Chrome's message stays reachable** under Details (the fold-out of decision 11), for issue reports.
+26. **Only "Failed to open serial port" (a `NetworkError` from `port.open`) gets this treatment.** Other errors keep
+    today's text.
