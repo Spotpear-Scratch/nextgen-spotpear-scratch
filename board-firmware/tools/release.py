@@ -55,7 +55,7 @@ def main(argv=None) -> int:
     if not files:
         print("the manifest names no images", file=sys.stderr)
         return 1
-    target = None
+    commit = None
     if a.git_dir:
         version = str(fw.get("version"))
         found = subprocess.run(["git", "-C", a.git_dir, "rev-parse", "--verify", "--quiet", f"{version}^{{commit}}"],
@@ -64,7 +64,7 @@ def main(argv=None) -> int:
             print(f"the image's version {version} is not a commit of {a.git_dir}: build it from a commit",
                   file=sys.stderr)
             return 1
-        target = found.stdout.strip()
+        commit = found.stdout.strip()
     folder = os.path.dirname(files[0])
     descriptor = os.path.join(folder, "firmware.json")
     if os.path.isfile(descriptor):
@@ -86,9 +86,9 @@ def main(argv=None) -> int:
     notes = (f"{manifest.get('id')} firmware {fw.get('version')} (board API {fw.get('apiVersion', '?')}). "
              "Flash it from SpotPear Blocks (the connect dialog), or with esptool at the addresses in "
              "firmware.json. SHA256SUMS lists every file.")
-    create = ["gh", "release", "create", tag, "--repo", a.repo, "--title", tag, "--notes", notes]
-    if target:
-        create += ["--target", target]
+    create = ["gh", "release", "create", tag, "--repo", a.repo, "--title", tag, "--notes", notes, "--latest=false"]
+    if commit:
+        create += ["--target", commit]
     create += files
     if a.dry_run:
         print(" ".join(create[:6]) + " ...")
