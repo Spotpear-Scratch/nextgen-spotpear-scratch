@@ -57,12 +57,14 @@ _mount_assets()
 
 
 def _mount_sd():
-    """Mount a FAT micro-SD card at /sd; an empty slot (OSError from machine.SDCard) is not an error."""
+    """Mount a FAT micro-SD card at /sd. An empty slot (an OSError) is not an error; anything else is printed, so a
+    card that never mounts says why (the d0= keyword the firmware did not take went unnoticed until 2026-12-13)."""
     try:
         import os
         from machine import SDCard
 
-        sd = SDCard(slot=1, width=1, sck=17, cmd=18, d0=21)
+        # SD mode, 1 bit: the pins go through the S3's GPIO matrix (cmd= / data=: patch 0006 of the pinned MicroPython)
+        sd = SDCard(slot=1, width=1, sck=17, cmd=18, data=(21,))
         fs = vfs.VfsFat(sd)
         try:
             os.rmdir("/sd")  # no directory under a mount point (see _mount_assets)
@@ -70,7 +72,10 @@ def _mount_sd():
             pass
         vfs.mount(fs, "/sd")
         return True
-    except Exception:
+    except OSError:
+        return False
+    except Exception as e:
+        print("sd:", repr(e))
         return False
 
 

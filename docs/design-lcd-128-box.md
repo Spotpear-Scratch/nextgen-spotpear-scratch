@@ -19,7 +19,7 @@ and confirmed with additions in session 14.
    codec wiring differs.
 4. **Power and battery.** GPIO3 is the power-hold line: driven high at boot and kept high
    (`power.py`); `battery.py` reads GPIO1 (ADC).
-5. **SD card.** `machine.SDCard(slot=1, width=1, sck=17, cmd=18, d0=21)` mounted at `/sd` at
+5. **SD card.** `machine.SDCard(slot=1, width=1, sck=17, cmd=18, data=(21,))` (patch 0006; `d0=` as first written never worked, TODO 111) mounted at `/sd` at
    boot when a card is present (a missing card is not an error). The Files category and the
    blocks that use it are their own row (TODO 83).
 6. **Flash layout: 16 MB**, two OTA slots, the assets partition, vfs (`partitions.csv`).
@@ -64,7 +64,7 @@ blocks, the boards package's api.json audit.
   P9 3, TX 40, RX 39, P13 0, P11 43, P10 44, `ADC_PINS` = (P9,); engines: UART #1 on TX/RX by
   default, PWM on any pad, soft I2C / SPI on two pads (no hardware I2C/SPI engine, as the
   manifest says); `_boot.py` mounts a FAT card at `/sd` when `machine.SDCard(slot=1, width=1,
-  sck=17, cmd=18, d0=21)` opens, silently otherwise; BLE direct mode advertises `SpotPear-BOX128-…`.
+  sck=17, cmd=18, data=(21,))` opens; an empty slot stays silent, any other failure prints `sd: ...`; BLE direct mode advertises `SpotPear-BOX128-…`.
 * Tests: `tests/box_*.py`, `tests/lcd128_display.py`, fakes `gc9a01.py`, `neopixel.py`.
 * Still to verify at the bench (README section 7): the LED type and colour order, the battery
   divider, the touch mirror, the PA polarity, the SD slot, and whether the power hold is needed on

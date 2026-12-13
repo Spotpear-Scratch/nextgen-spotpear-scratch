@@ -1,0 +1,57 @@
+diff --git a/ports/esp32/machine_sdcard.c b/ports/esp32/machine_sdcard.c
+index 92c6e6469..efd374922 100644
+--- a/ports/esp32/machine_sdcard.c
++++ b/ports/esp32/machine_sdcard.c
+@@ -178,6 +178,9 @@ static mp_obj_t machine_sdcard_make_new(const mp_obj_type_t *type, size_t n_args
+         ARG_sck,
+         ARG_cs,
+         ARG_freq,
++        // SpotPear (patch 0006, a backport of MicroPython 1.25): SD mode pins through the GPIO matrix
++        ARG_cmd,
++        ARG_data,
+     };
+     static const mp_arg_t allowed_args[] = {
+         { MP_QSTR_slot,     MP_ARG_KW_ONLY | MP_ARG_INT, {.u_int = 1} },
+@@ -191,6 +194,10 @@ static mp_obj_t machine_sdcard_make_new(const mp_obj_type_t *type, size_t n_args
+         { MP_QSTR_cs,       MP_ARG_KW_ONLY | MP_ARG_OBJ, {.u_obj = mp_const_none} },
+         // freq is valid for both SPI and SDMMC interfaces
+         { MP_QSTR_freq,     MP_ARG_KW_ONLY | MP_ARG_INT, {.u_int = 20000000} },
++        // SD mode on chips whose SD/MMC controller routes through the GPIO matrix (ESP32-S3): the command pin and
++        // a sequence of data pins, one per bit of width; the clock pin is sck (SpotPear, patch 0006)
++        { MP_QSTR_cmd,      MP_ARG_KW_ONLY | MP_ARG_OBJ, {.u_obj = mp_const_none} },
++        { MP_QSTR_data,     MP_ARG_KW_ONLY | MP_ARG_OBJ, {.u_obj = mp_const_none} },
+     };
+     mp_arg_val_t arg_vals[MP_ARRAY_SIZE(allowed_args)];
+     mp_map_t kw_args;
+@@ -307,6 +314,31 @@ static mp_obj_t machine_sdcard_make_new(const mp_obj_type_t *type, size_t n_args
+             mp_raise_ValueError(MP_ERROR_TEXT("width must be 1 or 4 (or 8 on slot 0)"));
+         }
+ 
++        // SpotPear (patch 0006): the SD mode pins, where the controller routes through the GPIO matrix.
++        #if SOC_SDMMC_USE_GPIO_MATRIX
++        SET_CONFIG_PIN(slot_config, clk, ARG_sck);
++        SET_CONFIG_PIN(slot_config, cmd, ARG_cmd);
++        if (arg_vals[ARG_data].u_obj != mp_const_none) {
++            size_t n_pins;
++            mp_obj_t *pins;
++            mp_obj_get_array(arg_vals[ARG_data].u_obj, &n_pins, &pins);
++            if (n_pins != (size_t)width) {
++                mp_raise_ValueError(MP_ERROR_TEXT("data needs one pin per bit of width"));
++            }
++            gpio_num_t *data_pins[] = {
++                &slot_config.d0, &slot_config.d1, &slot_config.d2, &slot_config.d3,
++                &slot_config.d4, &slot_config.d5, &slot_config.d6, &slot_config.d7,
++            };
++            for (size_t i = 0; i < n_pins; i++) {
++                *data_pins[i] = machine_pin_get_id(pins[i]);
++            }
++        }
++        #else
++        if (arg_vals[ARG_cmd].u_obj != mp_const_none || arg_vals[ARG_data].u_obj != mp_const_none) {
++            mp_raise_ValueError(MP_ERROR_TEXT("cmd and data pins need an SD/MMC controller on the GPIO matrix"));
++        }
++        #endif
++
+         DEBUG_printf("  Calling init_slot()");
+         check_esp_err(sdmmc_host_init_slot(self->host.slot, &slot_config));
+     }

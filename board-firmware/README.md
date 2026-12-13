@@ -72,6 +72,21 @@ when `git apply --check -R` says it is already in). `link-boards`, and so every 
 | `0003-esp32-spotpear-pdm-soft-reset.patch` | `ports/esp32/main.c` calls `spotpear_pdm_soft_reset()` in the soft-reset teardown (next to `machine_pwm_deinit_all()`): the PDM output's I2S channel and its ISR outlived the reset and the handler root pointer (not cleared by `mp_init`) pointed into the swept heap, so the first DMA callback of the next upload printed garbage into the REPL stream or rebooted the board (seen by the user 2026-09-10 uploading a second sound program). |
 | `0005-esp32-machine-i2s-mck.patch` | `ports/esp32/machine_i2s.c` + `mpconfigport.h`: `machine.I2S(..., mck=Pin(n))` drives the I2S master clock out of a pin (`MICROPY_PY_MACHINE_I2S_MCK`, the extmod already parses the keyword; the ESP32 port hard-coded `mclk = I2S_GPIO_UNUSED`). The ES8311 of the S3 boards needs MCLK = 256 x the sample rate; without the patch every `machine.I2S(mck=...)` raised `TypeError: extra keyword arguments given` (the user on the 1.28 BOX, 2026-09-12: no playback, no tone, no recording). |
 | `0002-lvgl-fonts.patch` | The font set of both images in the binding's `lv_conf.h` (docs/design-display-drawing.md, decision 11): Montserrat 14/16 (4 bpp) off, UNSCII 8/16 on, `LV_FONT_CUSTOM_DECLARE` for the three fonts of `cmodules/spotpear_fonts/`, `LV_FONT_DEFAULT` = our 2-bit Montserrat 14. |
+| `0006-esp32-sdcard-sdmode-gpio-matrix-pins.patch` | `ports/esp32/machine_sdcard.c`: `machine.SDCard(slot=1, width=1, sck=17, cmd=18, data=(21,))` puts SD (SD/MMC) mode on any pins where the controller routes through the GPIO matrix (the ESP32-S3); 1.24.1 had no `cmd` / `data` and used the slot's default pins. A backport of the same keywords in MicroPython 1.25. The 1.28 BOX's boot passed `d0=21`, the firmware raised `TypeError: extra keyword arguments given`, `_boot.py` swallowed it and no card was ever mounted (found on the bench 2026-12-13, TODO 111). |
+
+### Updating MicroPython for our boards
+
+The boards run MicroPython from the pinned lv_micropython commit (`LV_MICROPYTHON_SHA`: MicroPython 1.24.1 with
+LVGL 9.3) plus the patches above. We update it for our boards (TODO 112): move the pin to a newer lv_micropython,
+drop each patch the new MicroPython already has, re-make the others against it, then run `make test`, the board
+benches and a release. Known so far:
+
+| Patch | Upstream |
+|---|---|
+| `0006` (SD mode pins) | in MicroPython 1.25 (`cmd=`, `data=`): drop it, keep the same call |
+| `0005` (I2S `mck=`) | check: the ESP32 port's `machine_i2s.c` in the new version |
+| `0001`, `0003`, `0004` | ours (soft-reset teardown, the USB-Serial-JTAG drain): re-make |
+| `0002` | our font set in the binding's `lv_conf.h`: re-make |
 
 ## Commands
 
