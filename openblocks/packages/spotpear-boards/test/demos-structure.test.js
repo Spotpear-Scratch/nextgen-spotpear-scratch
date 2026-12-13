@@ -12,7 +12,16 @@ import { describe, expect, test } from 'vitest'
 import { getBundledBoard } from '../src/index.ts'
 import { BOARDS_DIR } from './helpers.js'
 
-const CORE_PREFIXES = ['control_', 'operator_', 'data_', 'procedures_', 'argument_reporter_', 'math_', 'event_', 'looks_']
+const CORE_PREFIXES = [
+  'control_',
+  'operator_',
+  'data_',
+  'procedures_',
+  'argument_reporter_',
+  'math_',
+  'event_',
+  'looks_',
+]
 const CORE_TYPES = new Set(['text', 'colour_picker', 'matrix', 'matrix16x16'])
 const isCore = (opcode) => CORE_TYPES.has(opcode) || CORE_PREFIXES.some((prefix) => opcode.startsWith(prefix))
 
@@ -71,8 +80,10 @@ describe('demo projects are stored as the editor stores them', () => {
               if (arg.menu === undefined) continue
               const menu = known.menus[arg.menu]
               if (!menu || menu.acceptReporters) continue
-              if (stored.inputs?.[name]) problems.push(`${opcode}.${name}: a menu shadow for the field menu ${arg.menu}`)
-              if (!stored.fields?.[name]) problems.push(`${opcode}.${name}: no field (the editor would use its first item)`)
+              if (stored.inputs?.[name])
+                problems.push(`${opcode}.${name}: a menu shadow for the field menu ${arg.menu}`)
+              if (!stored.fields?.[name])
+                problems.push(`${opcode}.${name}: no field (the editor would use its first item)`)
             }
           }
         }
