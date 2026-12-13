@@ -18,7 +18,7 @@ round **1.43 AMOLED**.
 - A computer with **Chrome, Edge or Opera** (Windows, macOS, Linux or ChromeOS), or **Chrome on Android**. These
   browsers can talk to USB serial devices (Web Serial). Firefox and Safari cannot: you can build projects there,
   but not upload them.
-- On Linux, your user needs access to serial ports (the `dialout` group on most systems).
+- On Linux, your user needs access to serial ports (see **Linux: the port is refused** below).
 
 ## Getting started
 
@@ -54,6 +54,17 @@ Upload) lists what is stored on the board and lets you upload or delete files.
   (your program is removed).
 - **The board will not start at all.** The connect dialog can flash a board in its ROM download mode: hold the
   board's BOOT button while you plug it in, then choose **Flash** in the dialog.
+- **Linux: the port is refused** ("Failed to open serial port", the board shows in the list but never
+  connects). Your user has no access to the port. Either let everyone use SpotPear boards' ports, which needs no
+  new login and survives unplugging:
+
+  ```
+  echo 'SUBSYSTEM=="tty", ATTRS{idVendor}=="303a", MODE="0666"' | sudo tee /etc/udev/rules.d/99-spotpear.rules
+  sudo udevadm control --reload-rules && sudo udevadm trigger
+  ```
+
+  or add yourself to the serial group with `sudo usermod -aG dialout $USER` and log out and in again. `303a` is
+  Espressif's USB vendor id, which all three boards use.
 - **Upload is greyed out.** The tooltip says why: no board connected, a browser without Web Serial, or a block
   that names something the board does not have (a red ✗ on the block explains it, for instance a pin the board
   lacks).
