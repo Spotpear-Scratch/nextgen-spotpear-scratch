@@ -236,6 +236,38 @@ test.describe('Connect dialog', () => {
         expect(pageErrors).toEqual([]);
     });
 
+    test('the verdict and the success in the same tick, as the real link sends them: the version step stays (TODO 106)', async ({page}) => {
+        // On the bench (2026-12-13) the link reconnected and identified the board after a flash, then sent its verdict
+        // and the success back to back; the success handler read a phase React had not applied yet, put the dialog
+        // back to "Looking for the board" and 30 s later reported "The board did not answer after the flash".
+        const pageErrors = await openWithFakeBoard(page, {});
+        await connectAndExpect(page, 'unknownSoftware');
+        await page.evaluate(() => {
+            const {vm} = window.__spotpearTestHooks;
+            vm.uploadFirmwareToPeripheral = () => {
+                const manifest = vm.runtime.boards.get('spotpear').manifest;
+                setTimeout(() => {
+                    vm.emit('PERIPHERAL_UPLOAD_STDOUT', {message: '[link] reconnected: serial, USB 303a:1001\n'});
+                    vm.runtime.reportBoardCompatibility({
+                        deviceId: 'spotpear', peripheralId: 1, state: 'compatible', reason: 'Your board is compatible.',
+                        boardId: 'spotpear-c3-minitv-144', boardName: 'Spotpear C3-1.44 MiniTV',
+                        boardApi: manifest.firmware.apiVersion, manifestApi: manifest.firmware.apiVersion,
+                        firmwareVersion: manifest.firmware.version, expectedVersion: manifest.firmware.version,
+                        features: [], api: null, updateAvailable: false, boardNewer: false, uploadBlocked: false
+                    });
+                    vm.emit('PERIPHERAL_UPLOAD_SUCCESS', {aborted: false});
+                }, 500);
+            };
+        });
+        await page.getByTestId('connect-flash').click();
+        await expect(page.getByTestId('connect-outcome')).toHaveAttribute('data-outcome', 'version', {timeout: 5000});
+        await expect(page.getByTestId('connect-outcome')).toHaveAttribute('data-state', 'compatible');
+        // and it stays there: no fall-back to "Looking for the board"
+        await page.waitForTimeout(1500);
+        await expect(page.getByTestId('connect-outcome')).toHaveAttribute('data-outcome', 'version');
+        expect(pageErrors).toEqual([]);
+    });
+
     test('closing the dialog while it identifies releases the port, and connecting again works', async ({page}) => {
         // docs/design-board-recovery.md decisions 14-16: the cancel aborts the scan, the port ends closed, and the
         // next scan waits for it instead of failing with "The port is already open".

@@ -246,8 +246,11 @@ class ConnectionModal extends React.Component {
     handleFlashSuccess () {
         // The link identifies the board again after a flash and its verdict arrives before this event; only a
         // board that has not answered yet leaves the dialog waiting here.
-        if (this.state.phase !== PHASES.flashing) return;
-        this.setState({phase: PHASES.identifying});
+        // The link sends that verdict and this success in the same tick, so React has not applied the verdict's
+        // phase yet: decide on the state the update will see, not on `this.state` (TODO 106: on the bench the
+        // version step was overwritten by "Looking for the board", then "did not answer after the flash").
+        this.setState(state => (state.phase === PHASES.flashing ? {phase: PHASES.identifying} : null));
+        this.clearReidentifyTimer();
         this.reidentifyTimer = setTimeout(() => {
             this.reidentifyTimer = null;
             if (this.state.phase === PHASES.identifying) {
