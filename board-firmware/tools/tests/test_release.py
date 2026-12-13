@@ -96,7 +96,7 @@ def test_publishing_calls_gh_and_refuses_an_existing_release(tmp_path, monkeypat
 
 def test_the_tag_points_at_the_commit_the_image_was_built_from(tmp_path, monkeypatch, capsys):
     # gh tags the default branch's tip unless told otherwise; the image's version names its own commit
-    board, _ = staged_board(tmp_path)
+    board, lic = staged_board(tmp_path)
     calls = []
     full = "abc1234567" + "0" * 30
 
@@ -108,11 +108,14 @@ def test_the_tag_points_at_the_commit_the_image_was_built_from(tmp_path, monkeyp
             stdout = full + "\n"
         return R()
     monkeypatch.setattr(release.subprocess, "run", fake_run)
+    # with a licence attached: its copy once overwrote the commit (the tag became a file path)
     assert release.main(["--board-dir", str(board), "--repo", "O/r", "--work-dir", str(tmp_path / "o"),
-                         "--git-dir", str(tmp_path)]) == 0
+                         "--license", f"MicroPython={lic}", "--git-dir", str(tmp_path)]) == 0
     assert calls[0][:2] == ["git", "-C"] and calls[0][-1] == "abc1234567^{commit}"
     create = next(c for c in calls if c[:3] == ["gh", "release", "create"])
     assert create[create.index("--target") + 1] == full
+    # a firmware release never takes "Latest" from the editor's own release
+    assert "--latest=false" in create
 
     # a version that is no commit of the repository (an unversioned build) is refused before anything is published
     calls.clear()
