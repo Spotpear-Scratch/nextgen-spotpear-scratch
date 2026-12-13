@@ -3,13 +3,13 @@
  * 2026-12-13): the editor's version, the board software it carries, the links (the source, which the AGPL asks the
  * site to offer, the release notes, the guide, issues). The Settings menu opens it through `openAbout()`.
  */
-import {version} from './spotpear-version.json';
+import spotpearVersion from './spotpear-version.json'; // the default export: webpack warns on a named JSON import
 
 const REPO = 'https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch';
 const OPEN_EVENT = 'spotpear-open-about';
 
 /** The editor's version (`spotpear-version.json`; the release workflow checks the tag against it). */
-export const SPOTPEAR_BLOCKS_VERSION = version;
+export const SPOTPEAR_BLOCKS_VERSION = spotpearVersion.version;
 
 /**
  * The About box's links for a version.
