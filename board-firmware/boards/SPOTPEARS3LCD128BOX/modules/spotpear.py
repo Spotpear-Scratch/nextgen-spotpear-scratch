@@ -667,16 +667,29 @@ def _i2s_in(rate=16000):
     return _i2s_rx
 
 
-def tone_samples(freq_hz, rate=16000, amplitude=12000, min_samples=1024):
-    """Whole periods of a 16-bit stereo sine, at least min_samples frames long."""
+def tone_samples(freq_hz, rate=16000, amplitude=30000, min_samples=1024):
+    """Whole periods of a 16-bit stereo tone, at least min_samples frames long: a softened square wave near full
+    scale (bench 2026-12-13, the user chose it: a pure sine at 12000 was barely audible below ~500 Hz on the small
+    speaker, a square's harmonics land where it plays). Each edge ramps over a sixteenth of the period, which takes
+    off the click; the volume block still sets the loudness (the codec's DAC volume)."""
     from array import array
 
     period = max(2, rate // max(1, freq_hz))
     periods = max(1, (min_samples + period - 1) // period)
     n = period * periods
+    half = period // 2
+    ramp = max(1, period // 16)
     buf = array("h", bytearray(n * 4))
     for i in range(n):
-        v = int(amplitude * math.sin(2 * math.pi * (i % period) / period))
+        k = i % period
+        if k < ramp:
+            v = -amplitude + 2 * amplitude * k // ramp
+        elif k < half:
+            v = amplitude
+        elif k < half + ramp:
+            v = amplitude - 2 * amplitude * (k - half) // ramp
+        else:
+            v = -amplitude
         buf[2 * i] = v
         buf[2 * i + 1] = v
     return buf
@@ -1219,20 +1232,69 @@ class _CodecOutput:
     """The ES8311 + NS4150 as a sound output: tones, volume and sampled PCM over I2S."""
 
     sampled = True
+    TONE_RATE = 16000
+    TONE_TICK_MS = 20
+    TONE_SLICE_BYTES = 1600  # 25 ms of 16 kHz stereo 16-bit: a little more than a tick, so the DMA never runs dry
+
+    def __init__(self):
+        self._tone = None  # the running tone_start()'s samples (bytes), fed by the timer
+        self._tone_pos = 0
+        self._tone_timer = None
 
     def tone(self, freq, ms):
+        self.tone_stop()
         codec_play_tone(int(freq), int(ms))
+
+    def tone_start(self, freq):
+        """Start a tone and return (\"start tone\"; tone_stop() ends it): a 20 ms soft timer writes the next slice
+        each tick, as sampled sound is fed (the output had no tone_start before and the engines fell back to a
+        blocking 10 s tone). Not I2S's irq mode: in MicroPython 1.24 irq(None) deletes its background task even
+        inside i2s_channel_write, the lock stays taken and the next deinit hangs the board (bench 2026-12-13)."""
+        freq = int(freq)
+        self.tone_stop()
+        if freq <= 0:
+            return
+        _i2s_out(self.TONE_RATE, 2)
+        self._tone = memoryview(bytes(tone_samples(freq, self.TONE_RATE)))
+        self._tone_pos = 0
+        self._tone_feed(None)
+        self._tone_feed(None)  # two slices queued before the first tick
+        t = machine.Timer(-1)
+        t.init(mode=machine.Timer.PERIODIC, period=self.TONE_TICK_MS, callback=self._tone_feed)
+        self._tone_timer = t
+
+    def _tone_feed(self, _):
+        tone = self._tone
+        if tone is None or _i2s_tx is None:
+            return
+        left = self.TONE_SLICE_BYTES
+        while left > 0:
+            n = min(left, len(tone) - self._tone_pos)
+            _i2s_tx.write(tone[self._tone_pos:self._tone_pos + n])
+            self._tone_pos = (self._tone_pos + n) % len(tone)
+            left -= n
+
+    def tone_stop(self):
+        if self._tone_timer is not None:
+            self._tone_timer.deinit()
+            self._tone_timer = None
+        if self._tone is None:
+            return
+        self._tone = None
+        _i2s_release()
 
     def set_volume(self, percent):
         codec_volume(percent)
 
     def start(self, rate, channels=1):
+        self.tone_stop()
         return _i2s_out(int(rate), int(channels))
 
     def write(self, buf):
         return _i2s_tx.write(buf) if _i2s_tx is not None else 0
 
     def stop(self):
+        self.tone_stop()
         _i2s_release()
 
 

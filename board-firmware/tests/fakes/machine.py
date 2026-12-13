@@ -400,7 +400,11 @@ class I2S:
         self.written = []
         self.reads = 0
         self.alive = True
+        self.handler = None  # irq(): the real write() is then non-blocking and the handler runs when a buffer is out
         I2S.instances.append(self)
+
+    def irq(self, handler):
+        self.handler = handler
 
     def write(self, buf):
         self.written.append(bytes(buf))
