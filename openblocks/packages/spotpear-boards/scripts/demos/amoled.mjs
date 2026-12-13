@@ -1,6 +1,8 @@
 // The hardware demo programs of the SpotPear S3 AMOLED board, one per block category, as block descriptions
 // (see scripts/build-demos.mjs for how they become .sb3 files). What each demo shows on the board is described
 // in boards/spotpear-s3-amoled-143/demos/README.md.
+import { SKY } from './backdrops.mjs'
+
 export const DEVICE = 'spotpears3amoled'
 
 const op = (category, opcode) => `${DEVICE}_${category}_${opcode}`
@@ -37,6 +39,7 @@ const SENSOR_TEXT_Y2 = 240
 // The name menus of the Sprites and Sound categories (TODO 27): menu shadows whose value is the name.
 const sprite = (name) => ({ menu: op('sprites', 'menu_projectSprites'), field: 'projectSprites', value: name })
 const costume = (name) => ({ menu: op('sprites', 'menu_projectCostumes'), field: 'projectCostumes', value: name })
+const backdrop = (name) => ({ menu: op('sprites', 'menu_projectBackdrops'), field: 'projectBackdrops', value: name })
 const sound = (name) => ({ menu: op('sound', 'menu_projectSounds'), field: 'projectSounds', value: name })
 
 const BALL_RED =
@@ -128,6 +131,7 @@ export const demos = {
   sprites: {
     // Two sprites from the project's own costumes (the build script gives them simple SVG costumes): the
     // ball glides across, the box follows it and changes costume, the console reports touches.
+    backdrops: [{ name: 'sky', svg: SKY }], // drawn on by the program's backdrop blocks
     sprites: [
       {
         name: 'Ball',
@@ -144,6 +148,7 @@ export const demos = {
         40,
         block(hat('begin')),
         background('#101820'),
+        block(op('sprites', 'switchBackdrop'), { BACKDROP: backdrop('sky') }),
         block(op('sprites', 'createSprite'), { NAME: sprite('Ball'), COSTUME: costume('red') }),
         block(op('sprites', 'createSprite'), { NAME: sprite('Box'), COSTUME: costume('box') }),
         block(op('sprites', 'spriteGoTo'), { NAME: sprite('Box'), X: 120, Y: 0 }),
@@ -169,6 +174,8 @@ export const demos = {
         block(hat('buttonpressed'), {}, { KEY_OPTION: '1' }),
         block(op('sprites', 'spriteCostume'), { NAME: sprite('Ball'), COSTUME: costume('blue') }),
         block(op('sprites', 'spriteRemove'), { NAME: sprite('Box') }),
+        block(op('sprites', 'nextBackdrop')),
+        print(reporter(op('sprites', 'backdropName'), {}, {}, '')),
       ),
     ],
   },
