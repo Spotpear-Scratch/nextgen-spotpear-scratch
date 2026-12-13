@@ -103,6 +103,11 @@ ESP32 boards, device-link, the BLE bridge and the board firmware.
       hardware header shows "Upload needs Chrome, Edge or Opera" and its buttons say the same;
     - **"Choose a Sprite" icon**: option B, a white pear with a plus, replacing Scratch's cat face (also on the
       extension and pack library buttons that reused it).
+    Third, 2026-12-13, after the test site came up: Scratch's placeholders for its online community are **hidden**
+    (the user: "Yes hide the buttons, make a note of this"): *Share*, *See Project Page*, the *My Stuff* icon and the
+    account menu that read "scratch-cat". SpotPear Blocks has no online community; they led to Scratch's. Both pages
+    the site serves set `showComingSoon` to false (`playground/render-gui.jsx`, `render-gui-standalone.jsx`, one
+    marked line each); Playwright `no-community-placeholders.spec.js` checks both pages.
 13. **The user guide.** Its source is `docs/guide/` in the nextgen repository, starting from the 2025 wiki
     and rewritten for the three boards. Each release publishes it into the **existing wiki** of
     `spotpear-scratch.github.io`, so every link to the guide keeps working. Web editing of the wiki is

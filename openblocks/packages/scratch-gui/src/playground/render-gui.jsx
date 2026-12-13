@@ -79,7 +79,7 @@ export default appTarget => {
             <WrappedGui
                 canEditTitle
                 backpackVisible
-                showComingSoon
+                showComingSoon={false} /* OpenBlock / SpotPear: no Scratch community placeholders */
                 backpackHost={backpackHost}
                 canSave={false}
                 onClickLogo={onClickLogo}

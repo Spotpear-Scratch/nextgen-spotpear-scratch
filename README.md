@@ -71,7 +71,7 @@ npm --workspace @spotpear/python-generator run build
 npm --workspace @scratch/scratch-gui run build:dev
 (cd packages/spotpear-boards && npm test && npm run lint)                    # 376 tests: catalogues, api.json audit, pin plan, upgrades, the guide
 (cd packages/scratch-vm && npx eslint && npm run tap)                        # tap 4578
-(cd packages/scratch-gui && npm run test:unit && npx playwright test --project=chromium)   # 490 jest (+1 skipped), 49 Playwright
+(cd packages/scratch-gui && npm run test:unit && npx playwright test --project=chromium)   # 490 jest (+1 skipped), 51 Playwright
 (cd packages/spotpear-python-generator && npm test && npm run lint)          # 320 tests
 (cd tools/legacy-python-generator && source ../../../.tools/env-node20.sh && npm ci && LEGACY_VM_DIR= node gen.mjs --check-fixtures --snapshot)
 npm --workspace @scratch/scratch-gui start      # dev server for a manual run with a board (http://localhost:8601)

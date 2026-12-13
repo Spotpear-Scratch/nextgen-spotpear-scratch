@@ -72,7 +72,7 @@ export default appTarget => {
         gui.render({
             canEditTitle: true,
             backpackVisible: true,
-            showComingSoon: true,
+            showComingSoon: false, // OpenBlock / SpotPear: no Scratch community placeholders
             backpackHost,
             canSave: false,
             onClickLogo
