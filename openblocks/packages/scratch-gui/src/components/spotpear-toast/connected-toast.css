@@ -1,0 +1,68 @@
+@import "../../css/colors.css";
+@import "../../css/units.css";
+
+/* OpenBlock / SpotPear: the "Connected" toast under the menu bar (docs/design-connect-flow.md decision 14). */
+.toast {
+    position: fixed;
+    /* right of the menu bar: Scratch's alerts take the top centre */
+    top: 3.75rem;
+    right: 1rem;
+    z-index: 490;
+    width: 24rem;
+    max-width: calc(100vw - 2rem);
+    box-sizing: border-box;
+    display: flex;
+    gap: 0.75rem;
+    align-items: flex-start;
+    padding: 0.875rem 1rem;
+    background: $ui-white;
+    border: 2px solid #0B8E69;
+    border-radius: 0.625rem;
+    box-shadow: 0 6px 20px hsla(0, 0%, 0%, 0.16);
+    color: $text-primary;
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+.icon {
+    flex: 0 0 auto;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 50%;
+    background: hsla(157, 47%, 93%, 1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.body {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 0;
+}
+.title {
+    font-size: 1rem;
+    color: #0B7A57;
+}
+.text {
+    font-size: 0.875rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+.link {
+    align-self: flex-start;
+    background: transparent;
+    border: none;
+    padding: 0.25rem 0;
+    font: bold 0.8125rem "Helvetica Neue", Helvetica, Arial, sans-serif;
+    color: #6B45BF;
+    cursor: pointer;
+}
+.dismiss {
+    width: 2rem;
+    height: 2rem;
+    border: none;
+    background: transparent;
+    color: $text-primary;
+    font-size: 1.125rem;
+    cursor: pointer;
+}

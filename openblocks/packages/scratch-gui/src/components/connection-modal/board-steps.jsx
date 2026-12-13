@@ -2,6 +2,10 @@
  * OpenBlock / SpotPear: the steps of the connection dialog for a hardware board (docs/design-connect-flow.md).
  * The container (containers/connection-modal.jsx) drives the identification and decides the step from the
  * VM's connect-policy verdict (lib/connect-flow.js); these components only render and call back.
+ *
+ * Decisions 9-22 (the redesign the user approved on 2026-12-13): the verdict first (a coloured icon, a heading
+ * and one sentence), versions at a glance with the full table under Details, one recommended button per step,
+ * "Stay offline" for every way out that leaves without connecting.
  */
 import classNames from 'classnames';
 import PropTypes from 'prop-types';
@@ -10,10 +14,9 @@ import {FormattedMessage} from 'react-intl';
 
 import Box from '../box/box.jsx';
 import {copyEditorAddress} from '../../lib/spotpear-browser';
-import Dots from './dots.jsx';
+import {otherSoftware} from '../../lib/connect-flow';
 import backIcon from './icons/back.svg';
 import flashIcon from './icons/flash-chip.svg'; // the chip with an arrow down into it (the user's design)
-import radarIcon from './icons/searching.png';
 import refreshIcon from './icons/refresh.svg';
 import styles from './connection-modal.css';
 
@@ -28,6 +31,7 @@ const ButtonGlyph = ({src, back}) => (
 );
 ButtonGlyph.propTypes = {back: PropTypes.bool, src: PropTypes.string.isRequired};
 
+/** The way out of the older-style steps (the flash fallback, the files check): it leaves without a board. */
 const BackToEditorButton = ({onClick, className}) => (
     <button
         className={classNames(styles.connectionButton, className)}
@@ -39,16 +43,253 @@ const BackToEditorButton = ({onClick, className}) => (
             src={backIcon}
         />
         <FormattedMessage
-            defaultMessage="Back to editor"
-            description="Button of the connection dialog that returns to the editor without a board"
-            id="gui.connection.backToEditor"
+            defaultMessage="Stay offline"
+            description="Button of the connection dialog that closes it and keeps working without a board"
+            id="gui.connection.stayOffline"
         />
     </button>
 );
 BackToEditorButton.propTypes = {className: PropTypes.string, onClick: PropTypes.func};
 
+const VARIANT_CLASS = {primary: styles.btnPrimary, secondary: styles.btnSecondary, quiet: styles.btnQuiet};
+
 /**
- * The two-column table of a board and the editor's image.
+ * A button of the redesigned steps: one `primary` per step (decision 12).
+ * @param {object} props - `variant` primary | secondary | quiet, `left` (pushed to the left), `testId`, `onClick`
+ * @returns {React.ReactElement} the button
+ */
+const ActionButton = ({children, disabled, left, onClick, testId, variant}) => (
+    <button
+        className={classNames(styles.btn, VARIANT_CLASS[variant], {[styles.btnLeft]: left})}
+        data-primary={variant === 'primary' ? 'true' : null}
+        data-testid={testId}
+        disabled={disabled}
+        onClick={onClick}
+    >
+        {children}
+    </button>
+);
+ActionButton.propTypes = {
+    children: PropTypes.node,
+    disabled: PropTypes.bool,
+    left: PropTypes.bool,
+    onClick: PropTypes.func,
+    testId: PropTypes.string,
+    variant: PropTypes.oneOf(['primary', 'secondary', 'quiet']).isRequired
+};
+
+/** "Stay offline" (decision 13): closes the dialog, the editor keeps working without a board. */
+const StayOfflineButton = ({onClick, variant = 'secondary', left}) => (
+    <ActionButton
+        left={left}
+        testId="connect-back"
+        variant={variant}
+        onClick={onClick}
+    >
+        <FormattedMessage
+            defaultMessage="Stay offline"
+            description="Button of the connection dialog that closes it and keeps working without a board"
+            id="gui.connection.stayOffline"
+        />
+    </ActionButton>
+);
+StayOfflineButton.propTypes = {left: PropTypes.bool, onClick: PropTypes.func, variant: PropTypes.string};
+
+const TONE_CLASS = {
+    ok: styles.toneOk,
+    update: styles.toneUpdate,
+    blocked: styles.toneBlocked,
+    newer: styles.toneNewer,
+    plain: styles.tonePlain
+};
+/** A chip with an arrow down into it: the install glyph. */
+const CHIP_PATH = 'M8 6h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zM12 9v6M9.5 12.5L12 15l2.5-2.5';
+const TONE_INK = {ok: '#0B7A57', update: '#8A5300', blocked: '#B3261E', newer: '#1F5FBF', plain: '#6B45BF'};
+
+/**
+ * The verdict's round icon (decision 10), drawn in the tone's ink.
+ * @param {object} props - `tone`, `glyph`: check | up | bang | info | clock | chip
+ * @returns {React.ReactElement} the icon
+ */
+const VerdictGlyph = ({glyph, tone}) => {
+    const ink = TONE_INK[tone] || TONE_INK.plain;
+    const paths = {
+        check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
+        up: <React.Fragment><path d="M12 19V5" /><path d="M6 11l6-6 6 6" /></React.Fragment>,
+        bang: <React.Fragment><path d="M12 6v8" /><path d="M12 18.5v.01" /></React.Fragment>,
+        info: <React.Fragment><path d="M12 11v7" /><path d="M12 6.5v.01" /></React.Fragment>,
+        clock: <path d="M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16zM12 8v4.5l3 2" />,
+        chip: <path d={CHIP_PATH} />
+    };
+    return (
+        <svg
+            aria-hidden="true"
+            fill="none"
+            height="24"
+            stroke={ink}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth="2.4"
+            viewBox="0 0 24 24"
+            width="24"
+        >
+            {paths[glyph] || paths.info}
+        </svg>
+    );
+};
+VerdictGlyph.propTypes = {glyph: PropTypes.string, tone: PropTypes.string};
+
+/**
+ * The verdict that opens every board step: the icon, the heading (the step's `connect-outcome`) and a sentence.
+ * @param {object} props - `tone`, `glyph`, `outcome`, `state`, `stage`, `title`, `text`
+ * @returns {React.ReactElement} the verdict
+ */
+const Verdict = ({glyph, outcome, stage, state, text, title, tone}) => (
+    <div className={classNames(styles.verdict, TONE_CLASS[tone] || TONE_CLASS.plain)}>
+        <div className={styles.verdictIcon}>
+            <VerdictGlyph
+                glyph={glyph}
+                tone={tone}
+            />
+        </div>
+        <div className={styles.verdictBody}>
+            <h2
+                className={styles.verdictTitle}
+                data-outcome={outcome}
+                data-stage={stage || null}
+                data-state={state || null}
+                data-testid="connect-outcome"
+                data-tone={tone}
+            >
+                {title}
+            </h2>
+            {text ? (
+                <p
+                    className={styles.verdictText}
+                    data-testid="version-verdict"
+                >
+                    {text}
+                </p>
+            ) : null}
+        </div>
+    </div>
+);
+Verdict.propTypes = {
+    glyph: PropTypes.string,
+    outcome: PropTypes.string.isRequired,
+    stage: PropTypes.string,
+    state: PropTypes.string,
+    text: PropTypes.node,
+    title: PropTypes.node.isRequired,
+    tone: PropTypes.string.isRequired
+};
+
+/** A redesigned board step: the frame (decision 9) and its footer of buttons. */
+const BoardStep = ({children, footer}) => (
+    <Box className={styles.body}>
+        <div className={styles.boardFrame}>{children}</div>
+        {footer ? <div className={styles.boardFooter}>{footer}</div> : null}
+    </Box>
+);
+BoardStep.propTypes = {children: PropTypes.node, footer: PropTypes.node};
+
+/**
+ * Versions at a glance (decision 11): "Board 1.7.0 → This editor 1.9.0", each image and build date under it.
+ * @param {object} props - `board` and `editor`: `{label, value, meta}`; `newer` draws ≠ instead of the arrow
+ * @returns {React.ReactElement} the line
+ */
+const VersionsLine = ({board, editor, newer}) => {
+    const column = side => (
+        <div className={styles.versionsCol}>
+            <span className={styles.versionsLabel}>{side.label}</span>
+            <span className={styles.versionsValue}>{side.value || '—'}</span>
+            {side.meta ? <span className={styles.versionsMeta}>{side.meta}</span> : null}
+        </div>
+    );
+    return (
+        <div
+            className={styles.versionsLine}
+            data-testid="versions-line"
+        >
+            {column(board)}
+            {newer ? (
+                <span
+                    aria-hidden="true"
+                    style={{fontSize: '1.125rem', fontWeight: 'bold', color: '#855CD6'}}
+                >
+                    {'≠'}
+                </span>
+            ) : (
+                <svg
+                    aria-hidden="true"
+                    fill="none"
+                    height="16"
+                    stroke="#855CD6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="2"
+                    viewBox="0 0 28 16"
+                    width="28"
+                >
+                    <path d="M2 8h22" />
+                    <path d="M18 2l6 6-6 6" />
+                </svg>
+            )}
+            {column(editor)}
+        </div>
+    );
+};
+const SIDE = PropTypes.shape({label: PropTypes.node, value: PropTypes.node, meta: PropTypes.node});
+VersionsLine.propTypes = {board: SIDE.isRequired, editor: SIDE.isRequired, newer: PropTypes.bool};
+
+/** The image and build date under a version, "3eab37bc00 · 2026-12-13". */
+const imageMeta = side => [side && side.image, side && side.built].filter(Boolean).join(' · ') || null;
+
+/** The chevron of a fold-out button. */
+const Chevron = ({open}) => (
+    <svg
+        aria-hidden="true"
+        fill="none"
+        height="12"
+        stroke="#6B45BF"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="2"
+        viewBox="0 0 12 12"
+        width="12"
+    >
+        {open ? <path d="M2 4l4 4 4-4" /> : <path d="M4 2l4 4-4 4" />}
+    </svg>
+);
+Chevron.propTypes = {open: PropTypes.bool};
+
+/**
+ * A fold-out: the button and, once opened, its content (Details, Show the log).
+ * @param {object} props - `label`, `testId`, `children`
+ * @returns {React.ReactElement} the fold-out
+ */
+const FoldOut = ({children, label, testId}) => {
+    const [open, setOpen] = useState(false);
+    const toggle = useCallback(() => setOpen(value => !value), []);
+    return (
+        <React.Fragment>
+            <button
+                aria-expanded={open}
+                className={styles.linkButton}
+                data-testid={testId}
+                onClick={toggle}
+            >
+                <Chevron open={open} />
+                {label}
+            </button>
+            {open ? children : null}
+        </React.Fragment>
+    );
+};
+FoldOut.propTypes = {children: PropTypes.node, label: PropTypes.node.isRequired, testId: PropTypes.string};
+
+/**
+ * The two-column table of a board and the editor's image (under Details, and in the connected step).
  * @param {object} props - `columns` from `versionColumns`
  * @returns {React.ReactElement} the table
  */
@@ -72,9 +313,9 @@ const VersionTable = ({columns}) => {
                     </th>
                     <th>
                         <FormattedMessage
-                            defaultMessage="Editor"
+                            defaultMessage="This editor"
                             description="Column of the version dialog: the image this editor ships"
-                            id="gui.connection.version.editor"
+                            id="gui.connection.version.thisEditor"
                         />
                     </th>
                 </tr>
@@ -94,9 +335,9 @@ const VersionTable = ({columns}) => {
                 <tr>
                     <td>
                         <FormattedMessage
-                            defaultMessage="Image"
+                            defaultMessage="Firmware"
                             description="Row of the version dialog: the firmware image version"
-                            id="gui.connection.version.image"
+                            id="gui.connection.version.firmware"
                         />
                     </td>
                     <td data-testid="version-board-image">{cell(columns.board.image)}</td>
@@ -132,165 +373,214 @@ VersionTable.propTypes = {
     columns: PropTypes.shape({board: PropTypes.object, editor: PropTypes.object}).isRequired
 };
 
+const DETAILS_LABEL = (
+    <FormattedMessage
+        defaultMessage="Details"
+        description="Fold-out of the connection dialog that shows the full version table"
+        id="gui.connection.details"
+    />
+);
+
+/** A spinner and a line of text: identifying, reconnecting. */
+const SpinnerRow = ({children}) => (
+    <div className={styles.spinnerRow}>
+        <svg
+            aria-hidden="true"
+            className={styles.spinner}
+            fill="none"
+            height="22"
+            viewBox="0 0 22 22"
+            width="22"
+        >
+            <circle
+                cx="11"
+                cy="11"
+                r="8.5"
+                stroke="hsla(260, 45%, 90%, 1)"
+                strokeWidth="3"
+            />
+            <path
+                d="M11 2.5a8.5 8.5 0 0 1 8.5 8.5"
+                stroke="#855CD6"
+                strokeLinecap="round"
+                strokeWidth="3"
+            />
+        </svg>
+        <span>{children}</span>
+    </div>
+);
+SpinnerRow.propTypes = {children: PropTypes.node};
+
 /** Looking for the board on the port and identifying it. */
 const IdentifyStep = props => (
-    <Box className={styles.body}>
-        <Box className={styles.activityArea}>
-            <div className={styles.activityAreaInfo}>
-                <div className={styles.centeredRow}>
-                    <img
-                        className={classNames(styles.radarSmall, styles.radarSpin)}
-                        src={radarIcon}
-                    />
-                    {props.switchingTo ? (
-                        <FormattedMessage
-                            defaultMessage="Switching the editor to {board}…"
-                            description="Text of the connection dialog while the editor switches to the detected board"
-                            id="gui.connection.switching"
-                            values={{board: props.switchingTo}}
-                        />
-                    ) : (
-                        <FormattedMessage
-                            defaultMessage="Looking for the board and checking it…"
-                            description="Text of the connection dialog while the board on the port is identified"
-                            id="gui.connection.identifying"
-                        />
-                    )}
-                </div>
-            </div>
-        </Box>
-        <Box className={styles.bottomArea}>
-            <Dots
-                className={styles.bottomAreaItem}
-                counter={0}
-                total={3}
-            />
-            <div className={classNames(styles.bottomAreaItem, styles.buttonRow)}>
-                <BackToEditorButton onClick={props.onCancel} />
-            </div>
-        </Box>
-    </Box>
+    <BoardStep footer={<StayOfflineButton onClick={props.onCancel} />}>
+        <SpinnerRow>
+            {props.switchingTo ? (
+                <FormattedMessage
+                    defaultMessage="Switching the editor to {board}…"
+                    description="Text of the connection dialog while the editor switches to the detected board"
+                    id="gui.connection.switching"
+                    values={{board: props.switchingTo}}
+                />
+            ) : (
+                <FormattedMessage
+                    defaultMessage="Looking for the board and checking it…"
+                    description="Text of the connection dialog while the board on the port is identified"
+                    id="gui.connection.identifying"
+                />
+            )}
+        </SpinnerRow>
+    </BoardStep>
 );
 IdentifyStep.propTypes = {onCancel: PropTypes.func.isRequired, switchingTo: PropTypes.string};
 
-/** Nothing that answers like our firmware: offer the selected board's image. */
-const UnknownSoftwareStep = props => (
-    <Box className={styles.body}>
-        <Box className={classNames(styles.activityArea, styles.boardStep)}>
-            <div
-                className={styles.boardStepTitle}
-                data-testid="connect-outcome"
-                data-outcome="unknownSoftware"
-            >
-                <FormattedMessage
-                    defaultMessage="Unknown board software"
-                    description="Title of the connection dialog step for a board without the Scratch MicroPython firmware"
-                    id="gui.connection.unknownSoftware.title"
-                />
-            </div>
-            <div className={styles.boardStepText}>
-                <FormattedMessage
-                    defaultMessage="This board does not answer like a board with the Scratch MicroPython software. You may flash it with the Scratch MicroPython software for {board} to use it with this editor (API {api}, image {image} built {built})."
-                    description="Explanation shown for a board without the Scratch MicroPython firmware"
-                    id="gui.connection.unknownSoftware.text"
-                    values={{
-                        board: props.boardName || '?',
-                        api: props.editor.api || '?',
-                        image: props.editor.image || '?',
-                        built: props.editor.built || '?'
-                    }}
-                />
-            </div>
-            {props.detail ? <div className={styles.boardStepDetail}>{props.detail}</div> : null}
-        </Box>
-        <Box className={styles.bottomArea}>
-            <Dots
-                error
-                className={styles.bottomAreaItem}
-                total={3}
-            />
-            <div className={classNames(styles.bottomAreaItem, styles.buttonRow)}>
-                <BackToEditorButton onClick={props.onCancel} />
-                <button
-                    className={styles.connectionButton}
-                    data-testid="connect-flash"
-                    disabled={!props.canFlash}
-                    onClick={props.onFlash}
-                >
-                    <ButtonGlyph src={flashIcon} />
-                    <FormattedMessage
-                        defaultMessage="Flash / Update board"
-                        description="Button that flashes the selected board's firmware onto the board"
-                        id="gui.connection.flashUpdateBoard"
-                    />
-                </button>
-            </div>
-        </Box>
-    </Box>
+const INSTALL_LABEL = (
+    <FormattedMessage
+        defaultMessage="Install SpotPear Blocks firmware"
+        description="Button that installs the selected board's SpotPear Blocks firmware"
+        id="gui.connection.installFirmware"
+    />
 );
+
+/** Nothing that answers like our firmware: offer the selected board's image (decision 18). */
+const UnknownSoftwareStep = props => {
+    const sw = otherSoftware(props.compatibility);
+    const is2025 = sw.kind === 'spotpear2025';
+    const banner = (props.compatibility && (props.compatibility.name || props.compatibility.machine)) || '';
+    const version2025 = (/\(version ([^)]+)\)/.exec(banner) || [])[1] || null;
+    return (
+        <BoardStep
+            footer={(
+                <React.Fragment>
+                    <StayOfflineButton onClick={props.onCancel} />
+                    <ActionButton
+                        disabled={!props.canFlash}
+                        testId="connect-flash"
+                        variant="primary"
+                        onClick={props.onFlash}
+                    >
+                        {INSTALL_LABEL}
+                    </ActionButton>
+                </React.Fragment>
+            )}
+        >
+            <Verdict
+                glyph="up"
+                outcome="unknownSoftware"
+                state={props.compatibility ? props.compatibility.state : null}
+                text={is2025 ? (
+                    <FormattedMessage
+                        defaultMessage="SpotPear Blocks needs its own firmware on the board. Installing it takes about a minute. Programs saved on the board by the 2025 editor are not kept." // eslint-disable-line @stylistic/max-len
+                        description="Explanation for a board on the 2025 SpotPear firmware"
+                        id="gui.connection.unknownSoftware.text2025"
+                    />
+                ) : (
+                    <FormattedMessage
+                        defaultMessage="SpotPear Blocks needs its own firmware on this board. Installing it takes about a minute and replaces the software on the board." // eslint-disable-line @stylistic/max-len
+                        description="Explanation for a board with software other than SpotPear Blocks firmware"
+                        id="gui.connection.unknownSoftware.textOther"
+                    />
+                )}
+                title={is2025 ? (
+                    <FormattedMessage
+                        defaultMessage="This {product} runs the 2025 SpotPear firmware"
+                        description="Heading for a board on the 2025 SpotPear firmware"
+                        id="gui.connection.unknownSoftware.title2025"
+                        values={{product: sw.product || 'board'}}
+                    />
+                ) : (
+                    <FormattedMessage
+                        defaultMessage="This board has other software"
+                        description="Heading for a board without the SpotPear Blocks firmware"
+                        id="gui.connection.unknownSoftware.titleOther"
+                    />
+                )}
+                tone="update"
+            />
+            <VersionsLine
+                board={{
+                    label: 'Board',
+                    value: is2025 ? '2025 firmware' : 'Other software',
+                    meta: is2025 ? version2025 : null
+                }}
+                editor={{label: 'SpotPear Blocks', value: props.editor.api, meta: imageMeta(props.editor)}}
+            />
+            {props.detail ? (
+                <FoldOut
+                    label={DETAILS_LABEL}
+                    testId="connect-details"
+                >
+                    <p className={styles.boardStepDetail}>{props.detail}</p>
+                </FoldOut>
+            ) : null}
+        </BoardStep>
+    );
+};
+UnknownSoftwareStep.propTypes = {
+    canFlash: PropTypes.bool,
+    compatibility: PropTypes.object,
+    detail: PropTypes.string,
+    editor: PropTypes.object.isRequired,
+    onCancel: PropTypes.func.isRequired,
+    onFlash: PropTypes.func.isRequired
+};
+
 /**
  * The chip sits in the ROM's download mode (BOOT0 low at reset): the ladder reset it once and it came back the
  * same way (docs/design-board-recovery.md, decisions 17-18). Try again once the key is released, or flash it.
  */
 const InBootloaderStep = props => (
-    <Box className={styles.body}>
-        <Box className={classNames(styles.activityArea, styles.boardStep)}>
-            <div
-                className={styles.boardStepTitle}
-                data-testid="connect-outcome"
-                data-outcome="inBootloader"
-            >
-                <FormattedMessage
-                    defaultMessage="Board in BOOT0 reflash mode"
-                    description="Title of the connection dialog step for a board sitting in the ESP32 ROM download mode"
-                    id="gui.connection.inBootloader.title"
+    <BoardStep
+        footer={(
+            <React.Fragment>
+                <StayOfflineButton
+                    left
+                    variant="quiet"
+                    onClick={props.onCancel}
                 />
-            </div>
-            <div className={styles.boardStepText}>
-                <FormattedMessage
-                    defaultMessage="This board is in its ROM download mode (the BOOT0 emergency / reflash mode): its BOOT0 key is held down or GPIO0 is tied low, so it did not start its firmware. The editor reset it once and it came back the same way. Release the key and try again to boot normally, or flash the Scratch MicroPython software for {board} and then release it."
-                    description="Explanation shown for a board sitting in the ESP32 ROM download mode"
-                    id="gui.connection.inBootloader.text"
-                    values={{board: props.boardName || '?'}}
-                />
-            </div>
-        </Box>
-        <Box className={styles.bottomArea}>
-            <Dots
-                error
-                className={styles.bottomAreaItem}
-                total={3}
-            />
-            <div className={classNames(styles.bottomAreaItem, styles.buttonRow)}>
-                <BackToEditorButton onClick={props.onCancel} />
-                <button
-                    className={styles.connectionButton}
-                    data-testid="connect-retry"
+                <ActionButton
+                    disabled={!props.canFlash}
+                    testId="connect-flash"
+                    variant="secondary"
+                    onClick={props.onFlash}
+                >
+                    {INSTALL_LABEL}
+                </ActionButton>
+                <ActionButton
+                    testId="connect-retry"
+                    variant="primary"
                     onClick={props.onRetry}
                 >
-                    <ButtonGlyph src={refreshIcon} />
                     <FormattedMessage
                         defaultMessage="Try again"
                         description="Button that identifies the board again after the BOOT0 key was released"
                         id="gui.connection.inBootloader.tryAgain"
                     />
-                </button>
-                <button
-                    className={styles.connectionButton}
-                    data-testid="connect-flash"
-                    disabled={!props.canFlash}
-                    onClick={props.onFlash}
-                >
-                    <ButtonGlyph src={flashIcon} />
-                    <FormattedMessage
-                        defaultMessage="Flash / Update board"
-                        description="Button that flashes the selected board's firmware onto the board"
-                        id="gui.connection.flashUpdateBoard"
-                    />
-                </button>
-            </div>
-        </Box>
-    </Box>
+                </ActionButton>
+            </React.Fragment>
+        )}
+    >
+        <Verdict
+            glyph="bang"
+            outcome="inBootloader"
+            text={(
+                <FormattedMessage
+                    defaultMessage="This board is in its ROM download mode (the BOOT0 emergency / reflash mode): its BOOT0 key is held down or GPIO0 is tied low, so it did not start its firmware. The editor reset it once and it came back the same way. Release the key and try again to boot normally, or flash the SpotPear Blocks firmware for {board} and then release it." // eslint-disable-line @stylistic/max-len
+                    description="Explanation shown for a board sitting in the ESP32 ROM download mode"
+                    id="gui.connection.inBootloader.text"
+                    values={{board: props.boardName || '?'}}
+                />
+            )}
+            title={(
+                <FormattedMessage
+                    defaultMessage="Board in BOOT0 reflash mode"
+                    description="Title of the connection dialog step for a board sitting in the ESP32 ROM download mode"
+                    id="gui.connection.inBootloader.title"
+                />
+            )}
+            tone="update"
+        />
+    </BoardStep>
 );
 InBootloaderStep.propTypes = {
     boardName: PropTypes.string,
@@ -300,33 +590,22 @@ InBootloaderStep.propTypes = {
     onRetry: PropTypes.func
 };
 
-UnknownSoftwareStep.propTypes = {
-    boardName: PropTypes.string,
-    canFlash: PropTypes.bool,
-    detail: PropTypes.string,
-    editor: PropTypes.object.isRequired,
-    onCancel: PropTypes.func.isRequired,
-    onFlash: PropTypes.func.isRequired
-};
-
 /** Our firmware, but a board id this editor has no profile for. */
 const UnknownBoardStep = props => (
-    <Box className={styles.body}>
-        <Box className={classNames(styles.activityArea, styles.boardStep)}>
-            <div
-                className={styles.boardStepTitle}
-                data-testid="connect-outcome"
-                data-outcome="unknownBoard"
-            >
+    <BoardStep
+        footer={(
+            <StayOfflineButton
+                variant="primary"
+                onClick={props.onCancel}
+            />
+        )}
+    >
+        <Verdict
+            glyph="info"
+            outcome="unknownBoard"
+            text={(
                 <FormattedMessage
-                    defaultMessage="Unknown board"
-                    description="Title of the connection dialog step for a board id the editor does not know"
-                    id="gui.connection.unknownBoard.title"
-                />
-            </div>
-            <div className={styles.boardStepText}>
-                <FormattedMessage
-                    defaultMessage="This board runs the Scratch MicroPython software and calls itself {boardId} ({name}, image {image}, API {api}), but this editor has no profile for it. It may be added from its URL on the boards page."
+                    defaultMessage="This board runs the SpotPear Blocks firmware and calls itself {boardId} ({name}, image {image}, API {api}), but this editor has no profile for it. It may be added from its URL on the boards page." // eslint-disable-line @stylistic/max-len
                     description="Explanation shown for a board whose id is not in the editor's board list"
                     id="gui.connection.unknownBoard.text"
                     values={{
@@ -336,26 +615,24 @@ const UnknownBoardStep = props => (
                         api: props.compatibility.boardApi || '?'
                     }}
                 />
-            </div>
-        </Box>
-        <Box className={styles.bottomArea}>
-            <Dots
-                error
-                className={styles.bottomAreaItem}
-                total={3}
-            />
-            <div className={classNames(styles.bottomAreaItem, styles.buttonRow)}>
-                <BackToEditorButton onClick={props.onCancel} />
-            </div>
-        </Box>
-    </Box>
+            )}
+            title={(
+                <FormattedMessage
+                    defaultMessage="Unknown board"
+                    description="Title of the connection dialog step for a board id the editor does not know"
+                    id="gui.connection.unknownBoard.title"
+                />
+            )}
+            tone="newer"
+        />
+    </BoardStep>
 );
 UnknownBoardStep.propTypes = {
     compatibility: PropTypes.object.isRequired,
     onCancel: PropTypes.func.isRequired
 };
 
-/** The board on the cable is another profile this editor knows: switch, with the project prompts. */
+/** The board on the cable is another profile this editor knows: switch, with the project prompts (decision 8). */
 class SwitchBoardStep extends React.Component {
     constructor (props) {
         super(props);
@@ -381,204 +658,195 @@ class SwitchBoardStep extends React.Component {
     handleSkipSave () {
         this.setState({stage: 'replace'});
     }
+    renderFooter () {
+        const {canFlash} = this.props;
+        const {stage} = this.state;
+        if (stage === 'save') {
+            return (
+                <React.Fragment>
+                    <ActionButton
+                        testId="connect-skip-save"
+                        variant="secondary"
+                        onClick={this.handleSkipSave}
+                    >
+                        <FormattedMessage
+                            defaultMessage="Continue without saving"
+                            description="Button that skips saving before the board switch"
+                            id="gui.connection.switchBoard.skipSave"
+                        />
+                    </ActionButton>
+                    <ActionButton
+                        testId="connect-save"
+                        variant="primary"
+                        onClick={this.handleSaved}
+                    >
+                        <FormattedMessage
+                            defaultMessage="Save to your computer"
+                            description="Button that downloads the project before the board switch"
+                            id="gui.connection.switchBoard.saveButton"
+                        />
+                    </ActionButton>
+                </React.Fragment>
+            );
+        }
+        if (stage === 'replace') {
+            return (
+                <React.Fragment>
+                    <StayOfflineButton onClick={this.props.onCancel} />
+                    <ActionButton
+                        testId="connect-replace"
+                        variant="primary"
+                        onClick={this.props.onSwitchBoard}
+                    >
+                        <FormattedMessage
+                            defaultMessage="Replace the project and switch"
+                            description="Button that confirms the project replacement and the board switch"
+                            id="gui.connection.switchBoard.replaceButton"
+                        />
+                    </ActionButton>
+                </React.Fragment>
+            );
+        }
+        return (
+            <React.Fragment>
+                <ActionButton
+                    testId="connect-keep"
+                    variant="secondary"
+                    onClick={this.props.onCancel}
+                >
+                    <FormattedMessage
+                        defaultMessage="1. Return to editor"
+                        description="Button of the switch-board step that keeps the selected board and closes the dialog" // eslint-disable-line @stylistic/max-len
+                        id="gui.connection.switchBoard.keep"
+                    />
+                </ActionButton>
+                <ActionButton
+                    testId="connect-switch"
+                    variant="primary"
+                    onClick={this.handleSwitch}
+                >
+                    <FormattedMessage
+                        defaultMessage="2. Switch"
+                        description="Button of the switch-board step that switches the editor to the detected board"
+                        id="gui.connection.switchBoard.switch"
+                    />
+                </ActionButton>
+                <ActionButton
+                    disabled={!canFlash}
+                    testId="connect-reflash"
+                    variant="secondary"
+                    onClick={this.props.onFlash}
+                >
+                    <FormattedMessage
+                        defaultMessage="3. Reflash"
+                        description="Button of the switch-board step that flashes the selected board's software onto the connected board" // eslint-disable-line @stylistic/max-len
+                        id="gui.connection.switchBoard.reflash"
+                    />
+                </ActionButton>
+            </React.Fragment>
+        );
+    }
     render () {
         const {target, compatibility, selectedName, editor, canFlash} = this.props;
         const {stage} = this.state;
         return (
-            <Box className={styles.body}>
-                <Box className={classNames(styles.activityArea, styles.boardStep)}>
-                    <div
-                        className={styles.boardStepTitle}
-                        data-testid="connect-outcome"
-                        data-outcome="switchBoard"
-                        data-stage={stage}
-                    >
+            <BoardStep footer={this.renderFooter()}>
+                <Verdict
+                    glyph="info"
+                    outcome="switchBoard"
+                    stage={stage}
+                    text={stage === 'ask' ? (
                         <FormattedMessage
-                            defaultMessage="The board you connected to identifies as a {detected}, but the project is set up for {selected}."
-                            description="Title of the connection dialog step when the connected board is another known board"
+                            defaultMessage="{name}, image {image}, API {api}"
+                            description="What the connected board reported, under the switch-board step's title"
+                            id="gui.connection.switchBoard.detected"
+                            values={{
+                                name: compatibility.boardName || '?',
+                                image: compatibility.firmwareVersion || '?',
+                                api: compatibility.boardApi || '?'
+                            }}
+                        />
+                    ) : null}
+                    title={(
+                        <FormattedMessage
+                            defaultMessage="The board you connected to identifies as a {detected}, but the project is set up for {selected}." // eslint-disable-line @stylistic/max-len
+                            description="Title of the connection dialog step when the connected board is another known board" // eslint-disable-line @stylistic/max-len
                             id="gui.connection.switchBoard.title"
                             values={{detected: target.name, selected: selectedName}}
                         />
-                    </div>
-                    {stage === 'ask' && (
-                        <div className={styles.boardStepDetail}>
-                            <FormattedMessage
-                                defaultMessage="{name}, image {image}, API {api}"
-                                description="What the connected board reported, under the switch-board step's title"
-                                id="gui.connection.switchBoard.detected"
-                                values={{
-                                    name: compatibility.boardName || '?',
-                                    image: compatibility.firmwareVersion || '?',
-                                    api: compatibility.boardApi || '?'
-                                }}
-                            />
-                        </div>
                     )}
-                    <div className={styles.boardStepText}>
-                        {stage === 'ask' && (
-                            // docs/design-connect-flow.md decision 8: the three ways out, each with its button.
-                            <ol
-                                className={styles.boardStepOptions}
-                                data-testid="switch-options"
-                            >
-                                <li className={styles.boardStepOption}>
+                    tone="update"
+                />
+                <div className={styles.boardStepText}>
+                    {stage === 'ask' && (
+                        // docs/design-connect-flow.md decision 8: the three ways out, each with its button.
+                        <ol
+                            className={styles.boardStepOptions}
+                            data-testid="switch-options"
+                        >
+                            <li className={styles.boardStepOption}>
+                                <FormattedMessage
+                                    defaultMessage="Keep the editor's board, {selected}, as it is and disconnect from the {detected}." // eslint-disable-line @stylistic/max-len
+                                    description="First option of the switch-board step"
+                                    id="gui.connection.switchBoard.option.keep"
+                                    values={{detected: target.name, selected: selectedName}}
+                                />
+                            </li>
+                            <li className={styles.boardStepOption}>
+                                <FormattedMessage
+                                    defaultMessage="Switch the editor to {detected}. A fresh project opens with the palette for this board." // eslint-disable-line @stylistic/max-len
+                                    description="Second option of the switch-board step"
+                                    id="gui.connection.switchBoard.option.switch"
+                                    values={{detected: target.name}}
+                                />
+                            </li>
+                            <li className={styles.boardStepOption}>
+                                <FormattedMessage
+                                    defaultMessage="Reflash the connected board to match the editor's board, {selected} (image {image}, API {api})." // eslint-disable-line @stylistic/max-len
+                                    description="Third option of the switch-board step"
+                                    id="gui.connection.switchBoard.option.reflash"
+                                    values={{
+                                        selected: selectedName,
+                                        image: (editor && editor.image) || '?',
+                                        api: (editor && editor.api) || '?'
+                                    }}
+                                />
+                                <div className={styles.boardStepWarning}>
                                     <FormattedMessage
-                                        defaultMessage="Keep the editor's board, {selected}, as it is and disconnect from the {detected}."
-                                        description="First option of the switch-board step"
-                                        id="gui.connection.switchBoard.option.keep"
-                                        values={{detected: target.name, selected: selectedName}}
+                                        defaultMessage="NOTE: flashing the wrong software onto a board can result in permanent hardware damage. This editor cannot detect which hardware board is connected; please confirm it visually before proceeding." // eslint-disable-line @stylistic/max-len
+                                        description="Warning under the reflash option of the switch-board step"
+                                        id="gui.connection.switchBoard.reflashWarning"
                                     />
-                                </li>
-                                <li className={styles.boardStepOption}>
-                                    <FormattedMessage
-                                        defaultMessage="Switch the editor to {detected}. A fresh project opens with the palette for this board."
-                                        description="Second option of the switch-board step"
-                                        id="gui.connection.switchBoard.option.switch"
-                                        values={{detected: target.name}}
-                                    />
-                                </li>
-                                <li className={styles.boardStepOption}>
-                                    <FormattedMessage
-                                        defaultMessage="Reflash the connected board to match the editor's board, {selected} (image {image}, API {api})."
-                                        description="Third option of the switch-board step"
-                                        id="gui.connection.switchBoard.option.reflash"
-                                        values={{
-                                            selected: selectedName,
-                                            image: (editor && editor.image) || '?',
-                                            api: (editor && editor.api) || '?'
-                                        }}
-                                    />
-                                    <div className={styles.boardStepWarning}>
+                                </div>
+                                {canFlash ? null : (
+                                    <div className={styles.boardStepDetail}>
                                         <FormattedMessage
-                                            defaultMessage="NOTE: flashing the wrong software onto a board can result in permanent hardware damage. This editor cannot detect which hardware board is connected; please confirm it visually before proceeding."
-                                            description="Warning under the reflash option of the switch-board step"
-                                            id="gui.connection.switchBoard.reflashWarning"
+                                            defaultMessage="No software image is bundled for {selected} yet."
+                                            description="Shown when the selected board has no firmware image to flash"
+                                            id="gui.connection.switchBoard.noImage"
+                                            values={{selected: selectedName}}
                                         />
                                     </div>
-                                    {canFlash ? null : (
-                                        <div className={styles.boardStepDetail}>
-                                            <FormattedMessage
-                                                defaultMessage="No software image is bundled for {selected} yet."
-                                                description="Shown when the selected board has no firmware image to flash"
-                                                id="gui.connection.switchBoard.noImage"
-                                                values={{selected: selectedName}}
-                                            />
-                                        </div>
-                                    )}
-                                </li>
-                            </ol>
-                        )}
-                        {stage === 'save' && (
-                            <FormattedMessage
-                                defaultMessage="Your project has unsaved changes. Save it to your computer first?"
-                                description="Save prompt of the switch-board step"
-                                id="gui.connection.switchBoard.save"
-                            />
-                        )}
-                        {stage === 'replace' && (
-                            <FormattedMessage
-                                defaultMessage="The project will be replaced with a blank one because the board changed. Continue?"
-                                description="Replace warning of the switch-board step"
-                                id="gui.connection.switchBoard.replace"
-                            />
-                        )}
-                    </div>
-                </Box>
-                <Box className={styles.bottomArea}>
-                    <Dots
-                        className={styles.bottomAreaItem}
-                        counter={1}
-                        total={3}
-                    />
-                    <div className={classNames(styles.bottomAreaItem, styles.buttonRow)}>
-                        {stage === 'ask' && (
-                            <React.Fragment>
-                                <button
-                                    className={styles.connectionButton}
-                                    data-testid="connect-keep"
-                                    onClick={this.props.onCancel}
-                                >
-                                    <ButtonGlyph
-                                        back
-                                        src={backIcon}
-                                    />
-                                    <FormattedMessage
-                                        defaultMessage="1. Return to editor"
-                                        description="Button of the switch-board step that keeps the selected board and closes the dialog"
-                                        id="gui.connection.switchBoard.keep"
-                                    />
-                                </button>
-                                <button
-                                    className={styles.connectionButton}
-                                    data-testid="connect-switch"
-                                    onClick={this.handleSwitch}
-                                >
-                                    <FormattedMessage
-                                        defaultMessage="2. Switch"
-                                        description="Button of the switch-board step that switches the editor to the detected board"
-                                        id="gui.connection.switchBoard.switch"
-                                    />
-                                </button>
-                                <button
-                                    className={classNames(styles.connectionButton, styles.redButton)}
-                                    data-testid="connect-reflash"
-                                    disabled={!canFlash}
-                                    onClick={this.props.onFlash}
-                                >
-                                    <ButtonGlyph src={flashIcon} />
-                                    <FormattedMessage
-                                        defaultMessage="3. Reflash"
-                                        description="Button of the switch-board step that flashes the selected board's software onto the connected board"
-                                        id="gui.connection.switchBoard.reflash"
-                                    />
-                                </button>
-                            </React.Fragment>
-                        )}
-                        {stage === 'save' && (
-                            <React.Fragment>
-                                <button
-                                    className={styles.connectionButton}
-                                    data-testid="connect-save"
-                                    onClick={this.handleSaved}
-                                >
-                                    <FormattedMessage
-                                        defaultMessage="Save to your computer"
-                                        description="Button that downloads the project before the board switch"
-                                        id="gui.connection.switchBoard.saveButton"
-                                    />
-                                </button>
-                                <button
-                                    className={classNames(styles.connectionButton, styles.redButton)}
-                                    data-testid="connect-skip-save"
-                                    onClick={this.handleSkipSave}
-                                >
-                                    <FormattedMessage
-                                        defaultMessage="Continue without saving"
-                                        description="Button that skips saving before the board switch"
-                                        id="gui.connection.switchBoard.skipSave"
-                                    />
-                                </button>
-                            </React.Fragment>
-                        )}
-                        {stage === 'replace' && (
-                            <React.Fragment>
-                                <BackToEditorButton onClick={this.props.onCancel} />
-                                <button
-                                    className={classNames(styles.connectionButton, styles.redButton)}
-                                    data-testid="connect-replace"
-                                    onClick={this.props.onSwitchBoard}
-                                >
-                                    <FormattedMessage
-                                        defaultMessage="Replace the project and switch"
-                                        description="Button that confirms the project replacement and the board switch"
-                                        id="gui.connection.switchBoard.replaceButton"
-                                    />
-                                </button>
-                            </React.Fragment>
-                        )}
-                    </div>
-                </Box>
-            </Box>
+                                )}
+                            </li>
+                        </ol>
+                    )}
+                    {stage === 'save' && (
+                        <FormattedMessage
+                            defaultMessage="Your project has unsaved changes. Save it to your computer first?"
+                            description="Save prompt of the switch-board step"
+                            id="gui.connection.switchBoard.save"
+                        />
+                    )}
+                    {stage === 'replace' && (
+                        <FormattedMessage
+                            defaultMessage="The project will be replaced with a blank one because the board changed. Continue?" // eslint-disable-line @stylistic/max-len
+                            description="Replace warning of the switch-board step"
+                            id="gui.connection.switchBoard.replace"
+                        />
+                    )}
+                </div>
+            </BoardStep>
         );
     }
 }
@@ -596,137 +864,447 @@ SwitchBoardStep.propTypes = {
     target: PropTypes.shape({name: PropTypes.string, deviceId: PropTypes.string}).isRequired
 };
 
-/** The version dialog: the two columns, the verdict, Cancel / OK / Reflash. */
+const UPDATE_BOARD_LABEL = (
+    <FormattedMessage
+        defaultMessage="Update board"
+        description="Button that installs the editor's newer firmware onto the board"
+        id="gui.connection.updateBoard"
+    />
+);
+const USE_AS_IT_IS_LABEL = (
+    <FormattedMessage
+        defaultMessage="Use as it is"
+        description="Button that connects to the board without changing its firmware"
+        id="gui.connection.useAsItIs"
+    />
+);
+
+/** The verdict of each version case (decisions 14-17): heading, sentence, icon. */
+const VERSION_TEXT = {
+    upToDate: {
+        glyph: 'check',
+        title: (
+            <FormattedMessage
+                defaultMessage="Your board is up to date"
+                description="Heading of the version step for a board on the editor's own firmware"
+                id="gui.connection.version.upToDate"
+            />
+        ),
+        text: (
+            <FormattedMessage
+                defaultMessage="Connecting to it…"
+                description="Sentence under the up-to-date heading while the editor connects by itself"
+                id="gui.connection.version.connecting"
+            />
+        )
+    },
+    updateRecommended: {
+        glyph: 'up',
+        title: (
+            <FormattedMessage
+                defaultMessage="Update recommended"
+                description="Heading of the version step for a board whose firmware is older than the editor's"
+                id="gui.connection.version.updateRecommended"
+            />
+        ),
+        text: (
+            <FormattedMessage
+                defaultMessage="This board runs an older SpotPear Blocks firmware than this editor's. It works, but some blocks may not. Updating takes about a minute." // eslint-disable-line @stylistic/max-len
+                description="Sentence under the update-recommended heading"
+                id="gui.connection.version.updateRecommendedText"
+            />
+        )
+    },
+    mustUpdate: {
+        glyph: 'bang',
+        title: (
+            <FormattedMessage
+                defaultMessage="This board needs an update"
+                description="Heading of the version step for a board whose firmware is too old for the editor"
+                id="gui.connection.version.mustUpdate"
+            />
+        ),
+        text: (
+            <FormattedMessage
+                defaultMessage="Its firmware is too old for this editor, so uploading programs is blocked until it is updated. Updating takes about a minute; programs saved on the board stay." // eslint-disable-line @stylistic/max-len
+                description="Sentence under the must-update heading"
+                id="gui.connection.version.mustUpdateText"
+            />
+        )
+    },
+    boardNewer: {
+        glyph: 'info',
+        title: (
+            <FormattedMessage
+                defaultMessage="Your board is newer than this editor"
+                description="Heading of the version step for a board whose firmware is newer than the editor's"
+                id="gui.connection.version.boardNewer"
+            />
+        ),
+        text: (
+            <FormattedMessage
+                defaultMessage="Programs should work. Blocks added to the board since this editor was made will not show up here. Reload the editor to get its latest version." // eslint-disable-line @stylistic/max-len
+                description="Sentence under the board-newer heading"
+                id="gui.connection.version.boardNewerText"
+            />
+        )
+    }
+};
+
+/** The version step (decisions 11-17): the verdict, versions at a glance, Details, the buttons of the case. */
 const VersionStep = props => {
-    const {buttons, columns, compatibility} = props;
-    return (
-        <Box className={styles.body}>
-            <Box className={classNames(styles.activityArea, styles.boardStep)}>
-                <div
-                    className={styles.boardStepTitle}
-                    data-testid="connect-outcome"
-                    data-outcome="version"
-                    data-state={compatibility.state}
-                >
-                    {compatibility.boardName || compatibility.machine}
-                </div>
-                <VersionTable columns={columns} />
-                <div
-                    className={classNames(styles.boardStepText, {[styles.boardStepWarning]: !buttons.ok || buttons.warning})}
-                    data-testid="version-verdict"
-                >
-                    {compatibility.reason}
-                </div>
-            </Box>
-            <Box className={styles.bottomArea}>
-                <Dots
-                    className={styles.bottomAreaItem}
-                    counter={1}
-                    total={3}
+    const {columns, compatibility} = props;
+    const verdict = props.verdict || {kind: 'updateRecommended', tone: 'update', canConnect: true, primary: 'flash'};
+    const words = VERSION_TEXT[verdict.kind] || VERSION_TEXT.updateRecommended;
+    const flashFirst = verdict.primary === 'flash';
+    const flashButton = (
+        <ActionButton
+            disabled={!props.canFlash}
+            key="flash"
+            testId="connect-flash"
+            variant={flashFirst ? 'primary' : 'secondary'}
+            onClick={props.onFlash}
+        >
+            {verdict.kind === 'boardNewer' && columns.editor.api && columns.editor.api !== columns.board.api ? (
+                <FormattedMessage
+                    defaultMessage="Install {version}"
+                    description="Button that installs the editor's own (older) firmware onto a newer board"
+                    id="gui.connection.installVersion"
+                    values={{version: columns.editor.api}}
                 />
-                <div className={classNames(styles.bottomAreaItem, styles.buttonRow)}>
-                    <BackToEditorButton onClick={props.onCancel} />
-                    <button
-                        className={classNames(styles.connectionButton, {[styles.redButton]: !buttons.ok})}
-                        data-testid="connect-flash"
-                        disabled={!props.canFlash}
-                        onClick={props.onFlash}
-                    >
-                        <ButtonGlyph src={flashIcon} />
-                        {buttons.flashLabel === 'Flash to latest' ? (
-                            <FormattedMessage
-                                defaultMessage="Flash to latest"
-                                description="Button that flashes the editor's newer image onto the board"
-                                id="gui.connection.flashToLatest"
-                            />
-                        ) : (
-                            <FormattedMessage
-                                defaultMessage="Reflash"
-                                description="Button that flashes the editor's image onto the board again"
-                                id="gui.connection.reflash"
-                            />
-                        )}
-                    </button>
-                    {buttons.ok && (
-                        <button
-                            className={styles.connectionButton}
-                            data-testid="connect-ok"
-                            onClick={props.onOk}
-                        >
-                            <FormattedMessage
-                                defaultMessage="OK"
-                                description="Button that connects to the board as it is"
-                                id="gui.connection.versionOk"
-                            />
-                        </button>
-                    )}
-                </div>
-            </Box>
-        </Box>
+            ) : null}
+            {verdict.kind === 'boardNewer' && !(columns.editor.api && columns.editor.api !== columns.board.api) ? (
+                <FormattedMessage
+                    defaultMessage="Install older"
+                    description="Button that installs the editor's own, older build of the same API onto a newer board"
+                    id="gui.connection.installOlder"
+                />
+            ) : null}
+            {verdict.kind === 'boardNewer' ? null : UPDATE_BOARD_LABEL}
+        </ActionButton>
+    );
+    const connectButton = verdict.canConnect ? (
+        <ActionButton
+            key="connect"
+            testId="connect-ok"
+            variant={flashFirst ? 'secondary' : 'primary'}
+            onClick={props.onOk}
+        >
+            {USE_AS_IT_IS_LABEL}
+        </ActionButton>
+    ) : null;
+    const three = Boolean(connectButton);
+    return (
+        <BoardStep
+            footer={(
+                <React.Fragment>
+                    <StayOfflineButton
+                        left={three}
+                        variant={three ? 'quiet' : 'secondary'}
+                        onClick={props.onCancel}
+                    />
+                    {flashFirst ? [connectButton, flashButton] : [flashButton, connectButton]}
+                </React.Fragment>
+            )}
+        >
+            <Verdict
+                glyph={words.glyph}
+                outcome="version"
+                state={compatibility.state}
+                text={words.text}
+                title={words.title}
+                tone={verdict.tone}
+            />
+            <VersionsLine
+                board={{label: 'Board', value: columns.board.api, meta: imageMeta(columns.board)}}
+                editor={{label: 'This editor', value: columns.editor.api, meta: imageMeta(columns.editor)}}
+                newer={verdict.kind === 'boardNewer'}
+            />
+            <FoldOut
+                label={DETAILS_LABEL}
+                testId="connect-details"
+            >
+                <VersionTable columns={columns} />
+                {compatibility.reason ? <p className={styles.boardStepDetail}>{compatibility.reason}</p> : null}
+            </FoldOut>
+        </BoardStep>
     );
 };
 VersionStep.propTypes = {
-    buttons: PropTypes.shape({ok: PropTypes.bool, warning: PropTypes.bool, flashLabel: PropTypes.string}).isRequired,
     canFlash: PropTypes.bool,
     columns: PropTypes.object.isRequired,
     compatibility: PropTypes.object.isRequired,
     onCancel: PropTypes.func.isRequired,
     onFlash: PropTypes.func.isRequired,
-    onOk: PropTypes.func.isRequired
+    onOk: PropTypes.func.isRequired,
+    verdict: PropTypes.shape({
+        kind: PropTypes.string, tone: PropTypes.string, canConnect: PropTypes.bool, primary: PropTypes.string
+    })
 };
 
-/** The flash in progress. */
+const STAGE_LABELS = [
+    <FormattedMessage
+        defaultMessage="Download"
+        description="Flash stage: the firmware images are downloaded"
+        id="gui.connection.stage.download"
+        key="download"
+    />,
+    <FormattedMessage
+        defaultMessage="Connect"
+        description="Flash stage: the editor connects to the board's bootloader"
+        id="gui.connection.stage.connect"
+        key="connect"
+    />,
+    <FormattedMessage
+        defaultMessage="Write"
+        description="Flash stage: the firmware is written"
+        id="gui.connection.stage.write"
+        key="write"
+    />,
+    <FormattedMessage
+        defaultMessage="Restart"
+        description="Flash stage: the board restarts on its new firmware"
+        id="gui.connection.stage.restart"
+        key="restart"
+    />
+];
+
+/**
+ * The four stages of an install (decision 19): done, current, still to come.
+ * @param {object} props - `current`: the stage under way (0-3); every stage before it is done
+ * @returns {React.ReactElement} the list
+ */
+const FlashStages = ({current}) => (
+    <ol
+        className={styles.stages}
+        data-testid="flash-stages"
+    >
+        {STAGE_LABELS.map((label, index) => {
+            const state = index < current ? 'done' : (index === current ? 'current' : 'todo');
+            return (
+                <li
+                    className={classNames(styles.stage, {
+                        [styles.stageDone]: state === 'done',
+                        [styles.stageCurrent]: state === 'current'
+                    })}
+                    data-stage-state={state}
+                    key={index}
+                >
+                    <svg
+                        aria-hidden="true"
+                        fill="none"
+                        height="16"
+                        viewBox="0 0 16 16"
+                        width="16"
+                    >
+                        {state === 'done' ? (
+                            <path
+                                d="M3 8.5l3 3 7-7"
+                                stroke="#0B7A57"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth="2.4"
+                            />
+                        ) : (
+                            <circle
+                                cx="8"
+                                cy="8"
+                                r="6"
+                                stroke={state === 'current' ? '#855CD6' : '#B8BCCB'}
+                                strokeWidth="2.2"
+                            />
+                        )}
+                    </svg>
+                    {label}
+                </li>
+            );
+        })}
+    </ol>
+);
+FlashStages.propTypes = {current: PropTypes.number.isRequired};
+
+/** Installing the firmware (decision 19): the stages, one bar, the log folded away, no buttons. */
 const FlashingStep = props => (
-    <Box className={styles.body}>
-        <Box className={classNames(styles.activityArea, styles.boardStep)}>
-            <div
-                className={styles.boardStepTitle}
-                data-testid="connect-outcome"
-                data-outcome="flashing"
-            >
+    <BoardStep
+        footer={(
+            <span className={styles.boardStepDetail}>
                 <FormattedMessage
-                    defaultMessage="Flashing {board}…"
-                    description="Title of the connection dialog step while the firmware is written"
-                    id="gui.connection.flashing.title"
-                    values={{board: props.boardName || ''}}
+                    defaultMessage="Every image is checked against its sha256 before anything is written. An install cannot be stopped half way." // eslint-disable-line @stylistic/max-len
+                    description="Note at the bottom of the connection dialog while the firmware is written"
+                    id="gui.connection.flashing.note"
                 />
-            </div>
-            <div className={styles.flashBar}>
+            </span>
+        )}
+    >
+        <Verdict
+            glyph="chip"
+            outcome="flashing"
+            text={(
+                <FormattedMessage
+                    defaultMessage="Keep the board plugged in. It restarts by itself when this is done."
+                    description="Instruction shown while the firmware is written"
+                    id="gui.connection.flashing.keepPlugged"
+                />
+            )}
+            title={(
+                <FormattedMessage
+                    defaultMessage="Installing SpotPear Blocks firmware {version}"
+                    description="Title of the connection dialog step while the firmware is written"
+                    id="gui.connection.flashing.installing"
+                    values={{version: props.version || ''}}
+                />
+            )}
+            tone="plain"
+        />
+        <FlashStages current={Math.max(0, props.stage)} />
+        <div>
+            <div
+                aria-label="Installing the firmware"
+                aria-valuemax={100}
+                aria-valuemin={0}
+                aria-valuenow={props.percent}
+                className={styles.progress}
+                role="progressbar"
+            >
                 <div
-                    className={styles.flashBarFill}
-                    data-testid="flash-percent"
+                    className={styles.progressFill}
                     data-percent={props.percent}
+                    data-testid="flash-percent"
                     style={{width: `${props.percent}%`}}
                 />
             </div>
+            <div className={styles.progressRow}>
+                <span>{STAGE_LABELS[Math.max(0, props.stage)]}</span>
+                <strong>{`${props.percent}%`}</strong>
+            </div>
+        </div>
+        <FoldOut
+            label={(
+                <FormattedMessage
+                    defaultMessage="Show the log"
+                    description="Fold-out of the connection dialog that shows the flasher's log"
+                    id="gui.connection.flashing.showLog"
+                />
+            )}
+            testId="flash-log-toggle"
+        >
             <pre
                 className={styles.flashLog}
                 data-testid="flash-log"
             >
                 {props.lines.join('\n')}
             </pre>
-        </Box>
-        <Box className={styles.bottomArea}>
-            <Dots
-                className={styles.bottomAreaItem}
-                counter={2}
-                total={3}
-            />
-            <div className={classNames(styles.bottomAreaItem, styles.instructions)}>
-                <FormattedMessage
-                    defaultMessage="Keep the board plugged in. It restarts when the flash is done and is checked again."
-                    description="Instruction shown while the firmware is written"
-                    id="gui.connection.flashing.text"
-                />
-            </div>
-        </Box>
-    </Box>
+        </FoldOut>
+    </BoardStep>
 );
 FlashingStep.propTypes = {
-    boardName: PropTypes.string,
     lines: PropTypes.arrayOf(PropTypes.string).isRequired,
-    percent: PropTypes.number.isRequired
+    percent: PropTypes.number.isRequired,
+    stage: PropTypes.number,
+    version: PropTypes.string
 };
+
+/** Installed: the board restarts and the editor reconnects; the dialog closes by itself (decision 20). */
+const ReconnectingStep = props => (
+    <BoardStep footer={<StayOfflineButton onClick={props.onCancel} />}>
+        <Verdict
+            glyph="check"
+            outcome="reconnecting"
+            text={(
+                <FormattedMessage
+                    defaultMessage="Written and verified. The board is restarting; the editor connects as soon as it answers, then this closes by itself." // eslint-disable-line @stylistic/max-len
+                    description="Sentence of the connection dialog after the firmware was written"
+                    id="gui.connection.reconnecting.text"
+                />
+            )}
+            title={(
+                <FormattedMessage
+                    defaultMessage="Firmware {version} installed"
+                    description="Heading of the connection dialog after the firmware was written"
+                    id="gui.connection.reconnecting.title"
+                    values={{version: props.version || ''}}
+                />
+            )}
+            tone="ok"
+        />
+        <FlashStages current={3} />
+        <SpinnerRow>
+            <FormattedMessage
+                defaultMessage="Reconnecting to the board…"
+                description="Line of the connection dialog while the board restarts after a flash"
+                id="gui.connection.reconnecting.line"
+            />
+        </SpinnerRow>
+    </BoardStep>
+);
+ReconnectingStep.propTypes = {onCancel: PropTypes.func.isRequired, version: PropTypes.string};
+
+/** The board did not answer after the install (decision 21): it is fine; what to do; Try again. */
+const NotBackStep = props => (
+    <BoardStep
+        footer={(
+            <React.Fragment>
+                <StayOfflineButton onClick={props.onCancel} />
+                <ActionButton
+                    testId="connect-retry"
+                    variant="primary"
+                    onClick={props.onRetry}
+                >
+                    <FormattedMessage
+                        defaultMessage="Try again"
+                        description="Button that looks for the board again after an install"
+                        id="gui.connection.notBack.tryAgain"
+                    />
+                </ActionButton>
+            </React.Fragment>
+        )}
+    >
+        <Verdict
+            glyph="clock"
+            outcome="notBack"
+            text={(
+                <FormattedMessage
+                    defaultMessage="The firmware was installed and verified, so the board is fine. It did not answer within {seconds} seconds of restarting." // eslint-disable-line @stylistic/max-len
+                    description="Sentence of the connection dialog when the board did not come back after a flash"
+                    id="gui.connection.notBack.text"
+                    values={{seconds: props.seconds}}
+                />
+            )}
+            title={(
+                <FormattedMessage
+                    defaultMessage="The board has not come back yet"
+                    description="Heading of the connection dialog when the board did not come back after a flash"
+                    id="gui.connection.notBack.title"
+                />
+            )}
+            tone="update"
+        />
+        <ol className={styles.stepsList}>
+            <li>
+                <FormattedMessage
+                    defaultMessage="Check the USB cable is still in."
+                    description="First thing to do when the board did not come back after a flash"
+                    id="gui.connection.notBack.step1"
+                />
+            </li>
+            <li>
+                <FormattedMessage
+                    defaultMessage="Unplug the board, wait two seconds, plug it back in."
+                    description="Second thing to do when the board did not come back after a flash"
+                    id="gui.connection.notBack.step2"
+                />
+            </li>
+            <li>
+                <FormattedMessage
+                    defaultMessage="Press Try again. The editor finds the board by itself; Chrome asks for the port only if it has forgotten it." // eslint-disable-line @stylistic/max-len
+                    description="Third thing to do when the board did not come back after a flash"
+                    id="gui.connection.notBack.step3"
+                />
+            </li>
+        </ol>
+    </BoardStep>
+);
+NotBackStep.propTypes = {onCancel: PropTypes.func.isRequired, onRetry: PropTypes.func.isRequired, seconds: PropTypes.number}; // eslint-disable-line @stylistic/max-len
 
 /**
  * The firmware could not be downloaded, or a download did not match the board's manifest (the flash fallback,
@@ -1092,6 +1670,8 @@ export {
     FlashFailedStep,
     FlashingStep,
     NoBrowserStep,
+    NotBackStep,
+    ReconnectingStep,
     IdentifyStep,
     SwitchBoardStep,
     UnknownBoardStep,

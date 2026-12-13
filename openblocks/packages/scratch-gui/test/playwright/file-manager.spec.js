@@ -49,12 +49,10 @@ test.describe('File manager over a fake board', () => {
         await spotpearCard.click();
         await page.getByTestId('connection-status').click();
 
-        const connectButton = page.getByTestId('connect-ok'); // the version dialog's OK
-        await expect(connectButton).toBeVisible({timeout: 15000});
-        await expect(page.getByTestId('version-board-name')).toHaveText(/Spotpear C3-1\.44 MiniTV/);
-        await connectButton.click();
-        await expect(page.getByText('Connected', {exact: true})).toBeVisible({timeout: 15000});
-        await page.getByRole('button', {name: 'Go to Editor'}).click();
+        // the board is up to date: the dialog connects by itself and a toast says so (connect flow decision 14)
+        await expect(page.getByTestId('connection-status')).toHaveAttribute('data-connected', 'true', {timeout: 15000});
+        await expect(page.getByTestId('connected-toast')).toBeVisible();
+        await expect(page.getByTestId('connected-toast')).toContainText('SpotPear C3-1.44');
 
         // The menu bar now names the board and the file manager is enabled.
         const filesButton = page.getByRole('button', {name: /Files on device/});

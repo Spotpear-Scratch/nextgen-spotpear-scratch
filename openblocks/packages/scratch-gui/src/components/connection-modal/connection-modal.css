@@ -613,3 +613,201 @@
 .file-row-bad {
     color: hsla(0, 70%, 45%, 1);
 }
+
+/* ---- OpenBlock / SpotPear: the redesigned board steps (docs/design-connect-flow.md decisions 9-22) ---------------
+   A wider dialog whose board steps grow with their content; the verdict first, versions at a glance, one primary
+   button. Colours: the verdict tones pass 4.5:1 on their tints and on white. */
+.modal-content-board {
+    width: 560px;
+    line-height: 1.5;
+}
+.board-frame {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 1.5rem 2rem 1.25rem;
+    text-align: left;
+    color: $text-primary;
+}
+.board-footer {
+    display: flex;
+    gap: 0.625rem;
+    justify-content: flex-end;
+    align-items: center;
+    padding: 1rem 1.5rem;
+    border-top: 1px solid hsla(260, 45%, 90%, 1);
+}
+.verdict {
+    display: flex;
+    gap: 1rem;
+    align-items: flex-start;
+}
+.verdict-icon {
+    flex: 0 0 auto;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.verdict-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+}
+.verdict-title {
+    margin: 0;
+    font-size: 1.375rem;
+    font-weight: bold;
+    line-height: 1.25;
+}
+.verdict-text {
+    margin: 0;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+}
+.tone-ok .verdict-icon { background: hsla(157, 47%, 93%, 1); }
+.tone-ok .verdict-title { color: #0B7A57; }
+.tone-update .verdict-icon { background: hsla(39, 100%, 92%, 1); }
+.tone-update .verdict-title { color: #8A5300; }
+.tone-blocked .verdict-icon { background: hsla(5, 86%, 94%, 1); }
+.tone-blocked .verdict-title { color: #B3261E; }
+.tone-newer .verdict-icon { background: hsla(216, 78%, 94%, 1); }
+.tone-newer .verdict-title { color: #1F5FBF; }
+.tone-plain .verdict-icon { background: hsla(260, 45%, 94%, 1); }
+.tone-plain .verdict-title { color: hsla(232, 15%, 28%, 1); }
+.versions-line {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    background: hsla(260, 45%, 96%, 1);
+    border-radius: 0.5rem;
+    padding: 0.75rem 1rem;
+}
+.versions-col {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    min-width: 0;
+}
+.versions-label {
+    font-size: 0.75rem;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+.versions-value {
+    font-size: 1rem;
+    font-weight: bold;
+    color: hsla(232, 15%, 28%, 1);
+}
+.versions-meta {
+    font-family: Menlo, Consolas, monospace;
+    font-size: 0.75rem;
+}
+.link-button {
+    align-self: flex-start;
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    background: transparent;
+    border: none;
+    padding: 0.25rem 0;
+    min-height: 2rem;
+    font: bold 0.875rem "Helvetica Neue", Helvetica, Arial, sans-serif;
+    color: #6B45BF;
+    cursor: pointer;
+}
+.btn {
+    font: bold 0.9375rem "Helvetica Neue", Helvetica, Arial, sans-serif;
+    min-height: 2.75rem;
+    padding: 0 1.25rem;
+    border-radius: 0.5rem;
+    cursor: pointer;
+    border: 2px solid $looks-secondary;
+}
+.btn:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+.btn-primary {
+    background: $looks-secondary;
+    color: $ui-white;
+}
+.btn-secondary {
+    background: $ui-white;
+    color: #6B45BF;
+}
+.btn-quiet {
+    background: transparent;
+    color: $text-primary;
+    border-color: transparent;
+}
+.btn-left {
+    margin-right: auto;
+}
+.stages {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.5rem;
+    font-size: 0.8125rem;
+    font-weight: bold;
+}
+.stage {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    color: hsla(228, 10%, 45%, 1);
+}
+.stage-done { color: #0B7A57; }
+.stage-current { color: #6B45BF; }
+.progress {
+    height: 0.875rem;
+    border-radius: 0.4375rem;
+    background: hsla(260, 45%, 90%, 1);
+    overflow: hidden;
+}
+.progress-fill {
+    height: 100%;
+    background: $looks-secondary;
+    border-radius: 0.4375rem;
+    transition: width 0.2s;
+}
+.progress-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.875rem;
+    margin-top: 0.5rem;
+}
+.spinner-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    background: hsla(260, 45%, 96%, 1);
+    border-radius: 0.5rem;
+    padding: 0.875rem 1rem;
+    font-size: 0.9375rem;
+}
+.spinner {
+    animation: spotpear-spin 1s linear infinite;
+}
+@keyframes spotpear-spin {
+    to { transform: rotate(360deg); }
+}
+.steps-list {
+    margin: 0;
+    padding-left: 1.375rem;
+    font-size: 0.9375rem;
+    line-height: 1.6;
+}
+.board-frame .version-table td,
+.board-frame .version-table th {
+    padding: 0.4375rem 0.625rem;
+}
+.board-frame .flash-log {
+    max-height: 9rem;
+}

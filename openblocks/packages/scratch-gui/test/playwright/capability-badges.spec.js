@@ -84,11 +84,10 @@ test.describe('Capability badges and the live probe', () => {
             .click();
         // picking a board lands in the editor offline; the menu bar's Connect button opens the dialog
         await page.getByTestId('connection-status').click();
-        const connectButton = page.getByTestId('connect-ok'); // the version dialog's OK
-        await expect(connectButton).toBeVisible({timeout: 15000});
-        await connectButton.click();
-        await expect(page.getByText('Connected', {exact: true})).toBeVisible({timeout: 15000});
-        await page.getByRole('button', {name: 'Go to Editor'}).click();
+        // the fake board runs another image of the same API: "Update recommended", and Use as it is connects
+        await page.getByTestId('connect-ok').click({timeout: 15000});
+        await expect(page.getByTestId('connection-status')).toHaveAttribute('data-connected', 'true', {timeout: 15000});
+        await expect(page.getByTestId('connected-toast')).toBeVisible();
         await expect(page.locator('.cm-editor').first()).toBeVisible({timeout: 15000});
         await expect(page.getByTestId('upload-button')).toBeEnabled();
 
@@ -167,8 +166,8 @@ test.describe('Capability badges and the live probe', () => {
         await expect(page.getByText(/Upload blocked/)).toBeVisible();
 
         // The device library card of the connected board shows its features and the connect-policy badge.
-        await page.getByText('SpotPear C3-1.44').first()
-            .click();
+        // (the device selector by its role: the Connected toast also names the board)
+        await page.getByRole('button', {name: 'SpotPear C3-1.44', exact: true}).click();
         const boardCard = page.locator('button#spotpear').first();
         await expect(boardCard.locator('[data-board-badge]')).toHaveText('✓');
         await expect(boardCard.locator('[data-board-glyphs]')).toHaveAttribute('data-board-glyphs', 'gpio pwm adc i2c spi uart onewire wifi ble');

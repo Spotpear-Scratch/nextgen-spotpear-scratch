@@ -1,4 +1,6 @@
-import {OUTCOMES, flashPercentOf, outcomeFor, versionButtons, versionColumns} from '../../../src/lib/connect-flow';
+import {
+    OUTCOMES, flashPercentOf, flashStageOf, otherSoftware, outcomeFor, versionColumns, versionVerdict
+} from '../../../src/lib/connect-flow';
 
 const known = id => (id === 'spotpear-s3-amoled-143' ? {boardId: id} : null);
 
@@ -25,19 +27,57 @@ describe('outcomeFor', () => {
     });
 });
 
-describe('versionButtons', () => {
-    test('OK needs the same API major; the flash label follows the images', () => {
-        expect(versionButtons({state: 'compatible', firmwareVersion: 'a', expectedVersion: 'a'}))
-            .toEqual({ok: true, warning: false, flashLabel: 'Reflash', differs: false});
-        expect(versionButtons({state: 'compatible', firmwareVersion: 'a', expectedVersion: 'b'}))
-            .toEqual({ok: true, warning: false, flashLabel: 'Flash to latest', differs: true});
-        expect(versionButtons({state: 'older', firmwareVersion: 'a', expectedVersion: 'b'}))
-            .toEqual({ok: true, warning: true, flashLabel: 'Flash to latest', differs: true});
-        expect(versionButtons({state: 'incompatible', firmwareVersion: 'a', expectedVersion: 'b'}))
-            .toEqual({ok: false, warning: false, flashLabel: 'Flash to latest', differs: true});
-        expect(versionButtons({state: 'compatible', firmwareVersion: 'b', expectedVersion: 'a', boardNewer: true}))
-            .toEqual({ok: true, warning: false, flashLabel: 'Reflash', differs: true});
-        expect(versionButtons(null)).toEqual({ok: false, warning: false, flashLabel: 'Reflash', differs: false});
+describe('versionVerdict (docs/design-connect-flow.md decisions 10-17)', () => {
+    const same = {firmwareVersion: 'a', expectedVersion: 'a'};
+    const other = {firmwareVersion: 'a', expectedVersion: 'b'};
+    test('the same image: up to date, connect without asking (decision 14)', () => {
+        expect(versionVerdict(Object.assign({state: 'compatible'}, same))).toEqual({
+            kind: 'upToDate', tone: 'ok', autoConnect: true, canConnect: true, primary: 'connect'
+        });
+    });
+    test('an older API or another image of the same API: update recommended, "Use as it is" still connects', () => {
+        const update = {kind: 'updateRecommended', tone: 'update', autoConnect: false, canConnect: true, primary: 'flash'};
+        expect(versionVerdict(Object.assign({state: 'older'}, other))).toEqual(update);
+        expect(versionVerdict(Object.assign({state: 'older'}, same))).toEqual(update);
+        expect(versionVerdict(Object.assign({state: 'compatible'}, other))).toEqual(update);
+    });
+    test('a major version behind: must update, no way to connect', () => {
+        expect(versionVerdict(Object.assign({state: 'incompatible'}, other))).toEqual({
+            kind: 'mustUpdate', tone: 'blocked', autoConnect: false, canConnect: false, primary: 'flash'
+        });
+    });
+    test('a board newer than the editor: information, "Use as it is" first', () => {
+        expect(versionVerdict(Object.assign({state: 'compatible', boardNewer: true}, other))).toEqual({
+            kind: 'boardNewer', tone: 'newer', autoConnect: false, canConnect: true, primary: 'connect'
+        });
+    });
+    test('no verdict, or a state that is not a version verdict: nothing', () => {
+        expect(versionVerdict(null)).toBeNull();
+        expect(versionVerdict({state: 'no-firmware'})).toBeNull();
+    });
+});
+
+describe('flashStageOf (decision 19: Download, Connect, Write, Restart)', () => {
+    test('the flasher\'s lines name their stage', () => {
+        expect(flashStageOf('Downloading firmware images...')).toBe(0);
+        expect(flashStageOf('Connecting to the device bootloader...')).toBe(1);
+        expect(flashStageOf('Connected to ESP32-C3 (QFN32) (revision v0.4)')).toBe(1);
+        expect(flashStageOf('Writing app: 42%')).toBe(2);
+        expect(flashStageOf('Finished writing the firmware, the device is restarting.')).toBe(3);
+        expect(flashStageOf('[link] reconnected: serial, USB 303a:1001')).toBeNull();
+        expect(flashStageOf('')).toBeNull();
+    });
+});
+
+describe('otherSoftware (decision 18)', () => {
+    test('the 2025 SpotPear firmware is named; anything else is "other software"', () => {
+        const banner2025 = 'Spotpear C3-1.44 MiniTV (version c35f6024f2) with ESP32C3';
+        expect(otherSoftware({state: 'unknown-build', name: banner2025})).toEqual({kind: 'spotpear2025', product: 'MiniTV'});
+        expect(otherSoftware({state: 'unknown-build', name: 'Spotpear S3 board with ESP32S3'}))
+            .toEqual({kind: 'spotpear2025', product: null});
+        expect(otherSoftware({state: 'unknown-build', name: 'Generic ESP32C3 module with ESP32C3'})).toEqual({kind: 'other', product: null});
+        expect(otherSoftware({state: 'no-firmware', name: 'Unknown device (no MicroPython)'})).toEqual({kind: 'other', product: null});
+        expect(otherSoftware(null)).toEqual({kind: 'other', product: null});
     });
 });
 

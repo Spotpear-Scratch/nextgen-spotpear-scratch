@@ -43,23 +43,64 @@ const outcomeFor = (compatibility, selectedBoardId, findBoard) => {
 };
 
 /**
- * The buttons of the version dialog.
- * @param {object} compatibility - the verdict
- * @returns {{ok: boolean, warning: boolean, flashLabel: string, differs: boolean}} OK allowed (same API major),
- * a warning line (API minor behind), the flash button's label and whether the images differ
+ * What the version step says and offers (docs/design-connect-flow.md decisions 10-17).
+ * @param {?object} compatibility - the VM's verdict for our firmware on the selected board
+ * @returns {?{kind: string, tone: string, autoConnect: boolean, canConnect: boolean, primary: string}} `kind`
+ * upToDate | updateRecommended | mustUpdate | boardNewer; `tone` ok | update | blocked | newer (the colour);
+ * `autoConnect` connect without asking (decision 14); `canConnect` "Use as it is" is offered; `primary` the
+ * recommended button, `flash` or `connect`. Null for no verdict or one that is not about versions.
  */
-const versionButtons = compatibility => {
+const versionVerdict = compatibility => {
     const state = compatibility ? compatibility.state : null;
-    const ok = state === 'compatible' || state === 'older';
     const {firmwareVersion, expectedVersion, boardNewer} = compatibility || {};
     const differs = Boolean(firmwareVersion && expectedVersion && firmwareVersion !== expectedVersion);
-    return {
-        ok,
-        warning: state === 'older',
-        // A board newer than the editor keeps the plain label: the dates say which way the flash would go.
-        flashLabel: differs && !boardNewer ? 'Flash to latest' : 'Reflash',
-        differs
-    };
+    if (state === 'incompatible') {
+        return {kind: 'mustUpdate', tone: 'blocked', autoConnect: false, canConnect: false, primary: 'flash'};
+    }
+    if (state === 'older' || (state === 'compatible' && differs && !boardNewer)) {
+        return {kind: 'updateRecommended', tone: 'update', autoConnect: false, canConnect: true, primary: 'flash'};
+    }
+    if (state === 'compatible' && boardNewer) {
+        return {kind: 'boardNewer', tone: 'newer', autoConnect: false, canConnect: true, primary: 'connect'};
+    }
+    if (state === 'compatible') {
+        return {kind: 'upToDate', tone: 'ok', autoConnect: true, canConnect: true, primary: 'connect'};
+    }
+    return null;
+};
+
+/** The flash's four stages (decision 19), each recognised from the flasher's log lines. */
+const FLASH_STAGES = [
+    /Downloading firmware/i,
+    /Connecting to the device bootloader|Connected to ESP/i,
+    /Writing [^:]+: \d{1,3}%/,
+    /Finished writing|is restarting|Hard resetting/i
+];
+
+/**
+ * The stage a flasher log line belongs to.
+ * @param {string} line - a line of the upload console
+ * @returns {?number} 0 download, 1 connect, 2 write, 3 restart; null for any other line
+ */
+const flashStageOf = line => {
+    for (let stage = FLASH_STAGES.length - 1; stage >= 0; stage--) {
+        if (FLASH_STAGES[stage].test(line || '')) return stage;
+    }
+    return null;
+};
+
+/**
+ * Which "other software" a board without our firmware runs (decision 18): the 2025 SpotPear firmware names itself
+ * "Spotpear ..." in its MicroPython banner but has no `spotpear_board` module.
+ * @param {?object} compatibility - the verdict (`state`, `name`: the board's banner)
+ * @returns {{kind: string, product: ?string}} `spotpear2025` or `other`; `product` the 2025 product, when known
+ */
+const otherSoftware = compatibility => {
+    const name = (compatibility && (compatibility.name || compatibility.machine)) || '';
+    if (compatibility && compatibility.state === 'unknown-build' && /spotpear/i.test(name)) {
+        return {kind: 'spotpear2025', product: /MiniTV/i.test(name) ? 'MiniTV' : null};
+    }
+    return {kind: 'other', product: null};
 };
 
 /**
@@ -94,4 +135,4 @@ const flashPercentOf = line => {
     return match ? Math.min(100, parseInt(match[1], 10)) : null;
 };
 
-export {OUTCOMES, outcomeFor, versionButtons, versionColumns, flashPercentOf};
+export {OUTCOMES, flashPercentOf, flashStageOf, otherSoftware, outcomeFor, versionColumns, versionVerdict};
