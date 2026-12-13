@@ -84,3 +84,24 @@ blocks, the boards package's api.json audit.
   both — the shared module's green/blue exchange (right for the MiniTV) on top of the GC9A01's
   MADCTL BGR order. The BOX module sets `spotpear_draw.SWAP_GB = False` and the manifest
   `display.swapGB: false` (test `tests/box_colors.py`); red was in place, so MADCTL stays as it is.
+
+## Unplugging restarts the BOX sometimes (TODO 121; proposed 2026-12-13, waiting for the user's approval)
+
+**What the bench showed (2026-12-13).** With a program running, pulling the USB cable restarted the board in four
+runs out of six. The board reported `PWRON_RESET` within the same second, and a log file in flash stopped
+mid-run before any sleep. Idle at the REPL and one run of the power demo stayed up; plugging back in never
+restarted it. The power latch (GPIO3) reads high, and holding it with pad hold changed nothing. MicroPython
+reports a brown-out and a real power loss the same way (`ESP_RST_BROWNOUT` and `ESP_RST_POWERON` are both
+`PWRON_RESET`), so the cause is still open.
+
+**Proposed decisions.**
+
+1. **Measure first.** `spotpear_board.reset_reason()` returns ESP-IDF's own `esp_reset_reason()` name (a few lines
+   in an existing C module), and `info()` reports it. Then ten unplugs on the bench, each followed by a read.
+2. **If it says `BROWNOUT`:** the chip's brown-out detector trips on the dip as the power switches from USB to the
+   battery. Lower its threshold for the BOX (`CONFIG_ESP_BROWNOUT_DET_LVL_SEL`) rather than switching it off,
+   because the detector also protects flash writes on a dying battery. Then ten unplugs without a restart.
+3. **If it says `POWERON`:** the supply really drops out, and firmware can't fix that. The BOX README and the guide
+   say that unplugging may restart the BOX, and that the program saved on the board then starts again.
+4. **Sleep on battery is tested after this**, because every attempt so far restarted at the unplug, before any
+   sleep: light sleep from the power demo's double-click, and deep sleep from its long press (wakes after 30 s).

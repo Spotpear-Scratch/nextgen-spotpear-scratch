@@ -155,3 +155,38 @@ backdrop_next / backdrop_name / backdrop_repaint / backdrop_forget` and `spotpea
 `sprites.test.ts` "backdrops", VM `devices_sprites.js`, `devices_project-menus.js`, the socket test, GUI
 `sprite-bundles.test.js`, the generator goldens, the S3 `sprites.sb3` demos (a `sky` backdrop drawn as an
 SVG, "next backdrop" and the name on the button). Not yet seen on hardware (TODO 86).
+
+## Codec audio from C (TODO 119; proposed 2026-12-13, waiting for the user's approval)
+
+**What the bench showed.** Tones and sounds on the S3 codec boards tear when the main program stalls: a display
+redraw takes 100–200 ms, and the Python tone feed (a 20 ms soft timer writing 25 ms slices) runs on the same
+thread. The ESP-IDF I2S output ring starts full and stays full, so a write blocks at real-time pace and the ring
+size is both the start delay and the only cushion. Two attempts in Python made it worse (a 100 ms lead; a 32 KB
+ring with a 300 ms lead). The user chose to move the feed into C after the bench tests.
+
+**Proposed decisions.**
+
+1. **A C module `spotpear_codec`** in `board-firmware/cmodules`, built for the two S3 boards. It follows the shape of
+   `spotpear_pdm` (start / write / tone / stop / queued / active) so that `spotpear_engines` can treat both alike.
+   It owns the codec's I2S port in standard mode, TX and RX on the same port as the ES8311 needs, with MCLK.
+2. **A FreeRTOS task on core 0 feeds the DMA.** MicroPython runs on core 1. The task waits on the I2S "sent" event
+   and refills from a ring, with no Python and no `micropython.schedule` in the path, so a stalled main program
+   can't starve it. Its priority is above the idle task and below Wi-Fi/BLE.
+3. **The ring lives in PSRAM: 64 KB, about 1 s of 16 kHz stereo.** `write()` copies into the ring and returns at
+   once with the number of bytes it took. The DMA ring stays small (about 32 ms), so a sound starts quickly.
+4. **Tones are generated in C** (the softened square wave of decision 14, at the volume set). `tone_start` and
+   `tone_stop` touch only a flag, so a tone keeps playing through any stall.
+5. **Sounds (WAV and ADPCM samples) are decoded into the ring by Python ahead of time.** A sample the size of
+   the built-in Meow (under 1 s) fits in the ring whole, so it plays without any further Python. A longer one is
+   topped up from the existing pump, and now has a cushion of 1 s instead of 128 ms.
+6. **Recording moves too** (`record(buf)` fills a buffer from the RX channel in the same task), so playback and
+   recording share one owner of the port. TODO 118's microphone gain is set in the same place.
+7. **Soft reset stops the task and frees the port**, through the same `deinit_all` hook as patch 0007's virtual
+   timers. A Ctrl-C during a tone leaves the board working.
+8. **The block API doesn't change.** `_CodecOutput` in `spotpear.py` switches from `machine.I2S` to the module;
+   the C3 and the PDM engine are untouched.
+
+**Tests.** The unix port gets a fake `spotpear_codec` (like the I2S fake) for the Python side: tone start and
+stop, sample queueing, recording. On the BOX: the sound demo while the display redraws in a loop, by ear and
+with a recording through the microphones (gaps show as silence in the WAV); `tone_start` returns at once; a
+soft reset during a tone leaves the board working.

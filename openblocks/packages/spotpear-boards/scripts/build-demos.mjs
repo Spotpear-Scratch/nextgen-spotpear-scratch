@@ -24,7 +24,8 @@ if (!BOARDS[which]) throw new Error(`build-demos: unknown board ${which} (amoled
 const { demos, DEVICE } = await import(BOARDS[which].module)
 
 const here = path.dirname(fileURLToPath(import.meta.url))
-const outDir = path.join(here, '..', 'boards', BOARDS[which].dir, 'demos')
+// An optional second argument writes somewhere else (the test rebuilds into a temporary folder and compares).
+const outDir = process.argv[3] || path.join(here, '..', 'boards', BOARDS[which].dir, 'demos')
 
 /** A blank 1x1 backdrop: every Scratch project needs a stage costume. */
 const BACKDROP_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>'
@@ -128,6 +129,24 @@ function serializeStacks(stacks, variables) {
  * @returns {object} the serialised Scratch 3 project
  */
 /**
+ * The project.json entry of an SVG costume or backdrop, centred on the image.
+ * @param {{name: string, svg: string}} costume - its name and SVG text
+ * @returns {object} the costume entry (the asset id is the md5 of the text)
+ */
+function svgCostume(costume) {
+  const md5 = createHash('md5').update(costume.svg).digest('hex')
+  const size = /width="(\d+)" height="(\d+)"/.exec(costume.svg)
+  return {
+    name: costume.name,
+    dataFormat: 'svg',
+    assetId: md5,
+    md5ext: `${md5}.svg`,
+    rotationCenterX: size ? Number(size[1]) / 2 : 0,
+    rotationCenterY: size ? Number(size[2]) / 2 : 0,
+  }
+}
+
+/**
  * A sprite target with SVG costumes (`demo.sprites`): what the editor uploads to the board as
  * /assets/sprites/<name>/ when the program creates the sprite.
  * @param {{name: string, costumes: Array<{name: string, svg: string}>}} sprite - what to embed: a name and SVG costumes
@@ -135,18 +154,7 @@ function serializeStacks(stacks, variables) {
  * @returns {object} the project.json entry of the sprite
  */
 function spriteTarget(sprite, layer) {
-  const costumes = sprite.costumes.map((costume) => {
-    const md5 = createHash('md5').update(costume.svg).digest('hex')
-    const size = /width="(\d+)" height="(\d+)"/.exec(costume.svg)
-    return {
-      name: costume.name,
-      dataFormat: 'svg',
-      assetId: md5,
-      md5ext: `${md5}.svg`,
-      rotationCenterX: size ? Number(size[1]) / 2 : 0,
-      rotationCenterY: size ? Number(size[2]) / 2 : 0,
-    }
-  })
+  const costumes = sprite.costumes.map(svgCostume)
   return {
     isStage: false,
     name: sprite.name,
@@ -198,6 +206,8 @@ function project(demo) {
             rotationCenterX: 0,
             rotationCenterY: 0,
           },
+          // more backdrops a demo draws on (`demo.backdrops`, e.g. the sprites demo's sky; TODO 110)
+          ...(demo.backdrops ?? []).map(svgCostume),
         ],
         sounds: [],
         volume: 100,
@@ -223,6 +233,9 @@ for (const [name, demo] of Object.entries(demos)) {
   const zip = new JSZip()
   zip.file('project.json', JSON.stringify(project(demo)), { date })
   zip.file(`${backdropMd5}.svg`, BACKDROP_SVG, { date })
+  for (const backdrop of demo.backdrops ?? []) {
+    zip.file(`${createHash('md5').update(backdrop.svg).digest('hex')}.svg`, backdrop.svg, { date })
+  }
   for (const sprite of demo.sprites ?? []) {
     for (const costume of sprite.costumes) {
       zip.file(`${createHash('md5').update(costume.svg).digest('hex')}.svg`, costume.svg, { date })

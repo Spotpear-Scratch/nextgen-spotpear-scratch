@@ -106,7 +106,14 @@ Use one of:
   added, then relaunch.
 
 On Linux the browser also needs permission on the port: add yourself to the `dialout` group
-(`sudo usermod -aG dialout $USER`, then log in again).
+(`sudo usermod -aG dialout $USER`, then log in again), or add a udev rule for Espressif's USB vendor id, which
+needs no new login and keeps working after a replug (a remote desktop session, for instance, may not get the
+group's access):
+
+```
+echo 'SUBSYSTEM=="tty", ATTRS{idVendor}=="303a", MODE="0666"' | sudo tee /etc/udev/rules.d/99-spotpear.rules
+sudo udevadm control --reload-rules && sudo udevadm trigger
+```
 
 `openblocks/npm ci` links `@spotpear/web-serial-ble` and `@spotpear/device-link` from the sibling
 directories, so build those packages (`npm run build` there) before the VM. `openblocks/` has no `.git` of its own, so its `prepare`
