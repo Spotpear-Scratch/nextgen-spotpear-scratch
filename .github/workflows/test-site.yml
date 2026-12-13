@@ -1,0 +1,62 @@
+name: test-site
+
+# Every push to main is deployed as the test site, this repository's own GitHub Pages:
+# https://spotpear-scratch.github.io/nextgen-spotpear-scratch/ (docs/design-repo-migration.md decision 8).
+# The production site at the root changes only with a release (release.yml).
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: test-site
+  cancel-in-progress: true
+
+jobs:
+  build:
+    # only in the public repository (the private development copy has no Pages and no releases)
+    if: github.repository == 'Spotpear-Scratch/nextgen-spotpear-scratch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - name: Build the editor (production, the playground page is the site)
+        run: |
+          (cd web-serial-ble && npm ci && npm run build)
+          (cd device-link && npm ci && npm run build)
+          cd openblocks
+          npm ci
+          for p in task-herder scratch-storage scratch-svg-renderer scratch-paint scratch-render; do npm --workspace @scratch/$p run build || exit 1; done
+          npm --workspace @spotpear/boards run build
+          npm --workspace @scratch/scratch-vm run build
+          npm --workspace @spotpear/python-generator run build
+          cd packages/scratch-gui
+          NODE_ENV=production BUILD_TYPE=dev npx webpack --output-path "$GITHUB_WORKSPACE/site"
+      - name: Drop the source maps
+        run: find site -name '*.map' -delete
+      - name: Firmware images from the releases (the current one and the 5 before it, per board)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 board-firmware/tools/site_firmware.py \
+            --boards-dir openblocks/packages/spotpear-boards/boards \
+            --site-dir site/static/boards --repo "${{ github.repository }}"
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: site }
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

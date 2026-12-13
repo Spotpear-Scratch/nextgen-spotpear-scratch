@@ -1,0 +1,127 @@
+menu "SpotPear BLE bridge"
+
+    config SPOTPEAR_BRIDGE_BOARD_ID
+        int "INFO.board_id"
+        range 0 255
+        default 1
+        help
+            Board identifier reported in INFO byte 13.
+            0 unknown, 1 Freenove ESP32-S3 WROOM Lite bridge, 2 SpotPear kit dongle.
+
+    menu "Target UART"
+        config SPOTPEAR_BRIDGE_UART_PORT
+            int "UART port number"
+            range 1 2
+            default 1
+            help
+                UART peripheral wired to the target. UART0 stays the console.
+
+        config SPOTPEAR_BRIDGE_UART_TX_GPIO
+            int "UART TX GPIO (to target RX)"
+            default 17
+
+        config SPOTPEAR_BRIDGE_UART_RX_GPIO
+            int "UART RX GPIO (from target TX)"
+            default 18
+
+        config SPOTPEAR_BRIDGE_HW_FLOW
+            bool "Hardware flow control (RTS/CTS) wired"
+            default n
+            help
+                Enables the LINE_CODING flow byte value 1 and sets INFO feature HW_FLOW.
+                Without it, a flow request of 1 answers "unsupported" (ATT error 0x80).
+
+        config SPOTPEAR_BRIDGE_UART_RTS_GPIO
+            int "UART RTS GPIO"
+            depends on SPOTPEAR_BRIDGE_HW_FLOW
+            default 16
+
+        config SPOTPEAR_BRIDGE_UART_CTS_GPIO
+            int "UART CTS GPIO"
+            depends on SPOTPEAR_BRIDGE_HW_FLOW
+            default 15
+
+        config SPOTPEAR_BRIDGE_HAS_BREAK
+            bool "Support BREAK (hold TX low)"
+            default y
+            help
+                CTRL_LINES.BREAK holds the UART TX line low while set; INFO feature HAS_BREAK.
+    endmenu
+
+    menu "Control lines"
+        config SPOTPEAR_BRIDGE_HAS_EN
+            bool "EN (reset) line wired"
+            default y
+            help
+                Open-drain output to the target EN/RESET pin. Driven low iff RTS && !DTR
+                (NodeMCU auto-reset mapping). INFO feature HAS_EN.
+
+        config SPOTPEAR_BRIDGE_EN_GPIO
+            int "EN GPIO"
+            depends on SPOTPEAR_BRIDGE_HAS_EN
+            default 21
+
+        config SPOTPEAR_BRIDGE_HAS_BOOT
+            bool "BOOT (IO0) line wired"
+            default y
+            help
+                Open-drain output to the target BOOT/IO0 pin. Driven low iff DTR && !RTS.
+                INFO feature HAS_BOOT.
+
+        config SPOTPEAR_BRIDGE_BOOT_GPIO
+            int "BOOT GPIO"
+            depends on SPOTPEAR_BRIDGE_HAS_BOOT
+            default 47
+
+        config SPOTPEAR_BRIDGE_HAS_POWER
+            bool "5 V feed switch to the target"
+            default n
+            help
+                Push-pull output driving a MOSFET that feeds the target. CTRL_LINES.POWER
+                switches it and LINE_STATUS.TARGET_POWERED echoes it. The state is kept across
+                BLE disconnects. INFO feature HAS_POWER.
+
+        config SPOTPEAR_BRIDGE_POWER_GPIO
+            int "POWER GPIO"
+            depends on SPOTPEAR_BRIDGE_HAS_POWER
+            default 45
+
+        config SPOTPEAR_BRIDGE_POWER_ACTIVE_LOW
+            bool "POWER output is active-low (P-MOSFET gate)"
+            depends on SPOTPEAR_BRIDGE_HAS_POWER
+            default y
+
+        config SPOTPEAR_BRIDGE_POWER_ON_AT_BOOT
+            bool "Power the target at boot"
+            depends on SPOTPEAR_BRIDGE_HAS_POWER
+            default y
+    endmenu
+
+    menu "Status LED"
+        config SPOTPEAR_BRIDGE_LED_ENABLE
+            bool "WS2812 status LED"
+            default y
+            help
+                Blue breathing = advertising, green = connected, white flash = traffic,
+                red latch = overflow / UART error (cleared by the next STATUS read).
+
+        config SPOTPEAR_BRIDGE_LED_GPIO
+            int "LED data GPIO"
+            depends on SPOTPEAR_BRIDGE_LED_ENABLE
+            default 48
+
+        config SPOTPEAR_BRIDGE_LED_BRIGHTNESS
+            int "LED brightness (0-255)"
+            depends on SPOTPEAR_BRIDGE_LED_ENABLE
+            range 1 255
+            default 32
+    endmenu
+
+    config SPOTPEAR_BRIDGE_USB_CDC
+        bool "USB CDC (esp_tinyusb) second host port - not implemented"
+        default n
+        help
+            Reserved. When implemented the bridge will also enumerate as a USB CDC-ACM
+            device and set INFO feature USB_CDC. Currently only a stub.
+
+endmenu

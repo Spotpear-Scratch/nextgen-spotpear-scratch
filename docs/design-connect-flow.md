@@ -1,0 +1,105 @@
+# Design: offline mode and the connect flow (session 12, agreed 2026-09-11)
+
+The board profile and the hardware are two separate things. Picking a board only picks a profile;
+hardware enters through one button.
+
+## Decisions
+
+1. **Offline mode.** Choosing a board in the device library closes the library and lands in the
+   editor with no connection: the board's full palette, every capability badge "?" (nothing is
+   verified until a board answers; the static check against the manifest still feeds the upload
+   gate and the pack library), Upload disabled with "Connect a board to upload", the console
+   reading "Offline", the menu bar's status button reading "Offline · Connect". Programs can be
+   designed without hardware.
+2. **One entry point.** The menu bar's status button opens the connection dialog. Disconnect
+   returns to offline mode with the project untouched.
+3. **Identification** in the dialog: scan the granted port (the chooser only when there is none),
+   identify with the 2.5 s per-exchange cap (`IDENTIFY_TIMEOUT_MS`), then one of:
+   - *Unknown board software* (no REPL, vanilla MicroPython, MicroPython without
+     `spotpear_board.api()`): "Unknown board software. You may flash it with the Scratch
+     MicroPython software to use it with this editor (API x, image y built z)" and a
+     "Flash / Update board" button. The image is the selected board's. Cancel returns to the
+     editor disconnected.
+   - *Our firmware, unknown board id*: the id is searched in the registry (bundled boards and
+     boards added from a URL). Not found: the board's info is shown with "This board is not in this
+     editor's board list; it can be added from its URL on the boards page". The only button returns
+     to the editor disconnected.
+   - *Our firmware, another known id*: the profile switches to that board. If the project has
+     unsaved changes it is offered for saving first, then a warning says the project will be
+     replaced because the board changed, then a blank project loads under the detected board. A new
+     unchanged project switches silently. Then the connection is dropped and re-made under the new
+     profile (no chooser: the port is granted) and every check runs again.
+   - *Our firmware, id matches*: the version dialog.
+4. **Version dialog.** Two columns, board and editor: product name, image hash, build date, API.
+   Cancel always. OK when the API majors match; "older" carries a warning line; incompatible and the
+   unknown-software cases have no OK. Reflash always, labelled "Flash to latest" when the image
+   hashes differ; a board newer than the editor keeps "Reflash" and shows the dates. The flash runs
+   in the dialog with progress; afterwards the board is identified again and the checks rerun.
+5. **Chip guard.** Before writing anything the flasher compares the ROM's chip (family, package,
+   revision, as esptool-js reads them) with the manifest's `firmware.chip` and refuses a mismatch:
+   "This is an ESP32-C3; the selected board needs an ESP32-S3. Select the right board and try
+   again." The ROM cannot name the board (both S3 boards read as an S3 with 8 MB PSRAM), so there
+   is no board chooser.
+6. **Connected step.** Board information (name, version, API, transport, features) and Go to
+   Editor; the same information later from a header popover.
+7. **Not done.** No port-to-board memory (Chrome's Web Serial exposes only the shared USB ids);
+   the silent re-scan after a reset (upload, flash, `machine.reset()`) stays as it is and never
+   opens the dialog; the micro:bit update phase is replaced, not extended.
+8. **The switch step offers three ways out** (session 14, the user's text after flashing the
+   1.43 AMOLED image onto the 1.28 BOX by mistake, with no way back from the editor). Title: "The
+   board you connected to identifies as a {detected}, but the project is set up for {selected}."
+   Then the numbered descriptions, with the three buttons "1. Return to editor", "2. Switch",
+   "3. Reflash" in the bottom row: (1) keep the editor's board as it is and disconnect from
+   the detected board; (2) switch the editor to the detected board, a fresh project with its
+   palette (the save prompt and the replace warning of decision 3 follow as before); (3) reflash
+   the connected board to match the editor's board, with the warning "flashing the wrong software
+   onto a board can result in permanent hardware damage; this editor cannot detect which hardware
+   board is connected, confirm it visually before proceeding" (both S3 boards read as the same
+   chip, decision 5 cannot tell them apart). The reflash button is disabled, with a note, while the
+   selected board has no bundled image (the 1.28 BOX until TODO 20).
+
+## As implemented
+
+* Decision 1 (this commit): `launchPeripheralConnectionFlow: false` for our boards
+  (`lib/boards/catalogue.js`); the status button `data-testid="connection-status"`
+  (`device-menu.jsx`); the Upload button's `data-offline` and tooltip
+  (`hardware-header/spotpear-buttons.jsx`); the console's `data-testid="console-status"`;
+  `offlineReport()` in `lib/spotpear-badges.js` (badges "?" while `runtime.capabilities.compatibility`
+  is null, i.e. no board has answered). Playwright specs connect through the status button.
+* Decisions 2–6 (session 12, same day): the connection dialog's board flow in
+  `containers/connection-modal.jsx` (identification through `vm.scanForPeripheral` and the
+  `BOARD_COMPATIBILITY` verdict, the outcome from `lib/connect-flow.js` `outcomeFor()`), the steps in
+  `components/connection-modal/board-steps.jsx` (`data-testid="connect-outcome"` with
+  `data-outcome` = `unknownSoftware` | `unknownBoard` | `switchBoard` | `version` | `flashing`; buttons
+  `connect-back`, `connect-flash`, `connect-ok`, `connect-switch`, `connect-keep`, `connect-reflash`, `connect-save`,
+  `connect-skip-save`, `connect-replace`), the version table (`version-board-*`, `version-editor-*`),
+  the flash progress (`flash-percent`, `flash-log`; the flash is the VM's `uploadFirmwareToPeripheral`,
+  the dialog follows `PERIPHERAL_UPLOAD_*` and the re-identification's verdict), the connected step's
+  board table and features (`connected-board-info`). The board switch keeps the dialog mounted: it
+  disconnects, requests a blank project (`requestNewProject`), waits for the editor to show a project
+  again (a project load clears the device), selects the detected profile (`lib/boards/select-device.js`,
+  shared with the device library) and identifies again once the profile is in. The VM verdict now carries
+  `boardId`, `boardName` and `built` (`devices/board-compatibility.js`). Decision 5: `chipMatches()` and
+  `ChipMismatchError` in `device-link/src/flasher.ts` — after the ROM sync and before any write the
+  esptool chip name is compared with the manifest's `chip`; a mismatch resets the board back and
+  throws "This is an ESP32-C3; the selected board needs an ESP32-S3. Select the right board and try
+  again.", which the dialog shows on its error step. Decision 6, second half: the hardware header's
+  `board-info-button` and `board-info-popover` (`components/hardware-header/board-info-popover.jsx`),
+  the same version table and the feature list, only while a board is connected. Tests: `test/unit/lib/connect-flow.test.js`, Playwright `board-compatibility.spec.js`
+  (offline mode, every outcome, the flash progress with a stubbed flasher, the switch with and without
+  a replace warning).
+* Decision 8 (session 14, same day): `SwitchBoardStep`'s `ask` stage is the numbered list
+  `switch-options` (descriptions only) with the three buttons `connect-keep`, `connect-switch`,
+  `connect-reflash` in the bottom row
+  (`onFlash`, the same flash as the unknown-software step and the version dialog: the selected
+  profile's image, then re-identification), the warning under option 3 and the "no image" note when
+  `canFlash` is false. Playwright: the switch test checks the options, the new "reflash from the
+  switch step" test stubs the flasher and expects the version dialog for the selected board.
+* Session 16 (the user's clean-up): every step's buttons carry a glyph again (`ButtonGlyph` in
+  `board-steps.jsx`): the back arrow on "Back to editor" and "1. Return to editor", the flash glyph
+  (`icons/flash-chip.svg`: a chip package, no pins on top, with an arrow pointing down into its centre — the
+  user's design, drawn as a 64-unit SVG so it stays sharp at the dialog's 20 px) on "Flash / Update board", "Flash to
+  latest", "Reflash" and "3. Reflash", the refresh arrows on "Try again". The menu bar's "Upload Firmware"
+  button is gone: the dialog is the one place a board is flashed from. "Files on device…" moved from the
+  menu bar to the hardware header, next to Upload (`FilesButton` in `spotpear-buttons.jsx`,
+  `data-testid="files-button"`, an icon button titled "Files on device…").

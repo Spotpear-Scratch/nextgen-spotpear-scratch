@@ -1,0 +1,15 @@
+{
+  "name": "legacy-python-generator",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Headless golden-reference harness that runs the OLD OpenBlock (scratch-blocks based) Python generator for the spotpear device.",
+  "bin": { "legacy-python-gen": "./gen.mjs" },
+  "scripts": {
+    "gen": "node gen.mjs",
+    "fixtures": "node gen.mjs --regen-fixtures",
+    "check": "node gen.mjs --check-fixtures"
+  },
+  "dependencies": {
+    "jsdom": "^24.1.3"
+  }
+}

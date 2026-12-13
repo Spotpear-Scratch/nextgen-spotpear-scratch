@@ -1,0 +1,204 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "name": "spotpear-ble-serial",
+  "version": 1,
+  "description": "SpotPear BLE Serial profile v1: a Web Serial port carried over GATT. The bridge stands in for a USB-UART chip; the polyfill maps Web Serial onto this service.",
+  "uuid": {
+    "base": "0000XXXX-5350-4541-5242-4C4553455249",
+    "comment": "128-bit vendor base with the 16-bit slot in bytes 2..3 (the Bluetooth base layout). The tail spells SPEARBLESERI. Never advertise the raw 16-bit 0xFFFx values.",
+    "service": "0000fff0-5350-4541-5242-4c4553455249",
+    "advertised_name_prefix": "SpotPear",
+    "bridge_name_format": "SpotPear-Bridge-{addr4}",
+    "direct_name_format": "SpotPear-{board}-{addr4}"
+  },
+  "characteristics": {
+    "LINE_STATUS": {
+      "slot": "FFF1",
+      "uuid": "0000fff1-5350-4541-5242-4c4553455249",
+      "properties": ["read", "notify"],
+      "length": 1,
+      "bits": {
+        "RI": 0,
+        "CTS": 1,
+        "DSR": 2,
+        "DCD": 3,
+        "TARGET_POWERED": 6,
+        "TARGET_LINK_UP": 7
+      },
+      "notes": "Notified on change. TARGET_LINK_UP is set while bytes have arrived from the target within the last 2 s."
+    },
+    "CTRL_LINES": {
+      "slot": "FFF2",
+      "uuid": "0000fff2-5350-4541-5242-4c4553455249",
+      "properties": ["read", "write"],
+      "length": 1,
+      "bits": {
+        "DTR": 0,
+        "RTS": 1,
+        "BREAK": 2,
+        "POWER": 3
+      },
+      "notes": "Write with response so the host can sequence resets. Pin mapping follows the NodeMCU auto-reset circuit: EN is driven low iff RTS && !DTR; BOOT (IO0) is driven low iff DTR && !RTS; otherwise both are released (open-drain high-Z). Lines the bridge does not have are accepted and ignored. On BLE disconnect DTR, RTS and BREAK are released; POWER keeps its state."
+    },
+    "STATUS": {
+      "slot": "FFF3",
+      "uuid": "0000fff3-5350-4541-5242-4c4553455249",
+      "properties": ["read", "notify"],
+      "length": 1,
+      "bits": {
+        "ERROR": 0,
+        "DATA_READY": 1,
+        "TX_DONE": 2,
+        "RX_OVERFLOW": 4,
+        "TX_OVERFLOW": 5,
+        "UART_ERROR": 6
+      },
+      "sticky_bits": ["ERROR", "RX_OVERFLOW", "TX_OVERFLOW", "UART_ERROR"],
+      "notes": "Sticky bits stay set until the characteristic is read. Notifications are rate limited to one per 50 ms. RX_OVERFLOW: target->host bytes were dropped. TX_OVERFLOW: host->target bytes were dropped (host wrote beyond its credits)."
+    },
+    "LINE_CODING": {
+      "slot": "FFF4",
+      "uuid": "0000fff4-5350-4541-5242-4c4553455249",
+      "properties": ["read", "write"],
+      "length": 7,
+      "max_length": 8,
+      "layout": [
+        {"name": "baud", "type": "u32le", "offset": 0},
+        {"name": "stop_bits", "type": "u8", "offset": 4, "values": {"0": "1", "1": "1.5", "2": "2"}},
+        {"name": "parity", "type": "u8", "offset": 5, "values": {"0": "none", "1": "odd", "2": "even", "3": "mark", "4": "space"}},
+        {"name": "data_bits", "type": "u8", "offset": 6, "values": {"5": 5, "6": 6, "7": 7, "8": 8}},
+        {"name": "flow_control", "type": "u8", "offset": 7, "optional": true, "values": {"0": "none", "1": "hardware"}}
+      ],
+      "default": {"baud": 115200, "stop_bits": 0, "parity": 0, "data_bits": 8, "flow_control": 0},
+      "baud_range": [300, 3000000],
+      "notes": "Same layout as USB CDC SET_LINE_CODING. Applied immediately; the bridge answers ATT application error 0x80 for values it cannot apply."
+    },
+    "TXD": {
+      "slot": "FFF8",
+      "uuid": "0000fff8-5350-4541-5242-4c4553455249",
+      "properties": ["write-without-response", "write"],
+      "max_length": "INFO.max_payload",
+      "notes": "Host -> target bytes. Each write consumes its length in host->bridge credits. Zero-length writes are ignored."
+    },
+    "RXD": {
+      "slot": "FFF9",
+      "uuid": "0000fff9-5350-4541-5242-4c4553455249",
+      "properties": ["notify"],
+      "max_length": "INFO.max_payload",
+      "notes": "Target -> host bytes. The bridge coalesces UART bytes for up to 5 ms or until max_payload, whichever comes first. Each notification consumes its length in bridge->host credits."
+    },
+    "INFO": {
+      "slot": "FFFA",
+      "uuid": "0000fffa-5350-4541-5242-4c4553455249",
+      "properties": ["read"],
+      "length": 16,
+      "layout": [
+        {"name": "protocol_version", "type": "u8", "offset": 0, "value": 1},
+        {"name": "mode", "type": "u8", "offset": 1, "values": {"0": "bridge", "1": "direct"}},
+        {"name": "max_payload", "type": "u16le", "offset": 2, "notes": "min(ATT_MTU - 3, 512); 20 before the MTU exchange"},
+        {"name": "features", "type": "u16le", "offset": 4},
+        {"name": "rx_buffer", "type": "u16le", "offset": 6, "notes": "target->host ring size in bytes"},
+        {"name": "tx_buffer", "type": "u16le", "offset": 8, "notes": "host->target ring size in bytes"},
+        {"name": "fw_major", "type": "u8", "offset": 10},
+        {"name": "fw_minor", "type": "u8", "offset": 11},
+        {"name": "fw_patch", "type": "u8", "offset": 12},
+        {"name": "board_id", "type": "u8", "offset": 13},
+        {"name": "reserved", "type": "u16le", "offset": 14, "value": 0}
+      ],
+      "features": {
+        "HAS_EN": 0,
+        "HAS_BOOT": 1,
+        "HAS_POWER": 2,
+        "HAS_BREAK": 3,
+        "CREDITS": 4,
+        "LINE_CODING": 5,
+        "HW_FLOW": 6,
+        "NUS_COMPAT": 7,
+        "BOOTLOADER_CMD": 8,
+        "USB_CDC": 9
+      },
+      "board_ids": {
+        "0": "unknown",
+        "1": "freenove-esp32s3-wroom-lite bridge",
+        "2": "spotpear kit dongle",
+        "16": "spotpear-c3-minitv-144 (direct)",
+        "17": "spotpear-s3-box-128 (direct)",
+        "18": "spotpear-s3-amoled-143 (direct)"
+      },
+      "notes": "Read after subscribing to notifications so max_payload reflects the negotiated MTU."
+    },
+    "CREDITS": {
+      "slot": "FFFB",
+      "uuid": "0000fffb-5350-4541-5242-4c4553455249",
+      "properties": ["write-without-response", "write", "notify"],
+      "length": 2,
+      "layout": [{"name": "grant", "type": "u16le", "offset": 0}],
+      "notes": "Byte-count credits, additive. A host write grants the bridge permission to send that many more RXD bytes. A bridge notification grants the host permission to write that many more TXD bytes. Both counters reset to 0 on connect and when the host (re)subscribes to CREDITS; the bridge then sends its initial grant (free tx_buffer space). A host write of 0 resets the bridge->host counter to 0. A host that never subscribes runs unthrottled with drop-on-overflow."
+    }
+  },
+  "reserved_slots": ["FFF5", "FFF6", "FFF7"],
+  "nus": {
+    "service": "6e400001-b5a3-f393-e0a9-e50e24dcca9e",
+    "rx": "6e400002-b5a3-f393-e0a9-e50e24dcca9e",
+    "tx": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+    "notes": "Nordic UART Service compatibility: RX (write, write-without-response) = host->target, TX (notify) = target->host. No control lines, no credits, no line coding (the last LINE_CODING applies). A bridge with NUS_COMPAT exposes both services on the same UART."
+  },
+  "link": {
+    "preferred_mtu": 517,
+    "min_mtu": 23,
+    "conn_interval_ms": [7.5, 15],
+    "slave_latency": 0,
+    "supervision_timeout_ms": 4000,
+    "phy": "2M when supported, else 1M",
+    "data_length": 251,
+    "rx_coalesce_ms": 5,
+    "status_notify_min_interval_ms": 50,
+    "credit_replenish_fraction": 0.25,
+    "target_link_up_hold_ms": 2000
+  },
+  "buffers": {
+    "rx_ring_bytes": 16384,
+    "tx_ring_bytes": 16384
+  },
+  "reset_sequences": {
+    "classic": {
+      "requires": ["HAS_EN", "HAS_BOOT"],
+      "steps": ["DTR=0 RTS=1", "wait 100", "DTR=1 RTS=0", "wait 50", "DTR=0"],
+      "esptool_js": "ESPLoader.main('default_reset') -> ClassicReset",
+      "pins": "EN low for 100 ms, then BOOT low while EN is released, then BOOT released"
+    },
+    "hard_reset": {
+      "requires": ["HAS_EN"],
+      "steps": ["RTS=1 DTR=0", "wait 100", "RTS=0"],
+      "esptool_js": "ESPLoader.after('hard_reset') (esptool-js only drives RTS=0; the host must assert RTS=1 first)"
+    },
+    "bootloader_cmd": {
+      "requires": [],
+      "steps": [
+        "TXD '\\r\\x03\\x03' (interrupt any program)",
+        "wait 100",
+        "TXD '\\r\\x01' (raw REPL)",
+        "wait 50",
+        "TXD 'import machine\\r\\nmachine.bootloader()\\r\\n\\x04'",
+        "wait 500, discard RXD",
+        "ESPLoader.main('no_reset') at 115200"
+      ],
+      "notes": "Needs a MicroPython image built with MICROPY_BOARD_ENTER_BOOTLOADER -> machine_bootloader_rtc(). Older images: manual_recovery."
+    },
+    "manual_recovery": {
+      "requires": [],
+      "steps": ["ask the user: hold BOOT, tap RESET, release BOOT, press Continue", "ESPLoader.main('no_reset')"]
+    },
+    "after_flash_no_en": {
+      "requires": [],
+      "steps": ["ESPLoader.flashBegin(0, 0)", "ESPLoader.flashFinish(true) (stub FLASH_END with reboot=1 -> software system reset)", "if no banner within 2 s: ask the user to tap RESET"],
+      "notes": "ESPLoader.after('soft_reset') throws for anything but ESP8266, so the flasher issues the stub reboot itself. To be verified on the C3."
+    }
+  },
+  "direct_mode": {
+    "mode": 1,
+    "features": ["CREDITS", "LINE_CODING", "BOOTLOADER_CMD"],
+    "ctrl_lines": "DTR rising edge -> machine.soft_reset(); RTS rising edge -> machine.reset(); BREAK ignored",
+    "notes": "Implemented by the frozen ble_serial.py in WS7. Firmware updates in direct mode go through the MicroPython OTA API, not the ROM."
+  }
+}

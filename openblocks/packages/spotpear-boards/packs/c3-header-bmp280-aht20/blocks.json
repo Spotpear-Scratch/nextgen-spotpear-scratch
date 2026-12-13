@@ -1,0 +1,150 @@
+{
+  "categories": [
+    {
+      "id": "envsensor",
+      "name": "BMP280 / AHT20",
+      "color1": "#0FBD8C",
+      "color2": "#0DA57A",
+      "color3": "#0B8E69",
+      "blocks": [
+        {
+          "opcode": "bmpTemperature",
+          "blockType": "reporter",
+          "text": "BMP280 on I2C [ENGINE] temperature (°C)",
+          "python": {
+            "code": "${INSTANCE}.bmp_temperature()",
+            "order": "ATOMIC",
+            "imports": ["import envsensor"],
+            "instance": {
+              "name": "env",
+              "code": "envsensor.EnvSensor(i2c(${ENGINE:field}))"
+            }
+          },
+          "arguments": {
+            "ENGINE": {
+              "type": "string",
+              "menu": "i2c",
+              "default": "1"
+            }
+          }
+        },
+        {
+          "opcode": "bmpPressure",
+          "blockType": "reporter",
+          "text": "BMP280 on I2C [ENGINE] pressure (hPa)",
+          "python": {
+            "code": "${INSTANCE}.bmp_pressure()",
+            "order": "ATOMIC",
+            "imports": ["import envsensor"],
+            "instance": {
+              "name": "env",
+              "code": "envsensor.EnvSensor(i2c(${ENGINE:field}))"
+            }
+          },
+          "arguments": {
+            "ENGINE": {
+              "type": "string",
+              "menu": "i2c",
+              "default": "1"
+            }
+          }
+        },
+        {
+          "opcode": "bmpAltitude",
+          "blockType": "reporter",
+          "text": "BMP280 on I2C [ENGINE] altitude (m) with sea level [HPA] hPa",
+          "arguments": {
+            "ENGINE": {
+              "type": "string",
+              "menu": "i2c",
+              "default": "1"
+            },
+            "HPA": {
+              "type": "number",
+              "default": "1013.25"
+            }
+          },
+          "python": {
+            "code": "${INSTANCE}.bmp_altitude(${HPA=1013.25})",
+            "order": "ATOMIC",
+            "imports": ["import envsensor"],
+            "instance": {
+              "name": "env",
+              "code": "envsensor.EnvSensor(i2c(${ENGINE:field}))"
+            }
+          }
+        },
+        "---",
+        {
+          "opcode": "ahtTemperature",
+          "blockType": "reporter",
+          "text": "AHT20 on I2C [ENGINE] temperature (°C)",
+          "python": {
+            "code": "${INSTANCE}.aht_temperature()",
+            "order": "ATOMIC",
+            "imports": ["import envsensor"],
+            "instance": {
+              "name": "env",
+              "code": "envsensor.EnvSensor(i2c(${ENGINE:field}))"
+            }
+          },
+          "arguments": {
+            "ENGINE": {
+              "type": "string",
+              "menu": "i2c",
+              "default": "1"
+            }
+          }
+        },
+        {
+          "opcode": "ahtHumidity",
+          "blockType": "reporter",
+          "text": "AHT20 on I2C [ENGINE] humidity (%)",
+          "python": {
+            "code": "${INSTANCE}.aht_humidity()",
+            "order": "ATOMIC",
+            "imports": ["import envsensor"],
+            "instance": {
+              "name": "env",
+              "code": "envsensor.EnvSensor(i2c(${ENGINE:field}))"
+            }
+          },
+          "arguments": {
+            "ENGINE": {
+              "type": "string",
+              "menu": "i2c",
+              "default": "1"
+            }
+          }
+        },
+        "---",
+        {
+          "opcode": "devices",
+          "blockType": "reporter",
+          "text": "I2C [ENGINE] devices found",
+          "python": {
+            "code": "${INSTANCE}.devices()",
+            "order": "ATOMIC",
+            "imports": ["import envsensor"],
+            "instance": {
+              "name": "env",
+              "code": "envsensor.EnvSensor(i2c(${ENGINE:field}))"
+            }
+          },
+          "arguments": {
+            "ENGINE": {
+              "type": "string",
+              "menu": "i2c",
+              "default": "1"
+            }
+          }
+        }
+      ],
+      "menus": {
+        "i2c": {
+          "source": "engines:i2c:enabled"
+        }
+      }
+    }
+  ]
+}

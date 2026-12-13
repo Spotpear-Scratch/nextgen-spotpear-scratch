@@ -1,0 +1,22 @@
+{
+  "packVersion": 1,
+  "id": "example-led-strip",
+  "name": "LED strip",
+  "description": "A WS2812 / NeoPixel strip on one GPIO pin: set pixels, fill, show, clear. The example pack that proves a pack folder shows up.",
+  "version": "1.0.0",
+  "icon": "icon.svg",
+  "boards": ["*"],
+  "requires": {
+    "api": ">=1.0",
+    "features": ["gpio"]
+  },
+  "peripherals": [
+    {
+      "id": "ws2812",
+      "name": "WS2812 / NeoPixel strip",
+      "bus": "gpio"
+    }
+  ],
+  "driver": "ledstrip.py",
+  "blocks": "blocks.json"
+}

@@ -1,0 +1,20 @@
+<xml xmlns="http://www.w3.org/1999/xhtml">
+  <!-- set LED on / wait / set LED off, using the ledStatus dropdown field. -->
+  <block type="event_whenspotpearbegin" x="40" y="40">
+    <next>
+      <block type="spotpear_display_setLED">
+        <field name="STATE">1</field>
+        <next>
+          <block type="control_wait">
+            <value name="DURATION"><shadow type="math_positive_number"><field name="NUM">0.5</field></shadow></value>
+            <next>
+              <block type="spotpear_display_setLED">
+                <field name="STATE">0</field>
+              </block>
+            </next>
+          </block>
+        </next>
+      </block>
+    </next>
+  </block>
+</xml>

@@ -1,0 +1,22 @@
+{
+    "deploy": [
+        "../deploy_s3.md"
+    ],
+    "docs": "https://spotpear.com/shop/ESP32-S3-N16R8-AI-DeepSeek-XiaoZhi-XiaGe-Qwen-DouBao-1.28-inch-Round-LCD-BOX-TouchScreen.html",
+    "features": [
+        "BLE",
+        "WiFi",
+        "USB",
+        "Display",
+        "Touch",
+        "Audio",
+        "Battery",
+        "microSD"
+    ],
+    "images": [],
+    "mcu": "esp32s3",
+    "product": "SpotPear ESP32-S3 1.28inch round LCD BOX",
+    "thumbnail": "",
+    "url": "https://www.spotpear.com",
+    "vendor": "SpotPear"
+}

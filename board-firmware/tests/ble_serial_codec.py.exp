@@ -1,0 +1,23 @@
+info 16 0101f400300100100010000102100000
+{'max_payload': 244, 'reserved': 0, 'rx_buffer': 4096, 'tx_buffer': 4096, 'fw': (0, 1, 2), 'mode': 1, 'board_id': 16, 'features': 304, 'protocol_version': 1}
+features 0x130 mode 1
+ValueError: INFO must be 16 bytes
+line coding 7 00c20100000008 (115200, 0, 0, 8, None)
+line coding 8 8 8025000002010700 (9600, 2, 1, 7, 0)
+ValueError: LINE_CODING length 6
+ValueError: LINE_CODING length 9
+valid (115200, 0, 0, 8, None)
+invalid (100, 0, 0, 8, None) -> baud 100
+invalid (115200, 3, 0, 8, None) -> stop bits code 3
+invalid (115200, 0, 5, 8, None) -> parity code 5
+invalid (115200, 0, 0, 9, None) -> data bits 9
+invalid (115200, 0, 0, 8, 1) -> hardware flow control not available
+invalid (115200, 0, 0, 8, 7) -> flow code 7
+valid (3000000, 2, 4, 5, 0)
+credits 0010 4096 7011
+ValueError: CREDITS length 1
+max_payload [20, 20, 97, 244, 512, 512]
+uuid bytes 49524553454c425241455053f0ff0000
+adv 28 020106180953706f74506561722d414d4f4c45443134332d31413242
+resp 18 110749524553454c425241455053f0ff0000
+name SpotPear-AMOLED143-1A2B SpotPear-MiniTV-0000

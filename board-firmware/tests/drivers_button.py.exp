@@ -1,0 +1,18 @@
+pin (0, 1, 2) idle high 1 down False
+[]
+[]
+[] [] False
+['press'] True
+['release', 'click'] ['P', 'R', 'C'] flag True False
+[]
+['long']
+[]
+['release'] ['P', 'L', 'R'] long flag True False click flag False
+['release'] ['P', 'R']
+[] ['click'] ['P', 'R', 'C']
+['release', 'double'] ['P', 'R', 'P', 'R', 'D'] double flag True False
+timer 10 True
+scheduled poll ran 0
+stopped None
+active high idle 0 False
+['press'] True

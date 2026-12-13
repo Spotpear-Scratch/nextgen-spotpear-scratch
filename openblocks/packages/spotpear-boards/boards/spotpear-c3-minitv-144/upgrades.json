@@ -1,0 +1,69 @@
+{
+  "upgradesVersion": 1,
+  "steps": [
+    {
+      "from": 0,
+      "to": 1,
+      "description": "The deployed 2025 site (spotpear-scratch.github.io, OpenBlock) to SpotPear Blocks before the stamp: 'set timer' held the timer in a menu block (spotpear_timer_menu_timer, field timer, A..E); it is the TIMER field with values 1..5.",
+      "rules": [
+        {
+          "rule": "inputToField",
+          "opcode": "spotpear_timer_setTimer",
+          "input": "TIMER",
+          "field": "TIMER",
+          "map": { "A": "1", "B": "2", "C": "3", "D": "4", "E": "5" }
+        }
+      ]
+    },
+    {
+      "from": 1,
+      "to": 2,
+      "description": "SpotPear Blocks before the stamp (2026-09-07 to 12-13) to the first stamped C3 block set. During that time the pins became value inputs with a menu (TODO 37) and the text size became a font dropdown, so each rule acts only where the old shape is present. Pin numbers are kept: the 2025 P1..P4 drove the same GPIOs as today's pins 1..4 (the 2025 firmware's set_pin); P0 never existed and is left for the editor to mark (decision 9).",
+      "rules": [
+        {
+          "rule": "fieldToInput",
+          "opcode": "spotpear_pin_setDigitalOutput",
+          "field": "PIN",
+          "input": "PIN",
+          "shadow": { "opcode": "spotpear_pin_menu_pins", "field": "pins" }
+        },
+        {
+          "rule": "fieldToInput",
+          "opcode": "spotpear_pin_setPwmOutput",
+          "field": "PIN",
+          "input": "PIN",
+          "shadow": { "opcode": "spotpear_pin_menu_pins", "field": "pins" }
+        },
+        {
+          "rule": "fieldToInput",
+          "opcode": "spotpear_pin_readDigitalPin",
+          "field": "PIN",
+          "input": "PIN",
+          "shadow": { "opcode": "spotpear_pin_menu_pins", "field": "pins" }
+        },
+        {
+          "rule": "fieldToInput",
+          "opcode": "spotpear_pin_readAnalogPin",
+          "field": "PIN",
+          "input": "PIN",
+          "shadow": { "opcode": "spotpear_pin_menu_pins", "field": "pins" }
+        },
+        {
+          "rule": "fieldToInput",
+          "opcode": "spotpear_pin_pinTouched",
+          "field": "PIN",
+          "input": "PIN",
+          "shadow": { "opcode": "spotpear_pin_menu_touchPins", "field": "touchPins" }
+        },
+        {
+          "rule": "renameField",
+          "opcode": "spotpear_display_show",
+          "from": "SIZE",
+          "to": "FONT",
+          "map": { "12": "Montserrat-12", "14": "Montserrat-14", "16": "Montserrat-16", "24": "Montserrat-24" },
+          "otherwise": "Montserrat-14"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+polarity active_high False levels 0 1
+before False
+set(1) -> True pin 0 created (5, 3, -1)
+set(0) -> False pin 1
+on -> True 0 off -> False 1
+toggle -> True 0 False 1 value False
+fresh module: created (5, 3, -1) pin 1

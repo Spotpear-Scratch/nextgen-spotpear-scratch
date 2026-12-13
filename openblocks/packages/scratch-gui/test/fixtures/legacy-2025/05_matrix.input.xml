@@ -1,0 +1,15 @@
+<xml xmlns="http://www.w3.org/1999/xhtml">
+  <!-- 5x5 and 16x16 matrix "show image" blocks (matrix / matrix16x16 shadows, field MATRIX). -->
+  <block type="event_whenspotpearbegin" x="40" y="40">
+    <next>
+      <block type="spotpear_display_showImage">
+        <value name="VALUE"><shadow type="matrix"><field name="MATRIX">0101010101100010101000100</field></shadow></value>
+        <next>
+          <block type="spotpear_display_showImage16x16">
+            <value name="VALUE"><shadow type="matrix16x16"><field name="MATRIX">1000000000000001010000000000001000100000000001000001000000001000000010000001000000000100001000000000001001000000000000011000000000000001100000000000001001000000000001000010000000001000000100000001000000001000001000000000010001000000000000101000000000000001</field></shadow></value>
+          </block>
+        </next>
+      </block>
+    </next>
+  </block>
+</xml>

@@ -1,0 +1,19 @@
+# ESP32-S3-PICO-1-N8R8: 8 MB QIO flash at 80 MHz, 8 MB octal PSRAM (sdkconfig.spiram_oct),
+# 240 MHz (sdkconfig.240mhz), BLE (sdkconfig.ble). I2S is enabled in mpconfigboard.h.
+CONFIG_ESPTOOLPY_FLASHMODE_QIO=y
+CONFIG_ESPTOOLPY_FLASHFREQ_80M=y
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=
+CONFIG_ESPTOOLPY_FLASHSIZE_8MB=y
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=
+
+# Two 3 MB OTA app slots + assets + vfs (plan decision 7), see partitions.csv
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="boards/SPOTPEARS3AMOLED143/partitions.csv"
+
+# Larger caches help LVGL rendering from PSRAM (the vendor demo uses the same)
+CONFIG_ESP32S3_INSTRUCTION_CACHE_32KB=y
+CONFIG_ESP32S3_DATA_CACHE_64KB=y
+CONFIG_ESP32S3_DATA_CACHE_LINE_64B=y
+
+# BLE device name seen before ble_serial.py renames the advertisement
+CONFIG_BT_NIMBLE_SVC_GAP_DEVICE_NAME="SpotPear"

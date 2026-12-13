@@ -1,0 +1,43 @@
+# Changelog
+
+## Unreleased
+
+- Recovery (`src/recovery.ts`, docs/design-board-recovery.md): `withRecovery()` diagnoses a failed
+  operation (`unreadable-port` / `port-gone` / `silent` / `desync` / `board-error` / `other`) and
+  climbs a ladder of strategies (`resync`, `reset-pulse`, `reacquire`) gated on `Capabilities`
+  (declared by the board, available on the connection, verified in use); two actions per operation,
+  10 s cap, 1.5 s silence budget. `SerialSession` gains `bytesReceived`, `cancelReads()` and
+  `lastError`. `FakeBoard` plays `deaf` / `deafForever` and `reset()`; `FakeSerialPort` gains
+  `canSignal`, `unreadable` and an EN pulse that resets the board.
+
+- `AssetStore` (goal 5): `/assets/index.json` v1, `put` / `remove` / `list` / `freeSpace` /
+  `clear`, atomic writes (temp file + rename, FAT `EEXIST` fallback), MD5 de-duplication,
+  `factoryReset()`.
+- Converters: `convert/rgb565.ts` (RGBA → RGB565, resize, LVGL v9 `lv_image_header_t`),
+  `convert/wav.ts` (PCM → 16-bit WAV at 16 / 22.05 kHz with a resampler), `convert/gif.ts`
+  (signature and size only; encoding deferred).
+- `Files.statvfs(path)` takes the path to measure; `FakeBoard` gains `renameOverwrites` and
+  `ENOSPC` on writes past `fsTotal`.
+
+## 0.1.0 (2026-09-07)
+
+Initial release (WS4 of the SpotPear Scratch refresh).
+
+- Transport picker moved out of scratch-vm: native Web Serial → WebUSB polyfill → `@spotpear/web-serial-ble`,
+  with the `?transport=` / `localStorage['spotpear.transport']` override and a
+  `TransportUnavailableError` for browsers without any of the APIs.
+- `SerialSession`: one reader loop over an opened `SerialPort`, byte queue with `readUntil` /
+  `readExact` timeouts, raw-chunk `data` events (prompts without a newline reach the console),
+  baud-rate changes, `release` / `reopen` for esptool.
+- `Repl`: mpremote-style raw REPL with raw-paste mode (window flow control, whole-file transfers),
+  plain raw-REPL fallback, `ReplError` tracebacks, soft reset.
+- `probe()`: `spotpear_board.info()` JSON with an `os.uname()` fallback.
+- `Files`: `ls`, `stat`, `read`, `write`, `remove`, `mkdir`, `rename`, `statvfs` over a `_dl_*` helper
+  preamble installed once per board namespace.
+- `uploadProgram()`: chunked raw-paste upload to a temporary file, rename, restart; abortable.
+- Flasher on esptool-js 0.6.1: manifest or legacy descriptor, runtime-fetched images, MD5 via spark-md5,
+  `chooseFlashStrategy` (classic EN/BOOT, `machine.bootloader()` via the REPL, manual recovery),
+  `enterBootloaderViaRepl`.
+- `FakeSerialPort` / `FakeBoard`: an in-memory Web Serial port over a scripted MicroPython with
+  simulated round-trip time on a `VirtualClock`, exported for consumers' tests.
+- Vitest suite: 56 tests, including a 30 KB upload at 20 ms RTT in about 3.1 s of simulated time.

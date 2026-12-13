@@ -1,0 +1,6 @@
+/boards/**/*.bin
+/dist
+/test-results
+# written by board-firmware/tools/stage.py, not formatted here
+/boards/*/manifest.json
+/boards/*/api.json

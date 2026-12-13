@@ -1,0 +1,21 @@
+PIN_NAMES {} engines []
+pin_gpio RuntimeError: pin 'IO6': this board's header pins are (none)
+pin_gpio(1) RuntimeError: pin 1: this board's header pins are (none)
+enable_i2c RuntimeError: pin 1: this board's header pins are (none)
+enable_uart RuntimeError: UART #1: this board has 0 UARTs
+enable_spi RuntimeError: pin 1: this board's header pins are (none)
+enable_pwm RuntimeError: pin 1: this board's header pins are (none)
+enable_buzzer RuntimeError: pin 1: this board's header pins are (none)
+i2c(2) RuntimeError: I2C #2 is not enabled
+uart(1) RuntimeError: UART #1 is not enabled
+i2c(1) internal True 0 48 47 400000
+sound output codec #1 _CodecOutput sampled True
+engines [('codec', 1, {})]
+i2s tx 0 True 16000 bytes >= True
+codec volume 80 70 70
+play_note reused i2s True note_frequency 440
+stopped: i2s released True engines [('codec', 1, {})]
+registered, codec stays codec #1
+amp amp #1 [('volume', 80), ('volume', 80), ('tone', 440, 10), ('volume', 25)] codec untouched 70
+back codec #1 codec volume follows 25
+engines [('codec', 1, {})] codec #1

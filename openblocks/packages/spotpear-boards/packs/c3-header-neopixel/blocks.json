@@ -1,0 +1,91 @@
+{
+  "categories": [
+    {
+      "id": "pixels",
+      "name": "NeoPixel",
+      "color1": "#FFBF00",
+      "color2": "#E6AC00",
+      "color3": "#CC9900",
+      "blocks": [
+        {
+          "opcode": "init",
+          "blockType": "command",
+          "text": "NeoPixels on pin [PIN] with [COUNT] LEDs",
+          "arguments": {
+            "PIN": { "type": "number", "menu": "pins", "default": "1" },
+            "COUNT": { "type": "number", "default": "12" }
+          },
+          "python": { "code": "pixels.px_init(${PIN=1}, ${COUNT=12})\n", "imports": ["import pixels"] }
+        },
+        {
+          "opcode": "set",
+          "blockType": "command",
+          "text": "NeoPixel [INDEX] to [COLOR]",
+          "arguments": {
+            "INDEX": { "type": "number", "default": "0" },
+            "COLOR": { "type": "color" }
+          },
+          "python": { "code": "pixels.px_set(${INDEX=0}, ${COLOR|hex})\n", "imports": ["import pixels"] }
+        },
+        {
+          "opcode": "fill",
+          "blockType": "command",
+          "text": "all NeoPixels to [COLOR]",
+          "arguments": { "COLOR": { "type": "color" } },
+          "python": { "code": "pixels.px_fill(${COLOR|hex})\n", "imports": ["import pixels"] }
+        },
+        {
+          "opcode": "show",
+          "blockType": "command",
+          "text": "show NeoPixels",
+          "python": { "code": "pixels.px_show()\n", "imports": ["import pixels"] }
+        },
+        {
+          "opcode": "clear",
+          "blockType": "command",
+          "text": "clear NeoPixels",
+          "python": { "code": "pixels.px_clear()\n", "imports": ["import pixels"] }
+        },
+        "---",
+        {
+          "opcode": "brightness",
+          "blockType": "command",
+          "text": "NeoPixel brightness [PERCENT] %",
+          "arguments": { "PERCENT": { "type": "number", "default": "50" } },
+          "python": { "code": "pixels.px_brightness(${PERCENT=50})\n", "imports": ["import pixels"] }
+        },
+        {
+          "opcode": "rainbow",
+          "blockType": "command",
+          "text": "NeoPixel rainbow, offset [OFFSET]",
+          "arguments": { "OFFSET": { "type": "number", "default": "0" } },
+          "python": { "code": "pixels.px_rainbow(${OFFSET=0})\n", "imports": ["import pixels"] }
+        },
+        {
+          "opcode": "shift",
+          "blockType": "command",
+          "text": "shift NeoPixels by [STEPS]",
+          "arguments": { "STEPS": { "type": "number", "default": "1" } },
+          "python": { "code": "pixels.px_shift(${STEPS=1})\n", "imports": ["import pixels"] }
+        },
+        "---",
+        {
+          "opcode": "wheel",
+          "blockType": "reporter",
+          "text": "rainbow colour [POS] (0-255)",
+          "arguments": { "POS": { "type": "number", "min": 0, "max": 255, "default": "0" } },
+          "python": { "code": "pixels.px_wheel(${POS=0})", "order": "ATOMIC", "imports": ["import pixels"] }
+        },
+        {
+          "opcode": "count",
+          "blockType": "reporter",
+          "text": "NeoPixel count",
+          "python": { "code": "pixels.px_count()", "order": "ATOMIC", "imports": ["import pixels"] }
+        }
+      ],
+      "menus": {
+        "pins": { "acceptReporters": true, "source": "pins" }
+      }
+    }
+  ]
+}

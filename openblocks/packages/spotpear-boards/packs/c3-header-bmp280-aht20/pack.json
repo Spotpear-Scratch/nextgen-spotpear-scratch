@@ -1,0 +1,25 @@
+{
+  "packVersion": 2,
+  "id": "c3-header-bmp280-aht20",
+  "name": "C3 header: BMP280 / AHT20",
+  "description": "The common BMP280 + AHT20 environment module on an I2C engine of the board (I2C #1 is the header bus, SDA IO6 / SCL IO7, unless an enable block moves it): temperature, pressure, altitude, humidity.",
+  "version": "1.0.0",
+  "icon": "icon.svg",
+  "boards": ["spotpear-c3-minitv-144"],
+  "requires": {
+    "api": ">=1.5",
+    "features": ["i2c"]
+  },
+  "peripherals": [
+    {
+      "id": "bmp280",
+      "name": "BMP280",
+      "bus": "i2c",
+      "addresses": ["0x76", "0x77"],
+      "idRegister": { "reg": "0xD0", "len": 1, "expect": ["0x58"] }
+    },
+    { "id": "aht20", "name": "AHT20", "bus": "i2c", "addresses": ["0x38"] }
+  ],
+  "driver": "envsensor.py",
+  "blocks": "blocks.json"
+}

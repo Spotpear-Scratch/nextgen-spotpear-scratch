@@ -1,0 +1,58 @@
+rbg_to_rgb 0x125634
+[[1, 0, 1], [0, 1, 0], [1, 0, 1]]
+panel pins (14, 9, 10, 11, 12, 15, 13, 8) freq 40000000 gap 8 0
+panel log [('init',), ('brightness', 200)] buffers [22368, 22368]
+display 466 466 [('set_color_format', 18), ('set_buffers', 22368, 22368, 22368, 0)]
+i2c 0 Pin(48) Pin(47) 400000 touch reset pin True
+touch attached True True
+flush ('flush', 0, 0, 465, 23, 22368, True) ready 1
+rounded area(2,4,11,13)
+canvas True (434312, 466, 466, 18) buf 434312
+pixel 0xf800 rect 0x001f circle 0x12a6 bg 0x1184
+draw calls [('line', 3, None, None), ('label', None, 'spotpear_montserrat_16', (7, 8, 465, 465))]
+created kinds []
+geometry legacy (87, 87) explicit (19, 19)
+geometry unscaled (19, 19)
+16x16 scaled cell (28, 28) cell(0,0) fill 0xf800 border 0x0000 cell(0,1) dark 0x0000 last cell 0xf800 objects 0
+brightness 50 ('brightness', 127) 100 ('brightness', 255)
+timer periods [100, 200, 300, 400, 500]
+led on -> 0
+led off -> 1
+set_pin: pin 1: the S3 AMOLED board has no user pins (only I2C, UART 
+mapped pin 1 -> GPIO47 level 1
+mapped pin 1 -> GPIO47 level 0
+button timer 10 1
+click -> ['cb1'] get_button(1) 1 0
+double -> ['both'] get_button(3) 1
+long -> ['cb2'] get_button(2) 1 0
+touch idle (False, 0, 0, 0)
+touch pressed (True, 366, 266, 5)
+touch irq pin True
+touch callback [(True, 366, 266, 5)]
+indev (1, 366, 266)
+i2s tx 0 True 16000 True 39 40 41 38
+tone bytes >= True codec LDO 1 PA 1
+es8311 writes 45 first [(68, 8), (68, 8), (1, 48)] volume reg 159
+set_volume -> 100 179
+tone samples True 12000 -12000
+record 6400 True 42 16000 tx released True
+wav (2, 16000, 16, 44, 6400)
+es7210 writes True
+play 6400 True True True rx released True
+ValueError: not a WAV file
+mic level 51 rms 0 0 rms full 100
+audio off 0 0
+battery 3.9 60 charging False
+charging now True
+board_info spotpear-s3-amoled-143 ['api', 'board', 'built', 'features', 'machine', 'micropython', 'version']
+abc
+removed True
+board_setup: marked valid 1 led 1 log []
+soft reset -> [('reset',), ('reset',)]
+init_display on soft reset -> [('reset',)]
+init_display on hard reset -> []
+rect float 0xf81f 0xf81f 0x0000
+circle float 0xffff
+line float (0, 1) 2
+pixel float 0x07e0
+label float (2, 2, 465, 465) spotpear_montserrat_14

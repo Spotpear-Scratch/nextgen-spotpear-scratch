@@ -1,0 +1,9 @@
+defaults True False pins 18 46
+codec_power(True) -> True pin 1 created (18, 3, -1) sleeps [10]
+codec_power(False) -> False pin 0
+codec_power(True) again -> True sleeps [10, 10]
+amplifier(True) -> True pin 1 created (46, 3, -1)
+amplifier(False) -> False pin 0
+all_off 0 0 False False
+lightsleep: pa 0 [('lightsleep', 5)]
+deepsleep: 0 0 [('deepsleep', 7)]

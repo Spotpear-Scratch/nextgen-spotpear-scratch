@@ -1,0 +1,65 @@
+# Copy this file to .github/workflows/deploy.yml in Spotpear-Scratch/spotpear-scratch.github.io (phase 4 of
+# docs/design-repo-migration.md) and set that repository's Pages source to "GitHub Actions".
+#
+# The editor's release workflow (release.yml in nextgen-spotpear-scratch) sends a repository_dispatch with the
+# release tag; this workflow downloads that release's site.tar.gz, adds the firmware images of every board (the
+# current one and the 5 before it, from the firmware releases) and publishes the whole site at the root URL.
+name: deploy
+
+on:
+  repository_dispatch:
+    types: [deploy]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: the editor release to deploy (vX.Y.Z)
+        required: true
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  EDITOR_REPO: ${{ github.event.client_payload.repo || 'Spotpear-Scratch/nextgen-spotpear-scratch' }}
+  TAG: ${{ github.event.client_payload.tag || inputs.tag }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: The editor at the released tag (its board manifests and the firmware tool)
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.EDITOR_REPO }}
+          ref: ${{ env.TAG }}
+          path: editor
+      - name: The built site of the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$TAG" --repo "$EDITOR_REPO" --pattern site.tar.gz
+          mkdir site && tar -xzf site.tar.gz -C site
+      - name: Firmware images from the releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 editor/board-firmware/tools/site_firmware.py \
+            --boards-dir editor/openblocks/packages/spotpear-boards/boards \
+            --site-dir site/static/boards --repo "$EDITOR_REPO"
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: site }
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

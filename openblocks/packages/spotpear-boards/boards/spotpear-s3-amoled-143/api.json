@@ -1,0 +1,3631 @@
+{
+  "apiVersion": "1.9.0",
+  "board": "spotpear-s3-amoled-143",
+  "modules": {
+    "spotpear": {
+      "functions": {
+        "api_version": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "require_api": {
+          "params": [
+            {
+              "name": "spec"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "board_setup": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "i2c": {
+          "params": [
+            {
+              "name": "n",
+              "default": "1"
+            }
+          ],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "set_timer": {
+          "params": [
+            {
+              "name": "timer",
+              "default": "1"
+            },
+            {
+              "name": "_period",
+              "default": "5000"
+            },
+            {
+              "name": "callback_fn",
+              "default": "None"
+            }
+          ],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "sleep": {
+          "params": [
+            {
+              "name": "ms"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "init_display": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "rbg_to_rgb": {
+          "params": [
+            {
+              "name": "hexcolor"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "rgb": {
+          "params": [
+            {
+              "name": "r"
+            },
+            {
+              "name": "g"
+            },
+            {
+              "name": "b"
+            }
+          ],
+          "required": 3,
+          "varargs": false,
+          "kwargs": false
+        },
+        "clear_screen": {
+          "params": [
+            {
+              "name": "color",
+              "default": "0x003a57"
+            }
+          ],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "set_screen_background_color": {
+          "params": [
+            {
+              "name": "color"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "draw_pixel": {
+          "params": [
+            {
+              "name": "x",
+              "default": "0"
+            },
+            {
+              "name": "y",
+              "default": "0"
+            },
+            {
+              "name": "_color",
+              "default": "0xff0000"
+            }
+          ],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "draw_rectangle": {
+          "params": [
+            {
+              "name": "x",
+              "default": "10"
+            },
+            {
+              "name": "y",
+              "default": "10"
+            },
+            {
+              "name": "width",
+              "default": "20"
+            },
+            {
+              "name": "height",
+              "default": "20"
+            },
+            {
+              "name": "_color",
+              "default": "0x00ff00"
+            }
+          ],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "draw_line": {
+          "params": [
+            {
+              "name": "x1",
+              "default": "10"
+            },
+            {
+              "name": "y1",
+              "default": "10"
+            },
+            {
+              "name": "x2",
+              "default": "50"
+            },
+            {
+              "name": "y2",
+              "default": "50"
+            },
+            {
+              "name": "_color",
+              "default": "0x0000ff"
+            },
+            {
+              "name": "width",
+              "default": "2"
+            }
+          ],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "draw_circle": {
+          "params": [
+            {
+              "name": "x",
+              "default": "10"
+            },
+            {
+              "name": "y",
+              "default": "10"
+            },
+            {
+              "name": "radius",
+              "default": "10"
+            },
+            {
+              "name": "_color",
+              "default": "0xff0000"
+            }
+          ],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "draw_rectangle_outline": {
+          "params": [
+            {
+              "name": "x",
+              "default": "10"
+            },
+            {
+              "name": "y",
+              "default": "10"
+            },
+            {
+              "name": "width",
+              "default": "20"
+            },
+            {
+              "name": "height",
+              "default": "20"
+            },
+            {
+              "name": "_color",
+              "default": "0x00ff00"
+            },
+            {
+              "name": "thickness",
+              "default": "1"
+            }
+          ],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "draw_circle_outline": {
+          "params": [
+            {
+              "name": "x",
+              "default": "10"
+            },
+            {
+              "name": "y",
+              "default": "10"
+            },
+            {
+              "name": "radius",
+              "default": "10"
+            },
+            {
+              "name": "_color",
+              "default": "0xff0000"
+            },
+            {
+              "name": "thickness",
+              "default": "1"
+            }
+          ],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "draw_rounded_rectangle": {
+          "params": [
+            {
+              "name": "x",
+              "default": "10"
+            },
+            {
+              "name": "y",
+              "default": "10"
+            },
+            {
+              "name": "width",
+              "default": "20"
+            },
+            {
+              "name": "height",
+              "default": "20"
+            },
+            {
+              "name": "radius",
+              "default": "4"
+            },
+            {
+              "name": "_color",
+              "default": "0x00ff00"
+            }
+          ],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "draw_arc": {
+          "params": [
+            {
+              "name": "x",
+              "default": "10"
+            },
+            {
+              "name": "y",
+              "default": "10"
+            },
+            {
+              "name": "radius",
+              "default": "10"
+            },
+            {
+              "name": "start",
+              "default": "0"
+            },
+            {
+              "name": "end",
+              "default": "90"
+            },
+            {
+              "name": "_color",
+              "default": "0xff0000"
+            },
+            {
+              "name": "thickness",
+              "default": "4"
+            }
+          ],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "display_text_at_position": {
+          "params": [
+            {
+              "name": "label_text",
+              "default": "\"Hello World!\""
+            },
+            {
+              "name": "x",
+              "default": "10"
+            },
+            {
+              "name": "y",
+              "default": "10"
+            },
+            {
+              "name": "color",
+              "default": "0xffffff"
+            },
+            {
+              "name": "size",
+              "default": "14"
+            },
+            {
+              "name": "font",
+              "default": "\"Montserrat\""
+            }
+          ],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "fonts": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "parse_matrix": {
+          "params": [
+            {
+              "name": "input_str"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "grid_geometry": {
+          "params": [
+            {
+              "name": "n"
+            },
+            {
+              "name": "border"
+            },
+            {
+              "name": "screen_width"
+            },
+            {
+              "name": "screen_height"
+            }
+          ],
+          "required": 4,
+          "varargs": false,
+          "kwargs": false
+        },
+        "draw_grid": {
+          "params": [
+            {
+              "name": "grid"
+            },
+            {
+              "name": "border"
+            },
+            {
+              "name": "square_color"
+            },
+            {
+              "name": "screen_width"
+            },
+            {
+              "name": "screen_height"
+            }
+          ],
+          "required": 5,
+          "varargs": false,
+          "kwargs": false
+        },
+        "set_brightness": {
+          "params": [
+            {
+              "name": "percent"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "set_led": {
+          "params": [
+            {
+              "name": "boolean"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "set_pin": {
+          "params": [
+            {
+              "name": "pin_number"
+            },
+            {
+              "name": "level"
+            }
+          ],
+          "required": 2,
+          "varargs": false,
+          "kwargs": false
+        },
+        "set_pwm": {
+          "params": [
+            {
+              "name": "pin_number"
+            },
+            {
+              "name": "duty_0_1023"
+            },
+            {
+              "name": "freq",
+              "default": "PWM_FREQ"
+            }
+          ],
+          "required": 2,
+          "varargs": false,
+          "kwargs": false
+        },
+        "read_pin": {
+          "params": [
+            {
+              "name": "pin_number"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "read_analog": {
+          "params": [
+            {
+              "name": "pin_number"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "pin_touched": {
+          "params": [
+            {
+              "name": "pin_number"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "get_button": {
+          "params": [
+            {
+              "name": "button_number"
+            },
+            {
+              "name": "event",
+              "default": "\"pressed\""
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "set_button_callback": {
+          "params": [
+            {
+              "name": "button_number"
+            },
+            {
+              "name": "_callback"
+            }
+          ],
+          "required": 2,
+          "varargs": false,
+          "kwargs": false
+        },
+        "button_setup_event_handler": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "touch_get": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "set_touch_callback": {
+          "params": [
+            {
+              "name": "fn"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "tone_samples": {
+          "params": [
+            {
+              "name": "freq_hz"
+            },
+            {
+              "name": "rate",
+              "default": "16000"
+            },
+            {
+              "name": "amplitude",
+              "default": "12000"
+            },
+            {
+              "name": "min_samples",
+              "default": "1024"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "play_tone": {
+          "params": [
+            {
+              "name": "freq_hz",
+              "default": "440"
+            },
+            {
+              "name": "ms",
+              "default": "200"
+            },
+            {
+              "name": "rate",
+              "default": "16000"
+            }
+          ],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "codec_play_tone": {
+          "params": [
+            {
+              "name": "freq_hz",
+              "default": "440"
+            },
+            {
+              "name": "ms",
+              "default": "200"
+            },
+            {
+              "name": "rate",
+              "default": "16000"
+            }
+          ],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "wav_info": {
+          "params": [
+            {
+              "name": "f"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "play_wav": {
+          "params": [
+            {
+              "name": "path"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "set_volume": {
+          "params": [
+            {
+              "name": "percent"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "set_speaker_mute": {
+          "params": [
+            {
+              "name": "mute",
+              "default": "1"
+            }
+          ],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "codec_volume": {
+          "params": [
+            {
+              "name": "percent"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "rms_level": {
+          "params": [
+            {
+              "name": "samples"
+            },
+            {
+              "name": "full_scale",
+              "default": "8000"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "mic_level": {
+          "params": [
+            {
+              "name": "rate",
+              "default": "16000"
+            }
+          ],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "wav_header": {
+          "params": [
+            {
+              "name": "data_size"
+            },
+            {
+              "name": "channels",
+              "default": "2"
+            },
+            {
+              "name": "rate",
+              "default": "16000"
+            },
+            {
+              "name": "bits",
+              "default": "16"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "record_wav": {
+          "params": [
+            {
+              "name": "path"
+            },
+            {
+              "name": "ms",
+              "default": "2000"
+            },
+            {
+              "name": "rate",
+              "default": "16000"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "audio_off": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "battery_voltage": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "battery_percent": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "is_charging": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "board_info": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "radio_on": {
+          "params": [
+            {
+              "name": "channel",
+              "default": "None"
+            }
+          ],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "radio_off": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "radio_send": {
+          "params": [
+            {
+              "name": "text"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "radio_receive": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "radio_set_channel": {
+          "params": [
+            {
+              "name": "n"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "radio_config": {
+          "params": [
+            {
+              "name": "group",
+              "default": "0"
+            }
+          ],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "radio_dropped": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "fs_rm": {
+          "params": [
+            {
+              "name": "filename",
+              "default": "\"main.py\""
+            }
+          ],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "fs_write": {
+          "params": [
+            {
+              "name": "filename",
+              "default": "\"main.py\""
+            }
+          ],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "fs_ls": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "fs_cat": {
+          "params": [
+            {
+              "name": "filename"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "freemem": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "sprite_create": {
+          "params": [
+            {
+              "name": "name"
+            },
+            {
+              "name": "costume",
+              "default": "1"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "sprite_costume": {
+          "params": [
+            {
+              "name": "name"
+            },
+            {
+              "name": "costume"
+            }
+          ],
+          "required": 2,
+          "varargs": false,
+          "kwargs": false
+        },
+        "sprite_next_costume": {
+          "params": [
+            {
+              "name": "name"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "sprite_costume_number": {
+          "params": [
+            {
+              "name": "name"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "sprite_costume_name": {
+          "params": [
+            {
+              "name": "name"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "sprite_go_to": {
+          "params": [
+            {
+              "name": "name"
+            },
+            {
+              "name": "x"
+            },
+            {
+              "name": "y"
+            }
+          ],
+          "required": 3,
+          "varargs": false,
+          "kwargs": false
+        },
+        "sprite_move": {
+          "params": [
+            {
+              "name": "name"
+            },
+            {
+              "name": "steps"
+            }
+          ],
+          "required": 2,
+          "varargs": false,
+          "kwargs": false
+        },
+        "sprite_glide": {
+          "params": [
+            {
+              "name": "name"
+            },
+            {
+              "name": "x"
+            },
+            {
+              "name": "y"
+            },
+            {
+              "name": "ms"
+            }
+          ],
+          "required": 4,
+          "varargs": false,
+          "kwargs": false
+        },
+        "sprite_show": {
+          "params": [
+            {
+              "name": "name"
+            },
+            {
+              "name": "visible",
+              "default": "1"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "sprite_remove": {
+          "params": [
+            {
+              "name": "name"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "sprite_x": {
+          "params": [
+            {
+              "name": "name"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "sprite_y": {
+          "params": [
+            {
+              "name": "name"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "switch_backdrop": {
+          "params": [
+            {
+              "name": "backdrop"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "next_backdrop": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "backdrop_name": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "sprite_touching": {
+          "params": [
+            {
+              "name": "name"
+            },
+            {
+              "name": "other"
+            }
+          ],
+          "required": 2,
+          "varargs": false,
+          "kwargs": false
+        },
+        "shape_create": {
+          "params": [
+            {
+              "name": "name"
+            },
+            {
+              "name": "kind"
+            },
+            {
+              "name": "x"
+            },
+            {
+              "name": "y"
+            },
+            {
+              "name": "width"
+            },
+            {
+              "name": "height"
+            },
+            {
+              "name": "color"
+            }
+          ],
+          "required": 7,
+          "varargs": false,
+          "kwargs": false
+        },
+        "shape_text": {
+          "params": [
+            {
+              "name": "name"
+            },
+            {
+              "name": "text"
+            },
+            {
+              "name": "x"
+            },
+            {
+              "name": "y"
+            },
+            {
+              "name": "color"
+            },
+            {
+              "name": "size",
+              "default": "14"
+            },
+            {
+              "name": "font",
+              "default": "\"Montserrat\""
+            }
+          ],
+          "required": 5,
+          "varargs": false,
+          "kwargs": false
+        },
+        "shape_move": {
+          "params": [
+            {
+              "name": "name"
+            },
+            {
+              "name": "x"
+            },
+            {
+              "name": "y"
+            }
+          ],
+          "required": 3,
+          "varargs": false,
+          "kwargs": false
+        },
+        "shape_glide": {
+          "params": [
+            {
+              "name": "name"
+            },
+            {
+              "name": "x"
+            },
+            {
+              "name": "y"
+            },
+            {
+              "name": "ms"
+            }
+          ],
+          "required": 4,
+          "varargs": false,
+          "kwargs": false
+        },
+        "shape_show": {
+          "params": [
+            {
+              "name": "name"
+            },
+            {
+              "name": "visible",
+              "default": "1"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "shape_remove": {
+          "params": [
+            {
+              "name": "name"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "shape_x": {
+          "params": [
+            {
+              "name": "name"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "shape_y": {
+          "params": [
+            {
+              "name": "name"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "shape_fade": {
+          "params": [
+            {
+              "name": "name"
+            },
+            {
+              "name": "opacity"
+            },
+            {
+              "name": "ms"
+            }
+          ],
+          "required": 3,
+          "varargs": false,
+          "kwargs": false
+        },
+        "pin_gpio": {
+          "params": [
+            {
+              "name": "pin"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "pin_name": {
+          "params": [
+            {
+              "name": "gpio"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "engines": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "disable": {
+          "params": [
+            {
+              "name": "kind"
+            },
+            {
+              "name": "n",
+              "default": "1"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "enable_i2c": {
+          "params": [
+            {
+              "name": "n"
+            },
+            {
+              "name": "sda"
+            },
+            {
+              "name": "scl"
+            },
+            {
+              "name": "freq",
+              "default": "100000"
+            }
+          ],
+          "required": 3,
+          "varargs": false,
+          "kwargs": false
+        },
+        "i2c_scan": {
+          "params": [
+            {
+              "name": "n",
+              "default": "1"
+            }
+          ],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "i2c_write": {
+          "params": [
+            {
+              "name": "n"
+            },
+            {
+              "name": "addr"
+            },
+            {
+              "name": "data"
+            }
+          ],
+          "required": 3,
+          "varargs": false,
+          "kwargs": false
+        },
+        "i2c_read": {
+          "params": [
+            {
+              "name": "n"
+            },
+            {
+              "name": "addr"
+            },
+            {
+              "name": "nbytes",
+              "default": "1"
+            }
+          ],
+          "required": 2,
+          "varargs": false,
+          "kwargs": false
+        },
+        "enable_uart": {
+          "params": [
+            {
+              "name": "n"
+            },
+            {
+              "name": "tx"
+            },
+            {
+              "name": "rx"
+            },
+            {
+              "name": "baud",
+              "default": "115200"
+            }
+          ],
+          "required": 3,
+          "varargs": false,
+          "kwargs": false
+        },
+        "uart": {
+          "params": [
+            {
+              "name": "n",
+              "default": "1"
+            }
+          ],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "uart_write": {
+          "params": [
+            {
+              "name": "n"
+            },
+            {
+              "name": "data"
+            }
+          ],
+          "required": 2,
+          "varargs": false,
+          "kwargs": false
+        },
+        "uart_read": {
+          "params": [
+            {
+              "name": "n"
+            },
+            {
+              "name": "max_bytes",
+              "default": "256"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "uart_readline": {
+          "params": [
+            {
+              "name": "n"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "uart_any": {
+          "params": [
+            {
+              "name": "n"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "enable_spi": {
+          "params": [
+            {
+              "name": "n"
+            },
+            {
+              "name": "sck"
+            },
+            {
+              "name": "mosi"
+            },
+            {
+              "name": "miso",
+              "default": "None"
+            },
+            {
+              "name": "baud",
+              "default": "1000000"
+            }
+          ],
+          "required": 3,
+          "varargs": false,
+          "kwargs": false
+        },
+        "spi": {
+          "params": [
+            {
+              "name": "n",
+              "default": "1"
+            }
+          ],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "spi_write": {
+          "params": [
+            {
+              "name": "n"
+            },
+            {
+              "name": "data"
+            }
+          ],
+          "required": 2,
+          "varargs": false,
+          "kwargs": false
+        },
+        "spi_read": {
+          "params": [
+            {
+              "name": "n"
+            },
+            {
+              "name": "nbytes"
+            },
+            {
+              "name": "write",
+              "default": "0"
+            }
+          ],
+          "required": 2,
+          "varargs": false,
+          "kwargs": false
+        },
+        "enable_pwm": {
+          "params": [
+            {
+              "name": "n"
+            },
+            {
+              "name": "pin"
+            },
+            {
+              "name": "freq",
+              "default": "1000"
+            }
+          ],
+          "required": 2,
+          "varargs": false,
+          "kwargs": false
+        },
+        "pwm": {
+          "params": [
+            {
+              "name": "n",
+              "default": "1"
+            }
+          ],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "pwm_set": {
+          "params": [
+            {
+              "name": "n"
+            },
+            {
+              "name": "duty_0_1023"
+            },
+            {
+              "name": "freq",
+              "default": "None"
+            }
+          ],
+          "required": 2,
+          "varargs": false,
+          "kwargs": false
+        },
+        "pwm_freq": {
+          "params": [
+            {
+              "name": "n"
+            },
+            {
+              "name": "freq"
+            }
+          ],
+          "required": 2,
+          "varargs": false,
+          "kwargs": false
+        },
+        "enable_buzzer": {
+          "params": [
+            {
+              "name": "n"
+            },
+            {
+              "name": "pin"
+            }
+          ],
+          "required": 2,
+          "varargs": false,
+          "kwargs": false
+        },
+        "enable_pdm": {
+          "params": [
+            {
+              "name": "n"
+            },
+            {
+              "name": "pin"
+            },
+            {
+              "name": "clk",
+              "default": "None"
+            }
+          ],
+          "required": 2,
+          "varargs": false,
+          "kwargs": false
+        },
+        "sound_play": {
+          "params": [
+            {
+              "name": "name"
+            },
+            {
+              "name": "wait",
+              "default": "False"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "sound_stop": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "sound_playing": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "register_sound_output": {
+          "params": [
+            {
+              "name": "kind"
+            },
+            {
+              "name": "n"
+            },
+            {
+              "name": "backend"
+            }
+          ],
+          "required": 3,
+          "varargs": false,
+          "kwargs": false
+        },
+        "set_sound_output": {
+          "params": [
+            {
+              "name": "kind"
+            },
+            {
+              "name": "n",
+              "default": "1"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "sound_output": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "sound_output_name": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "play_note": {
+          "params": [
+            {
+              "name": "note"
+            },
+            {
+              "name": "ms"
+            }
+          ],
+          "required": 2,
+          "varargs": false,
+          "kwargs": false
+        },
+        "tone_start": {
+          "params": [
+            {
+              "name": "freq"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "tone_stop": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "stop_all_sounds": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "note_frequency": {
+          "params": [
+            {
+              "name": "note"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        }
+      },
+      "classes": {},
+      "constants": [
+        "name",
+        "BOARD",
+        "SCREEN_WIDTH",
+        "SCREEN_HEIGHT",
+        "SCALE_LEGACY_GRID",
+        "LEGACY_GRID_SIZE",
+        "I2C_ID",
+        "I2C_SCL",
+        "I2C_SDA",
+        "I2C_FREQ",
+        "I2S_ID",
+        "I2S_SCK",
+        "I2S_WS",
+        "I2S_SDOUT",
+        "I2S_SDIN",
+        "I2S_MCK",
+        "API_VERSION",
+        "timer1",
+        "timer2",
+        "timer3",
+        "timer4",
+        "timer5",
+        "PIN_MAP",
+        "PIN_INVERT",
+        "ADC_PINS",
+        "TOUCH_GPIOS",
+        "TOUCH_THRESHOLD",
+        "PWM_FREQ",
+        "RADIO_MAX_LEN",
+        "RADIO_QUEUE_LEN",
+        "RADIO_BROADCAST",
+        "PIN_NAMES"
+      ]
+    },
+    "spotpear_board": {
+      "functions": {
+        "version": {
+          "params": [
+            {
+              "name": "machine",
+              "default": "None"
+            }
+          ],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "info_dict": {
+          "params": [
+            {
+              "name": "machine",
+              "default": "None"
+            },
+            {
+              "name": "release",
+              "default": "None"
+            }
+          ],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "info": {
+          "params": [
+            {
+              "name": "machine",
+              "default": "None"
+            },
+            {
+              "name": "release",
+              "default": "None"
+            }
+          ],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "api_version": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "api_lines": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "api": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "probe_dict": {
+          "params": [
+            {
+              "name": "request"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "probe": {
+          "params": [
+            {
+              "name": "request"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        }
+      },
+      "classes": {},
+      "constants": [
+        "BOARD",
+        "FEATURES"
+      ]
+    },
+    "power": {
+      "functions": {
+        "codec_power": {
+          "params": [
+            {
+              "name": "on",
+              "default": "True"
+            }
+          ],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "codec_powered": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "amplifier": {
+          "params": [
+            {
+              "name": "on",
+              "default": "True"
+            }
+          ],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "amplifier_on": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "all_off": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "lightsleep": {
+          "params": [
+            {
+              "name": "ms",
+              "default": "None"
+            }
+          ],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "deepsleep": {
+          "params": [
+            {
+              "name": "ms",
+              "default": "None"
+            }
+          ],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "reset": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "soft_reset": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        }
+      },
+      "classes": {},
+      "constants": [
+        "LDO_EN_PIN",
+        "PA_EN_PIN",
+        "LDO_DEFAULT_ON",
+        "PA_DEFAULT_ON"
+      ]
+    },
+    "cst820": {
+      "functions": {
+        "gesture_name": {
+          "params": [
+            {
+              "name": "g"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "decode": {
+          "params": [
+            {
+              "name": "buf"
+            },
+            {
+              "name": "width",
+              "default": "466"
+            },
+            {
+              "name": "height",
+              "default": "466"
+            },
+            {
+              "name": "mirror",
+              "default": "True"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        }
+      },
+      "classes": {
+        "CST820": {
+          "functions": {
+            "__init__": {
+              "params": [
+                {
+                  "name": "self"
+                },
+                {
+                  "name": "i2c"
+                },
+                {
+                  "name": "addr",
+                  "default": "ADDR"
+                },
+                {
+                  "name": "rst",
+                  "default": "RST_PIN"
+                },
+                {
+                  "name": "irq",
+                  "default": "INT_PIN"
+                },
+                {
+                  "name": "width",
+                  "default": "466"
+                },
+                {
+                  "name": "height",
+                  "default": "466"
+                },
+                {
+                  "name": "mirror",
+                  "default": "True"
+                }
+              ],
+              "required": 2,
+              "varargs": false,
+              "kwargs": false
+            },
+            "reset": {
+              "params": [
+                {
+                  "name": "self"
+                }
+              ],
+              "required": 1,
+              "varargs": false,
+              "kwargs": false
+            },
+            "chip_id": {
+              "params": [
+                {
+                  "name": "self"
+                }
+              ],
+              "required": 1,
+              "varargs": false,
+              "kwargs": false
+            },
+            "read_raw": {
+              "params": [
+                {
+                  "name": "self"
+                }
+              ],
+              "required": 1,
+              "varargs": false,
+              "kwargs": false
+            },
+            "read": {
+              "params": [
+                {
+                  "name": "self"
+                }
+              ],
+              "required": 1,
+              "varargs": false,
+              "kwargs": false
+            },
+            "sleep": {
+              "params": [
+                {
+                  "name": "self"
+                }
+              ],
+              "required": 1,
+              "varargs": false,
+              "kwargs": false
+            },
+            "irq": {
+              "params": [
+                {
+                  "name": "self"
+                },
+                {
+                  "name": "callback"
+                }
+              ],
+              "required": 2,
+              "varargs": false,
+              "kwargs": false
+            }
+          },
+          "constants": []
+        }
+      },
+      "constants": [
+        "ADDR",
+        "REG_GESTURE",
+        "REG_FINGERS",
+        "REG_XH",
+        "REG_SLEEP",
+        "REG_CHIP_ID",
+        "RST_PIN",
+        "INT_PIN",
+        "EVENT_DOWN",
+        "EVENT_UP",
+        "EVENT_CONTACT",
+        "GESTURE_NONE",
+        "GESTURE_SWIPE_UP",
+        "GESTURE_SWIPE_DOWN",
+        "GESTURE_SWIPE_LEFT",
+        "GESTURE_SWIPE_RIGHT",
+        "GESTURE_CLICK",
+        "GESTURE_DOUBLE_CLICK",
+        "GESTURE_LONG_PRESS",
+        "GESTURE_NAMES"
+      ]
+    },
+    "es8311": {
+      "functions": {
+        "volume_db_to_reg": {
+          "params": [
+            {
+              "name": "db"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "volume_percent_to_db": {
+          "params": [
+            {
+              "name": "percent"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "volume_reg": {
+          "params": [
+            {
+              "name": "percent"
+            },
+            {
+              "name": "hw_gain_db",
+              "default": "DEFAULT_HW_GAIN_DB"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        }
+      },
+      "classes": {
+        "ES8311": {
+          "functions": {
+            "__init__": {
+              "params": [
+                {
+                  "name": "self"
+                },
+                {
+                  "name": "i2c"
+                },
+                {
+                  "name": "addr",
+                  "default": "ADDR"
+                },
+                {
+                  "name": "pa",
+                  "default": "None"
+                },
+                {
+                  "name": "hw_gain_db",
+                  "default": "DEFAULT_HW_GAIN_DB"
+                },
+                {
+                  "name": "mclk_div",
+                  "default": "256"
+                }
+              ],
+              "required": 2,
+              "varargs": false,
+              "kwargs": false
+            },
+            "chip_id": {
+              "params": [
+                {
+                  "name": "self"
+                }
+              ],
+              "required": 1,
+              "varargs": false,
+              "kwargs": false
+            },
+            "open": {
+              "params": [
+                {
+                  "name": "self"
+                }
+              ],
+              "required": 1,
+              "varargs": false,
+              "kwargs": false
+            },
+            "set_fs": {
+              "params": [
+                {
+                  "name": "self"
+                },
+                {
+                  "name": "rate",
+                  "default": "16000"
+                },
+                {
+                  "name": "bits",
+                  "default": "16"
+                }
+              ],
+              "required": 1,
+              "varargs": false,
+              "kwargs": false
+            },
+            "start": {
+              "params": [
+                {
+                  "name": "self"
+                }
+              ],
+              "required": 1,
+              "varargs": false,
+              "kwargs": false
+            },
+            "suspend": {
+              "params": [
+                {
+                  "name": "self"
+                }
+              ],
+              "required": 1,
+              "varargs": false,
+              "kwargs": false
+            },
+            "init": {
+              "params": [
+                {
+                  "name": "self"
+                },
+                {
+                  "name": "rate",
+                  "default": "16000"
+                },
+                {
+                  "name": "bits",
+                  "default": "16"
+                },
+                {
+                  "name": "volume",
+                  "default": "None"
+                }
+              ],
+              "required": 1,
+              "varargs": false,
+              "kwargs": false
+            },
+            "set_volume": {
+              "params": [
+                {
+                  "name": "self"
+                },
+                {
+                  "name": "percent"
+                }
+              ],
+              "required": 2,
+              "varargs": false,
+              "kwargs": false
+            },
+            "set_volume_db": {
+              "params": [
+                {
+                  "name": "self"
+                },
+                {
+                  "name": "db"
+                }
+              ],
+              "required": 2,
+              "varargs": false,
+              "kwargs": false
+            },
+            "mute": {
+              "params": [
+                {
+                  "name": "self"
+                },
+                {
+                  "name": "on",
+                  "default": "True"
+                }
+              ],
+              "required": 1,
+              "varargs": false,
+              "kwargs": false
+            },
+            "set_mic_gain": {
+              "params": [
+                {
+                  "name": "self"
+                },
+                {
+                  "name": "db"
+                }
+              ],
+              "required": 2,
+              "varargs": false,
+              "kwargs": false
+            },
+            "dump": {
+              "params": [
+                {
+                  "name": "self"
+                }
+              ],
+              "required": 1,
+              "varargs": false,
+              "kwargs": false
+            }
+          },
+          "constants": [
+            "stop"
+          ]
+        }
+      },
+      "constants": [
+        "ADDR",
+        "REG00_RESET",
+        "REG01_CLK",
+        "REG02_CLK",
+        "REG03_CLK",
+        "REG04_CLK",
+        "REG05_CLK",
+        "REG06_CLK",
+        "REG07_CLK",
+        "REG08_CLK",
+        "REG09_SDPIN",
+        "REG0A_SDPOUT",
+        "REG0B_SYS",
+        "REG0C_SYS",
+        "REG0D_SYS",
+        "REG0E_SYS",
+        "REG10_SYS",
+        "REG11_SYS",
+        "REG12_SYS",
+        "REG13_SYS",
+        "REG14_SYS",
+        "REG15_ADC",
+        "REG16_ADC",
+        "REG17_ADC",
+        "REG1B_ADC",
+        "REG1C_ADC",
+        "REG31_DAC",
+        "REG32_DAC",
+        "REG37_DAC",
+        "REG44_GPIO",
+        "REG45_GP",
+        "REGFD_CHIP_ID1",
+        "REGFE_CHIP_ID2",
+        "VOL_MIN_DB",
+        "VOL_MAX_DB",
+        "DEFAULT_HW_GAIN_DB",
+        "COEFF",
+        "MIC_GAIN_STEPS"
+      ]
+    },
+    "es7210": {
+      "functions": {
+        "gain_code": {
+          "params": [
+            {
+              "name": "db"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        }
+      },
+      "classes": {
+        "ES7210": {
+          "functions": {
+            "__init__": {
+              "params": [
+                {
+                  "name": "self"
+                },
+                {
+                  "name": "i2c"
+                },
+                {
+                  "name": "addr",
+                  "default": "ADDR"
+                },
+                {
+                  "name": "mics",
+                  "default": "MIC1 | MIC2"
+                },
+                {
+                  "name": "gain_db",
+                  "default": "30"
+                }
+              ],
+              "required": 2,
+              "varargs": false,
+              "kwargs": false
+            },
+            "chip_id": {
+              "params": [
+                {
+                  "name": "self"
+                }
+              ],
+              "required": 1,
+              "varargs": false,
+              "kwargs": false
+            },
+            "open": {
+              "params": [
+                {
+                  "name": "self"
+                }
+              ],
+              "required": 1,
+              "varargs": false,
+              "kwargs": false
+            },
+            "set_fs": {
+              "params": [
+                {
+                  "name": "self"
+                },
+                {
+                  "name": "rate",
+                  "default": "16000"
+                },
+                {
+                  "name": "bits",
+                  "default": "16"
+                }
+              ],
+              "required": 1,
+              "varargs": false,
+              "kwargs": false
+            },
+            "start": {
+              "params": [
+                {
+                  "name": "self"
+                }
+              ],
+              "required": 1,
+              "varargs": false,
+              "kwargs": false
+            },
+            "stop": {
+              "params": [
+                {
+                  "name": "self"
+                }
+              ],
+              "required": 1,
+              "varargs": false,
+              "kwargs": false
+            },
+            "init": {
+              "params": [
+                {
+                  "name": "self"
+                },
+                {
+                  "name": "rate",
+                  "default": "16000"
+                },
+                {
+                  "name": "bits",
+                  "default": "16"
+                }
+              ],
+              "required": 1,
+              "varargs": false,
+              "kwargs": false
+            },
+            "set_gain_code": {
+              "params": [
+                {
+                  "name": "self"
+                },
+                {
+                  "name": "code"
+                }
+              ],
+              "required": 2,
+              "varargs": false,
+              "kwargs": false
+            },
+            "set_gain": {
+              "params": [
+                {
+                  "name": "self"
+                },
+                {
+                  "name": "db"
+                }
+              ],
+              "required": 2,
+              "varargs": false,
+              "kwargs": false
+            },
+            "mute": {
+              "params": [
+                {
+                  "name": "self"
+                },
+                {
+                  "name": "on",
+                  "default": "True"
+                }
+              ],
+              "required": 1,
+              "varargs": false,
+              "kwargs": false
+            }
+          },
+          "constants": []
+        }
+      },
+      "constants": [
+        "ADDR",
+        "REG00_RESET",
+        "REG01_CLOCK_OFF",
+        "REG02_MAINCLK",
+        "REG03_MASTER_CLK",
+        "REG04_LRCK_DIVH",
+        "REG05_LRCK_DIVL",
+        "REG06_POWER_DOWN",
+        "REG07_OSR",
+        "REG08_MODE",
+        "REG09_TIME0",
+        "REG0A_TIME1",
+        "REG11_SDP1",
+        "REG12_SDP2",
+        "REG13_AUTOMUTE",
+        "REG14_ADC34_MUTE",
+        "REG15_ADC12_MUTE",
+        "REG20_ADC34_HPF2",
+        "REG21_ADC34_HPF1",
+        "REG22_ADC12_HPF1",
+        "REG23_ADC12_HPF2",
+        "REG40_ANALOG",
+        "REG41_MIC12_BIAS",
+        "REG42_MIC34_BIAS",
+        "REG43_MIC1_GAIN",
+        "REG44_MIC2_GAIN",
+        "REG45_MIC3_GAIN",
+        "REG46_MIC4_GAIN",
+        "REG47_MIC1_POWER",
+        "REG48_MIC2_POWER",
+        "REG49_MIC3_POWER",
+        "REG4A_MIC4_POWER",
+        "REG4B_MIC12_POWER",
+        "REG4C_MIC34_POWER",
+        "REGFD_CHIP_ID1",
+        "REGFE_CHIP_ID2",
+        "MIC1",
+        "MIC2",
+        "MIC3",
+        "MIC4",
+        "GAIN_DB"
+      ]
+    },
+    "battery": {
+      "functions": {
+        "percent_from_mv": {
+          "params": [
+            {
+              "name": "mv"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "voltage_mv": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "voltage": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "percent": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "is_charging": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        }
+      },
+      "classes": {
+        "Battery": {
+          "functions": {
+            "__init__": {
+              "params": [
+                {
+                  "name": "self"
+                },
+                {
+                  "name": "adc",
+                  "default": "None"
+                },
+                {
+                  "name": "stat",
+                  "default": "None"
+                }
+              ],
+              "required": 1,
+              "varargs": false,
+              "kwargs": false
+            },
+            "voltage_mv": {
+              "params": [
+                {
+                  "name": "self"
+                },
+                {
+                  "name": "samples",
+                  "default": "8"
+                }
+              ],
+              "required": 1,
+              "varargs": false,
+              "kwargs": false
+            },
+            "voltage": {
+              "params": [
+                {
+                  "name": "self"
+                },
+                {
+                  "name": "samples",
+                  "default": "8"
+                }
+              ],
+              "required": 1,
+              "varargs": false,
+              "kwargs": false
+            },
+            "percent": {
+              "params": [
+                {
+                  "name": "self"
+                },
+                {
+                  "name": "samples",
+                  "default": "8"
+                }
+              ],
+              "required": 1,
+              "varargs": false,
+              "kwargs": false
+            },
+            "is_charging": {
+              "params": [
+                {
+                  "name": "self"
+                }
+              ],
+              "required": 1,
+              "varargs": false,
+              "kwargs": false
+            }
+          },
+          "constants": []
+        }
+      },
+      "constants": [
+        "ADC_PIN",
+        "STAT_PIN",
+        "DIVIDER",
+        "CURVE"
+      ]
+    },
+    "button": {
+      "functions": {},
+      "classes": {
+        "Button": {
+          "functions": {
+            "__init__": {
+              "params": [
+                {
+                  "name": "self"
+                },
+                {
+                  "name": "pin",
+                  "default": "BOOT_PIN"
+                },
+                {
+                  "name": "active_low",
+                  "default": "True"
+                },
+                {
+                  "name": "debounce_ms",
+                  "default": "DEBOUNCE_MS"
+                },
+                {
+                  "name": "double_ms",
+                  "default": "DOUBLE_MS"
+                },
+                {
+                  "name": "long_ms",
+                  "default": "LONG_MS"
+                },
+                {
+                  "name": "pin_obj",
+                  "default": "None"
+                }
+              ],
+              "required": 1,
+              "varargs": false,
+              "kwargs": false
+            },
+            "on_press": {
+              "params": [
+                {
+                  "name": "self"
+                },
+                {
+                  "name": "fn"
+                }
+              ],
+              "required": 2,
+              "varargs": false,
+              "kwargs": false
+            },
+            "on_release": {
+              "params": [
+                {
+                  "name": "self"
+                },
+                {
+                  "name": "fn"
+                }
+              ],
+              "required": 2,
+              "varargs": false,
+              "kwargs": false
+            },
+            "on_click": {
+              "params": [
+                {
+                  "name": "self"
+                },
+                {
+                  "name": "fn"
+                }
+              ],
+              "required": 2,
+              "varargs": false,
+              "kwargs": false
+            },
+            "on_double": {
+              "params": [
+                {
+                  "name": "self"
+                },
+                {
+                  "name": "fn"
+                }
+              ],
+              "required": 2,
+              "varargs": false,
+              "kwargs": false
+            },
+            "on_long": {
+              "params": [
+                {
+                  "name": "self"
+                },
+                {
+                  "name": "fn"
+                }
+              ],
+              "required": 2,
+              "varargs": false,
+              "kwargs": false
+            },
+            "reset": {
+              "params": [
+                {
+                  "name": "self"
+                }
+              ],
+              "required": 1,
+              "varargs": false,
+              "kwargs": false
+            },
+            "is_down": {
+              "params": [
+                {
+                  "name": "self"
+                }
+              ],
+              "required": 1,
+              "varargs": false,
+              "kwargs": false
+            },
+            "pressed": {
+              "params": [
+                {
+                  "name": "self"
+                }
+              ],
+              "required": 1,
+              "varargs": false,
+              "kwargs": false
+            },
+            "released": {
+              "params": [
+                {
+                  "name": "self"
+                }
+              ],
+              "required": 1,
+              "varargs": false,
+              "kwargs": false
+            },
+            "long_pressed": {
+              "params": [
+                {
+                  "name": "self"
+                }
+              ],
+              "required": 1,
+              "varargs": false,
+              "kwargs": false
+            },
+            "double_clicked": {
+              "params": [
+                {
+                  "name": "self"
+                }
+              ],
+              "required": 1,
+              "varargs": false,
+              "kwargs": false
+            },
+            "poll": {
+              "params": [
+                {
+                  "name": "self"
+                },
+                {
+                  "name": "now",
+                  "default": "None"
+                }
+              ],
+              "required": 1,
+              "varargs": false,
+              "kwargs": false
+            },
+            "start": {
+              "params": [
+                {
+                  "name": "self"
+                },
+                {
+                  "name": "period_ms",
+                  "default": "10"
+                }
+              ],
+              "required": 1,
+              "varargs": false,
+              "kwargs": false
+            },
+            "stop": {
+              "params": [
+                {
+                  "name": "self"
+                }
+              ],
+              "required": 1,
+              "varargs": false,
+              "kwargs": false
+            }
+          },
+          "constants": []
+        }
+      },
+      "constants": [
+        "BOOT_PIN",
+        "DEBOUNCE_MS",
+        "DOUBLE_MS",
+        "LONG_MS"
+      ]
+    },
+    "led": {
+      "functions": {
+        "set": {
+          "params": [
+            {
+              "name": "on"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "on": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "off": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "toggle": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "value": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        }
+      },
+      "classes": {},
+      "constants": [
+        "LED_PIN",
+        "ACTIVE_HIGH"
+      ]
+    },
+    "ble_serial": {
+      "functions": {
+        "encode_info": {
+          "params": [
+            {
+              "name": "mode",
+              "default": "MODE_DIRECT"
+            },
+            {
+              "name": "max_payload",
+              "default": "MIN_PAYLOAD"
+            },
+            {
+              "name": "features",
+              "default": "DIRECT_FEATURES"
+            },
+            {
+              "name": "rx_buffer",
+              "default": "0"
+            },
+            {
+              "name": "tx_buffer",
+              "default": "0"
+            },
+            {
+              "name": "fw",
+              "default": "(0, 0, 0)"
+            },
+            {
+              "name": "board_id",
+              "default": "BOARD_ID_UNKNOWN"
+            }
+          ],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "decode_info": {
+          "params": [
+            {
+              "name": "data"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "encode_line_coding": {
+          "params": [
+            {
+              "name": "baud",
+              "default": "115200"
+            },
+            {
+              "name": "stop_bits",
+              "default": "0"
+            },
+            {
+              "name": "parity",
+              "default": "0"
+            },
+            {
+              "name": "data_bits",
+              "default": "8"
+            },
+            {
+              "name": "flow",
+              "default": "None"
+            }
+          ],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "decode_line_coding": {
+          "params": [
+            {
+              "name": "data"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "validate_line_coding": {
+          "params": [
+            {
+              "name": "lc"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "encode_credits": {
+          "params": [
+            {
+              "name": "grant"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "decode_credits": {
+          "params": [
+            {
+              "name": "data"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "max_payload_for_mtu": {
+          "params": [
+            {
+              "name": "mtu"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "uuid128_bytes": {
+          "params": [
+            {
+              "name": "uuid_str"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "adv_payloads": {
+          "params": [
+            {
+              "name": "name"
+            },
+            {
+              "name": "service_uuid",
+              "default": "SERVICE_UUID"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "device_name": {
+          "params": [
+            {
+              "name": "board",
+              "default": "\"S3\""
+            },
+            {
+              "name": "mac",
+              "default": "None"
+            }
+          ],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "start": {
+          "params": [
+            {
+              "name": "board",
+              "default": "\"S3\""
+            },
+            {
+              "name": "board_id",
+              "default": "BOARD_ID_S3AMOLED_DIRECT"
+            },
+            {
+              "name": "fw",
+              "default": "(0, 1, 0)"
+            },
+            {
+              "name": "ble",
+              "default": "None"
+            },
+            {
+              "name": "name",
+              "default": "None"
+            },
+            {
+              "name": "dupterm",
+              "default": "True"
+            }
+          ],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "stop": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "serial": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        }
+      },
+      "classes": {
+        "BLESerial": {
+          "functions": {
+            "__init__": {
+              "params": [
+                {
+                  "name": "self"
+                },
+                {
+                  "name": "ble",
+                  "default": "None"
+                },
+                {
+                  "name": "name",
+                  "default": "None"
+                },
+                {
+                  "name": "board",
+                  "default": "\"S3\""
+                },
+                {
+                  "name": "board_id",
+                  "default": "BOARD_ID_UNKNOWN"
+                },
+                {
+                  "name": "fw",
+                  "default": "(0, 1, 0)"
+                },
+                {
+                  "name": "rx_ring",
+                  "default": "4096"
+                },
+                {
+                  "name": "tx_ring",
+                  "default": "4096"
+                },
+                {
+                  "name": "on_dtr",
+                  "default": "None"
+                },
+                {
+                  "name": "on_rts",
+                  "default": "None"
+                },
+                {
+                  "name": "timer",
+                  "default": "None"
+                }
+              ],
+              "required": 1,
+              "varargs": false,
+              "kwargs": false
+            },
+            "start": {
+              "params": [
+                {
+                  "name": "self"
+                },
+                {
+                  "name": "dupterm",
+                  "default": "True"
+                }
+              ],
+              "required": 1,
+              "varargs": false,
+              "kwargs": false
+            },
+            "stop": {
+              "params": [
+                {
+                  "name": "self"
+                }
+              ],
+              "required": 1,
+              "varargs": false,
+              "kwargs": false
+            },
+            "attach": {
+              "params": [
+                {
+                  "name": "self"
+                }
+              ],
+              "required": 1,
+              "varargs": false,
+              "kwargs": false
+            },
+            "detach": {
+              "params": [
+                {
+                  "name": "self"
+                }
+              ],
+              "required": 1,
+              "varargs": false,
+              "kwargs": false
+            },
+            "name": {
+              "params": [
+                {
+                  "name": "self"
+                }
+              ],
+              "required": 1,
+              "varargs": false,
+              "kwargs": false
+            },
+            "info_bytes": {
+              "params": [
+                {
+                  "name": "self"
+                }
+              ],
+              "required": 1,
+              "varargs": false,
+              "kwargs": false
+            },
+            "write": {
+              "params": [
+                {
+                  "name": "self"
+                },
+                {
+                  "name": "buf"
+                }
+              ],
+              "required": 2,
+              "varargs": false,
+              "kwargs": false
+            },
+            "any": {
+              "params": [
+                {
+                  "name": "self"
+                }
+              ],
+              "required": 1,
+              "varargs": false,
+              "kwargs": false
+            },
+            "readinto": {
+              "params": [
+                {
+                  "name": "self"
+                },
+                {
+                  "name": "buf"
+                }
+              ],
+              "required": 2,
+              "varargs": false,
+              "kwargs": false
+            },
+            "read": {
+              "params": [
+                {
+                  "name": "self"
+                },
+                {
+                  "name": "n",
+                  "default": "None"
+                }
+              ],
+              "required": 1,
+              "varargs": false,
+              "kwargs": false
+            },
+            "ioctl": {
+              "params": [
+                {
+                  "name": "self"
+                },
+                {
+                  "name": "op"
+                },
+                {
+                  "name": "arg"
+                }
+              ],
+              "required": 3,
+              "varargs": false,
+              "kwargs": false
+            }
+          },
+          "constants": []
+        }
+      },
+      "constants": [
+        "PROTOCOL_VERSION",
+        "NAME_PREFIX",
+        "UUID_BASE",
+        "SERVICE_UUID",
+        "LINE_STATUS_UUID",
+        "CTRL_LINES_UUID",
+        "STATUS_UUID",
+        "LINE_CODING_UUID",
+        "TXD_UUID",
+        "RXD_UUID",
+        "INFO_UUID",
+        "CREDITS_UUID",
+        "CHAR_UUIDS",
+        "MODE_BRIDGE",
+        "MODE_DIRECT",
+        "FEATURE_HAS_EN",
+        "FEATURE_HAS_BOOT",
+        "FEATURE_HAS_POWER",
+        "FEATURE_HAS_BREAK",
+        "FEATURE_CREDITS",
+        "FEATURE_LINE_CODING",
+        "FEATURE_HW_FLOW",
+        "FEATURE_NUS_COMPAT",
+        "FEATURE_BOOTLOADER_CMD",
+        "FEATURE_USB_CDC",
+        "DIRECT_FEATURES",
+        "FEATURE_BITS",
+        "LS_RI",
+        "LS_CTS",
+        "LS_DSR",
+        "LS_DCD",
+        "LS_TARGET_POWERED",
+        "LS_TARGET_LINK_UP",
+        "LINE_STATUS_BITS",
+        "CTRL_DTR",
+        "CTRL_RTS",
+        "CTRL_BREAK",
+        "CTRL_POWER",
+        "CTRL_LINES_BITS",
+        "ST_ERROR",
+        "ST_DATA_READY",
+        "ST_TX_DONE",
+        "ST_RX_OVERFLOW",
+        "ST_TX_OVERFLOW",
+        "ST_UART_ERROR",
+        "ST_STICKY",
+        "STATUS_BITS",
+        "INFO_LENGTH",
+        "LINE_CODING_LENGTH",
+        "LINE_CODING_MAX_LENGTH",
+        "BAUD_MIN",
+        "BAUD_MAX",
+        "DEFAULT_LINE_CODING",
+        "STOP_BITS_CODES",
+        "PARITY_CODES",
+        "DATA_BITS_VALID",
+        "FLOW_CODES",
+        "MIN_MTU",
+        "MIN_PAYLOAD",
+        "MAX_PAYLOAD_CAP",
+        "PREFERRED_MTU",
+        "CREDIT_REPLENISH_FRACTION",
+        "BOARD_ID_UNKNOWN",
+        "BOARD_ID_C3_DIRECT",
+        "BOARD_ID_S3BOX_DIRECT",
+        "BOARD_ID_S3AMOLED_DIRECT"
+      ]
+    },
+    "ota": {
+      "functions": {
+        "begin": {
+          "params": [
+            {
+              "name": "size"
+            },
+            {
+              "name": "sha256",
+              "default": "None"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "write": {
+          "params": [
+            {
+              "name": "chunk"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "write_b64": {
+          "params": [
+            {
+              "name": "text"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "progress": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "finish": {
+          "params": [
+            {
+              "name": "sha256",
+              "default": "None"
+            }
+          ],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "abort": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "mark_valid": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "running": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        }
+      },
+      "classes": {
+        "OTA": {
+          "functions": {
+            "__init__": {
+              "params": [
+                {
+                  "name": "self"
+                },
+                {
+                  "name": "partition",
+                  "default": "None"
+                }
+              ],
+              "required": 1,
+              "varargs": false,
+              "kwargs": false
+            },
+            "begin": {
+              "params": [
+                {
+                  "name": "self"
+                },
+                {
+                  "name": "size"
+                },
+                {
+                  "name": "sha256",
+                  "default": "None"
+                }
+              ],
+              "required": 2,
+              "varargs": false,
+              "kwargs": false
+            },
+            "write": {
+              "params": [
+                {
+                  "name": "self"
+                },
+                {
+                  "name": "chunk"
+                }
+              ],
+              "required": 2,
+              "varargs": false,
+              "kwargs": false
+            },
+            "write_b64": {
+              "params": [
+                {
+                  "name": "self"
+                },
+                {
+                  "name": "text"
+                }
+              ],
+              "required": 2,
+              "varargs": false,
+              "kwargs": false
+            },
+            "progress": {
+              "params": [
+                {
+                  "name": "self"
+                }
+              ],
+              "required": 1,
+              "varargs": false,
+              "kwargs": false
+            },
+            "finish": {
+              "params": [
+                {
+                  "name": "self"
+                },
+                {
+                  "name": "sha256",
+                  "default": "None"
+                }
+              ],
+              "required": 1,
+              "varargs": false,
+              "kwargs": false
+            },
+            "abort": {
+              "params": [
+                {
+                  "name": "self"
+                }
+              ],
+              "required": 1,
+              "varargs": false,
+              "kwargs": false
+            }
+          },
+          "constants": []
+        }
+      },
+      "constants": [
+        "BLOCK"
+      ]
+    },
+    "amoled": {
+      "functions": {
+        "rounder": {
+          "params": [
+            {
+              "name": "area"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "get": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": true
+        }
+      },
+      "classes": {
+        "AMOLED": {
+          "functions": {
+            "__init__": {
+              "params": [
+                {
+                  "name": "self"
+                },
+                {
+                  "name": "panel",
+                  "default": "None"
+                },
+                {
+                  "name": "buf_rows",
+                  "default": "24"
+                },
+                {
+                  "name": "double",
+                  "default": "True"
+                },
+                {
+                  "name": "freq",
+                  "default": "40_000_000"
+                },
+                {
+                  "name": "x_gap",
+                  "default": "co5300.X_GAP"
+                },
+                {
+                  "name": "y_gap",
+                  "default": "co5300.Y_GAP"
+                },
+                {
+                  "name": "brightness",
+                  "default": "200"
+                },
+                {
+                  "name": "event_loop",
+                  "default": "True"
+                }
+              ],
+              "required": 1,
+              "varargs": false,
+              "kwargs": false
+            },
+            "set_brightness": {
+              "params": [
+                {
+                  "name": "self"
+                },
+                {
+                  "name": "percent"
+                }
+              ],
+              "required": 2,
+              "varargs": false,
+              "kwargs": false
+            },
+            "sleep": {
+              "params": [
+                {
+                  "name": "self"
+                }
+              ],
+              "required": 1,
+              "varargs": false,
+              "kwargs": false
+            },
+            "wake": {
+              "params": [
+                {
+                  "name": "self"
+                }
+              ],
+              "required": 1,
+              "varargs": false,
+              "kwargs": false
+            },
+            "attach_touch": {
+              "params": [
+                {
+                  "name": "self"
+                },
+                {
+                  "name": "touch"
+                }
+              ],
+              "required": 2,
+              "varargs": false,
+              "kwargs": false
+            }
+          },
+          "constants": []
+        }
+      },
+      "constants": [
+        "WIDTH",
+        "HEIGHT"
+      ]
+    }
+  }
+}

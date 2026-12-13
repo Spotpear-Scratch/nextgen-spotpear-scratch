@@ -1,0 +1,24 @@
+# project-local toolchain and logs (see .tools/env.sh)
+.tools/node-v*/
+.tools/node20
+.tools/node24
+.tools/*.tar.xz
+.tools/*.log
+.tools/openblocks-upstream.git/
+# dependencies and build outputs anywhere
+**/node_modules/
+**/test-results/
+**/.parcel-cache/
+tmp.js
+.tools/pyenv/
+**/__pycache__/
+**/.pytest_cache/
+.tools/lv_micropython/
+**/.tap/
+
+# firmware images are published as GitHub releases, not kept in git (docs/design-repo-migration.md 4-7);
+# `make stage-<BOARD>` puts the local build at boards/<id>/firmware/<version>/ for the dev server
+openblocks/packages/spotpear-boards/boards/*/firmware/
+
+# private session notes: a clone of the private notes repository (docs/design-repo-migration.md decision 3)
+docs/private/

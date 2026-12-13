@@ -1,0 +1,30 @@
+block 256 index 36 samples/block 505
+decoded 505 first 0 max error once locked under 400 True
+gain 50 0 0 True
+small dst ValueError: dst too small for the block
+scale True
+safe_name Meow_ c_line_2 _ 32
+sound_path assets/sounds/Sprite1/Meow.wav assets/sounds/Pop.wav assets/sounds/Sprite1/Meow.wav assets/sounds/Unknown_name.wav assets/sounds/raw.wav
+wav_open adpcm 0x11 16000 256 512 blocks 2
+wav_open pcm 1 8000 2 4000
+no output RuntimeError: no sound output: add a PDM output block
+buzzer only RuntimeError: buzzer #1 plays notes only: add a PDM output block for sounds
+pdm #2 RuntimeError: PDM output #2: this board has PDM output #1..#1
+pdm on the buzzer pin RuntimeError: IO6 is the pin of buzzer #1
+pdm PdmOutput 1 None sampled True output buzzer #1 [('buzzer', 1, {'pin': 'IO6'}), ('pdm', 1, {'DATA': 'IO1'})]
+not started yet False []
+tone [('start', 1, 16000, -1), ('tone_start', 440), ('tone_stop',)] rate 16000 volume 60
+note + held [('tone_start', 262), ('tone_stop',), ('tone_start', 880), ('tone_stop',)] still active True
+play [('tone_stop',)] handler True rate 16000 queued 2020 playing True
+drained 2020 playing False handler kept True
+stream matches the decoder True 2020
+pcm wait [('tone_stop',), ('stop',)] written 4000 playing False
+pcm bytes True
+pcm at 50 (-5000, -4950, -4900, -4850) (-10000, -9900, -9800, -9700)
+tone over sound: stopped first [('tone_stop',), ('stop',)] playing False
+replaced 8000 playing True
+stop all False False None
+missing: sound 'Nope' is not on the board (assets/sounds/Nope.wav): is it in the project, and does a block play it?
+with clk 7 [('buzzer', 1, {'pin': 'IO6'}), ('pdm', 1, {'CLK': 'IO7', 'DATA': 'IO1'})]
+clk passed [('start', 1, 16000, 7), ('tone_start', 300), ('tone_stop',)]
+disabled False buzzer #1 [('buzzer', 1, {'pin': 'IO6'})]

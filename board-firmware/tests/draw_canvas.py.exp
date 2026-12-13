@@ -1,0 +1,46 @@
+to_rgb 0x000000 -> 0x000000 rgb565 0x0000
+to_rgb 0xff0000 -> 0xff0000 rgb565 0xf800
+to_rgb 0x00ff00 -> 0x0000ff rgb565 0x001f
+to_rgb 0x0000ff -> 0x00ff00 rgb565 0x07e0
+to_rgb 0x123456 -> 0x125634 rgb565 0x12a6
+swapped 0x00ff00 -> 0x0000ff, 0x123456 -> 0x125634
+rgb 0x010203 0x00ff03 floats 255 masked 0xff0000
+fonts spotpear_montserrat_14 spotpear_montserrat_16 montserrat_24 montserrat_24 unscii_8
+geometry 5x5/5 (19, 19) 16x16/1 (6, 6) 5x5/5 466 (87, 87)
+canvas canvas True [('set_buffer', 1024, 32, 16, 18), ('set_pos', 0, 0)] buf 1024 True
+fill 0xf800 0xf800 ('invalidate',)
+pixel 0x07e0 0xf800
+rect 0x001f 0x001f 0xf800 0xf800
+circle centre 0xffff edge 0xffff outside 0x0000 corner 0x0000
+thin line 0xffff 0xffff 0x0000 draw calls []
+thick line ('line', {'color': ('color', 16711680), 'opa': 255, 'p1': (0, 0), 'p2': (5, 5), 'width': 2}, None) [('init_layer',), ('finish_layer',), ('invalidate',)]
+outline 1px 0x07e0 0x07e0 0x0000 1
+outline 2px ('rect', {'radius': 0, 'border_color': ('color', 65280), 'border_opa': 255, 'border_width': 2, 'bg_opa': 0}, (1, 1, 6, 4))
+outline rounded ('rect', {'radius': 2, 'border_color': ('color', 65280), 'border_opa': 255, 'border_width': 1, 'bg_opa': 0}, (1, 1, 6, 4))
+rounded ('rect', {'border_width': 0, 'bg_opa': 255, 'radius': 2, 'bg_color': ('color', 255)}, (2, 3, 11, 8))
+arc ('arc', {'color': ('color', 16776960), 'center': (16, 8), 'start_angle': 45, 'end_angle': 270, 'radius': 7, 'opa': 255, 'width': 3}, None)
+circle outline ('arc', {'color': ('color', 16776960), 'center': (16, 8), 'start_angle': 0, 'end_angle': 360, 'radius': 7, 'opa': 255, 'width': 2}, None)
+text ('label', {'text': 'Hi', 'color': ('color', 16777215), 'font': 'spotpear_montserrat_16', 'opa': 255}, (2, 3, 31, 15))
+text number ('label', {'text': '42', 'color': ('color', 16777215), 'font': 'unscii_8', 'opa': 255}, (0, 1, 31, 15))
+fonts ('Montserrat-12', 'Montserrat-14', 'Montserrat-16', 'Montserrat-24', 'Unscii-8', 'Unscii-16')
+font_for 12 Montserrat spotpear_montserrat_12
+font_for 14 montserrat spotpear_montserrat_14
+font_for 24 Montserrat montserrat_24
+font_for 8 Unscii unscii_8
+font_for 16 UNSCII unscii_16
+font_for 16.0 Montserrat spotpear_montserrat_16
+font_for fallback unscii_8 unscii_8 unscii_8 spotpear_montserrat_14
+text unscii unscii_16
+reused 4 3 True
+grid cell (13, 5) border 0x0000 fill 0xf800 off 0x0000 second 0xf800
+grid custom border 0x001f 0x07e0
+ValueError: Grid must be NxN
+ValueError: Grid must be NxN
+objects ['obj', 'canvas']
+guard True True True
+interrupt left the pass, passes [1, 'boom']
+no ctrl-c pending on an idle stdin False asked the C helper 3
+after a pass with ctrl-c pending [2, 'disabled'] helper drained them 0
+at the prompt 3 ctrl-c left for readline 1 kbd_intr restored to -1
+no helper False
+no loop None

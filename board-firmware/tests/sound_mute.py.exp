@@ -1,0 +1,6 @@
+API_VERSION 1.9.0 muted at start False volume 100
+set_volume(70) -> 70 codec volume 70
+mute(1) -> True muted True effective volume 0 set 70 codec volume 0 pa pin 0
+mute(0) -> False muted False effective volume 70 codec volume 70 pa pin 1
+set_volume while muted -> effective 0 set 30 codec 0
+unmute -> False effective 30 codec 30

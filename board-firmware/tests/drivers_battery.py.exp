@@ -1,0 +1,23 @@
+4300 mV -> 100 %
+4200 mV -> 100 %
+4150 mV -> 95 %
+4100 mV -> 90 %
+4000 mV -> 80 %
+3950 mV -> 70 %
+3900 mV -> 60 %
+3800 mV -> 40 %
+3700 mV -> 20 %
+3650 mV -> 15 %
+3600 mV -> 10 %
+3500 mV -> 5 %
+3400 mV -> 2 %
+3300 mV -> 0 %
+3000 mV -> 0 %
+adc pin Pin(4) atten 3 stat pin Pin(7)
+uv 2100000 -> 4200 mV 4.2 V 100 %
+uv 1950000 -> 3900 mV 3.9 V 60 %
+uv 1800000 -> 3600 mV 3.6 V 10 %
+uv 1650000 -> 3300 mV 3.3 V 0 %
+charging (STAT high) False
+charging (STAT low) True
+module api 3300 0 True

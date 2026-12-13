@@ -1,0 +1,2085 @@
+{
+  "generatedFrom": "openblock-vm@Web-Polyfill-Serial/openblock-vm commit e6cdeb452dbd15e1f7f03bad3aaf9183dec435f6",
+  "generatedAt": "2026-09-06T19:32:50.901Z",
+  "deviceId": "spotpear",
+  "categories": [
+    {
+      "id": "spotpear_pin",
+      "name": "Pins",
+      "color1": "#4C97FF",
+      "color2": "#3373CC",
+      "color3": "#3373CC",
+      "customFieldTypes": {},
+      "menus": [
+        {
+          "json": {
+            "message0": "%1",
+            "type": "spotpear_pin_menu_pins",
+            "inputsInline": true,
+            "output": "String",
+            "colour": "#4C97FF",
+            "colourSecondary": "#3373CC",
+            "colourTertiary": "#3373CC",
+            "outputShape": 3,
+            "args0": [
+              {
+                "type": "field_dropdown",
+                "name": "pins",
+                "options": [
+                  [
+                    "P0",
+                    "0"
+                  ],
+                  [
+                    "P1",
+                    "1"
+                  ],
+                  [
+                    "P2",
+                    "2"
+                  ],
+                  [
+                    "P3",
+                    "3"
+                  ],
+                  [
+                    "P4",
+                    "4"
+                  ]
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "json": {
+            "message0": "%1",
+            "type": "spotpear_pin_menu_level",
+            "inputsInline": true,
+            "output": "String",
+            "colour": "#4C97FF",
+            "colourSecondary": "#3373CC",
+            "colourTertiary": "#3373CC",
+            "outputShape": 2,
+            "args0": [
+              {
+                "type": "field_dropdown",
+                "name": "level",
+                "options": [
+                  [
+                    "high",
+                    "1"
+                  ],
+                  [
+                    "low",
+                    "0"
+                  ]
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "json": {
+            "message0": "%1",
+            "type": "spotpear_pin_menu_touchPins",
+            "inputsInline": true,
+            "output": "String",
+            "colour": "#4C97FF",
+            "colourSecondary": "#3373CC",
+            "colourTertiary": "#3373CC",
+            "outputShape": 3,
+            "args0": [
+              {
+                "type": "field_dropdown",
+                "name": "touchPins",
+                "options": [
+                  [
+                    "P0",
+                    "0"
+                  ],
+                  [
+                    "P1",
+                    "1"
+                  ],
+                  [
+                    "P2",
+                    "2"
+                  ]
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "blocks": [
+        {
+          "info": {
+            "opcode": "setDigitalOutput",
+            "blockType": "command",
+            "text": "set digital pin [PIN] out [LEVEL]",
+            "arguments": {
+              "PIN": {
+                "type": "string",
+                "menu": "pins",
+                "defaultValue": "0"
+              },
+              "LEVEL": {
+                "type": "string",
+                "menu": "level",
+                "defaultValue": "1"
+              }
+            },
+            "isDynamic": false,
+            "hideFromPalette": false
+          },
+          "json": {
+            "type": "spotpear_pin_setDigitalOutput",
+            "inputsInline": true,
+            "category": "Pins",
+            "colour": "#4C97FF",
+            "colourSecondary": "#3373CC",
+            "colourTertiary": "#3373CC",
+            "outputShape": 3,
+            "previousStatement": null,
+            "nextStatement": null,
+            "args0": [
+              {
+                "type": "field_dropdown",
+                "name": "PIN",
+                "options": [
+                  [
+                    "P0",
+                    "0"
+                  ],
+                  [
+                    "P1",
+                    "1"
+                  ],
+                  [
+                    "P2",
+                    "2"
+                  ],
+                  [
+                    "P3",
+                    "3"
+                  ],
+                  [
+                    "P4",
+                    "4"
+                  ]
+                ]
+              },
+              {
+                "type": "input_value",
+                "name": "LEVEL"
+              }
+            ],
+            "message0": "set digital pin %1 out %2"
+          },
+          "xml": "<block type=\"spotpear_pin_setDigitalOutput\"><field name=\"PIN\">0</field><value name=\"LEVEL\"><shadow type=\"spotpear_pin_menu_level\"><field name=\"level\">1</field></shadow></value></block>"
+        },
+        {
+          "info": {
+            "opcode": "setPwmOutput",
+            "blockType": "command",
+            "text": "set pwm pin [PIN] out [OUT]",
+            "arguments": {
+              "PIN": {
+                "type": "string",
+                "menu": "pins",
+                "defaultValue": "0"
+              },
+              "OUT": {
+                "type": "uint10_number",
+                "defaultValue": "1023"
+              }
+            },
+            "isDynamic": false,
+            "hideFromPalette": false
+          },
+          "json": {
+            "type": "spotpear_pin_setPwmOutput",
+            "inputsInline": true,
+            "category": "Pins",
+            "colour": "#4C97FF",
+            "colourSecondary": "#3373CC",
+            "colourTertiary": "#3373CC",
+            "outputShape": 3,
+            "previousStatement": null,
+            "nextStatement": null,
+            "args0": [
+              {
+                "type": "field_dropdown",
+                "name": "PIN",
+                "options": [
+                  [
+                    "P0",
+                    "0"
+                  ],
+                  [
+                    "P1",
+                    "1"
+                  ],
+                  [
+                    "P2",
+                    "2"
+                  ],
+                  [
+                    "P3",
+                    "3"
+                  ],
+                  [
+                    "P4",
+                    "4"
+                  ]
+                ]
+              },
+              {
+                "type": "input_value",
+                "name": "OUT"
+              }
+            ],
+            "message0": "set pwm pin %1 out %2"
+          },
+          "xml": "<block type=\"spotpear_pin_setPwmOutput\"><field name=\"PIN\">0</field><value name=\"OUT\"><shadow type=\"math_uint10_number\"><field name=\"NUM\">1023</field></shadow></value></block>"
+        },
+        "---",
+        {
+          "info": {
+            "opcode": "readDigitalPin",
+            "blockType": "Boolean",
+            "text": "read digital pin [PIN]",
+            "arguments": {
+              "PIN": {
+                "type": "string",
+                "menu": "pins",
+                "defaultValue": "0"
+              }
+            },
+            "isDynamic": false,
+            "hideFromPalette": false
+          },
+          "json": {
+            "type": "spotpear_pin_readDigitalPin",
+            "inputsInline": true,
+            "category": "Pins",
+            "colour": "#4C97FF",
+            "colourSecondary": "#3373CC",
+            "colourTertiary": "#3373CC",
+            "output": "Boolean",
+            "outputShape": 1,
+            "args0": [
+              {
+                "type": "field_dropdown",
+                "name": "PIN",
+                "options": [
+                  [
+                    "P0",
+                    "0"
+                  ],
+                  [
+                    "P1",
+                    "1"
+                  ],
+                  [
+                    "P2",
+                    "2"
+                  ],
+                  [
+                    "P3",
+                    "3"
+                  ],
+                  [
+                    "P4",
+                    "4"
+                  ]
+                ]
+              }
+            ],
+            "message0": "read digital pin %1"
+          },
+          "xml": "<block type=\"spotpear_pin_readDigitalPin\"><field name=\"PIN\">0</field></block>"
+        },
+        "---",
+        {
+          "info": {
+            "opcode": "pinTouched",
+            "blockType": "reporter",
+            "text": "pin [PIN] is touched",
+            "arguments": {
+              "PIN": {
+                "type": "string",
+                "menu": "touchPins",
+                "defaultValue": "0"
+              }
+            },
+            "isDynamic": false,
+            "hideFromPalette": false
+          },
+          "json": {
+            "type": "spotpear_pin_pinTouched",
+            "inputsInline": true,
+            "category": "Pins",
+            "colour": "#4C97FF",
+            "colourSecondary": "#3373CC",
+            "colourTertiary": "#3373CC",
+            "output": "String",
+            "outputShape": 2,
+            "args0": [
+              {
+                "type": "field_dropdown",
+                "name": "PIN",
+                "options": [
+                  [
+                    "P0",
+                    "0"
+                  ],
+                  [
+                    "P1",
+                    "1"
+                  ],
+                  [
+                    "P2",
+                    "2"
+                  ]
+                ]
+              }
+            ],
+            "message0": "pin %1 is touched"
+          },
+          "xml": "<block type=\"spotpear_pin_pinTouched\"><field name=\"PIN\">0</field></block>"
+        }
+      ]
+    },
+    {
+      "id": "spotpear_timer",
+      "name": "Timers",
+      "color1": "#FF3399",
+      "color2": "#C8299A",
+      "color3": "#C8299A",
+      "customFieldTypes": {},
+      "menus": [
+        {
+          "json": {
+            "message0": "%1",
+            "type": "spotpear_timer_menu_timers",
+            "inputsInline": true,
+            "output": "String",
+            "colour": "#FF3399",
+            "colourSecondary": "#C8299A",
+            "colourTertiary": "#C8299A",
+            "outputShape": 3,
+            "args0": [
+              {
+                "type": "field_dropdown",
+                "name": "timers",
+                "options": [
+                  [
+                    "A",
+                    "1"
+                  ],
+                  [
+                    "B",
+                    "2"
+                  ],
+                  [
+                    "C",
+                    "3"
+                  ],
+                  [
+                    "D",
+                    "4"
+                  ],
+                  [
+                    "E",
+                    "5"
+                  ]
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "blocks": [
+        {
+          "info": {
+            "opcode": "setTimer",
+            "blockType": "command",
+            "text": "set timer [TIMER] to [VALUE] milliseconds",
+            "arguments": {
+              "TIMER": {
+                "type": "string",
+                "menu": "timers",
+                "defaultValue": "1"
+              },
+              "VALUE": {
+                "type": "number",
+                "defaultValue": "1023"
+              }
+            },
+            "isDynamic": false,
+            "hideFromPalette": false
+          },
+          "json": {
+            "type": "spotpear_timer_setTimer",
+            "inputsInline": true,
+            "category": "Timers",
+            "colour": "#FF3399",
+            "colourSecondary": "#C8299A",
+            "colourTertiary": "#C8299A",
+            "outputShape": 3,
+            "previousStatement": null,
+            "nextStatement": null,
+            "args0": [
+              {
+                "type": "field_dropdown",
+                "name": "TIMER",
+                "options": [
+                  [
+                    "A",
+                    "1"
+                  ],
+                  [
+                    "B",
+                    "2"
+                  ],
+                  [
+                    "C",
+                    "3"
+                  ],
+                  [
+                    "D",
+                    "4"
+                  ],
+                  [
+                    "E",
+                    "5"
+                  ]
+                ]
+              },
+              {
+                "type": "input_value",
+                "name": "VALUE"
+              }
+            ],
+            "message0": "set timer %1 to %2 milliseconds"
+          },
+          "xml": "<block type=\"spotpear_timer_setTimer\"><field name=\"TIMER\">1</field><value name=\"VALUE\"><shadow type=\"math_number\"><field name=\"NUM\">1023</field></shadow></value></block>"
+        }
+      ]
+    },
+    {
+      "id": "spotpear_display",
+      "name": "Display",
+      "color1": "#9966FF",
+      "color2": "#774DCB",
+      "color3": "#774DCB",
+      "customFieldTypes": {},
+      "menus": [
+        {
+          "json": {
+            "message0": "%1",
+            "type": "spotpear_display_menu_ledStatus",
+            "inputsInline": true,
+            "output": "String",
+            "colour": "#9966FF",
+            "colourSecondary": "#774DCB",
+            "colourTertiary": "#774DCB",
+            "outputShape": 3,
+            "args0": [
+              {
+                "type": "field_dropdown",
+                "name": "ledStatus",
+                "options": [
+                  [
+                    "on",
+                    "1"
+                  ],
+                  [
+                    "off",
+                    "0"
+                  ]
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "json": {
+            "message0": "%1",
+            "type": "spotpear_display_menu_fontSize",
+            "inputsInline": true,
+            "output": "String",
+            "colour": "#9966FF",
+            "colourSecondary": "#774DCB",
+            "colourTertiary": "#774DCB",
+            "outputShape": 3,
+            "args0": [
+              {
+                "type": "field_dropdown",
+                "name": "fontSize",
+                "options": [
+                  [
+                    "14",
+                    "14"
+                  ],
+                  [
+                    "16",
+                    "16"
+                  ],
+                  [
+                    "24",
+                    "24"
+                  ]
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "blocks": [
+        {
+          "info": {
+            "opcode": "setLED",
+            "blockType": "command",
+            "text": "set LED [STATE]",
+            "arguments": {
+              "STATE": {
+                "type": "number",
+                "menu": "ledStatus",
+                "defaultValue": "1"
+              }
+            },
+            "isDynamic": false,
+            "hideFromPalette": false
+          },
+          "json": {
+            "type": "spotpear_display_setLED",
+            "inputsInline": true,
+            "category": "Display",
+            "colour": "#9966FF",
+            "colourSecondary": "#774DCB",
+            "colourTertiary": "#774DCB",
+            "outputShape": 3,
+            "previousStatement": null,
+            "nextStatement": null,
+            "args0": [
+              {
+                "type": "field_dropdown",
+                "name": "STATE",
+                "options": [
+                  [
+                    "on",
+                    "1"
+                  ],
+                  [
+                    "off",
+                    "0"
+                  ]
+                ]
+              }
+            ],
+            "message0": "set LED %1"
+          },
+          "xml": "<block type=\"spotpear_display_setLED\"><field name=\"STATE\">1</field></block>"
+        },
+        {
+          "info": {
+            "opcode": "drawPixel",
+            "blockType": "command",
+            "text": "draw pixel at x:[X]y:[Y] in [COLOR]",
+            "arguments": {
+              "X": {
+                "type": "number",
+                "defaultValue": "10"
+              },
+              "Y": {
+                "type": "number",
+                "defaultValue": "10"
+              },
+              "COLOR": {
+                "type": "color"
+              }
+            },
+            "isDynamic": false,
+            "hideFromPalette": false
+          },
+          "json": {
+            "type": "spotpear_display_drawPixel",
+            "inputsInline": true,
+            "category": "Display",
+            "colour": "#9966FF",
+            "colourSecondary": "#774DCB",
+            "colourTertiary": "#774DCB",
+            "outputShape": 3,
+            "previousStatement": null,
+            "nextStatement": null,
+            "args0": [
+              {
+                "type": "input_value",
+                "name": "X"
+              },
+              {
+                "type": "input_value",
+                "name": "Y"
+              },
+              {
+                "type": "input_value",
+                "name": "COLOR"
+              }
+            ],
+            "message0": "draw pixel at x:%1y:%2 in %3"
+          },
+          "xml": "<block type=\"spotpear_display_drawPixel\"><value name=\"X\"><shadow type=\"math_number\"><field name=\"NUM\">10</field></shadow></value><value name=\"Y\"><shadow type=\"math_number\"><field name=\"NUM\">10</field></shadow></value><value name=\"COLOR\"><shadow type=\"colour_picker\"></shadow></value></block>"
+        },
+        {
+          "info": {
+            "opcode": "drawLine",
+            "blockType": "command",
+            "text": "draw line starting at x1:[X1]y1:[Y1] going to x2:[X2]y2:[Y2] in [COLOR] and [WIDTH] thickness",
+            "arguments": {
+              "X1": {
+                "type": "number",
+                "defaultValue": "10"
+              },
+              "Y1": {
+                "type": "number",
+                "defaultValue": "10"
+              },
+              "X2": {
+                "type": "number",
+                "defaultValue": "50"
+              },
+              "Y2": {
+                "type": "number",
+                "defaultValue": "50"
+              },
+              "COLOR": {
+                "type": "color"
+              },
+              "WIDTH": {
+                "type": "number",
+                "defaultValue": "1"
+              }
+            },
+            "isDynamic": false,
+            "hideFromPalette": false
+          },
+          "json": {
+            "type": "spotpear_display_drawLine",
+            "inputsInline": true,
+            "category": "Display",
+            "colour": "#9966FF",
+            "colourSecondary": "#774DCB",
+            "colourTertiary": "#774DCB",
+            "outputShape": 3,
+            "previousStatement": null,
+            "nextStatement": null,
+            "args0": [
+              {
+                "type": "input_value",
+                "name": "X1"
+              },
+              {
+                "type": "input_value",
+                "name": "Y1"
+              },
+              {
+                "type": "input_value",
+                "name": "X2"
+              },
+              {
+                "type": "input_value",
+                "name": "Y2"
+              },
+              {
+                "type": "input_value",
+                "name": "COLOR"
+              },
+              {
+                "type": "input_value",
+                "name": "WIDTH"
+              }
+            ],
+            "message0": "draw line starting at x1:%1y1:%2 going to x2:%3y2:%4 in %5 and %6 thickness"
+          },
+          "xml": "<block type=\"spotpear_display_drawLine\"><value name=\"X1\"><shadow type=\"math_number\"><field name=\"NUM\">10</field></shadow></value><value name=\"Y1\"><shadow type=\"math_number\"><field name=\"NUM\">10</field></shadow></value><value name=\"X2\"><shadow type=\"math_number\"><field name=\"NUM\">50</field></shadow></value><value name=\"Y2\"><shadow type=\"math_number\"><field name=\"NUM\">50</field></shadow></value><value name=\"COLOR\"><shadow type=\"colour_picker\"></shadow></value><value name=\"WIDTH\"><shadow type=\"math_number\"><field name=\"NUM\">1</field></shadow></value></block>"
+        },
+        {
+          "info": {
+            "opcode": "drawCircle",
+            "blockType": "command",
+            "text": "draw circle starting at x:[X]y:[Y] with radius:[RADIUS] in [COLOR]",
+            "arguments": {
+              "X": {
+                "type": "number",
+                "defaultValue": "10"
+              },
+              "Y": {
+                "type": "number",
+                "defaultValue": "10"
+              },
+              "RADIUS": {
+                "type": "number",
+                "defaultValue": "8"
+              },
+              "COLOR": {
+                "type": "color"
+              }
+            },
+            "isDynamic": false,
+            "hideFromPalette": false
+          },
+          "json": {
+            "type": "spotpear_display_drawCircle",
+            "inputsInline": true,
+            "category": "Display",
+            "colour": "#9966FF",
+            "colourSecondary": "#774DCB",
+            "colourTertiary": "#774DCB",
+            "outputShape": 3,
+            "previousStatement": null,
+            "nextStatement": null,
+            "args0": [
+              {
+                "type": "input_value",
+                "name": "X"
+              },
+              {
+                "type": "input_value",
+                "name": "Y"
+              },
+              {
+                "type": "input_value",
+                "name": "RADIUS"
+              },
+              {
+                "type": "input_value",
+                "name": "COLOR"
+              }
+            ],
+            "message0": "draw circle starting at x:%1y:%2 with radius:%3 in %4"
+          },
+          "xml": "<block type=\"spotpear_display_drawCircle\"><value name=\"X\"><shadow type=\"math_number\"><field name=\"NUM\">10</field></shadow></value><value name=\"Y\"><shadow type=\"math_number\"><field name=\"NUM\">10</field></shadow></value><value name=\"RADIUS\"><shadow type=\"math_number\"><field name=\"NUM\">8</field></shadow></value><value name=\"COLOR\"><shadow type=\"colour_picker\"></shadow></value></block>"
+        },
+        {
+          "info": {
+            "opcode": "drawRectangle",
+            "blockType": "command",
+            "text": "draw rectangle starting at x:[X]y:[Y] with width:[WIDTH] and height:[HEIGHT] in [COLOR]",
+            "arguments": {
+              "X": {
+                "type": "number",
+                "defaultValue": "10"
+              },
+              "Y": {
+                "type": "number",
+                "defaultValue": "10"
+              },
+              "WIDTH": {
+                "type": "number",
+                "defaultValue": "10"
+              },
+              "HEIGHT": {
+                "type": "number",
+                "defaultValue": "10"
+              },
+              "COLOR": {
+                "type": "color"
+              }
+            },
+            "isDynamic": false,
+            "hideFromPalette": false
+          },
+          "json": {
+            "type": "spotpear_display_drawRectangle",
+            "inputsInline": true,
+            "category": "Display",
+            "colour": "#9966FF",
+            "colourSecondary": "#774DCB",
+            "colourTertiary": "#774DCB",
+            "outputShape": 3,
+            "previousStatement": null,
+            "nextStatement": null,
+            "args0": [
+              {
+                "type": "input_value",
+                "name": "X"
+              },
+              {
+                "type": "input_value",
+                "name": "Y"
+              },
+              {
+                "type": "input_value",
+                "name": "WIDTH"
+              },
+              {
+                "type": "input_value",
+                "name": "HEIGHT"
+              },
+              {
+                "type": "input_value",
+                "name": "COLOR"
+              }
+            ],
+            "message0": "draw rectangle starting at x:%1y:%2 with width:%3 and height:%4 in %5"
+          },
+          "xml": "<block type=\"spotpear_display_drawRectangle\"><value name=\"X\"><shadow type=\"math_number\"><field name=\"NUM\">10</field></shadow></value><value name=\"Y\"><shadow type=\"math_number\"><field name=\"NUM\">10</field></shadow></value><value name=\"WIDTH\"><shadow type=\"math_number\"><field name=\"NUM\">10</field></shadow></value><value name=\"HEIGHT\"><shadow type=\"math_number\"><field name=\"NUM\">10</field></shadow></value><value name=\"COLOR\"><shadow type=\"colour_picker\"></shadow></value></block>"
+        },
+        {
+          "info": {
+            "opcode": "showImage",
+            "blockType": "command",
+            "text": "show image [VALUE]",
+            "arguments": {
+              "VALUE": {
+                "type": "matrix",
+                "defaultValue": "0101010101100010101000100"
+              }
+            },
+            "isDynamic": false,
+            "hideFromPalette": false
+          },
+          "json": {
+            "type": "spotpear_display_showImage",
+            "inputsInline": true,
+            "category": "Display",
+            "colour": "#9966FF",
+            "colourSecondary": "#774DCB",
+            "colourTertiary": "#774DCB",
+            "outputShape": 3,
+            "previousStatement": null,
+            "nextStatement": null,
+            "args0": [
+              {
+                "type": "input_value",
+                "name": "VALUE"
+              }
+            ],
+            "message0": "show image %1"
+          },
+          "xml": "<block type=\"spotpear_display_showImage\"><value name=\"VALUE\"><shadow type=\"matrix\"><field name=\"MATRIX\">0101010101100010101000100</field></shadow></value></block>"
+        },
+        {
+          "info": {
+            "opcode": "showImage16x16",
+            "blockType": "command",
+            "text": "show image [VALUE]",
+            "arguments": {
+              "VALUE": {
+                "type": "matrix16x16",
+                "defaultValue": "0101010101100010101000100010101010110001010100010001010101011000101010001000101010101100010101000100010101010110001010100010001010101011000101010001000101000100010101010110001010100010001010101011000101010001000101010101100010101000100010101010110001010100"
+              }
+            },
+            "isDynamic": false,
+            "hideFromPalette": false
+          },
+          "json": {
+            "type": "spotpear_display_showImage16x16",
+            "inputsInline": true,
+            "category": "Display",
+            "colour": "#9966FF",
+            "colourSecondary": "#774DCB",
+            "colourTertiary": "#774DCB",
+            "outputShape": 3,
+            "previousStatement": null,
+            "nextStatement": null,
+            "args0": [
+              {
+                "type": "input_value",
+                "name": "VALUE"
+              }
+            ],
+            "message0": "show image %1"
+          },
+          "xml": "<block type=\"spotpear_display_showImage16x16\"><value name=\"VALUE\"><shadow type=\"matrix16x16\"><field name=\"MATRIX\">0101010101100010101000100010101010110001010100010001010101011000101010001000101010101100010101000100010101010110001010100010001010101011000101010001000101000100010101010110001010100010001010101011000101010001000101010101100010101000100010101010110001010100</field></shadow></value></block>"
+        },
+        {
+          "info": {
+            "opcode": "show",
+            "blockType": "command",
+            "text": "show [TEXT] at x:[X]y:[Y] in [COLOR] with size [SIZE]",
+            "arguments": {
+              "TEXT": {
+                "type": "string",
+                "defaultValue": "Hello OpenBlock"
+              },
+              "X": {
+                "type": "number",
+                "defaultValue": "10"
+              },
+              "Y": {
+                "type": "number",
+                "defaultValue": "10"
+              },
+              "COLOR": {
+                "type": "color"
+              },
+              "SIZE": {
+                "type": "number",
+                "menu": "fontSize",
+                "defaultValue": "14"
+              }
+            },
+            "isDynamic": false,
+            "hideFromPalette": false
+          },
+          "json": {
+            "type": "spotpear_display_show",
+            "inputsInline": true,
+            "category": "Display",
+            "colour": "#9966FF",
+            "colourSecondary": "#774DCB",
+            "colourTertiary": "#774DCB",
+            "outputShape": 3,
+            "previousStatement": null,
+            "nextStatement": null,
+            "args0": [
+              {
+                "type": "input_value",
+                "name": "TEXT"
+              },
+              {
+                "type": "input_value",
+                "name": "X"
+              },
+              {
+                "type": "input_value",
+                "name": "Y"
+              },
+              {
+                "type": "input_value",
+                "name": "COLOR"
+              },
+              {
+                "type": "field_dropdown",
+                "name": "SIZE",
+                "options": [
+                  [
+                    "14",
+                    "14"
+                  ],
+                  [
+                    "16",
+                    "16"
+                  ],
+                  [
+                    "24",
+                    "24"
+                  ]
+                ]
+              }
+            ],
+            "message0": "show %1 at x:%2y:%3 in %4 with size %5"
+          },
+          "xml": "<block type=\"spotpear_display_show\"><value name=\"TEXT\"><shadow type=\"text\"><field name=\"TEXT\">Hello OpenBlock</field></shadow></value><value name=\"X\"><shadow type=\"math_number\"><field name=\"NUM\">10</field></shadow></value><value name=\"Y\"><shadow type=\"math_number\"><field name=\"NUM\">10</field></shadow></value><value name=\"COLOR\"><shadow type=\"colour_picker\"></shadow></value><field name=\"SIZE\">14</field></block>"
+        },
+        "---",
+        {
+          "info": {
+            "opcode": "clearDisplay",
+            "blockType": "command",
+            "text": "clear screen",
+            "arguments": {},
+            "isDynamic": false,
+            "hideFromPalette": false
+          },
+          "json": {
+            "type": "spotpear_display_clearDisplay",
+            "inputsInline": true,
+            "category": "Display",
+            "colour": "#9966FF",
+            "colourSecondary": "#774DCB",
+            "colourTertiary": "#774DCB",
+            "outputShape": 3,
+            "previousStatement": null,
+            "nextStatement": null,
+            "message0": "clear screen"
+          },
+          "xml": "<block type=\"spotpear_display_clearDisplay\"></block>"
+        },
+        {
+          "info": {
+            "opcode": "setBackgroundColor",
+            "blockType": "command",
+            "text": "set background to [COLOR]",
+            "arguments": {
+              "COLOR": {
+                "type": "color"
+              }
+            },
+            "isDynamic": false,
+            "hideFromPalette": false
+          },
+          "json": {
+            "type": "spotpear_display_setBackgroundColor",
+            "inputsInline": true,
+            "category": "Display",
+            "colour": "#9966FF",
+            "colourSecondary": "#774DCB",
+            "colourTertiary": "#774DCB",
+            "outputShape": 3,
+            "previousStatement": null,
+            "nextStatement": null,
+            "args0": [
+              {
+                "type": "input_value",
+                "name": "COLOR"
+              }
+            ],
+            "message0": "set background to %1"
+          },
+          "xml": "<block type=\"spotpear_display_setBackgroundColor\"><value name=\"COLOR\"><shadow type=\"colour_picker\"></shadow></value></block>"
+        },
+        "---",
+        {
+          "info": {
+            "opcode": "rgb",
+            "blockType": "reporter",
+            "text": "r[RED] g[GREEN] b[BLUE] to hex",
+            "arguments": {
+              "RED": {
+                "type": "uint8_number",
+                "defaultValue": 128
+              },
+              "GREEN": {
+                "type": "uint8_number",
+                "defaultValue": 128
+              },
+              "BLUE": {
+                "type": "uint8_number",
+                "defaultValue": 128
+              }
+            },
+            "isDynamic": false,
+            "hideFromPalette": false
+          },
+          "json": {
+            "type": "spotpear_display_rgb",
+            "inputsInline": true,
+            "category": "Display",
+            "colour": "#9966FF",
+            "colourSecondary": "#774DCB",
+            "colourTertiary": "#774DCB",
+            "output": "String",
+            "outputShape": 2,
+            "args0": [
+              {
+                "type": "input_value",
+                "name": "RED"
+              },
+              {
+                "type": "input_value",
+                "name": "GREEN"
+              },
+              {
+                "type": "input_value",
+                "name": "BLUE"
+              }
+            ],
+            "message0": "r%1 g%2 b%3 to hex"
+          },
+          "xml": "<block type=\"spotpear_display_rgb\"><value name=\"RED\"><shadow type=\"math_uint8_number\"><field name=\"NUM\">128</field></shadow></value><value name=\"GREEN\"><shadow type=\"math_uint8_number\"><field name=\"NUM\">128</field></shadow></value><value name=\"BLUE\"><shadow type=\"math_uint8_number\"><field name=\"NUM\">128</field></shadow></value></block>"
+        }
+      ]
+    },
+    {
+      "id": "spotpear_sensor",
+      "name": "Sensor",
+      "color1": "#4CBFE6",
+      "color2": "#2E8EB8",
+      "color3": "#2E8EB8",
+      "customFieldTypes": {},
+      "menus": [
+        {
+          "json": {
+            "message0": "%1",
+            "type": "spotpear_sensor_menu_keys",
+            "inputsInline": true,
+            "output": "String",
+            "colour": "#4CBFE6",
+            "colourSecondary": "#2E8EB8",
+            "colourTertiary": "#2E8EB8",
+            "outputShape": 3,
+            "args0": [
+              {
+                "type": "field_dropdown",
+                "name": "keys",
+                "options": [
+                  [
+                    "A",
+                    "a"
+                  ],
+                  [
+                    "B",
+                    "b"
+                  ]
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "blocks": [
+        {
+          "info": {
+            "opcode": "buttonIsPressed",
+            "blockType": "Boolean",
+            "text": "[KEY] button is pressed?",
+            "arguments": {
+              "KEY": {
+                "type": "string",
+                "menu": "keys",
+                "defaultValue": "a"
+              }
+            },
+            "isDynamic": false,
+            "hideFromPalette": false
+          },
+          "json": {
+            "type": "spotpear_sensor_buttonIsPressed",
+            "inputsInline": true,
+            "category": "Sensor",
+            "colour": "#4CBFE6",
+            "colourSecondary": "#2E8EB8",
+            "colourTertiary": "#2E8EB8",
+            "output": "Boolean",
+            "outputShape": 1,
+            "args0": [
+              {
+                "type": "field_dropdown",
+                "name": "KEY",
+                "options": [
+                  [
+                    "A",
+                    "a"
+                  ],
+                  [
+                    "B",
+                    "b"
+                  ]
+                ]
+              }
+            ],
+            "message0": "%1 button is pressed?"
+          },
+          "xml": "<block type=\"spotpear_sensor_buttonIsPressed\"><field name=\"KEY\">a</field></block>"
+        }
+      ]
+    },
+    {
+      "id": "spotpear_wireless",
+      "name": "Wireless",
+      "color1": "#D65CD6",
+      "color2": "#BD42BD",
+      "color3": "#BD42BD",
+      "customFieldTypes": {},
+      "menus": [
+        {
+          "json": {
+            "message0": "%1",
+            "type": "spotpear_wireless_menu_channel",
+            "inputsInline": true,
+            "output": "String",
+            "colour": "#D65CD6",
+            "colourSecondary": "#BD42BD",
+            "colourTertiary": "#BD42BD",
+            "outputShape": 3,
+            "args0": [
+              {
+                "type": "field_dropdown",
+                "name": "channel",
+                "options": [
+                  [
+                    "0",
+                    "0"
+                  ],
+                  [
+                    "1",
+                    "1"
+                  ],
+                  [
+                    "2",
+                    "2"
+                  ],
+                  [
+                    "3",
+                    "3"
+                  ],
+                  [
+                    "4",
+                    "4"
+                  ],
+                  [
+                    "5",
+                    "5"
+                  ],
+                  [
+                    "6",
+                    "6"
+                  ],
+                  [
+                    "7",
+                    "7"
+                  ],
+                  [
+                    "8",
+                    "8"
+                  ],
+                  [
+                    "9",
+                    "9"
+                  ],
+                  [
+                    "10",
+                    "10"
+                  ],
+                  [
+                    "11",
+                    "11"
+                  ],
+                  [
+                    "12",
+                    "12"
+                  ],
+                  [
+                    "13",
+                    "13"
+                  ],
+                  [
+                    "14",
+                    "14"
+                  ],
+                  [
+                    "15",
+                    "15"
+                  ],
+                  [
+                    "16",
+                    "16"
+                  ],
+                  [
+                    "17",
+                    "17"
+                  ],
+                  [
+                    "18",
+                    "18"
+                  ],
+                  [
+                    "19",
+                    "19"
+                  ],
+                  [
+                    "20",
+                    "20"
+                  ],
+                  [
+                    "21",
+                    "21"
+                  ],
+                  [
+                    "22",
+                    "22"
+                  ],
+                  [
+                    "23",
+                    "23"
+                  ],
+                  [
+                    "24",
+                    "24"
+                  ],
+                  [
+                    "25",
+                    "25"
+                  ],
+                  [
+                    "26",
+                    "26"
+                  ],
+                  [
+                    "27",
+                    "27"
+                  ],
+                  [
+                    "28",
+                    "28"
+                  ],
+                  [
+                    "29",
+                    "29"
+                  ],
+                  [
+                    "30",
+                    "30"
+                  ],
+                  [
+                    "31",
+                    "31"
+                  ],
+                  [
+                    "32",
+                    "32"
+                  ],
+                  [
+                    "33",
+                    "33"
+                  ],
+                  [
+                    "34",
+                    "34"
+                  ],
+                  [
+                    "35",
+                    "35"
+                  ],
+                  [
+                    "36",
+                    "36"
+                  ],
+                  [
+                    "37",
+                    "37"
+                  ],
+                  [
+                    "38",
+                    "38"
+                  ],
+                  [
+                    "39",
+                    "39"
+                  ],
+                  [
+                    "40",
+                    "40"
+                  ],
+                  [
+                    "41",
+                    "41"
+                  ],
+                  [
+                    "42",
+                    "42"
+                  ],
+                  [
+                    "43",
+                    "43"
+                  ],
+                  [
+                    "44",
+                    "44"
+                  ],
+                  [
+                    "45",
+                    "45"
+                  ],
+                  [
+                    "46",
+                    "46"
+                  ],
+                  [
+                    "47",
+                    "47"
+                  ],
+                  [
+                    "48",
+                    "48"
+                  ],
+                  [
+                    "49",
+                    "49"
+                  ],
+                  [
+                    "50",
+                    "50"
+                  ],
+                  [
+                    "51",
+                    "51"
+                  ],
+                  [
+                    "52",
+                    "52"
+                  ],
+                  [
+                    "53",
+                    "53"
+                  ],
+                  [
+                    "54",
+                    "54"
+                  ],
+                  [
+                    "55",
+                    "55"
+                  ],
+                  [
+                    "56",
+                    "56"
+                  ],
+                  [
+                    "57",
+                    "57"
+                  ],
+                  [
+                    "58",
+                    "58"
+                  ],
+                  [
+                    "59",
+                    "59"
+                  ],
+                  [
+                    "60",
+                    "60"
+                  ],
+                  [
+                    "61",
+                    "61"
+                  ],
+                  [
+                    "62",
+                    "62"
+                  ],
+                  [
+                    "63",
+                    "63"
+                  ],
+                  [
+                    "64",
+                    "64"
+                  ],
+                  [
+                    "65",
+                    "65"
+                  ],
+                  [
+                    "66",
+                    "66"
+                  ],
+                  [
+                    "67",
+                    "67"
+                  ],
+                  [
+                    "68",
+                    "68"
+                  ],
+                  [
+                    "69",
+                    "69"
+                  ],
+                  [
+                    "70",
+                    "70"
+                  ],
+                  [
+                    "71",
+                    "71"
+                  ],
+                  [
+                    "72",
+                    "72"
+                  ],
+                  [
+                    "73",
+                    "73"
+                  ],
+                  [
+                    "74",
+                    "74"
+                  ],
+                  [
+                    "75",
+                    "75"
+                  ],
+                  [
+                    "76",
+                    "76"
+                  ],
+                  [
+                    "77",
+                    "77"
+                  ],
+                  [
+                    "78",
+                    "78"
+                  ],
+                  [
+                    "79",
+                    "79"
+                  ],
+                  [
+                    "80",
+                    "80"
+                  ],
+                  [
+                    "81",
+                    "81"
+                  ],
+                  [
+                    "82",
+                    "82"
+                  ],
+                  [
+                    "83",
+                    "83"
+                  ]
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "blocks": [
+        {
+          "info": {
+            "opcode": "openWirelessCommunication",
+            "blockType": "command",
+            "text": "open wireless communication",
+            "arguments": {},
+            "isDynamic": false,
+            "hideFromPalette": false
+          },
+          "json": {
+            "type": "spotpear_wireless_openWirelessCommunication",
+            "inputsInline": true,
+            "category": "Wireless",
+            "colour": "#D65CD6",
+            "colourSecondary": "#BD42BD",
+            "colourTertiary": "#BD42BD",
+            "outputShape": 3,
+            "previousStatement": null,
+            "nextStatement": null,
+            "message0": "open wireless communication"
+          },
+          "xml": "<block type=\"spotpear_wireless_openWirelessCommunication\"></block>"
+        },
+        {
+          "info": {
+            "opcode": "closeWirelessCommunication",
+            "blockType": "command",
+            "text": "close wireless communication",
+            "arguments": {},
+            "isDynamic": false,
+            "hideFromPalette": false
+          },
+          "json": {
+            "type": "spotpear_wireless_closeWirelessCommunication",
+            "inputsInline": true,
+            "category": "Wireless",
+            "colour": "#D65CD6",
+            "colourSecondary": "#BD42BD",
+            "colourTertiary": "#BD42BD",
+            "outputShape": 3,
+            "previousStatement": null,
+            "nextStatement": null,
+            "message0": "close wireless communication"
+          },
+          "xml": "<block type=\"spotpear_wireless_closeWirelessCommunication\"></block>"
+        },
+        {
+          "info": {
+            "opcode": "resetWirelessCommunication",
+            "blockType": "command",
+            "text": "reset wireless communication",
+            "arguments": {},
+            "isDynamic": false,
+            "hideFromPalette": false
+          },
+          "json": {
+            "type": "spotpear_wireless_resetWirelessCommunication",
+            "inputsInline": true,
+            "category": "Wireless",
+            "colour": "#D65CD6",
+            "colourSecondary": "#BD42BD",
+            "colourTertiary": "#BD42BD",
+            "outputShape": 3,
+            "previousStatement": null,
+            "nextStatement": null,
+            "message0": "reset wireless communication"
+          },
+          "xml": "<block type=\"spotpear_wireless_resetWirelessCommunication\"></block>"
+        },
+        "---",
+        {
+          "info": {
+            "opcode": "sendWirelessMessage",
+            "blockType": "command",
+            "text": "send wireless message [TEXT]",
+            "arguments": {
+              "TEXT": {
+                "type": "string",
+                "defaultValue": "Hello OpenBlock"
+              }
+            },
+            "isDynamic": false,
+            "hideFromPalette": false
+          },
+          "json": {
+            "type": "spotpear_wireless_sendWirelessMessage",
+            "inputsInline": true,
+            "category": "Wireless",
+            "colour": "#D65CD6",
+            "colourSecondary": "#BD42BD",
+            "colourTertiary": "#BD42BD",
+            "outputShape": 3,
+            "previousStatement": null,
+            "nextStatement": null,
+            "args0": [
+              {
+                "type": "input_value",
+                "name": "TEXT"
+              }
+            ],
+            "message0": "send wireless message %1"
+          },
+          "xml": "<block type=\"spotpear_wireless_sendWirelessMessage\"><value name=\"TEXT\"><shadow type=\"text\"><field name=\"TEXT\">Hello OpenBlock</field></shadow></value></block>"
+        },
+        {
+          "info": {
+            "opcode": "receiveWirelessMessage",
+            "blockType": "reporter",
+            "text": "receive wireless message",
+            "arguments": {},
+            "isDynamic": false,
+            "hideFromPalette": false
+          },
+          "json": {
+            "type": "spotpear_wireless_receiveWirelessMessage",
+            "inputsInline": true,
+            "category": "Wireless",
+            "colour": "#D65CD6",
+            "colourSecondary": "#BD42BD",
+            "colourTertiary": "#BD42BD",
+            "output": "String",
+            "outputShape": 2,
+            "message0": "receive wireless message"
+          },
+          "xml": "<block type=\"spotpear_wireless_receiveWirelessMessage\"></block>"
+        },
+        {
+          "info": {
+            "opcode": "setWirelessCommunicationChannel",
+            "blockType": "command",
+            "text": "set wireless communication channel as [CH]",
+            "arguments": {
+              "CH": {
+                "type": "string",
+                "menu": "channel",
+                "defaultValue": "0"
+              }
+            },
+            "isDynamic": false,
+            "hideFromPalette": false
+          },
+          "json": {
+            "type": "spotpear_wireless_setWirelessCommunicationChannel",
+            "inputsInline": true,
+            "category": "Wireless",
+            "colour": "#D65CD6",
+            "colourSecondary": "#BD42BD",
+            "colourTertiary": "#BD42BD",
+            "outputShape": 3,
+            "previousStatement": null,
+            "nextStatement": null,
+            "args0": [
+              {
+                "type": "field_dropdown",
+                "name": "CH",
+                "options": [
+                  [
+                    "0",
+                    "0"
+                  ],
+                  [
+                    "1",
+                    "1"
+                  ],
+                  [
+                    "2",
+                    "2"
+                  ],
+                  [
+                    "3",
+                    "3"
+                  ],
+                  [
+                    "4",
+                    "4"
+                  ],
+                  [
+                    "5",
+                    "5"
+                  ],
+                  [
+                    "6",
+                    "6"
+                  ],
+                  [
+                    "7",
+                    "7"
+                  ],
+                  [
+                    "8",
+                    "8"
+                  ],
+                  [
+                    "9",
+                    "9"
+                  ],
+                  [
+                    "10",
+                    "10"
+                  ],
+                  [
+                    "11",
+                    "11"
+                  ],
+                  [
+                    "12",
+                    "12"
+                  ],
+                  [
+                    "13",
+                    "13"
+                  ],
+                  [
+                    "14",
+                    "14"
+                  ],
+                  [
+                    "15",
+                    "15"
+                  ],
+                  [
+                    "16",
+                    "16"
+                  ],
+                  [
+                    "17",
+                    "17"
+                  ],
+                  [
+                    "18",
+                    "18"
+                  ],
+                  [
+                    "19",
+                    "19"
+                  ],
+                  [
+                    "20",
+                    "20"
+                  ],
+                  [
+                    "21",
+                    "21"
+                  ],
+                  [
+                    "22",
+                    "22"
+                  ],
+                  [
+                    "23",
+                    "23"
+                  ],
+                  [
+                    "24",
+                    "24"
+                  ],
+                  [
+                    "25",
+                    "25"
+                  ],
+                  [
+                    "26",
+                    "26"
+                  ],
+                  [
+                    "27",
+                    "27"
+                  ],
+                  [
+                    "28",
+                    "28"
+                  ],
+                  [
+                    "29",
+                    "29"
+                  ],
+                  [
+                    "30",
+                    "30"
+                  ],
+                  [
+                    "31",
+                    "31"
+                  ],
+                  [
+                    "32",
+                    "32"
+                  ],
+                  [
+                    "33",
+                    "33"
+                  ],
+                  [
+                    "34",
+                    "34"
+                  ],
+                  [
+                    "35",
+                    "35"
+                  ],
+                  [
+                    "36",
+                    "36"
+                  ],
+                  [
+                    "37",
+                    "37"
+                  ],
+                  [
+                    "38",
+                    "38"
+                  ],
+                  [
+                    "39",
+                    "39"
+                  ],
+                  [
+                    "40",
+                    "40"
+                  ],
+                  [
+                    "41",
+                    "41"
+                  ],
+                  [
+                    "42",
+                    "42"
+                  ],
+                  [
+                    "43",
+                    "43"
+                  ],
+                  [
+                    "44",
+                    "44"
+                  ],
+                  [
+                    "45",
+                    "45"
+                  ],
+                  [
+                    "46",
+                    "46"
+                  ],
+                  [
+                    "47",
+                    "47"
+                  ],
+                  [
+                    "48",
+                    "48"
+                  ],
+                  [
+                    "49",
+                    "49"
+                  ],
+                  [
+                    "50",
+                    "50"
+                  ],
+                  [
+                    "51",
+                    "51"
+                  ],
+                  [
+                    "52",
+                    "52"
+                  ],
+                  [
+                    "53",
+                    "53"
+                  ],
+                  [
+                    "54",
+                    "54"
+                  ],
+                  [
+                    "55",
+                    "55"
+                  ],
+                  [
+                    "56",
+                    "56"
+                  ],
+                  [
+                    "57",
+                    "57"
+                  ],
+                  [
+                    "58",
+                    "58"
+                  ],
+                  [
+                    "59",
+                    "59"
+                  ],
+                  [
+                    "60",
+                    "60"
+                  ],
+                  [
+                    "61",
+                    "61"
+                  ],
+                  [
+                    "62",
+                    "62"
+                  ],
+                  [
+                    "63",
+                    "63"
+                  ],
+                  [
+                    "64",
+                    "64"
+                  ],
+                  [
+                    "65",
+                    "65"
+                  ],
+                  [
+                    "66",
+                    "66"
+                  ],
+                  [
+                    "67",
+                    "67"
+                  ],
+                  [
+                    "68",
+                    "68"
+                  ],
+                  [
+                    "69",
+                    "69"
+                  ],
+                  [
+                    "70",
+                    "70"
+                  ],
+                  [
+                    "71",
+                    "71"
+                  ],
+                  [
+                    "72",
+                    "72"
+                  ],
+                  [
+                    "73",
+                    "73"
+                  ],
+                  [
+                    "74",
+                    "74"
+                  ],
+                  [
+                    "75",
+                    "75"
+                  ],
+                  [
+                    "76",
+                    "76"
+                  ],
+                  [
+                    "77",
+                    "77"
+                  ],
+                  [
+                    "78",
+                    "78"
+                  ],
+                  [
+                    "79",
+                    "79"
+                  ],
+                  [
+                    "80",
+                    "80"
+                  ],
+                  [
+                    "81",
+                    "81"
+                  ],
+                  [
+                    "82",
+                    "82"
+                  ],
+                  [
+                    "83",
+                    "83"
+                  ]
+                ]
+              }
+            ],
+            "message0": "set wireless communication channel as %1"
+          },
+          "xml": "<block type=\"spotpear_wireless_setWirelessCommunicationChannel\"><field name=\"CH\">0</field></block>"
+        }
+      ]
+    },
+    {
+      "id": "spotpear_console",
+      "name": "Console",
+      "color1": "#FF3399",
+      "color2": "#CC297A",
+      "color3": "#CC297A",
+      "customFieldTypes": {},
+      "menus": [],
+      "blocks": [
+        {
+          "info": {
+            "opcode": "consolePrint",
+            "blockType": "command",
+            "text": "print [TEXT]",
+            "arguments": {
+              "TEXT": {
+                "type": "string",
+                "defaultValue": "Hello OpenBlock"
+              }
+            },
+            "isDynamic": false,
+            "hideFromPalette": false
+          },
+          "json": {
+            "type": "spotpear_console_consolePrint",
+            "inputsInline": true,
+            "category": "Console",
+            "colour": "#FF3399",
+            "colourSecondary": "#CC297A",
+            "colourTertiary": "#CC297A",
+            "outputShape": 3,
+            "previousStatement": null,
+            "nextStatement": null,
+            "args0": [
+              {
+                "type": "input_value",
+                "name": "TEXT"
+              }
+            ],
+            "message0": "print %1"
+          },
+          "xml": "<block type=\"spotpear_console_consolePrint\"><value name=\"TEXT\"><shadow type=\"text\"><field name=\"TEXT\">Hello OpenBlock</field></shadow></value></block>"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+diff --git a/ports/esp32/main.c b/ports/esp32/main.c
+index 18ef9d735..4f5c30e24 100644
+--- a/ports/esp32/main.c
++++ b/ports/esp32/main.c
+@@ -46,6 +46,14 @@
+ #include "py/nlr.h"
+ #include "py/compile.h"
+ #include "py/runtime.h"
++#if __has_include("lvgl/lvgl.h")
++#include <string.h>
++#include "lvgl/lvgl.h"
++#include "lvgl/src/core/lv_global.h"
++#define SPOTPEAR_LV_SOFT_RESET_DEINIT 1
++#else
++#define SPOTPEAR_LV_SOFT_RESET_DEINIT 0
++#endif
+ #include "py/persistentcode.h"
+ #include "py/repl.h"
+ #include "py/gc.h"
+@@ -183,6 +191,19 @@ soft_reset_exit:
+     mp_thread_deinit();
+     #endif
+ 
++    // SpotPear: LVGL allocates on the MicroPython heap (LV_STDLIB_MICROPYTHON), so its displays,
++    // screens and callbacks die with the heap below while lv_is_initialized() stays true; the next
++    // display driver then walks garbage and the chip faults. Forget that state instead of running
++    // lv_deinit(): the teardown would call back into Python objects that are about to be swept and
++    // can leave the display bus mid-transaction with the panel selected, which wedges the panel
++    // until the board loses power. Everything LVGL owns lives in the heap that is swept below, so
++    // dropping the globals leaks nothing.
++    #if SPOTPEAR_LV_SOFT_RESET_DEINIT
++    if (lv_is_initialized()) {
++        memset(LV_GLOBAL_DEFAULT(), 0, sizeof(lv_global_t));
++    }
++    #endif
++
+     gc_sweep_all();
+ 
+     // Free any native code pointers that point to iRAM.

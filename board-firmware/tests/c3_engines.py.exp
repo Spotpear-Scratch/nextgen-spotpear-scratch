@@ -1,0 +1,53 @@
+PIN_MAP [(1, 1), (2, 6), (3, 21), (4, 20), (5, 7)]
+PIN_NAMES [(1, 'IO1'), (6, 'IO6'), (7, 'IO7'), (20, 'IO20'), (21, 'IO21')]
+pin_gpio 6 21 7 7 21 name IO20
+pin_gpio(6) RuntimeError: pin 6: this board's header pins are IO1 (1), IO6 (2), IO21 (3), IO20 (4), IO7 (5)
+pin_gpio(0) RuntimeError: pin 0: this board's header pins are IO1 (1), IO6 (2), IO21 (3), IO20 (4), IO7 (5)
+pin_gpio('IO3') RuntimeError: pin 'IO3': this board's header pins are IO1 (1), IO6 (2), IO21 (3), IO20 (4), IO7 (5)
+pin_gpio('GPIO6') RuntimeError: pin 'GPIO6': this board's header pins are IO1 (1), IO6 (2), IO21 (3), IO20 (4), IO7 (5)
+pin_gpio(99) RuntimeError: pin 99: this board's header pins are IO1 (1), IO6 (2), IO21 (3), IO20 (4), IO7 (5)
+engines idle []
+implicit i2c I2C 0 6 7 100000 same True
+claims [('i2c', 1, {'SCL': 'IO7', 'SDA': 'IO6'})]
+re-enabled True 1 7 400000 newest True
+i2c #2 SoftI2C soft 20 21
+claims [('i2c', 1, {'SCL': 'IO7', 'SDA': 'IO1'}), ('i2c', 2, {'SCL': 'IO21', 'SDA': 'IO20'})]
+i2c_scan 0x38 0x76 write 2 ('wt', 118, b"\xf4'") read 0x00 0x00 ''
+i2c(3) RuntimeError: I2C #3 is not enabled; enabled: [1, 2]
+i2c(0) RuntimeError: I2C #0 is not enabled; enabled: [1, 2]
+uart on the I2C pins RuntimeError: IO6 is the SDA of I2C #1
+same pin twice RuntimeError: IO6 is the SDA of I2C #1
+nothing half-claimed [('i2c', 1, {'SDA': 'IO6', 'SCL': 'IO7'}), ('i2c', 2, {'SCL': 'IO21', 'SDA': 'IO20'})]
+after disable [('i2c', 1, {'SDA': 'IO6', 'SCL': 'IO7'})]
+uart #1 1 9600 20 21 same True
+uart_write 2 [b'ok'] readline hi there 
+uart_read  any 0
+uart(2) RuntimeError: UART #2 is not enabled; enabled: [1]
+enable_uart(3) RuntimeError: UART #3: this board has 2 UARTs
+all released []
+spi #1 SoftSPI soft 6 7 1 1000000
+spi #2 no miso None 4000000 True
+spi_write 3 [b'\x01\x02\xff'] spi_read 0x00 0x00 0x00
+claims [('spi', 1, {'MISO': 'IO1', 'CLK': 'IO6', 'MOSI': 'IO7'}), ('spi', 2, {'MOSI': 'IO21', 'CLK': 'IO20'})]
+pwm #1 21 2000 0 same True
+pwm_set 512 1023 1023 50 [('duty_u16', 32799), ('freq', 500), ('duty_u16', 65535), ('duty_u16', 65535), ('freq', 50)]
+set_pin on a PWM engine pin: allowed, engine object True
+pwm released True []
+sound_output before None
+play_tone without output RuntimeError: no sound output: add a buzzer or a sound engine block
+buzzer Buzzer 1 output buzzer #1 engines [('buzzer', 1, {'pin': 'IO1'})]
+tone pwm pin 1 log [('duty_u16', 0)]
+note log [('freq', 440), ('freq', 554)] rest kept quiet ('duty_u16', 0)
+note_frequency 262 440 233 740 0
+volume 50 duty 16384 freq 1000
+volume 0 duty 0
+stopped duty 0
+still #1 buzzer #1
+now #2 buzzer #2
+by text buzzer #1
+set_sound_output RuntimeError: i2s #1 is not a sound output; enabled: ['buzzer #1', 'buzzer #2']
+registered, output unchanged buzzer #1 [('buzzer', 1, {'pin': 'IO1'}), ('buzzer', 2, {'pin': 'IO6'}), ('pack-amp', 1, {})]
+selected pack-amp #1
+amp log [('volume', 0), ('volume', 0), ('tone', 880, 20), ('volume', 30), ('stop',)]
+after disable buzzer #1
+no outputs  []

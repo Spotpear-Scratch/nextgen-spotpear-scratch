@@ -1,0 +1,68 @@
+<xml xmlns="http://www.w3.org/1999/xhtml">
+  <!-- Pin category (digital out with the acceptReporters level menu, pwm, touch reporter compared with =) and wireless category. -->
+  <block type="event_whenspotpearbegin" x="40" y="40">
+    <next>
+      <block type="spotpear_pin_setDigitalOutput">
+        <field name="PIN">0</field>
+        <value name="LEVEL"><shadow type="spotpear_pin_menu_level"><field name="level">1</field></shadow></value>
+        <next>
+          <block type="spotpear_pin_setDigitalOutput">
+            <field name="PIN">3</field>
+            <value name="LEVEL">
+              <shadow type="spotpear_pin_menu_level"><field name="level">0</field></shadow>
+              <block type="spotpear_pin_readDigitalPin"><field name="PIN">1</field></block>
+            </value>
+            <next>
+              <block type="spotpear_pin_setPwmOutput">
+                <field name="PIN">4</field>
+                <value name="OUT"><shadow type="math_uint10_number"><field name="NUM">512</field></shadow></value>
+                <next>
+                  <block type="control_if">
+                    <value name="CONDITION">
+                      <block type="operator_equals">
+                        <value name="OPERAND1">
+                          <shadow type="text"><field name="TEXT"></field></shadow>
+                          <block type="spotpear_pin_pinTouched"><field name="PIN">2</field></block>
+                        </value>
+                        <value name="OPERAND2"><shadow type="text"><field name="TEXT">1</field></shadow></value>
+                      </block>
+                    </value>
+                    <statement name="SUBSTACK">
+                      <block type="spotpear_wireless_openWirelessCommunication">
+                        <next>
+                          <block type="spotpear_wireless_setWirelessCommunicationChannel">
+                            <field name="CH">7</field>
+                            <next>
+                              <block type="spotpear_wireless_sendWirelessMessage">
+                                <value name="TEXT"><shadow type="text"><field name="TEXT">ping</field></shadow></value>
+                                <next>
+                                  <block type="spotpear_console_consolePrint">
+                                    <value name="TEXT">
+                                      <shadow type="text"><field name="TEXT"></field></shadow>
+                                      <block type="spotpear_wireless_receiveWirelessMessage"></block>
+                                    </value>
+                                    <next>
+                                      <block type="spotpear_wireless_resetWirelessCommunication">
+                                        <next>
+                                          <block type="spotpear_wireless_closeWirelessCommunication"></block>
+                                        </next>
+                                      </block>
+                                    </next>
+                                  </block>
+                                </next>
+                              </block>
+                            </next>
+                          </block>
+                        </next>
+                      </block>
+                    </statement>
+                  </block>
+                </next>
+              </block>
+            </next>
+          </block>
+        </next>
+      </block>
+    </next>
+  </block>
+</xml>

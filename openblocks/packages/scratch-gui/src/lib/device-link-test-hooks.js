@@ -1,0 +1,47 @@
+/**
+ * Browser-test hook for the hardware layer (development builds only; see test/playwright/file-manager.spec.js).
+ *
+ * Exposes on `window.__spotpearTestHooks`:
+ * - `FakeSerialPort`: device-link's in-memory board behind a Web Serial port.
+ * - `useFakeSerialPort(options)`: makes the VM's next connection use a fresh `FakeSerialPort` (through
+ *   `WebSerialLinkSocket.setPortProviderForTests`, reached via the runtime's socket factory), keeps it as
+ *   `fakePort` and returns it.
+ *
+ * Production builds strip the whole body; Jest never reaches it (NODE_ENV is `test`).
+ * @param {VM} vm - the VM whose socket factory is patched.
+ */
+const installDeviceLinkTestHooks = vm => {
+    if (typeof window === 'undefined' || process.env.NODE_ENV === 'production' || process.env.NODE_ENV === 'test') {
+        return;
+    }
+    if (window.__spotpearTestHooks && window.__spotpearTestHooks.useFakeSerialPort) return;
+    let deviceLink;
+    try {
+        deviceLink = require('@spotpear/device-link');
+    } catch (e) {
+        return;
+    }
+    const useFakeSerialPort = (options = {}) => {
+        const port = new deviceLink.FakeSerialPort(options);
+        const socket = vm.runtime.getScratchLinkSocket('WSERIALPORT');
+        socket.constructor.setPortProviderForTests(() => Promise.resolve(port));
+        window.__spotpearTestHooks.fakePort = port;
+        return port;
+    };
+    let boards = null;
+    try {
+        boards = require('@spotpear/boards');
+    } catch (e) {
+        boards = null;
+    }
+    window.__spotpearTestHooks = Object.assign(window.__spotpearTestHooks || {}, {
+        FakeSerialPort: deviceLink.FakeSerialPort,
+        useFakeSerialPort,
+        /** The frozen api.json of a bundled board, for a fake board that should answer `spotpear_board.api()`. */
+        bundledBoardApi: id => (boards ? boards.getBundledBoard(id).api : null),
+        /** The badge state an image field's `src` shows (see @spotpear/boards `badgeStateOf`). */
+        boardsBadgeStateOf: src => (boards ? boards.badgeStateOf(src) : null)
+    });
+};
+
+export default installDeviceLinkTestHooks;

@@ -1,0 +1,30 @@
+# ES7210 init sequence (open / set_fs / start), gain codes and mute.
+import machine
+import es7210
+
+i2c = machine.I2C()
+mic = es7210.ES7210(i2c)
+mic.init(16000, 16)
+seq = i2c.writes(0x40)
+print("writes", len(seq), "off_reg 0x%02x" % mic.off_reg, "gain code", mic.gain)
+for reg, val in seq:
+    print("  %02x=%02x" % (reg, val))
+print("chip id regs", mic.chip_id())
+print("gain codes", [(db, es7210.gain_code(db)) for db in (0, 2, 3, 17, 30, 33, 34, 35, 36, 37, 40)])
+i2c.log.clear()
+print("set_gain 35 ->", mic.set_gain(35), i2c.writes(0x40))
+i2c.log.clear()
+mic.mute(True)
+mic.mute(False)
+print("mute", i2c.writes(0x40))
+print("set_fs 32-bit", end=" ")
+i2c.log.clear()
+mic.set_fs(44100, 32)
+print(i2c.writes(0x40), mic.rate)
+i2c.log.clear()
+mic.stop()
+print("stop", ["%02x=%02x" % rv for rv in i2c.writes(0x40)], mic.running)
+m4 = es7210.ES7210(i2c, mics=es7210.MIC1 | es7210.MIC2 | es7210.MIC3 | es7210.MIC4, gain_db=0)
+i2c.log.clear()
+m4._mic_select()
+print("4 mics tdm", i2c.writes(0x40)[-1])

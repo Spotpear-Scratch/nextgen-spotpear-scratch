@@ -1,0 +1,64 @@
+@import "../../css/colors.css";
+
+/* A drag handle: a 14px hit area with a crosshatched grip in the middle so it reads as "resize". */
+.splitter {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 5; /* above the editor and console, below every modal */
+    touch-action: none;
+    user-select: none;
+}
+
+.grip {
+    border-radius: 4px;
+    border: 1px solid $ui-black-transparent;
+    background-color: $ui-white;
+    background-image:
+        repeating-linear-gradient(45deg, $ui-black-transparent 0 1px, transparent 1px 5px),
+        repeating-linear-gradient(-45deg, $ui-black-transparent 0 1px, transparent 1px 5px);
+    box-shadow: 0 0 0 2px $ui-white;
+    opacity: 0.85;
+    transition: background-color 0.15s, opacity 0.15s, border-color 0.15s;
+}
+
+.splitter:hover .grip,
+.dragging .grip {
+    opacity: 1;
+    border-color: $motion-primary;
+    background-image:
+        repeating-linear-gradient(45deg, $motion-primary 0 1px, transparent 1px 5px),
+        repeating-linear-gradient(-45deg, $motion-primary 0 1px, transparent 1px 5px);
+}
+
+.splitter:hover,
+.dragging {
+    background-color: hsla(215, 100%, 65%, 0.15);
+}
+
+.vertical {
+    top: 0;
+    bottom: 0;
+    left: -7px;
+    width: 14px;
+    cursor: col-resize;
+}
+
+.vertical .grip {
+    width: 10px;
+    height: 72px;
+}
+
+.horizontal {
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 14px;
+    cursor: row-resize;
+}
+
+.horizontal .grip {
+    height: 10px;
+    width: 72px;
+}

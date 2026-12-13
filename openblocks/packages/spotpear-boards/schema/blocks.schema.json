@@ -1,0 +1,393 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://spotpear-scratch.github.io/schema/board-blocks-v1.json",
+  "title": "SpotPear board blocks",
+  "description": "blocks.json of a board folder. Documentation of the shape checked by validateBlocks() in @spotpear/boards; cross-references (menus, template placeholders versus arguments, text placeholders) are only checked by the validator. Categories and blocks may be {\"include\": \"<set>:<category>\"} references to a shared block set; validateBlocks() resolves them.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["categories"],
+  "properties": {
+    "categories": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "oneOf": [
+          {
+            "$ref": "#/$defs/category"
+          },
+          {
+            "$ref": "#/$defs/categoryInclude"
+          }
+        ]
+      }
+    },
+    "hats": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/hat"
+      }
+    }
+  },
+  "$defs": {
+    "colour": {
+      "type": "string",
+      "pattern": "^#[0-9a-fA-F]{6}$"
+    },
+    "identifier": {
+      "type": "string",
+      "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+    },
+    "orderName": {
+      "enum": [
+        "ATOMIC",
+        "COLLECTION",
+        "STRING_CONVERSION",
+        "MEMBER",
+        "FUNCTION_CALL",
+        "EXPONENTIATION",
+        "UNARY_SIGN",
+        "BITWISE_NOT",
+        "MULTIPLICATIVE",
+        "ADDITIVE",
+        "BITWISE_SHIFT",
+        "BITWISE_AND",
+        "BITWISE_XOR",
+        "BITWISE_OR",
+        "RELATIONAL",
+        "LOGICAL_NOT",
+        "LOGICAL_AND",
+        "LOGICAL_OR",
+        "CONDITIONAL",
+        "LAMBDA",
+        "NONE"
+      ]
+    },
+    "items": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["text", "value"],
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          },
+          "python": {
+            "type": "string",
+            "description": "what ${NAME:item} inserts when this item is selected (the value when absent)"
+          }
+        }
+      }
+    },
+    "argument": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "enum": ["number", "string", "menu", "matrix", "matrix16x16", "color", "angle", "boolean"]
+        },
+        "menu": {
+          "type": "string",
+          "description": "A menu of the enclosing category (not on hats)."
+        },
+        "options": {
+          "$ref": "#/$defs/items",
+          "description": "Inline dropdown items (hats)."
+        },
+        "default": {
+          "type": ["string", "number"]
+        },
+        "min": {
+          "type": "number",
+          "description": "With max: a bounded number shadow; supported ranges 0..255 and 0..1023."
+        },
+        "max": {
+          "type": "number"
+        }
+      },
+      "dependentRequired": {
+        "min": ["max"],
+        "max": ["min"]
+      }
+    },
+    "python": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "type": "string",
+          "description": "Template; see README 'Template syntax'."
+        },
+        "hoist": {
+          "enum": ["engines", "setup"],
+          "description": "Emit the code once in the program's setup (engines: before driver instances) instead of where the block sits."
+        },
+        "instance": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name", "code"],
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "code": {
+              "type": "string",
+              "description": "Template constructing the driver object once in setup; the block's code refers to it as ${INSTANCE}."
+            }
+          }
+        },
+        "order": {
+          "$ref": "#/$defs/orderName"
+        },
+        "argOrder": {
+          "$ref": "#/$defs/orderName"
+        },
+        "imports": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "definitions": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "builtin": {
+          "enum": ["legacyRgb"]
+        },
+        "hat": {
+          "$ref": "#/$defs/hatPython"
+        }
+      }
+    },
+    "block": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["opcode", "blockType", "text", "python"],
+      "properties": {
+        "opcode": {
+          "$ref": "#/$defs/identifier"
+        },
+        "blockType": {
+          "enum": ["command", "reporter", "boolean"]
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "description": "[NAME] placeholders, one per argument."
+        },
+        "arguments": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/argument"
+          }
+        },
+        "disableMonitor": {
+          "type": "boolean"
+        },
+        "notes": {
+          "type": "string"
+        },
+        "engine": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "provides": {
+              "type": "string",
+              "description": "An enable block: the protocol it creates an instance of (i2c, uart, spi, pwm, buzzer)."
+            },
+            "number": {
+              "type": "string",
+              "description": "The argument holding the instance number (#n)."
+            },
+            "needs": {
+              "type": "string",
+              "description": "The block needs an engine of this kind in the workspace (audio: a sound output; sampled-audio: one that plays project sounds)."
+            }
+          }
+        },
+        "python": {
+          "$ref": "#/$defs/python"
+        }
+      }
+    },
+    "hatPython": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind"],
+      "properties": {
+        "kind": {
+          "enum": ["begin", "poll", "function"]
+        },
+        "name": {
+          "type": "string",
+          "description": "Function name template (poll/function), ${NAME:field} only."
+        },
+        "condition": {
+          "type": "string",
+          "description": "poll: condition checked in repeat()."
+        },
+        "params": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "suffixKey": {
+          "type": "string",
+          "description": "Numbering key for repeated hats; defaults to name."
+        },
+        "imports": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "preamble": {
+          "type": "string",
+          "description": "begin: code before the body; defaults to manifest python.setup."
+        }
+      }
+    },
+    "hat": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["opcode", "blockType", "text", "python"],
+      "properties": {
+        "opcode": {
+          "$ref": "#/$defs/identifier"
+        },
+        "blockType": {
+          "const": "hat"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "arguments": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/argument"
+          }
+        },
+        "notes": {
+          "type": "string"
+        },
+        "python": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["hat"],
+          "properties": {
+            "hat": {
+              "$ref": "#/$defs/hatPython"
+            }
+          }
+        }
+      }
+    },
+    "categoryInclude": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["include"],
+      "description": "Copies a whole category of a shared block set (boards/<set>/blocks.json without a manifest, e.g. common).",
+      "properties": {
+        "include": {
+          "$ref": "#/$defs/includeRef"
+        }
+      }
+    },
+    "blockInclude": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["include"],
+      "description": "Splices the blocks of a shared set's category in at this position (all of them, or the listed opcodes in that order) and merges the menus they use.",
+      "properties": {
+        "include": {
+          "$ref": "#/$defs/includeRef"
+        },
+        "blocks": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+          }
+        }
+      }
+    },
+    "includeRef": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*:[A-Za-z0-9]+$",
+      "description": "\"<set>:<category>\", e.g. \"common:display\"."
+    },
+    "category": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "color1", "color2", "color3", "blocks"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "color1": {
+          "$ref": "#/$defs/colour"
+        },
+        "color2": {
+          "$ref": "#/$defs/colour"
+        },
+        "color3": {
+          "$ref": "#/$defs/colour"
+        },
+        "blocks": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "const": "---"
+              },
+              {
+                "$ref": "#/$defs/block"
+              },
+              {
+                "$ref": "#/$defs/blockInclude"
+              }
+            ]
+          }
+        },
+        "menus": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [],
+            "properties": {
+              "acceptReporters": {
+                "type": "boolean"
+              },
+              "items": {
+                "$ref": "#/$defs/items"
+              },
+              "source": {
+                "type": "string",
+                "pattern": "^(?:pins(?::[a-z0-9-]+)?|engines:[a-z0-9-]+(?::enabled)?|project:(?:sprites|costumes|sounds))$",
+                "description": "the items are the manifest's pins (value = the pin's id, else its index), optionally only those with a capability; the manifest's engines of a protocol (#1..#count; 'engines:audio' lists every sound output); with ':enabled' only the instances the workspace enabled (the editor fills them at run time); 'project:sprites' | 'project:costumes' | 'project:sounds' the names in the project (the editor fills them at run time); declared items follow"
+              }
+            },
+            "description": "a dropdown: items as written, or from the manifest (source); either items or source is required (checked by the validator)"
+          }
+        }
+      }
+    }
+  }
+}

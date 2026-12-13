@@ -1,0 +1,13 @@
+{
+  "upgradesVersion": 1,
+  "steps": [
+    {
+      "from": 0,
+      "to": 1,
+      "description": "OpenBlock (the 2025 editor) saved a custom block's number argument (%n) as argument_reporter_number; Scratch 3 reports %s and %n arguments with argument_reporter_string_number. Harmless on a plain Scratch project, which never has the OpenBlock opcode.",
+      "rules": [
+        { "rule": "renameOpcode", "from": "argument_reporter_number", "to": "argument_reporter_string_number" }
+      ]
+    }
+  ]
+}

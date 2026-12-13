@@ -1,0 +1,32 @@
+version                      ok
+uuid base                    ok
+service uuid                 ok
+name prefix                  ok
+uuid CREDITS                 ok
+uuid CTRL_LINES              ok
+uuid INFO                    ok
+uuid LINE_CODING             ok
+uuid LINE_STATUS             ok
+uuid RXD                     ok
+uuid STATUS                  ok
+uuid TXD                     ok
+feature bits                 ok
+line status bits             ok
+ctrl lines bits              ok
+status bits                  ok
+status sticky mask           ok
+info length                  ok
+line coding length           ok
+line coding max              ok
+baud range                   ok
+line coding default          ok
+direct mode                  ok
+direct features              ok
+mode values                  ok
+board id c3                  ok
+board id s3 box              ok
+min mtu                      ok
+preferred mtu                ok
+replenish fraction           ok
+info encode matches layout: True
+ALL OK

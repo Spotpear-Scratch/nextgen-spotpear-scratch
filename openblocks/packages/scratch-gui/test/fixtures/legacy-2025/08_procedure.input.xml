@@ -1,0 +1,37 @@
+<xml xmlns="http://www.w3.org/1999/xhtml">
+  <!-- A custom block "blink %n times" (procedures_definition + prototype) and one call to it. -->
+  <block type="procedures_definition" x="40" y="40">
+    <statement name="custom_block">
+      <shadow type="procedures_prototype">
+        <mutation proccode="blink %n times" argumentids='["arg-n"]' argumentnames='["n"]' argumentdefaults='["1"]' warp="false"></mutation>
+        <value name="arg-n">
+          <shadow type="argument_reporter_number"><field name="VALUE">n</field></shadow>
+        </value>
+      </shadow>
+    </statement>
+    <next>
+      <block type="control_repeat">
+        <value name="TIMES">
+          <shadow type="math_whole_number"><field name="NUM">1</field></shadow>
+          <block type="argument_reporter_number"><field name="VALUE">n</field></block>
+        </value>
+        <statement name="SUBSTACK">
+          <block type="spotpear_display_setLED">
+            <field name="STATE">1</field>
+            <next>
+              <block type="spotpear_display_setLED"><field name="STATE">0</field></block>
+            </next>
+          </block>
+        </statement>
+      </block>
+    </next>
+  </block>
+  <block type="event_whenspotpearbegin" x="40" y="300">
+    <next>
+      <block type="procedures_call">
+        <mutation proccode="blink %n times" argumentids='["arg-n"]' warp="false"></mutation>
+        <value name="arg-n"><shadow type="math_number"><field name="NUM">3</field></shadow></value>
+      </block>
+    </next>
+  </block>
+</xml>

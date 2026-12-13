@@ -1,0 +1,65 @@
+diff --git a/ports/esp32/machine_i2s.c b/ports/esp32/machine_i2s.c
+index ba6377a76..82467dca2 100644
+--- a/ports/esp32/machine_i2s.c
++++ b/ports/esp32/machine_i2s.c
+@@ -74,6 +74,7 @@ typedef struct _machine_i2s_obj_t {
+     mp_hal_pin_obj_t sck;
+     mp_hal_pin_obj_t ws;
+     mp_hal_pin_obj_t sd;
++    mp_hal_pin_obj_t mck; // SpotPear: the master clock output (mck=), -1 when unused
+     i2s_dir_t mode;
+     i2s_data_bit_width_t bits;
+     format_t format;
+@@ -309,6 +310,13 @@ static void mp_machine_i2s_init_helper(machine_i2s_obj_t *self, mp_arg_val_t *ar
+     int8_t sck = args[ARG_sck].u_obj == MP_OBJ_NULL ? -1 : machine_pin_get_id(args[ARG_sck].u_obj);
+     int8_t ws = args[ARG_ws].u_obj == MP_OBJ_NULL ? -1 : machine_pin_get_id(args[ARG_ws].u_obj);
+     int8_t sd = args[ARG_sd].u_obj == MP_OBJ_NULL ? -1 : machine_pin_get_id(args[ARG_sd].u_obj);
++    // SpotPear: MCLK for codecs that need one (ES8311, 256 x the sample rate from the I2S clock).
++    int8_t mck = -1;
++    #if MICROPY_PY_MACHINE_I2S_MCK
++    if (args[ARG_mck].u_obj != MP_OBJ_NULL && args[ARG_mck].u_obj != mp_const_none) {
++        mck = machine_pin_get_id(args[ARG_mck].u_obj);
++    }
++    #endif
+ 
+     // is Mode valid?
+     int8_t mode = args[ARG_mode].u_int;
+@@ -340,6 +348,7 @@ static void mp_machine_i2s_init_helper(machine_i2s_obj_t *self, mp_arg_val_t *ar
+     self->sck = sck;
+     self->ws = ws;
+     self->sd = sd;
++    self->mck = mck;
+     self->mode = mode;
+     self->bits = bits;
+     self->format = format;
+@@ -375,7 +384,7 @@ static void mp_machine_i2s_init_helper(machine_i2s_obj_t *self, mp_arg_val_t *ar
+         .clk_cfg = I2S_STD_CLK_DEFAULT_CONFIG(self->rate),
+         .slot_cfg = slot_cfg,
+         .gpio_cfg = {
+-            .mclk = I2S_GPIO_UNUSED,
++            .mclk = self->mck < 0 ? I2S_GPIO_UNUSED : self->mck, // SpotPear: mck=
+             .bclk = self->sck,
+             .ws = self->ws,
+             .invert_flags = {
+diff --git a/ports/esp32/mpconfigport.h b/ports/esp32/mpconfigport.h
+index 752fbaa0d..aee412cee 100644
+--- a/ports/esp32/mpconfigport.h
++++ b/ports/esp32/mpconfigport.h
+@@ -147,6 +147,7 @@
+ #endif
+ #define MICROPY_PY_MACHINE_I2S_INCLUDEFILE  "ports/esp32/machine_i2s.c"
+ #define MICROPY_PY_MACHINE_I2S_FINALISER    (1)
++#define MICROPY_PY_MACHINE_I2S_MCK          (1) // SpotPear: mck= (patch 0005)
+ #define MICROPY_PY_MACHINE_I2S_CONSTANT_RX  (I2S_DIR_RX)
+ #define MICROPY_PY_MACHINE_I2S_CONSTANT_TX  (I2S_DIR_TX)
+ #define MICROPY_PY_MACHINE_UART             (1)
+diff --git a/ports/esp32/qstrdefsport.h b/ports/esp32/qstrdefsport.h
+index 47e22388b..43058244e 100644
+--- a/ports/esp32/qstrdefsport.h
++++ b/ports/esp32/qstrdefsport.h
+@@ -29,3 +29,5 @@
+ 
+ // Entries for sys.path
+ Q(/lib)
++// SpotPear patch 0005: machine.I2S(mck=) (MICROPY_PY_MACHINE_I2S_MCK)
++Q(mck)

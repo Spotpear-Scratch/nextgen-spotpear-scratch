@@ -1,0 +1,16 @@
+{
+  "packVersion": 2,
+  "id": "c3-header-ds18b20",
+  "name": "C3 header: DS18B20",
+  "description": "DS18B20 temperature sensors on one header pin (OneWire): count them, read one in °C or °F.",
+  "version": "1.0.0",
+  "icon": "icon.svg",
+  "boards": ["spotpear-c3-minitv-144"],
+  "requires": {
+    "api": ">=1.5",
+    "features": ["gpio", "onewire"]
+  },
+  "peripherals": [{ "id": "ds18b20", "name": "DS18B20", "bus": "onewire", "family": "0x28" }],
+  "driver": "ds18b20.py",
+  "blocks": "blocks.json"
+}

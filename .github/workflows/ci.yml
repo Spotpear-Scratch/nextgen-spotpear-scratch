@@ -1,0 +1,121 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # the release workflow runs the same checks before it publishes anything
+  workflow_call:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web-serial-ble:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci
+        working-directory: web-serial-ble
+      - run: npm run build && npm test && npm run lint
+        working-directory: web-serial-ble
+      - uses: actions/upload-artifact@v4
+        with: { name: web-serial-ble-dist, path: web-serial-ble/dist }
+
+  device-link:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci && npm run build
+        working-directory: web-serial-ble
+      - run: npm ci
+        working-directory: device-link
+      - run: npm run build && npm test && npm run lint
+        working-directory: device-link
+
+  openblocks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      # linked packages must be built before the VM/GUI bundle
+      - run: npm ci && npm run build
+        working-directory: web-serial-ble
+      - run: npm ci && npm run build
+        working-directory: device-link
+      - run: npm ci
+        working-directory: openblocks
+      # Scratch's own workspace packages the VM and the GUI build on (a clean checkout has no dist/), in order
+      - run: for p in task-herder scratch-storage scratch-svg-renderer scratch-paint scratch-render; do npm --workspace @scratch/$p run build || exit 1; done
+        working-directory: openblocks
+      - run: npm --workspace @spotpear/boards run build
+        working-directory: openblocks
+      # Board manifests, block packs and the firmware-versus-blocks audit (every template call resolved
+      # against boards/<id>/api.json, TODO 36) are part of the boards package's tests.
+      - run: npm test && npm run lint
+        working-directory: openblocks/packages/spotpear-boards
+      - run: npm --workspace @scratch/scratch-vm run build
+        working-directory: openblocks
+      - run: npm --workspace @spotpear/python-generator run build
+        working-directory: openblocks
+      - run: npm --workspace @scratch/scratch-gui run build:dev
+        working-directory: openblocks
+      - run: npm test && npm run lint
+        working-directory: openblocks/packages/spotpear-python-generator
+      # ESLint directly: the package's `lint` script also runs `format-message lint`, whose bundled linter predates
+      # the flat config (it rejects the @stylistic rules named in Scratch's own eslint-disable comments).
+      - run: npx eslint && npm run tap
+        working-directory: openblocks/packages/scratch-vm
+      - run: npm run test:unit
+        working-directory: openblocks/packages/scratch-gui
+      - run: npx playwright install --with-deps chromium && npx playwright test --project=chromium
+        working-directory: openblocks/packages/scratch-gui
+
+  # The golden fixtures against the OLD OpenBlock generator: the vendored 2025 bundles and the frozen block snapshot
+  # (block-json/spotpear.json) are committed, so no old checkout is needed (TODO 35); Node 20 for the old bundles.
+  golden-harness:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm ci && LEGACY_VM_DIR= node gen.mjs --check-fixtures --snapshot
+        working-directory: openblocks/tools/legacy-python-generator
+
+  # the host-side firmware tools: staging, releases, the site's firmware window, serial-ready, the API tools
+  board-tools:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - run: pip install pytest
+      - run: python3 -m pytest -q tests
+        working-directory: board-firmware/tools
+
+  ble-tools:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - run: pip install bleak bless pytest
+      - run: python3 ble-bridge/tools/gen_profile.py --check
+      - run: pytest -q
+        working-directory: ble-bridge/tools
+
+  bridge-firmware:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: espressif/esp-idf-ci-action@v1
+        with:
+          esp_idf_version: v5.5.1
+          target: esp32s3
+          path: ble-bridge/firmware

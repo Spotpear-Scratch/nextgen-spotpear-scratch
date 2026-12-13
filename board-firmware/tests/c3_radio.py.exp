@@ -1,0 +1,29 @@
+before radio_on: sta active False receive -> ''
+RuntimeError: radio is off: call radio_on() first
+radio_on -> True
+sta active True espnow active True peers ['ffffffffffff'] irq True
+radio_on again -> True instances 1 peers 1
+send str -> True (b'\xff\xff\xff\xff\xff\xff', b'\x00hello', True)
+send bytes -> True b'\x00\x01\x02'
+send number -> True b'\x0042'
+radio_send: message of 300 bytes truncated to 249
+send long -> True len 250 max 250
+send failed -> False
+receive 'first' 'second' '' dropped 1
+overflow kept 16 m4 m19 dropped 5
+set_channel -> 6 sta channel 6 ('channel', 6)
+ValueError: radio channel must be 1..13, got 0
+ValueError: radio channel must be 1..13, got 14
+ValueError: invalid syntax for integer with base 10: 'x'
+RuntimeError: cannot change the radio channel while joined to a Wi-Fi network
+channel after failed change 6
+config group -> 7
+sent with group b'\x07hi 7'
+receive 'for group 7' ''
+ValueError: radio group must be 0..255, got -1
+ValueError: radio group must be 0..255, got 256
+config default -> 0
+radio_off -> True espnow active False sta active False receive ''
+RuntimeError: radio is off: call radio_on() first
+radio_on(3) -> True channel 3 new espnow True
+sta still active True

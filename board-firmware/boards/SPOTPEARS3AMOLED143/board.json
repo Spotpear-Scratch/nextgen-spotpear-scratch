@@ -1,0 +1,21 @@
+{
+    "deploy": [
+        "../deploy_s3.md"
+    ],
+    "docs": "https://spotpear.com/wiki/ESP32-S3-1.43-inch-C-AMOLED-Display-Capacitive-TouchScreen.html",
+    "features": [
+        "BLE",
+        "WiFi",
+        "USB",
+        "Display",
+        "Touch",
+        "Audio",
+        "Battery"
+    ],
+    "images": [],
+    "mcu": "esp32s3",
+    "product": "SpotPear ESP32-S3 1.43inch AMOLED AI board",
+    "thumbnail": "",
+    "url": "https://www.spotpear.com",
+    "vendor": "SpotPear"
+}

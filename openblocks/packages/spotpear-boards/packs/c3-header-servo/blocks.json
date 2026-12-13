@@ -1,0 +1,43 @@
+{
+  "categories": [
+    {
+      "id": "servo",
+      "name": "Servo",
+      "color1": "#CF63CF",
+      "color2": "#C94FC9",
+      "color3": "#BD42BD",
+      "blocks": [
+        {
+          "opcode": "angle",
+          "blockType": "command",
+          "text": "servo on pin [PIN] to [ANGLE] degrees",
+          "arguments": {
+            "PIN": { "type": "number", "menu": "pins", "default": "1" },
+            "ANGLE": { "type": "angle", "default": "90" }
+          },
+          "python": { "code": "servo.servo_angle(${PIN=1}, ${ANGLE=90})\n", "imports": ["import servo"] }
+        },
+        {
+          "opcode": "pulse",
+          "blockType": "command",
+          "text": "servo on pin [PIN] pulse [US] µs",
+          "arguments": {
+            "PIN": { "type": "number", "menu": "pins", "default": "1" },
+            "US": { "type": "number", "default": "1500" }
+          },
+          "python": { "code": "servo.servo_pulse(${PIN=1}, ${US=1500})\n", "imports": ["import servo"] }
+        },
+        {
+          "opcode": "off",
+          "blockType": "command",
+          "text": "release servo on pin [PIN]",
+          "arguments": { "PIN": { "type": "number", "menu": "pins", "default": "1" } },
+          "python": { "code": "servo.servo_off(${PIN=1})\n", "imports": ["import servo"] }
+        }
+      ],
+      "menus": {
+        "pins": { "acceptReporters": true, "source": "pins" }
+      }
+    }
+  ]
+}

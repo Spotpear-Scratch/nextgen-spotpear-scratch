@@ -1,0 +1,13 @@
+# SpotPear S3 AMOLED 1.43 (8 MB flash): two OTA app slots for ota.py, an "assets" LittleFS for
+# sounds/images shipped with the firmware and the user's "vfs" LittleFS (plan decision 7).
+# Both data partitions carry subtype "fat" (0x81) like upstream MicroPython; the label is what
+# flashbdev.py / _boot.py look up and both are formatted as LittleFS v2.
+#
+# Name,     Type, SubType, Offset,   Size,     Flags
+nvs,        data, nvs,     0x9000,   0x4000,
+otadata,    data, ota,     0xd000,   0x2000,
+phy_init,   data, phy,     0xf000,   0x1000,
+ota_0,      app,  ota_0,   0x10000,  0x300000,
+ota_1,      app,  ota_1,   0x310000, 0x300000,
+assets,     data, fat,     0x610000, 0x80000,
+vfs,        data, fat,     0x690000, 0x170000,

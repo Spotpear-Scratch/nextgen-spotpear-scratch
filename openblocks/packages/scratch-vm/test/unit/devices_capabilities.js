@@ -1,0 +1,332 @@
+/**
+ * OpenBlock / SpotPear capability check in the runtime (TODO 40 / 41): the report from the loaded board and its
+ * packs, the badge slot and tooltips on the device blocks, recomputation on pack add / remove and on the connect
+ * policy result, the live probe through a fake peripheral, the upload gate and the driver list.
+ */
+const path = require('path');
+const {test} = require('tap');
+const {badgeStateOf, BADGE_FIELD, getBundledBoard, getBundledPack} = require('@spotpear/boards');
+
+const Runtime = require('../../src/engine/runtime');
+const VirtualMachine = require('../../src/virtual-machine');
+const {driversForProgram, programImports} = require('../../src/devices/drivers');
+const makeTestStorage = require('../fixtures/make-test-storage');
+const readFileToBuffer = require('../fixtures/readProjectFile').readFileToBuffer;
+
+const defaultProject = path.resolve(__dirname, '../fixtures/default.sb3');
+const example = getBundledPack('example-led-strip');
+const C3_API = getBundledBoard('spotpear-c3-minitv-144').api;
+const C3 = 'spotpear-c3-minitv-144';
+
+const sensorPack = () => ({
+    pack: {
+        packVersion: 1,
+        id: 'test-sensors',
+        name: 'Test sensors',
+        boards: [C3],
+        requires: {api: '>=1.0', features: ['i2c', 'onewire']},
+        peripherals: [
+            {
+                id: 'bmp280',
+                name: 'BMP280',
+                bus: 'i2c',
+                addresses: ['0x76', '0x77'],
+                idRegister: {reg: '0xD0', len: 1, expect: ['0x58']}
+            },
+            {id: 'ds18b20', name: 'DS18B20', bus: 'onewire', family: '0x28'}
+        ],
+        driver: 'sensors.py',
+        blocks: 'blocks.json'
+    },
+    blocks: {
+        categories: [{
+            id: 'sensors',
+            name: 'Test sensors',
+            color1: '#123456',
+            color2: '#123456',
+            color3: '#123456',
+            blocks: [
+                {
+                    opcode: 'temperature',
+                    blockType: 'reporter',
+                    text: 'temperature',
+                    python: {code: 'sensors.temperature()', order: 'ATOMIC'}
+                },
+                {opcode: 'nope', blockType: 'command', text: 'nope', python: {code: 'no_such_function()\n'}}
+            ]
+        }]
+    },
+    driver: 'def temperature():\n    return 1\n'
+});
+
+const loadC3 = async () => {
+    const vm = new VirtualMachine();
+    vm.attachStorage(makeTestStorage());
+    await vm.loadProject(readFileToBuffer(defaultProject));
+    await vm.extensionManager.loadDeviceURL('spotpear');
+    vm.runtime.setRealtimeMode(false);
+    return vm;
+};
+
+const addSensors = vm => {
+    const sensors = sensorPack();
+    return vm.addBlockPack(sensors.pack, sensors.blocks, {
+        source: 'url',
+        url: 'https://packs.test/s/pack.json',
+        hash: 'h1',
+        driver: sensors.driver
+    });
+};
+
+/**
+ * Pretend a board is connected: a peripheral whose `probe()` answers from a table, and a connect-policy result.
+ * @param {VirtualMachine} vm - the VM
+ * @param {object} compatibility - the `classifyBoard` result to report
+ * @param {object} probeResult - what `probe()` resolves with (or an Error to reject)
+ * @returns {Array.<object>} the probe requests received
+ */
+const connectFake = (vm, compatibility, probeResult) => {
+    const requests = [];
+    vm.runtime.peripheralExtensions.spotpear = {
+        isConnected: () => true,
+        probe: request => {
+            requests.push(request);
+            return probeResult instanceof Error ? Promise.reject(probeResult) : Promise.resolve(probeResult);
+        }
+    };
+    const base = {deviceId: 'spotpear', peripheralId: 1, name: 'fake'};
+    vm.runtime.reportBoardCompatibility(Object.assign(base, compatibility));
+    return requests;
+};
+
+const blockInfoOf = (vm, categoryId, opcode) => {
+    const info = vm.runtime._deviceBlockInfo.find(category => category.id === categoryId);
+    return info.blocks.find(block => block.info && block.info.opcode === opcode);
+};
+
+test('a runtime without a device reports nothing; loading the C3 reports every block ok', async t => {
+    const runtime = new Runtime();
+    t.ok(runtime.capabilities, 'the checker is part of the runtime');
+    const empty = await runtime.capabilities.check();
+    t.same(empty.board, null);
+    t.same(empty.blocks, {});
+
+    const vm = await loadC3();
+    const reports = [];
+    vm.on('CAPABILITY_UPDATE', report => reports.push(report));
+    const report = await vm.checkCapabilities();
+    t.equal(reports.length, 0, 'an unchanged board is served from the cache without a new event');
+    t.equal(report.board.id, C3);
+    t.equal(report.api.state, 'no-board');
+    t.equal(report.api.source, 'manifest');
+    t.equal(report.blocks.spotpear_pin_setDigitalOutput.state, 'ok');
+    t.equal(report.blocks.event_whenspotpearbegin.state, 'ok');
+    t.same(report.blocks.spotpear_pin_setDigitalOutput.calls, [{name: 'set_pin', ok: true}]);
+    t.equal(vm.runtime.capabilities.stateOf('spotpear_pin_setDigitalOutput'), 'ok');
+    t.equal(vm.runtime.capabilities.stateOf('nothing'), 'unknown');
+    t.match(vm.runtime.capabilities.tooltipFor('spotpear_pin_setDigitalOutput'),
+        /✓ Works on this board\nFrom board SpotPear C3-1.44/);
+    t.equal(vm.runtime.capabilities.tooltipFor('nothing'), 'Not checked yet: select a board.');
+    t.end();
+});
+
+test('device blocks carry the badge field and a hover tooltip', async t => {
+    const vm = await loadC3();
+    t.ok(vm.runtime.getBlocksXML().length > 0);
+    const setPin = blockInfoOf(vm, 'spotpear_pin', 'setDigitalOutput');
+    t.same(setPin.info.capability, {state: 'ok', requirements: []});
+    t.equal(typeof setPin.info.tooltip, 'function');
+    t.match(setPin.info.tooltip(), /set_pin\(\)/);
+    t.equal(setPin.json.message0.startsWith('%1 '), true, 'the badge leads the block');
+    t.equal(setPin.json.args0[0].name, BADGE_FIELD);
+    t.equal(badgeStateOf(setPin.json.args0[0].src), 'ok');
+    t.equal(typeof setPin.json.tooltip, 'function', 'the tooltip passes through to scratch-blocks');
+    t.end();
+});
+
+test('packs: recomputed on add and remove; glyphs from requires.features; placeholders keep their tooltip', async t => {
+    const vm = await loadC3();
+    const reports = [];
+    vm.on('CAPABILITY_UPDATE', report => reports.push(report));
+    addSensors(vm);
+    t.equal(reports.length, 1, 'PACK_ADDED recomputes');
+    const report = reports[0];
+    t.equal(report.packs['test-sensors'].state, 'unknown', 'peripherals are unknown until probed');
+    t.same(report.packs['test-sensors'].requirements, ['i2c', 'onewire']);
+    t.equal(report.blocks.spotpear_sensors_temperature.state, 'unknown');
+    t.match(report.blocks.spotpear_sensors_temperature.origin,
+        {kind: 'pack', id: 'test-sensors', url: 'https://packs.test/s/pack.json', hash: 'h1'});
+    t.equal(report.blocks.spotpear_sensors_nope.state, 'missing');
+    const temperature = blockInfoOf(vm, 'spotpear_sensors', 'temperature');
+    t.same(temperature.info.capability, {state: 'unknown', requirements: ['i2c', 'onewire']});
+    t.same(temperature.json.args0.slice(0, 3).map(arg => arg.name),
+        [BADGE_FIELD, 'SPOTPEAR_REQ_i2c', 'SPOTPEAR_REQ_onewire']);
+    t.equal(badgeStateOf(temperature.json.args0[0].src), 'unknown');
+    t.match(temperature.json.tooltip(), /From pack Test sensors\n {2}https:\/\/packs.test\/s\/pack.json/);
+
+    const record = {
+        id: 'gone',
+        name: 'Gone',
+        url: 'https://packs.test/gone/pack.json',
+        hash: 'h2',
+        boards: ['*'],
+        categories: [{id: 'gone', name: 'Gone', blocks: [{opcode: 'x', blockType: 'command'}]}]
+    };
+    vm.addPlaceholderPack(record, 'not in the store');
+    const after = reports[reports.length - 1];
+    t.equal(after.blocks.spotpear_gone_x.state, 'missing');
+    const x = blockInfoOf(vm, 'spotpear_gone', 'x');
+    t.equal(typeof x.json.tooltip, 'string', 'the placeholder keeps its recorded-URL tooltip');
+    t.match(x.json.tooltip, /not in the store/);
+    t.equal(badgeStateOf(x.json.args0[0].src), 'missing');
+
+    vm.removeBlockPack('test-sensors');
+    t.notOk(reports[reports.length - 1].packs['test-sensors']);
+    t.end();
+});
+
+test('the connect policy result feeds the live API, features and the probe; disconnect clears them', async t => {
+    const vm = await loadC3();
+    addSensors(vm);
+    const reports = [];
+    vm.on('CAPABILITY_UPDATE', report => reports.push(report));
+
+    const olderApi = JSON.parse(JSON.stringify(C3_API));
+    olderApi.apiVersion = '0.9.0';
+    delete olderApi.modules.spotpear.functions.set_pwm;
+    const compatibility = {
+        state: 'older',
+        boardApi: '0.9.0',
+        manifestApi: '1.1.0',
+        api: olderApi,
+        features: ['i2c', 'onewire', 'display-128x128'],
+        firmwareVersion: 'abc',
+        expectedVersion: 'def'
+    };
+    const probeResult = {
+        i2c: [{bus: 0, addrs: [0x76], ids: [{addr: 0x76, reg: 0xd0, value: [0x58]}], error: null}],
+        onewire: [{pin: 1, roms: []}, {pin: 6, roms: []}, {pin: 7, roms: []}, {pin: 21, roms: []}, {pin: 20, roms: []}],
+        ms: 40
+    };
+    const requests = connectFake(vm, compatibility, probeResult);
+    t.equal(reports.length, 1, 'BOARD_COMPATIBILITY recomputes');
+    t.match(reports[0].api, {
+        state: 'older',
+        boardVersion: '0.9.0',
+        manifestVersion: getBundledBoard(C3).manifest.firmware.apiVersion, // whatever is staged today
+        source: 'live',
+        firmwareVersion: 'abc',
+        expectedVersion: 'def'
+    });
+    t.equal(reports[0].blocks.spotpear_pin_setPwmOutput.state, 'missing', 'a function the older API lacks');
+    t.equal(reports[0].blocks.spotpear_pin_setDigitalOutput.state, 'ok');
+    t.equal(reports[0].packs['test-sensors'].peripherals.bmp280.state, 'unknown', 'not probed yet');
+
+    const checking = [];
+    vm.on('CAPABILITY_CHECKING', info => checking.push(info));
+    const live = await vm.checkCapabilities({live: true});
+    t.same(checking, [{live: true}]);
+    t.same(requests, [{
+        i2c: [{
+            bus: 0,
+            sda: 6,
+            scl: 7,
+            freq: 100000,
+            ids: [{addr: 0x76, reg: 0xd0, len: 1}, {addr: 0x77, reg: 0xd0, len: 1}]
+        }],
+        onewire: [{pin: 1}, {pin: 6}, {pin: 7}, {pin: 21}, {pin: 20}]
+    }], 'the request comes from the pack peripherals and the manifest buses');
+    t.equal(live.probe.ms, 40);
+    t.equal(live.packs['test-sensors'].peripherals.bmp280.state, 'ok');
+    t.equal(live.packs['test-sensors'].peripherals.ds18b20.state, 'missing');
+    t.equal(live.packs['test-sensors'].state, 'missing');
+    t.equal(live.blocks.spotpear_sensors_temperature.state, 'missing');
+    t.match(vm.runtime.capabilities.tooltipFor('spotpear_sensors_temperature'),
+        /✗ DS18B20 not found on GPIO 1, 6, 7, 21, 20/);
+    t.equal(vm.runtime.capabilities.checking, false);
+
+    // A failing probe is reported as unknown, not thrown.
+    vm.runtime.peripheralExtensions.spotpear.probe = () => Promise.reject(new Error('boom'));
+    const failed = await vm.checkCapabilities({live: true});
+    t.equal(failed.packs['test-sensors'].peripherals.bmp280.state, 'unknown');
+    t.match(failed.packs['test-sensors'].peripherals.bmp280.reason, /probe failed: boom/);
+
+    vm.runtime.emit(Runtime.PERIPHERAL_DISCONNECTED);
+    const last = reports[reports.length - 1];
+    t.equal(last.api.state, 'no-board');
+    t.equal(last.api.source, 'manifest');
+    t.equal(last.blocks.spotpear_pin_setPwmOutput.state, 'ok');
+    t.equal(last.probe, null);
+    t.end();
+});
+
+test('a board that cannot take programs is not probed; live without a board is the static check', async t => {
+    const vm = await loadC3();
+    addSensors(vm);
+    const compatibility = {
+        state: 'unknown-build',
+        boardApi: null,
+        api: null,
+        features: [],
+        reason: 'Python found but not a compatible API'
+    };
+    const requests = connectFake(vm, compatibility, {});
+    const report = await vm.checkCapabilities({live: true});
+    t.same(requests, []);
+    t.equal(report.api.state, 'unknown-build');
+    t.equal(report.api.source, 'manifest', 'the manifest API stays in force for the static check');
+    t.match(vm.runtime.capabilities.uploadBlock(),
+        {blocked: true, reasons: ['Python found but not a compatible API'], opcodes: []});
+    t.end();
+});
+
+test('the upload gate: only ✗ blocks the project uses block the upload', async t => {
+    const vm = await loadC3();
+    addSensors(vm);
+    t.same(vm.runtime.capabilities.uploadBlock(), {blocked: false, reasons: [], opcodes: []});
+    const stage = vm.runtime.getTargetForStage();
+    const block = (id, opcode) => stage.blocks.createBlock({
+        id,
+        opcode,
+        inputs: {},
+        fields: {},
+        next: null,
+        parent: null,
+        shadow: false,
+        topLevel: true,
+        x: 0,
+        y: 0
+    });
+    block('b1', 'spotpear_sensors_temperature');
+    block('b2', 'spotpear_pin_setDigitalOutput');
+    t.equal(vm.runtime.capabilities.uploadBlock().blocked, false, '? blocks do not block');
+    block('b3', 'spotpear_sensors_nope');
+    block('b4', 'spotpear_sensors_nope');
+    t.same(vm.runtime.capabilities.uploadBlock(), {
+        blocked: true,
+        opcodes: ['spotpear_sensors_nope'],
+        reasons: ['The program uses 1 block that cannot run on this board: sensors: nope']
+    });
+    t.same(vm.runtime.capabilities.usedOpcodes().sort(),
+        ['spotpear_pin_setDigitalOutput', 'spotpear_sensors_nope', 'spotpear_sensors_temperature']);
+    t.end();
+});
+
+test('driversForProgram: the drivers of the packs a program imports, in /lib/', async t => {
+    const vm = await loadC3();
+    vm.addBlockPack(example.pack, example.blocks, {source: 'bundled', driver: example.driver});
+    addSensors(vm);
+    const program = 'from spotpear import *\nimport ledstrip\n\nledstrip.strip_show()\n';
+    t.same(driversForProgram(vm.runtime, C3, program),
+        [{path: '/lib/ledstrip.py', module: 'ledstrip', pack: 'example-led-strip', text: example.driver}]);
+    t.same(driversForProgram(vm.runtime, C3, 'import sensors, ledstrip as l\n').map(d => d.path),
+        ['/lib/ledstrip.py', '/lib/sensors.py']);
+    t.same(driversForProgram(vm.runtime, C3, 'print(1)\n'), []);
+    t.same(driversForProgram(vm.runtime, 'spotpear-s3-amoled-143', 'import ledstrip\nimport sensors\n')
+        .map(d => d.pack), ['example-led-strip'], 'only packs for that board');
+    t.equal(programImports('from sensors.sub import x', 'sensors'), true);
+    t.equal(programImports('import sensorsx', 'sensors'), false);
+    t.equal(programImports('# import sensors', 'sensors'), false);
+    t.equal(programImports('    import sensors', 'sensors'), true);
+    t.end();
+});

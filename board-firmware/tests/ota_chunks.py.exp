@@ -1,0 +1,19 @@
+target Partition(ota_1) capacity 3145728 running ota_0
+begin -> 3145728
+write 1 -> 1 blocks so far 0 progress (1, 10000)
+write 4095 -> 4096 blocks so far 1 progress (4096, 10000)
+write 4096 -> 8192 blocks so far 2 progress (8192, 10000)
+write 1000 -> 9192 blocks so far 2 progress (9192, 10000)
+write 808 -> 10000 blocks so far 2 progress (10000, 10000)
+finish {'sha256': '6e97d8601cb17906a4819e0fcc8d03150d3e4331353ecaa516c0084cadad54dd', 'partition': 'ota_1', 'written': 10000, 'blocks': 3}
+blocks [0, 1, 2] sizes [4096, 4096, 4096]
+data ok True padding {255}
+boot slot ota_1
+ValueError: image size 3145729 does not fit partition (3145728)
+ValueError: ota: more data than announced (101 > 100)
+ValueError: ota: sha256 mismatch cd0
+ValueError: ota: incomplete image (50 of 100 bytes)
+OSError: ota: call begin() first
+module begin 3145728
+b64 3 6 (6, 6)
+module finish 6 mark_valid True 1

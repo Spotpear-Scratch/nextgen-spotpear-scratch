@@ -1,0 +1,7 @@
+spotpear-c3-minitv-144 ['display-128x128', 'buttons-2', 'led', 'pins-5', 'pwm', 'adc', 'i2c', 'uart', 'spi', 'onewire', 'wifi', 'espnow', 'ble', 'bootloader-cmd', 'fat-vfs']
+version 51c793e3bd unknown abc
+['api', 'board', 'built', 'features', 'machine', 'micropython', 'version']
+built True True
+spotpear-c3-minitv-144 51c793e3bd 1.24.1 Spotpear C3-1.44 MiniTV (version 51c793e3bd) with ESP32C3
+True True 0
+live keys ['api', 'board', 'built', 'features', 'machine', 'micropython', 'version'] board spotpear-c3-minitv-144 version str True

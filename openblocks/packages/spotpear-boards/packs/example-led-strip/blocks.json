@@ -1,0 +1,64 @@
+{
+  "categories": [
+    {
+      "id": "ledstrip",
+      "name": "LED strip",
+      "color1": "#FF8C1A",
+      "color2": "#DB6E00",
+      "color3": "#DB6E00",
+      "blocks": [
+        {
+          "opcode": "setup",
+          "blockType": "command",
+          "text": "LED strip on pin [PIN] with [COUNT] LEDs",
+          "arguments": {
+            "PIN": { "type": "number", "menu": "pins", "default": "0" },
+            "COUNT": { "type": "number", "default": "8" }
+          },
+          "python": { "code": "ledstrip.strip_init(${PIN=0}, ${COUNT=8})\n", "imports": ["import ledstrip"] }
+        },
+        {
+          "opcode": "setPixel",
+          "blockType": "command",
+          "text": "set LED [INDEX] to [COLOR]",
+          "arguments": {
+            "INDEX": { "type": "number", "default": "0" },
+            "COLOR": { "type": "color" }
+          },
+          "python": { "code": "ledstrip.strip_set(${INDEX=0}, ${COLOR|hex})\n", "imports": ["import ledstrip"] }
+        },
+        {
+          "opcode": "fill",
+          "blockType": "command",
+          "text": "set all LEDs to [COLOR]",
+          "arguments": {
+            "COLOR": { "type": "color" }
+          },
+          "python": { "code": "ledstrip.strip_fill(${COLOR|hex})\n", "imports": ["import ledstrip"] }
+        },
+        {
+          "opcode": "show",
+          "blockType": "command",
+          "text": "show LED strip",
+          "python": { "code": "ledstrip.strip_show()\n", "imports": ["import ledstrip"] }
+        },
+        {
+          "opcode": "clear",
+          "blockType": "command",
+          "text": "clear LED strip",
+          "python": { "code": "ledstrip.strip_clear()\n", "imports": ["import ledstrip"] }
+        },
+        "---",
+        {
+          "opcode": "count",
+          "blockType": "reporter",
+          "text": "LED count",
+          "python": { "code": "ledstrip.strip_count()", "order": "ATOMIC", "imports": ["import ledstrip"] }
+        }
+      ],
+      "menus": {
+        "pins": { "acceptReporters": true, "source": "pins" }
+      }
+    }
+  ]
+}

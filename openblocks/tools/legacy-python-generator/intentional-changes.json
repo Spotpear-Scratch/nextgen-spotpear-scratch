@@ -1,0 +1,22 @@
+{
+  "changesVersion": 1,
+  "description": "Opcodes whose Python deliberately differs from the OLD OpenBlock generator (TODO 37: the C3 runs the board's own API, spotpear.py, instead of micro:bit names). `node gen.mjs --check-fixtures` keeps byte-identity with the OLD generator for every fixture, and for fixtures that use one of these opcodes it also requires our own reviewed output under fixtures/expected-new/, which the new generator's test-suite (@spotpear/python-generator test/fixtures.test.js) compares against.",
+  "changes": [
+    { "opcode": "spotpear_pin_setDigitalOutput", "reason": "pin0.write_digital(level) -> set_pin(pin, level); the pin is a numeric input listing the manifest's pins" },
+    { "opcode": "spotpear_pin_setPwmOutput", "reason": "pin0.write_analog(duty) -> set_pwm(pin, duty)" },
+    { "opcode": "spotpear_pin_readDigitalPin", "reason": "pin0.read_digital() -> read_pin(pin)" },
+    { "opcode": "spotpear_pin_readAnalogPin", "reason": "new block, read_analog(pin); the OLD generator has no equivalent" },
+    { "opcode": "spotpear_pin_pinTouched", "reason": "pin0.is_touched() -> pin_touched(pin)" },
+    { "opcode": "spotpear_sensor_buttonIsPressed", "reason": "button_a.is_pressed() -> get_button(1, 'pressed'); the menu keeps a/b, the item maps to the button number; the EVENT dropdown (pressed | released) is a debounced change of state, API 1.7.0" },
+    { "opcode": "event_whenspotpearbuttonpressed", "reason": "the poll condition button_a.is_pressed() -> get_button(1) (A+B: get_button(1) and get_button(2)); function names on_button_a stay" },
+    { "opcode": "spotpear_wireless_openWirelessCommunication", "reason": "import radio; radio.on() -> radio_on() (ESP-NOW in spotpear.py, no import)" },
+    { "opcode": "spotpear_wireless_closeWirelessCommunication", "reason": "radio.off() -> radio_off()" },
+    { "opcode": "spotpear_wireless_resetWirelessCommunication", "reason": "radio.reset() -> radio_off() then radio_on()" },
+    { "opcode": "spotpear_wireless_sendWirelessMessage", "reason": "radio.send(str(x)) -> radio_send(str(x))" },
+    { "opcode": "spotpear_wireless_receiveWirelessMessage", "reason": "radio.receive() -> radio_receive()" },
+    { "opcode": "spotpear_wireless_setWirelessCommunicationChannel", "reason": "radio.config(channel = n) -> radio_set_channel(n)" },
+    { "opcode": "procedures_definition", "reason": "the custom block's body is indented under its def (TODO 100); the OLD generator appended it at column 0, so the function did nothing and the body ran once at import" },
+    { "opcode": "spotpear_timer_setTimer", "reason": "on_timer_trigger_timerN = None is defined before the hats, so set_timer works without a 'when timer expires' hat (TODO 101, a NameError before); a hat's def replaces the default" },
+    { "opcode": "spotpear_display_show", "reason": "the SIZE dropdown is generated (${SIZE:field=14}); the OLD generator read SIZE as a value input, which does not exist, so its output was always 14" }
+  ]
+}

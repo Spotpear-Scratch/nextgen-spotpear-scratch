@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://spotpear-scratch.github.io/schema/block-pack-index-v1.json",
+  "title": "SpotPear block pack index",
+  "description": "A list of packs at URLs; \"Add from URL\" adds every one of them. URLs are relative to the index unless absolute. Checked by validatePackIndex() in @spotpear/boards.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["packsVersion", "name", "packs"],
+  "properties": {
+    "packsVersion": { "const": 1 },
+    "name": { "type": "string", "minLength": 1 },
+    "packs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "url"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+          "url": { "type": "string" }
+        }
+      }
+    }
+  }
+}

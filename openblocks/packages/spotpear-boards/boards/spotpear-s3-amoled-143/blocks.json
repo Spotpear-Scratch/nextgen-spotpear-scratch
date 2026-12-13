@@ -1,0 +1,1047 @@
+{
+  "categories": [
+    {
+      "id": "display",
+      "name": "Display",
+      "color1": "#9966FF",
+      "color2": "#774DCB",
+      "color3": "#774DCB",
+      "blocks": [
+        {
+          "include": "common:display",
+          "blocks": ["drawPixel", "drawLine", "drawCircle", "drawRectangle"]
+        },
+        {
+          "include": "common:display",
+          "blocks": ["drawRectangleOutline", "drawCircleOutline", "drawRoundedRectangle", "drawArc"]
+        },
+        "---",
+        {
+          "opcode": "show",
+          "blockType": "command",
+          "text": "show [TEXT] at x:[X]y:[Y] in [COLOR] font [FONT]",
+          "arguments": {
+            "TEXT": {
+              "type": "string",
+              "default": "Hello SpotPear"
+            },
+            "X": {
+              "type": "number",
+              "default": "150"
+            },
+            "Y": {
+              "type": "number",
+              "default": "220"
+            },
+            "COLOR": {
+              "type": "color"
+            },
+            "FONT": {
+              "type": "string",
+              "menu": "font",
+              "default": "Montserrat-24"
+            }
+          },
+          "python": {
+            "code": "display_text_at_position(${TEXT}, ${X}, ${Y}, ${COLOR|hex|strip}, ${FONT:item=14, 'Montserrat'})\n"
+          },
+          "notes": "FONT is a dropdown of the fonts compiled into both images (spotpear_draw.FONTS); each item's python is the `size, 'Family'` pair display_text_at_position takes. The OLD generator emitted the bare size 14 whatever the menu said (tools/legacy-python-generator/intentional-changes.json)."
+        },
+        {
+          "opcode": "showImage16x16",
+          "blockType": "command",
+          "text": "show image [VALUE] in [COLOR]",
+          "arguments": {
+            "VALUE": {
+              "type": "matrix16x16",
+              "default": "0000000000000000000000000000000000111000001110000111110001111100111111101111111011111111111111111111111111111111011111111111111000111111111111000001111111111000000011111111000000000111111000000000001111000000000000011000000000000000000000000000000000000000"
+            },
+            "COLOR": {
+              "type": "color"
+            }
+          },
+          "python": {
+            "code": "draw_grid(parse_matrix('${VALUE:matrix=0|rows(16)}'), 2, ${COLOR|hex}, SCREEN_WIDTH, SCREEN_HEIGHT)\n"
+          }
+        },
+        "---",
+        {
+          "include": "common:display",
+          "blocks": ["clearDisplay", "setBackgroundColor"]
+        },
+        {
+          "opcode": "setBrightness",
+          "blockType": "command",
+          "text": "set brightness to [PERCENT] %",
+          "arguments": {
+            "PERCENT": {
+              "type": "number",
+              "default": "80"
+            }
+          },
+          "python": {
+            "code": "set_brightness(${PERCENT})\n"
+          }
+        },
+        "---",
+        {
+          "opcode": "rgb",
+          "blockType": "reporter",
+          "text": "colour r[RED] g[GREEN] b[BLUE]",
+          "arguments": {
+            "RED": {
+              "type": "number",
+              "default": "128",
+              "min": 0,
+              "max": 255
+            },
+            "GREEN": {
+              "type": "number",
+              "default": "128",
+              "min": 0,
+              "max": 255
+            },
+            "BLUE": {
+              "type": "number",
+              "default": "128",
+              "min": 0,
+              "max": 255
+            }
+          },
+          "python": {
+            "code": "rgb(${RED}, ${GREEN}, ${BLUE})",
+            "order": "ATOMIC"
+          }
+        },
+        {
+          "opcode": "screenWidth",
+          "blockType": "reporter",
+          "text": "screen width",
+          "python": {
+            "code": "SCREEN_WIDTH",
+            "order": "ATOMIC"
+          },
+          "disableMonitor": true
+        },
+        {
+          "opcode": "screenHeight",
+          "blockType": "reporter",
+          "text": "screen height",
+          "python": {
+            "code": "SCREEN_HEIGHT",
+            "order": "ATOMIC"
+          },
+          "disableMonitor": true
+        }
+      ],
+      "menus": {
+        "font": {
+          "items": [
+            {
+              "text": "Montserrat-12",
+              "value": "Montserrat-12",
+              "python": "12, 'Montserrat'"
+            },
+            {
+              "text": "Montserrat-14",
+              "value": "Montserrat-14",
+              "python": "14, 'Montserrat'"
+            },
+            {
+              "text": "Montserrat-16",
+              "value": "Montserrat-16",
+              "python": "16, 'Montserrat'"
+            },
+            {
+              "text": "Montserrat-24",
+              "value": "Montserrat-24",
+              "python": "24, 'Montserrat'"
+            },
+            {
+              "text": "Unscii-8",
+              "value": "Unscii-8",
+              "python": "8, 'Unscii'"
+            },
+            {
+              "text": "Unscii-16",
+              "value": "Unscii-16",
+              "python": "16, 'Unscii'"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "include": "common:sprites"
+    },
+    {
+      "id": "animation",
+      "name": "Animation",
+      "color1": "#FF8C1A",
+      "color2": "#DB6E00",
+      "color3": "#DB6E00",
+      "blocks": [
+        {
+          "opcode": "createShape",
+          "blockType": "command",
+          "text": "create [SHAPE] named [NAME] at x:[X]y:[Y] with width:[WIDTH] height:[HEIGHT] in [COLOR]",
+          "arguments": {
+            "SHAPE": {
+              "type": "string",
+              "menu": "shapes",
+              "default": "circle"
+            },
+            "NAME": {
+              "type": "string",
+              "default": "ball"
+            },
+            "X": {
+              "type": "number",
+              "default": "200"
+            },
+            "Y": {
+              "type": "number",
+              "default": "200"
+            },
+            "WIDTH": {
+              "type": "number",
+              "default": "60"
+            },
+            "HEIGHT": {
+              "type": "number",
+              "default": "60"
+            },
+            "COLOR": {
+              "type": "color"
+            }
+          },
+          "python": {
+            "code": "shape_create(${NAME}, ${SHAPE:field|quote}, ${X}, ${Y}, ${WIDTH}, ${HEIGHT}, ${COLOR|hex})\n"
+          },
+          "notes": "Shapes are widgets above the canvas in the firmware since API 1.4 (spotpear_sprites, panel coordinates); the same registry holds the sprites of common:sprites."
+        },
+        {
+          "opcode": "createText",
+          "blockType": "command",
+          "text": "create text [TEXT] named [NAME] at x:[X]y:[Y] in [COLOR] font [FONT]",
+          "arguments": {
+            "TEXT": {
+              "type": "string",
+              "default": "Hello"
+            },
+            "NAME": {
+              "type": "string",
+              "default": "label"
+            },
+            "X": {
+              "type": "number",
+              "default": "180"
+            },
+            "Y": {
+              "type": "number",
+              "default": "100"
+            },
+            "COLOR": {
+              "type": "color"
+            },
+            "FONT": {
+              "type": "string",
+              "menu": "font",
+              "default": "Montserrat-24"
+            }
+          },
+          "python": {
+            "code": "shape_text(${NAME}, ${TEXT}, ${X}, ${Y}, ${COLOR|hex|strip}, ${FONT:item=24, 'Montserrat'})\n"
+          }
+        },
+        "---",
+        {
+          "opcode": "moveShape",
+          "blockType": "command",
+          "text": "move [NAME] to x:[X]y:[Y]",
+          "arguments": {
+            "NAME": {
+              "type": "string",
+              "default": "ball"
+            },
+            "X": {
+              "type": "number",
+              "default": "100"
+            },
+            "Y": {
+              "type": "number",
+              "default": "100"
+            }
+          },
+          "python": {
+            "code": "shape_move(${NAME}, ${X}, ${Y})\n"
+          }
+        },
+        {
+          "opcode": "glideShape",
+          "blockType": "command",
+          "text": "glide [NAME] to x:[X]y:[Y] in [MS] ms",
+          "arguments": {
+            "NAME": {
+              "type": "string",
+              "default": "ball"
+            },
+            "X": {
+              "type": "number",
+              "default": "300"
+            },
+            "Y": {
+              "type": "number",
+              "default": "300"
+            },
+            "MS": {
+              "type": "number",
+              "default": "500"
+            }
+          },
+          "python": {
+            "code": "shape_glide(${NAME}, ${X}, ${Y}, ${MS})\n"
+          }
+        },
+        {
+          "opcode": "showShape",
+          "blockType": "command",
+          "text": "[VISIBLE] [NAME]",
+          "arguments": {
+            "VISIBLE": {
+              "type": "string",
+              "menu": "visibility",
+              "default": "0"
+            },
+            "NAME": {
+              "type": "string",
+              "default": "ball"
+            }
+          },
+          "python": {
+            "code": "shape_show(${NAME}, ${VISIBLE:field})\n"
+          }
+        },
+        {
+          "opcode": "fadeShape",
+          "blockType": "command",
+          "text": "fade [NAME] to [OPACITY] % in [MS] ms",
+          "arguments": {
+            "NAME": {
+              "type": "string",
+              "default": "ball"
+            },
+            "OPACITY": {
+              "type": "number",
+              "default": "0"
+            },
+            "MS": {
+              "type": "number",
+              "default": "500"
+            }
+          },
+          "python": {
+            "code": "shape_fade(${NAME}, ${OPACITY}, ${MS})\n"
+          }
+        },
+        {
+          "opcode": "removeShape",
+          "blockType": "command",
+          "text": "remove [NAME]",
+          "arguments": {
+            "NAME": {
+              "type": "string",
+              "default": "ball"
+            }
+          },
+          "python": {
+            "code": "shape_remove(${NAME})\n"
+          }
+        },
+        "---",
+        {
+          "opcode": "shapeX",
+          "blockType": "reporter",
+          "text": "x of [NAME]",
+          "arguments": {
+            "NAME": {
+              "type": "string",
+              "default": "ball"
+            }
+          },
+          "python": {
+            "code": "shape_x(${NAME})"
+          }
+        },
+        {
+          "opcode": "shapeY",
+          "blockType": "reporter",
+          "text": "y of [NAME]",
+          "arguments": {
+            "NAME": {
+              "type": "string",
+              "default": "ball"
+            }
+          },
+          "python": {
+            "code": "shape_y(${NAME})"
+          }
+        }
+      ],
+      "menus": {
+        "shapes": {
+          "items": [
+            {
+              "text": "circle",
+              "value": "circle"
+            },
+            {
+              "text": "rectangle",
+              "value": "rectangle"
+            }
+          ]
+        },
+        "visibility": {
+          "items": [
+            {
+              "text": "show",
+              "value": "1"
+            },
+            {
+              "text": "hide",
+              "value": "0"
+            }
+          ]
+        },
+        "font": {
+          "items": [
+            {
+              "text": "Montserrat-12",
+              "value": "Montserrat-12",
+              "python": "12, 'Montserrat'"
+            },
+            {
+              "text": "Montserrat-14",
+              "value": "Montserrat-14",
+              "python": "14, 'Montserrat'"
+            },
+            {
+              "text": "Montserrat-16",
+              "value": "Montserrat-16",
+              "python": "16, 'Montserrat'"
+            },
+            {
+              "text": "Montserrat-24",
+              "value": "Montserrat-24",
+              "python": "24, 'Montserrat'"
+            },
+            {
+              "text": "Unscii-8",
+              "value": "Unscii-8",
+              "python": "8, 'Unscii'"
+            },
+            {
+              "text": "Unscii-16",
+              "value": "Unscii-16",
+              "python": "16, 'Unscii'"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "touch",
+      "name": "Touch",
+      "color1": "#4CBFE6",
+      "color2": "#2E8EB8",
+      "color3": "#2E8EB8",
+      "blocks": [
+        {
+          "opcode": "screenTouched",
+          "blockType": "boolean",
+          "text": "screen is touched?",
+          "python": {
+            "code": "touch_get()[0]",
+            "order": "ATOMIC"
+          }
+        },
+        {
+          "opcode": "touchX",
+          "blockType": "reporter",
+          "text": "touch x",
+          "python": {
+            "code": "touch_get()[1]",
+            "order": "ATOMIC"
+          },
+          "disableMonitor": true
+        },
+        {
+          "opcode": "touchY",
+          "blockType": "reporter",
+          "text": "touch y",
+          "python": {
+            "code": "touch_get()[2]",
+            "order": "ATOMIC"
+          },
+          "disableMonitor": true
+        },
+        "---",
+        {
+          "opcode": "gestureIs",
+          "blockType": "boolean",
+          "text": "gesture is [GESTURE]?",
+          "arguments": {
+            "GESTURE": {
+              "type": "string",
+              "menu": "gestures",
+              "default": "5"
+            }
+          },
+          "python": {
+            "code": "touch_get()[3] == ${GESTURE:field}",
+            "order": "RELATIONAL"
+          }
+        },
+        {
+          "opcode": "gesture",
+          "blockType": "reporter",
+          "text": "gesture",
+          "python": {
+            "code": "cst820.gesture_name(touch_get()[3])",
+            "order": "ATOMIC",
+            "imports": ["import cst820"]
+          },
+          "disableMonitor": true
+        },
+        {
+          "opcode": "touchIn",
+          "blockType": "boolean",
+          "text": "touch inside x:[X]y:[Y] width:[WIDTH] height:[HEIGHT]?",
+          "arguments": {
+            "X": {
+              "type": "number",
+              "default": "0"
+            },
+            "Y": {
+              "type": "number",
+              "default": "0"
+            },
+            "WIDTH": {
+              "type": "number",
+              "default": "233"
+            },
+            "HEIGHT": {
+              "type": "number",
+              "default": "233"
+            }
+          },
+          "python": {
+            "code": "touch_in(${X}, ${Y}, ${WIDTH}, ${HEIGHT})",
+            "order": "ATOMIC",
+            "definitions": {
+              "touch_in": "def touch_in(x, y, width, height):\n  pressed, tx, ty, gesture = touch_get()\n  return bool(pressed) and int(x) <= tx < int(x) + int(width) and int(y) <= ty < int(y) + int(height)\n"
+            }
+          }
+        }
+      ],
+      "menus": {
+        "gestures": {
+          "items": [
+            {
+              "text": "swipe up",
+              "value": "1"
+            },
+            {
+              "text": "swipe down",
+              "value": "2"
+            },
+            {
+              "text": "swipe left",
+              "value": "3"
+            },
+            {
+              "text": "swipe right",
+              "value": "4"
+            },
+            {
+              "text": "tap",
+              "value": "5"
+            },
+            {
+              "text": "double tap",
+              "value": "11"
+            },
+            {
+              "text": "long press",
+              "value": "12"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "sensors",
+      "name": "Sensors",
+      "color1": "#4CBFE6",
+      "color2": "#2E8EB8",
+      "color3": "#2E8EB8",
+      "blocks": [
+        {
+          "opcode": "batteryLevel",
+          "blockType": "reporter",
+          "text": "battery level %",
+          "notes": "The battery ADC reading as a percentage (battery.percent(); the same reading as the Power category, here among the sensors; docs/design-lcd-128-box.md decision 8).",
+          "python": {
+            "code": "battery_percent()",
+            "order": "ATOMIC"
+          },
+          "disableMonitor": true
+        },
+        "---",
+        {
+          "opcode": "touched",
+          "blockType": "boolean",
+          "text": "screen touched?",
+          "notes": "Touch input among the sensors (decision 9): the same touch_get() as the Touch category.",
+          "python": {
+            "code": "touch_get()[0]",
+            "order": "ATOMIC"
+          }
+        },
+        {
+          "opcode": "touchPosX",
+          "blockType": "reporter",
+          "text": "touch position x",
+          "python": {
+            "code": "touch_get()[1]",
+            "order": "ATOMIC"
+          },
+          "disableMonitor": true
+        },
+        {
+          "opcode": "touchPosY",
+          "blockType": "reporter",
+          "text": "touch position y",
+          "python": {
+            "code": "touch_get()[2]",
+            "order": "ATOMIC"
+          },
+          "disableMonitor": true
+        }
+      ]
+    },
+    {
+      "include": "common:sound"
+    },
+    {
+      "id": "audio",
+      "name": "Sound files",
+      "color1": "#CF63CF",
+      "color2": "#BD42BD",
+      "color3": "#BD42BD",
+      "blocks": [
+        {
+          "opcode": "playWav",
+          "blockType": "command",
+          "text": "play sound file [PATH]",
+          "arguments": {
+            "PATH": {
+              "type": "string",
+              "default": "/assets/hello.wav"
+            }
+          },
+          "python": {
+            "code": "play_wav(${PATH})\n"
+          }
+        },
+        {
+          "opcode": "audioOff",
+          "blockType": "command",
+          "text": "audio off",
+          "python": {
+            "code": "audio_off()\n"
+          }
+        }
+      ]
+    },
+    {
+      "id": "microphone",
+      "name": "Microphone",
+      "color1": "#5CB1D6",
+      "color2": "#2E8EB8",
+      "color3": "#2E8EB8",
+      "blocks": [
+        {
+          "opcode": "loudness",
+          "blockType": "reporter",
+          "text": "loudness",
+          "python": {
+            "code": "mic_level()",
+            "order": "ATOMIC"
+          },
+          "disableMonitor": true
+        },
+        {
+          "opcode": "recordWav",
+          "blockType": "command",
+          "text": "record to file [PATH] for [MS] ms",
+          "arguments": {
+            "PATH": {
+              "type": "string",
+              "default": "/rec.wav"
+            },
+            "MS": {
+              "type": "number",
+              "default": "2000"
+            }
+          },
+          "python": {
+            "code": "record_wav(${PATH}, ${MS})\n"
+          }
+        }
+      ]
+    },
+    {
+      "id": "power",
+      "name": "Power",
+      "color1": "#59C059",
+      "color2": "#389438",
+      "color3": "#389438",
+      "blocks": [
+        {
+          "opcode": "batteryVoltage",
+          "blockType": "reporter",
+          "text": "battery voltage",
+          "python": {
+            "code": "battery_voltage()",
+            "order": "ATOMIC"
+          },
+          "disableMonitor": true
+        },
+        {
+          "opcode": "batteryPercent",
+          "blockType": "reporter",
+          "text": "battery level %",
+          "python": {
+            "code": "battery_percent()",
+            "order": "ATOMIC"
+          },
+          "disableMonitor": true
+        },
+        {
+          "opcode": "isCharging",
+          "blockType": "boolean",
+          "text": "charging?",
+          "python": {
+            "code": "is_charging()",
+            "order": "ATOMIC"
+          }
+        },
+        "---",
+        {
+          "opcode": "lightSleep",
+          "blockType": "command",
+          "text": "sleep for [SECONDS] seconds",
+          "arguments": {
+            "SECONDS": {
+              "type": "number",
+              "default": "5"
+            }
+          },
+          "python": {
+            "code": "power.lightsleep(int(${SECONDS} * 1000))\n",
+            "imports": ["import power"]
+          }
+        },
+        {
+          "opcode": "deepSleep",
+          "blockType": "command",
+          "text": "deep sleep for [SECONDS] seconds (0 = until the power button)",
+          "arguments": {
+            "SECONDS": {
+              "type": "number",
+              "default": "60"
+            }
+          },
+          "python": {
+            "code": "power.deepsleep(int(${SECONDS} * 1000))\n",
+            "imports": ["import power"]
+          }
+        },
+        {
+          "opcode": "restart",
+          "blockType": "command",
+          "text": "restart board",
+          "python": {
+            "code": "power.reset()\n",
+            "imports": ["import power"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "board",
+      "name": "Board",
+      "color1": "#FF6680",
+      "color2": "#FF3355",
+      "color3": "#FF3355",
+      "blocks": [
+        {
+          "opcode": "setLED",
+          "blockType": "command",
+          "text": "set LED [STATE]",
+          "arguments": {
+            "STATE": {
+              "type": "number",
+              "menu": "ledStatus",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "set_led(${STATE:field=0})\n"
+          }
+        },
+        {
+          "opcode": "buttonPressed",
+          "blockType": "boolean",
+          "text": "button [KEY] pressed?",
+          "arguments": {
+            "KEY": {
+              "type": "string",
+              "menu": "buttons",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "get_button(${KEY:field})",
+            "order": "ATOMIC"
+          }
+        },
+        "---",
+        {
+          "opcode": "boardName",
+          "blockType": "reporter",
+          "text": "board name",
+          "python": {
+            "code": "BOARD",
+            "order": "ATOMIC"
+          },
+          "disableMonitor": true
+        },
+        {
+          "opcode": "boardInfo",
+          "blockType": "reporter",
+          "text": "board info",
+          "python": {
+            "code": "board_info()",
+            "order": "ATOMIC"
+          },
+          "disableMonitor": true
+        },
+        {
+          "opcode": "freeMemory",
+          "blockType": "reporter",
+          "text": "free memory",
+          "python": {
+            "code": "gc.mem_free()",
+            "order": "ATOMIC",
+            "imports": ["import gc"]
+          },
+          "disableMonitor": true
+        },
+        "---",
+        {
+          "opcode": "bleConnected",
+          "blockType": "boolean",
+          "text": "BLE connected?",
+          "python": {
+            "code": "ble_serial.serial() is not None and ble_serial.serial().conn is not None",
+            "order": "LOGICAL_AND",
+            "imports": ["import ble_serial"]
+          }
+        }
+      ],
+      "menus": {
+        "ledStatus": {
+          "items": [
+            {
+              "text": "on",
+              "value": "1"
+            },
+            {
+              "text": "off",
+              "value": "0"
+            }
+          ]
+        },
+        "buttons": {
+          "items": [
+            {
+              "text": "click",
+              "value": "1"
+            },
+            {
+              "text": "long press",
+              "value": "2"
+            },
+            {
+              "text": "double click",
+              "value": "3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "include": "common:timer"
+    },
+    {
+      "include": "common:console"
+    }
+  ],
+  "hats": [
+    {
+      "opcode": "event_whenspotpears3amoledbegin",
+      "blockType": "hat",
+      "text": "when board starts",
+      "python": {
+        "hat": {
+          "kind": "begin"
+        }
+      }
+    },
+    {
+      "opcode": "event_whenspotpears3amoledbuttonpressed",
+      "blockType": "hat",
+      "text": "when button [KEY_OPTION]",
+      "arguments": {
+        "KEY_OPTION": {
+          "type": "menu",
+          "options": [
+            {
+              "text": "click",
+              "value": "1"
+            },
+            {
+              "text": "long press",
+              "value": "2"
+            },
+            {
+              "text": "double click",
+              "value": "3"
+            }
+          ]
+        }
+      },
+      "notes": "One physical button (BOOT): 1 = click, 2 = long press, 3 = double click; get_button() reports each event once.",
+      "python": {
+        "hat": {
+          "kind": "poll",
+          "name": "on_button_${KEY_OPTION:field}",
+          "condition": "get_button(${KEY_OPTION:field})"
+        }
+      }
+    },
+    {
+      "opcode": "event_whenspotpears3amoledtimerexpires",
+      "blockType": "hat",
+      "text": "when timer [TIMER_OPTION] expires",
+      "arguments": {
+        "TIMER_OPTION": {
+          "type": "menu",
+          "options": [
+            {
+              "text": "A",
+              "value": "1"
+            },
+            {
+              "text": "B",
+              "value": "2"
+            },
+            {
+              "text": "C",
+              "value": "3"
+            },
+            {
+              "text": "D",
+              "value": "4"
+            },
+            {
+              "text": "E",
+              "value": "5"
+            }
+          ]
+        }
+      },
+      "notes": "The callback receives the machine.Timer instance; set timer [X] (Timers) arms it.",
+      "python": {
+        "hat": {
+          "kind": "function",
+          "name": "on_timer_trigger_timer${TIMER_OPTION:field}",
+          "params": ["timer"]
+        }
+      }
+    },
+    {
+      "opcode": "event_whenspotpears3amoledtouched",
+      "blockType": "hat",
+      "text": "when screen touched",
+      "notes": "Polled in repeat(): runs every loop while a finger is on the screen.",
+      "python": {
+        "hat": {
+          "kind": "poll",
+          "name": "on_touch",
+          "condition": "touch_get()[0]"
+        }
+      }
+    },
+    {
+      "opcode": "event_whenspotpears3amoledgesture",
+      "blockType": "hat",
+      "text": "when [GESTURE_OPTION] on screen",
+      "arguments": {
+        "GESTURE_OPTION": {
+          "type": "menu",
+          "options": [
+            {
+              "text": "swipe up",
+              "value": "1"
+            },
+            {
+              "text": "swipe down",
+              "value": "2"
+            },
+            {
+              "text": "swipe left",
+              "value": "3"
+            },
+            {
+              "text": "swipe right",
+              "value": "4"
+            },
+            {
+              "text": "tap",
+              "value": "5"
+            },
+            {
+              "text": "double tap",
+              "value": "11"
+            },
+            {
+              "text": "long press",
+              "value": "12"
+            }
+          ]
+        }
+      },
+      "notes": "CST820 gesture ids: 1 up, 2 down, 3 left, 4 right, 5 tap, 11 double tap, 12 long press.",
+      "python": {
+        "hat": {
+          "kind": "poll",
+          "name": "on_gesture_${GESTURE_OPTION:field}",
+          "condition": "touch_get()[3] == ${GESTURE_OPTION:field}"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,514 @@
+import PropTypes from 'prop-types';
+import React from 'react';
+import bindAll from 'lodash.bindall';
+import ConnectionModalComponent, {PHASES} from '../components/connection-modal/connection-modal.jsx';
+import VM from '@scratch/scratch-vm';
+import analytics from '../lib/analytics';
+import extensionData from '../lib/libraries/extensions/index.jsx';
+import {connect} from 'react-redux';
+
+import {closeConnectionModal} from '../reducers/modals';
+// OpenBlock / SpotPear hardware devices share this modal with Scratch extensions
+import {setConnectionModalPeripheralName, setListAll} from '../reducers/connection-modal';
+import {isMicroBitUpdateSupported, selectAndUpdateMicroBit} from '../lib/microbit-update';
+// OpenBlock / SpotPear: the board flow (docs/design-connect-flow.md)
+import {OUTCOMES, flashPercentOf, outcomeFor, versionButtons, versionColumns} from '../lib/connect-flow';
+import {buildDeviceCatalogue} from '../lib/boards/catalogue';
+import {checkChosenFiles, imageName, releaseUrl} from '../lib/firmware-fallback';
+import {canReachBoards} from '../lib/spotpear-browser';
+import {selectDevice} from '../lib/boards/select-device';
+import {getIsShowingProject, requestNewProject} from '../reducers/project-state';
+import SB3Downloader from './sb3-downloader.jsx';
+
+/** How long the dialog waits for the board to answer again after a flash before calling it lost. */
+const REIDENTIFY_TIMEOUT_MS = 30000;
+/** How many flasher log lines the flashing step keeps on screen. */
+const FLASH_LOG_LINES = 12;
+
+class ConnectionModal extends React.Component {
+    constructor (props) {
+        super(props);
+        bindAll(this, [
+            'handleScanning',
+            'handleCancel',
+            'handleConnected',
+            'handleConnecting',
+            'handleDisconnect',
+            'handleError',
+            'handleHelp',
+            'handleSendUpdate',
+            'handleUpdatePeripheral',
+            // OpenBlock / SpotPear: the board flow
+            'handleBoardCompatibility',
+            'handleChooseFirmwareFiles',
+            'handleFirmwareFilesBack',
+            'handleFlash',
+            'handleFlashFiles',
+            'handleFlashError',
+            'handleFlashStdout',
+            'handleFlashSuccess',
+            'handleOk',
+            'handlePeripheralListUpdate',
+            'handleScanTimeout',
+            'handleSwitchBoard',
+            'startIdentify'
+        ]);
+        // A hardware device (from the device library) takes precedence over a Scratch extension
+        const device = props.deviceId ? props.deviceData.find(dev => dev.deviceId === props.deviceId) : null;
+        const peripheralExtensionId = device ? device.deviceId : props.extensionId;
+        // OpenBlock / SpotPear: a serial board goes through identification and the version dialog
+        const boardFlow = !!(device && device.serialportRequired);
+        const connected = props.vm.getPeripheralIsConnected(peripheralExtensionId);
+        const checker = props.vm.runtime && props.vm.runtime.capabilities;
+        // a serial board in a browser without Web Serial, WebUSB or Web Bluetooth: say so (TODO 24)
+        const noBrowser = boardFlow && !connected && !canReachBoards();
+        this.state = {
+            extension: device || extensionData.find(ext => ext.extensionId === props.extensionId),
+            isDevice: !!device,
+            boardFlow,
+            peripheralExtensionId,
+            phase: connected ? PHASES.connected :
+                (noBrowser ? PHASES.noBrowser : (boardFlow ? PHASES.identifying : PHASES.scanning)),
+            peripheralId: null,
+            peripheralName: null,
+            errorMessage: null,
+            compatibility: connected && checker ? checker.compatibility : null,
+            flashLines: [],
+            flashPercent: 0,
+            // a board switch in progress: `{target, stage: 'project' | 'device', armed}` (see componentDidUpdate)
+            switching: null
+        };
+        this.reidentifyTimer = null;
+    }
+    componentDidUpdate () {
+        const {switching} = this.state;
+        if (!switching) return;
+        if (switching.stage === 'project') {
+            // The blank project replaces the current one asynchronously and clears the device on the way; the
+            // request first leaves the "showing" state, and once the editor shows a project again it is the new one.
+            if (!getIsShowingProject(this.props.loadingState)) {
+                if (!switching.armed) this.setState({switching: Object.assign({}, switching, {armed: true})});
+                return;
+            }
+            if (!switching.armed) return;
+            this.setState({switching: Object.assign({}, switching, {stage: 'device'})});
+            selectDevice(this.props.vm, switching.target).then(loaded => {
+                if (!loaded) {
+                    this.setState({phase: PHASES.error, errorMessage: 'Could not load the board profile', switching: null});
+                }
+            });
+            return;
+        }
+        if (switching.stage === 'device' && this.props.deviceId === switching.target.deviceId) {
+            // The profile is selected: the dialog starts over for it, on the port it already holds.
+            this.setState({
+                extension: switching.target,
+                isDevice: true,
+                boardFlow: true,
+                peripheralExtensionId: switching.target.deviceId,
+                peripheralId: null,
+                peripheralName: null,
+                compatibility: null,
+                switching: null
+            }, () => this.startIdentify());
+        }
+    }
+    componentDidMount () {
+        this.props.vm.on('PERIPHERAL_CONNECTED', this.handleConnected);
+        this.props.vm.on('PERIPHERAL_REQUEST_ERROR', this.handleError);
+        if (this.state.boardFlow) {
+            this.props.vm.on('BOARD_COMPATIBILITY', this.handleBoardCompatibility);
+            this.props.vm.on('PERIPHERAL_LIST_UPDATE', this.handlePeripheralListUpdate);
+            this.props.vm.on('PERIPHERAL_SCAN_TIMEOUT', this.handleScanTimeout);
+            this.props.vm.on('PERIPHERAL_UPLOAD_STDOUT', this.handleFlashStdout);
+            this.props.vm.on('PERIPHERAL_UPLOAD_ERROR', this.handleFlashError);
+            this.props.vm.on('PERIPHERAL_UPLOAD_SUCCESS', this.handleFlashSuccess);
+            if (this.state.phase === PHASES.identifying) this.startIdentify();
+        }
+    }
+    componentWillUnmount () {
+        this.props.vm.removeListener('PERIPHERAL_CONNECTED', this.handleConnected);
+        this.props.vm.removeListener('PERIPHERAL_REQUEST_ERROR', this.handleError);
+        if (this.state.boardFlow) {
+            this.props.vm.removeListener('BOARD_COMPATIBILITY', this.handleBoardCompatibility);
+            this.props.vm.removeListener('PERIPHERAL_LIST_UPDATE', this.handlePeripheralListUpdate);
+            this.props.vm.removeListener('PERIPHERAL_SCAN_TIMEOUT', this.handleScanTimeout);
+            this.props.vm.removeListener('PERIPHERAL_UPLOAD_STDOUT', this.handleFlashStdout);
+            this.props.vm.removeListener('PERIPHERAL_UPLOAD_ERROR', this.handleFlashError);
+            this.props.vm.removeListener('PERIPHERAL_UPLOAD_SUCCESS', this.handleFlashSuccess);
+        }
+        this.clearReidentifyTimer();
+    }
+    // ---- OpenBlock / SpotPear: the board flow -------------------------------------------------------------
+    clearReidentifyTimer () {
+        if (this.reidentifyTimer) {
+            clearTimeout(this.reidentifyTimer);
+            this.reidentifyTimer = null;
+        }
+    }
+    /** The selected board's profile (the registry entry behind the device). */
+    selectedBoard () {
+        const boards = this.props.vm.runtime && this.props.vm.runtime.boards;
+        return boards && boards.get ? boards.get(this.state.peripheralExtensionId) : null;
+    }
+    /** The device catalogue (the library's list, or a fresh one when the library was never opened). */
+    catalogue () {
+        return this.props.deviceData && this.props.deviceData.length ?
+            this.props.deviceData : buildDeviceCatalogue(this.props.vm);
+    }
+    /**
+     * The catalogue entry of a board id, when this editor has a profile for it.
+     * @param {string} boardId - a manifest id
+     * @returns {?object} the entry
+     */
+    findBoard (boardId) {
+        return this.catalogue().find(entry => entry.boardId === boardId) || null;
+    }
+    /** Scan the port and identify what answers; the verdict picks the next step. */
+    startIdentify () {
+        this.setState({phase: PHASES.identifying, compatibility: null, errorMessage: null});
+        this.props.vm.scanForPeripheral(this.state.peripheralExtensionId, this.props.isListAll);
+    }
+    handlePeripheralListUpdate (list) {
+        const found = Object.keys(list || {}).map(id => list[id]);
+        if (found.length) this.setState({peripheralId: found[0].peripheralId, peripheralName: found[0].name});
+    }
+    handleScanTimeout () {
+        if (this.state.phase !== PHASES.identifying) return;
+        this.setState({phase: PHASES.error, errorMessage: 'No board answered on the port'});
+    }
+    handleBoardCompatibility (info) {
+        if (!info || (info.deviceId && info.deviceId !== this.state.peripheralExtensionId)) return;
+        // A verdict is only acted on while the dialog is identifying (a scan, or the check after a flash).
+        if (this.state.phase !== PHASES.identifying && this.state.phase !== PHASES.flashing) return;
+        this.clearReidentifyTimer();
+        const board = this.selectedBoard();
+        const selectedBoardId = board ? board.manifest.id : null;
+        const outcome = outcomeFor(info, selectedBoardId, boardId => this.findBoard(boardId));
+        if (outcome === OUTCOMES.error) {
+            this.setState({compatibility: info, phase: PHASES.error, errorMessage: info.reason || null});
+            return;
+        }
+        this.setState({compatibility: info, phase: PHASES[outcome]});
+    }
+    /** OK in the version dialog: connect to the board as it is. */
+    handleOk () {
+        this.handleConnecting(this.state.peripheralId, this.state.peripheralName);
+    }
+    /** Reflash / Flash to latest / Flash-Update board: the selected profile's image, progress in the dialog. */
+    handleFlash () {
+        this.setState({phase: PHASES.flashing, flashLines: [], flashPercent: 0});
+        this.props.vm.uploadFirmwareToPeripheral(this.state.peripheralExtensionId);
+    }
+    /** The flash fallback: check the firmware files the user chose (the file input's change) against the manifest. */
+    handleChooseFirmwareFiles (event) {
+        const files = Array.from(event.target.files || []);
+        event.target.value = ''; // choosing the same files again still fires a change
+        const board = this.selectedBoard();
+        const firmware = board ? board.manifest.firmware : null;
+        if (!firmware || !files.length) return;
+        return checkChosenFiles(firmware, files).then(fileCheck => {
+            if (this.state.phase !== PHASES.flashFailed) return;
+            this.setState({phase: PHASES.filesReady, fileCheck});
+        });
+    }
+    handleFirmwareFilesBack () {
+        this.setState({phase: PHASES.flashFailed, fileCheck: null});
+    }
+    /** Flash the chosen files (checked again against the manifest by device-link while flashing). */
+    handleFlashFiles () {
+        const {fileCheck} = this.state;
+        if (!fileCheck || !fileCheck.ready) return;
+        this.setState({phase: PHASES.flashing, flashLines: [], flashPercent: 0});
+        this.props.vm.uploadFirmwareToPeripheral(this.state.peripheralExtensionId, fileCheck.files);
+    }
+    handleFlashStdout (data) {
+        if (this.state.phase !== PHASES.flashing) return;
+        // the upload console event carries `{message}` (the link's uploadStdout notification)
+        const text = data && typeof data === 'object' ? data.message : data;
+        const lines = String(text || '').split(/\r?\n/).filter(line => line.length);
+        if (!lines.length) return;
+        const percent = lines.map(flashPercentOf).filter(value => value !== null).pop();
+        this.setState(state => ({
+            flashLines: state.flashLines.concat(lines).slice(-FLASH_LOG_LINES),
+            flashPercent: percent === undefined ? state.flashPercent : percent
+        }));
+    }
+    handleFlashError (data) {
+        if (this.state.phase !== PHASES.flashing) return;
+        if (data && (data.kind === 'download' || data.kind === 'integrity')) {
+            // The board was not touched: offer the release's files (the flash fallback).
+            this.setState({phase: PHASES.flashFailed, flashFailure: data, fileCheck: null});
+            return;
+        }
+        this.setState({phase: PHASES.error, errorMessage: (data && data.message) || 'the flash failed'});
+    }
+    handleFlashSuccess () {
+        // The link identifies the board again after a flash and its verdict arrives before this event; only a
+        // board that has not answered yet leaves the dialog waiting here.
+        if (this.state.phase !== PHASES.flashing) return;
+        this.setState({phase: PHASES.identifying});
+        this.reidentifyTimer = setTimeout(() => {
+            this.reidentifyTimer = null;
+            if (this.state.phase === PHASES.identifying) {
+                this.setState({phase: PHASES.error, errorMessage: 'The board did not answer after the flash'});
+            }
+        }, REIDENTIFY_TIMEOUT_MS);
+    }
+    /** The board on the cable is another known profile: a blank project under it, then identify again. */
+    handleSwitchBoard () {
+        const target = this.state.compatibility ? this.findBoard(this.state.compatibility.boardId) : null;
+        if (!target) return;
+        try {
+            this.props.vm.disconnectPeripheral(this.state.peripheralExtensionId);
+        } catch (e) {
+            // the port may already be closed
+        }
+        this.setState({
+            phase: PHASES.identifying,
+            compatibility: null,
+            switching: {target, stage: 'project', armed: false}
+        });
+        this.props.onRequestNewProject();
+    }
+    /** Whether the workspace holds any block (a project worth a replace warning). */
+    projectHasBlocks () {
+        const targets = (this.props.vm.runtime && this.props.vm.runtime.targets) || [];
+        return targets.some(target => target.blocks && Object.keys(target.blocks._blocks || {}).length > 0);
+    }
+    handleScanning () {
+        if (this.state.boardFlow) {
+            this.startIdentify();
+            return;
+        }
+        this.setState({
+            phase: PHASES.scanning
+        });
+    }
+    handleConnecting (peripheralId, peripheralName) {
+        if (this.state.isDevice && this.props.isRealtimeMode === false) {
+            // OpenBlock upload mode: the serial link is opened at the console baudrate
+            this.props.vm.connectPeripheral(this.state.peripheralExtensionId, peripheralId,
+                parseInt(this.props.baudrate, 10));
+        } else {
+            this.props.vm.connectPeripheral(this.state.peripheralExtensionId, peripheralId);
+        }
+        this.setState({
+            phase: PHASES.connecting,
+            peripheralName: peripheralName || null
+        });
+        analytics.event({
+            category: this.state.isDevice ? 'devices' : 'extensions',
+            action: 'connecting',
+            label: this.state.peripheralExtensionId
+        });
+    }
+    handleDisconnect () {
+        try {
+            this.props.vm.disconnectPeripheral(this.state.peripheralExtensionId);
+        } finally {
+            this.props.onCancel();
+        }
+    }
+    handleCancel () {
+        try {
+            // If we're not connected to a peripheral, close the websocket so we stop scanning.
+            if (!this.props.vm.getPeripheralIsConnected(this.state.peripheralExtensionId)) {
+                this.props.vm.disconnectPeripheral(this.state.peripheralExtensionId);
+            }
+        } finally {
+            // Close the modal.
+            this.props.onCancel();
+        }
+    }
+    handleError (err) {
+        if (this.state.isDevice) {
+            // Devices talk over Web Serial directly: errors are real errors, not "Scratch Link missing"
+            this.setState({
+                phase: PHASES.error,
+                errorMessage: err && err.message ? err.message : null
+            });
+            analytics.event({
+                category: 'devices',
+                action: 'connecting error',
+                label: this.state.peripheralExtensionId
+            });
+            return;
+        }
+        // Assume errors that come in during scanning phase are the result of not
+        // having scratch-link installed.
+        if (this.state.phase === PHASES.scanning || this.state.phase === PHASES.unavailable) {
+            this.setState({
+                phase: PHASES.unavailable
+            });
+        } else {
+            this.setState({
+                phase: PHASES.error
+            });
+            analytics.event({
+                category: 'extensions',
+                action: 'connecting error',
+                label: this.props.extensionId
+            });
+        }
+    }
+    handleConnected () {
+        this.setState({
+            phase: PHASES.connected
+        });
+        if (this.state.isDevice) {
+            this.props.onConnected(this.state.peripheralName);
+        }
+        analytics.event({
+            category: this.state.isDevice ? 'devices' : 'extensions',
+            action: 'connected',
+            label: this.state.peripheralExtensionId
+        });
+    }
+    handleHelp () {
+        window.open(this.state.extension.helpLink, '_blank');
+        analytics.event({
+            category: 'extensions',
+            action: 'help',
+            label: this.props.extensionId
+        });
+    }
+    handleUpdatePeripheral () {
+        this.setState({
+            phase: PHASES.updatePeripheral
+        });
+        analytics.event({
+            category: 'extensions',
+            action: 'enter peripheral update flow',
+            label: this.props.extensionId
+        });
+    }
+    /**
+     * Handle sending an update to the peripheral.
+     * @param {function(number): void} [progressCallback] Optional callback for progress updates in the range of [0..1].
+     * @returns {Promise} Resolves when the update is complete.
+     */
+    handleSendUpdate (progressCallback) {
+        analytics.event({
+            category: 'extensions',
+            action: 'send update to peripheral',
+            label: this.props.extensionId
+        });
+
+        // TODO: get this functionality from the extension
+        return selectAndUpdateMicroBit(progressCallback);
+    }
+    render () {
+        const canUpdatePeripheral = (this.props.extensionId === 'microbit') && isMicroBitUpdateSupported();
+        const isSerialport = !!(this.state.isDevice && this.state.extension && this.state.extension.serialportRequired);
+        // OpenBlock / SpotPear: what the board steps show
+        const board = this.selectedBoard();
+        const manifestFirmware = board ? board.manifest.firmware || null : null;
+        const {compatibility} = this.state;
+        const columns = versionColumns(compatibility, manifestFirmware, this.state.extension && this.state.extension.name);
+        const switchTarget = compatibility && compatibility.boardId ? this.findBoard(compatibility.boardId) : null;
+        const failure = this.state.flashFailure;
+        const flashFailure = failure ? {
+            kind: failure.kind,
+            message: failure.message,
+            imageName: imageName(failure.url),
+            imageNames: manifestFirmware ? manifestFirmware.images.map(image => imageName(image.url)) : [],
+            releaseHref: releaseUrl(manifestFirmware),
+            releaseTag: manifestFirmware ? manifestFirmware.release || null : null
+        } : null;
+        return (
+            <SB3Downloader>{((_className, downloadProject) => (
+                <ConnectionModalComponent
+                    canFlash={Boolean(manifestFirmware)}
+                    columns={columns}
+                    compatibility={compatibility}
+                    flashLines={this.state.flashLines}
+                    flashPercent={this.state.flashPercent}
+                    fileCheck={this.state.fileCheck}
+                    flashFailure={flashFailure}
+                    onChooseFirmwareFiles={this.handleChooseFirmwareFiles}
+                    onFirmwareFilesBack={this.handleFirmwareFilesBack}
+                    onFlashFiles={this.handleFlashFiles}
+                    projectChanged={this.props.projectChanged}
+                    projectHasBlocks={this.projectHasBlocks()}
+                    switchTarget={switchTarget}
+                    switchingTo={this.state.switching ? this.state.switching.target.name : null}
+                    versionButtons={versionButtons(compatibility)}
+                    onFlash={this.handleFlash}
+                    onOk={this.handleOk}
+                    onSaveProject={downloadProject}
+                    onSwitchBoard={this.handleSwitchBoard}
+                    connectingMessage={this.state.extension && this.state.extension.connectingMessage}
+                    connectionIconURL={this.state.extension && this.state.extension.connectionIconURL}
+                    connectionSmallIconURL={this.state.extension && this.state.extension.connectionSmallIconURL}
+                    connectionTipIconURL={this.state.extension && this.state.extension.connectionTipIconURL}
+                    extensionId={this.state.peripheralExtensionId}
+                    errorMessage={this.state.errorMessage}
+                    isSerialport={isSerialport}
+                    isListAll={this.props.isListAll}
+                    name={this.state.extension && this.state.extension.name}
+                    phase={this.state.phase}
+                    prescanMessage={this.state.extension && this.state.extension.prescanMessage}
+                    scanBeginMessage={this.state.extension && this.state.extension.scanBeginMessage}
+                    title={this.state.peripheralExtensionId}
+                    useAutoScan={this.state.extension && this.state.extension.useAutoScan}
+                    useExternalPeripheralList={this.props.useExternalPeripheralList}
+                    vm={this.props.vm}
+                    onClickListAll={this.props.onClickListAll}
+                    onCancel={this.handleCancel}
+                    onConnected={this.handleConnected}
+                    onConnecting={this.handleConnecting}
+                    onDisconnect={this.handleDisconnect}
+                    onHelp={this.handleHelp}
+                    onScanning={this.handleScanning}
+                    onSendPeripheralUpdate={canUpdatePeripheral ? this.handleSendUpdate : null}
+                    onUpdatePeripheral={canUpdatePeripheral ? this.handleUpdatePeripheral : null}
+                />
+            ))}</SB3Downloader>
+        );
+    }
+}
+
+ConnectionModal.propTypes = {
+    baudrate: PropTypes.string,
+    deviceData: PropTypes.arrayOf(PropTypes.object),
+    deviceId: PropTypes.string,
+    extensionId: PropTypes.string,
+    isListAll: PropTypes.bool,
+    isRealtimeMode: PropTypes.bool,
+    onCancel: PropTypes.func.isRequired,
+    onClickListAll: PropTypes.func,
+    onConnected: PropTypes.func,
+    loadingState: PropTypes.string,
+    onRequestNewProject: PropTypes.func,
+    projectChanged: PropTypes.bool,
+    useExternalPeripheralList: PropTypes.bool,
+    vm: PropTypes.instanceOf(VM).isRequired
+};
+
+const mapStateToProps = state => ({
+    extensionId: state.scratchGui.connectionModal.extensionId,
+    projectChanged: state.scratchGui.projectChanged,
+    loadingState: state.scratchGui.projectState.loadingState,
+    // OpenBlock / SpotPear
+    baudrate: state.scratchGui.hardwareConsole?.baudrate ?? '115200',
+    deviceData: state.scratchGui.deviceData?.deviceData ?? [],
+    deviceId: state.scratchGui.device?.deviceId ?? null,
+    isListAll: state.scratchGui.connectionModal.isListAll ?? false,
+    isRealtimeMode: state.scratchGui.programMode?.isRealtimeMode ?? true
+});
+
+const mapDispatchToProps = dispatch => ({
+    onCancel: () => {
+        dispatch(closeConnectionModal());
+    },
+    onConnected: peripheralName => dispatch(setConnectionModalPeripheralName(peripheralName)),
+    onClickListAll: e => dispatch(setListAll(e.target.checked)),
+    // OpenBlock / SpotPear: the board switch
+    onRequestNewProject: () => dispatch(requestNewProject(false))
+});
+
+export default connect(
+    mapStateToProps,
+    mapDispatchToProps
+)(ConnectionModal);

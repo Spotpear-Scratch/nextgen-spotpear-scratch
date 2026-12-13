@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 186" width="300" height="186">
+  <title>C3 header: GPIO</title>
+  <rect width="300" height="186" rx="12" fill="#f4f6fb"/>
+  <rect x="18" y="22" width="60" height="142" rx="8" fill="#2b2f3a"/>
+  <g fill="#c9a227">
+    <rect x="30" y="34" width="36" height="14" rx="3"/><rect x="30" y="56" width="36" height="14" rx="3"/>
+    <rect x="30" y="78" width="36" height="14" rx="3"/><rect x="30" y="100" width="36" height="14" rx="3"/>
+    <rect x="30" y="122" width="36" height="14" rx="3"/><rect x="30" y="144" width="36" height="14" rx="3"/>
+  </g>
+  <g fill="none" stroke="#4c97ff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M78 63h40M78 107h40"/><rect x="118" y="45" width="150" height="86" rx="10"/><path d="M150 70v36M180 70v36M210 70v36M240 70v36"/>
+  </g>
+  <text x="150" y="176" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#575e75" text-anchor="middle">C3 header: GPIO</text>
+</svg>

@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "spotpear-ble-serial"
+version = "1.0.0"
+description = "SpotPear BLE Serial profile v1 host tools: bleak reference central, in-process bridge model, bless mock peripheral"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = ["bleak>=3"]
+
+[project.optional-dependencies]
+mock = ["bless>=0.3"]
+test = ["pytest>=8"]
+
+[project.scripts]
+spotpear-ble-serial = "spotpear_ble_serial.cli:main"
+
+[tool.setuptools]
+packages = ["spotpear_ble_serial"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra"

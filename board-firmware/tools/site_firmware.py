@@ -1,0 +1,72 @@
+#!/usr/bin/env python3
+"""Put the firmware images onto the site from the GitHub releases (docs/design-repo-migration.md decision 6).
+
+A page reads images from its own site, because a browser page cannot read a release download (no CORS header).
+For every board manifest with a `firmware.release`, the release it names and the 5 newest other releases of the
+same board (tags `fw-<board id>-...`) are downloaded to <site-dir>/<board id>/firmware/<version>/, so a page still
+holding an older manifest finds its files. The current images are checked against the manifest's sha256.
+
+    site_firmware.py --boards-dir <boards> --site-dir <build>/static/boards --repo <owner/name> [--keep 6]
+"""
+import argparse
+import hashlib
+import json
+import os
+import subprocess
+import sys
+
+
+def gh_json(argv):
+    result = subprocess.run(argv, capture_output=True, text=True)
+    if result.returncode != 0:
+        raise RuntimeError(f"{' '.join(argv[:3])} failed: {getattr(result, 'stderr', '')}")
+    return json.loads(result.stdout or "[]")
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--boards-dir", required=True, help="the boards folder of @spotpear/boards")
+    ap.add_argument("--site-dir", required=True, help="where the site serves boards from (static/boards)")
+    ap.add_argument("--repo", required=True, help="owner/name of the repository holding the releases")
+    ap.add_argument("--keep", type=int, default=6, help="releases per board: the current one and the newest others")
+    a = ap.parse_args(argv)
+
+    releases = gh_json(["gh", "release", "list", "--repo", a.repo, "--limit", "1000", "--json", "tagName,createdAt"])
+    releases.sort(key=lambda r: r["createdAt"], reverse=True)
+    status = 0
+    for board_id in sorted(os.listdir(a.boards_dir)):
+        manifest_path = os.path.join(a.boards_dir, board_id, "manifest.json")
+        if not os.path.isfile(manifest_path):
+            continue  # a shared block set, not a board
+        with open(manifest_path) as f:
+            manifest = json.load(f)
+        fw = manifest.get("firmware") or {}
+        current = fw.get("release")
+        if not current:
+            continue
+        mine = [r["tagName"] for r in releases if r["tagName"].startswith(f"fw-{board_id}-")]
+        if current not in mine:
+            print(f"{board_id}: the manifest names release {current}, which does not exist in {a.repo}",
+                  file=sys.stderr)
+            status = 1
+            continue
+        chosen = [current] + [t for t in mine if t != current][: a.keep - 1]
+        for tag in chosen:
+            version = tag.rsplit("-", 1)[-1]
+            out = os.path.join(a.site_dir, board_id, "firmware", version)
+            os.makedirs(out, exist_ok=True)
+            subprocess.run(["gh", "release", "download", tag, "--repo", a.repo, "--dir", out, "--clobber",
+                            "--pattern", "*.bin", "--pattern", "firmware.json", "--pattern", "SHA256SUMS"], check=True)
+            print(f"  {board_id}: {tag} -> {out}")
+        for image in fw.get("images", []):
+            path = os.path.join(a.site_dir, board_id, image["url"])
+            with open(path, "rb") as f:
+                actual = hashlib.sha256(f.read()).hexdigest()
+            if image.get("sha256") and actual != image["sha256"]:
+                print(f"{board_id}: {image['url']} does not match the manifest's sha256", file=sys.stderr)
+                status = 1
+    return status
+
+
+if __name__ == "__main__":
+    sys.exit(main())

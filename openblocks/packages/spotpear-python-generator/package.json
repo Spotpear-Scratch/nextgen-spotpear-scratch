@@ -1,0 +1,50 @@
+{
+  "name": "@spotpear/python-generator",
+  "version": "0.1.0",
+  "description": "Python (MicroPython) code generator for SpotPear blocks, ported from OpenBlock's Blockly.Python generator to Blockly 12 / scratch-blocks 2.x",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc && vite build",
+    "clean": "rimraf dist",
+    "format": "prettier --write . && eslint --fix",
+    "lint": "eslint && prettier --check .",
+    "prepublishOnly": "echo \"Please publish through CI only.\" && exit 1",
+    "test": "vitest run"
+  },
+  "overrides": {
+    "vite": "npm:rolldown-vite@7.3.1"
+  },
+  "dependencies": {
+    "@spotpear/boards": "0.1.0"
+  },
+  "peerDependencies": {
+    "blockly": "^12.4.0"
+  },
+  "devDependencies": {
+    "blockly": "^12.4.0",
+    "eslint": "9.39.5",
+    "eslint-config-scratch": "14.1.65",
+    "jsdom": "^26.1.0",
+    "prettier": "3.9.6",
+    "rimraf": "6.1.2",
+    "scratch-blocks": "2.1.19",
+    "typescript": "5.9.3",
+    "unplugin-dts": "1.1.0",
+    "vite": "npm:rolldown-vite@7.3.1",
+    "vitest": "4.1.11"
+  }
+}

@@ -1,0 +1,72 @@
+"""tools/site_firmware.py: the site carries each board's current image and the 5 before it, from the releases."""
+import hashlib
+import json
+
+import site_firmware
+
+
+def boards_dir(tmp_path, current="ccc0000003"):
+    data = b"APP!" * 8
+    board = tmp_path / "boards" / "spotpear-c3-minitv-144"
+    board.mkdir(parents=True)
+    (board / "manifest.json").write_text(json.dumps({"id": "spotpear-c3-minitv-144", "firmware": {
+        "version": current, "release": f"fw-spotpear-c3-minitv-144-1.9.0-{current}",
+        "images": [{"name": "app", "addr": "0x10000", "url": f"firmware/{current}/micropython.bin",
+                    "sha256": hashlib.sha256(data).hexdigest()}]}}))
+    (tmp_path / "boards" / "common").mkdir()
+    (tmp_path / "boards" / "common" / "blocks.json").write_text("{}")  # a shared block set: no manifest
+    return tmp_path / "boards", data
+
+
+class FakeGh:
+    """Answers `gh release list` from `tags` (newest first) and `gh release download` by writing the image."""
+
+    def __init__(self, tags, data):
+        self.tags, self.data, self.calls = tags, data, []
+
+    def __call__(self, argv, **kwargs):
+        self.calls.append(argv)
+
+        class R:
+            returncode = 0
+            stdout = ""
+        if argv[:3] == ["gh", "release", "list"]:
+            R.stdout = json.dumps([{"tagName": t, "createdAt": f"2026-12-{20 - i:02d}T00:00:00Z"}
+                                   for i, t in enumerate(self.tags)])
+        elif argv[:3] == ["gh", "release", "download"]:
+            out = argv[argv.index("--dir") + 1]
+            import os
+            os.makedirs(out, exist_ok=True)
+            with open(os.path.join(out, "micropython.bin"), "wb") as f:
+                f.write(self.data)
+        return R()
+
+
+def test_current_and_five_previous_per_board(tmp_path, monkeypatch):
+    boards, data = boards_dir(tmp_path)
+    tags = [f"fw-spotpear-c3-minitv-144-1.9.0-ccc000000{n}" for n in range(9, 0, -1)]  # 9 releases, newest first
+    tags.insert(0, "fw-spotpear-s3-lcd-128-box-1.9.0-zzz")  # another board's release is ignored
+    gh = FakeGh(tags, data)
+    monkeypatch.setattr(site_firmware.subprocess, "run", gh)
+    site = tmp_path / "site"
+    assert site_firmware.main(["--boards-dir", str(boards), "--site-dir", str(site), "--repo", "O/r"]) == 0
+    downloaded = [c[3] for c in gh.calls if c[:3] == ["gh", "release", "download"]]
+    # the current release (ccc0000003) and the 5 newest others of this board
+    assert downloaded[0] == "fw-spotpear-c3-minitv-144-1.9.0-ccc0000003"
+    assert sorted(downloaded[1:]) == sorted(f"fw-spotpear-c3-minitv-144-1.9.0-ccc000000{n}" for n in (9, 8, 7, 6, 5))
+    assert (site / "spotpear-c3-minitv-144" / "firmware" / "ccc0000003" / "micropython.bin").read_bytes() == data
+
+
+def test_a_manifest_naming_a_missing_release_fails(tmp_path, monkeypatch, capsys):
+    boards, data = boards_dir(tmp_path)
+    monkeypatch.setattr(site_firmware.subprocess, "run", FakeGh(["fw-spotpear-c3-minitv-144-1.9.0-old"], data))
+    assert site_firmware.main(["--boards-dir", str(boards), "--site-dir", str(tmp_path / "s"), "--repo", "O/r"]) == 1
+    assert "names release fw-spotpear-c3-minitv-144-1.9.0-ccc0000003, which does not exist" in capsys.readouterr().err
+
+
+def test_a_current_image_that_does_not_match_fails(tmp_path, monkeypatch, capsys):
+    boards, _ = boards_dir(tmp_path)
+    monkeypatch.setattr(site_firmware.subprocess, "run",
+                        FakeGh(["fw-spotpear-c3-minitv-144-1.9.0-ccc0000003"], b"something else"))
+    assert site_firmware.main(["--boards-dir", str(boards), "--site-dir", str(tmp_path / "s"), "--repo", "O/r"]) == 1
+    assert "does not match the manifest" in capsys.readouterr().err

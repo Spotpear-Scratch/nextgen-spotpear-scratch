@@ -1,0 +1,18 @@
+API_VERSION 1.9.0 PIN_MAP {} adc () touch gpios 1 .. 14
+require_api('1.0') True
+set_pin RuntimeError: pin 1: the S3 AMOLED board has no user pins (only I2C, UART and USB pa
+set_pwm RuntimeError: pin 1: the S3 AMOLED board has no user pins (only I2C, UART and USB pa
+read_pin RuntimeError: pin 1: the S3 AMOLED board has no user pins (only I2C, UART and USB pa
+read_analog RuntimeError: pin 1: the S3 AMOLED board has no user pins (only I2C, UART and USB pa
+pin_touched RuntimeError: no touch pads on this board
+set_pwm -> 1023 Pin(4) 65535
+read_pin(1) 1 pwm released True
+read_analog(1) 4095
+read_analog(2) RuntimeError: pin 2 (GPIO21) has no ADC on this board; analog pins: [1]
+pin_touched(1) idle 0
+pin_touched(1) touched 1 pad Pin(4)
+pin_touched(2) RuntimeError: no touch pads on this board
+set_pin(3) RuntimeError: pin 3: this board has pins [1, 2]
+get_button idle 0 int 0 0
+get_button(1) after click 1 0
+released once 1 0 unknown 0

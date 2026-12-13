@@ -1,0 +1,14 @@
+# generated per build from `git rev-parse --short=10 HEAD` (see Makefile: version-<BOARD>)
+boards/*/spotpear_version.h
+# test outputs
+tests/*.out
+tests/**/__pycache__/
+# local build logs
+*.log
+tests/.work/
+# generated per board by `make api-<BOARD>` (tools/gen_api.py); the committed baseline is the copy
+# make stage-<BOARD> puts next to the board manifest in @spotpear/boards
+boards/*/api.json
+boards/*/modules/spotpear_api.py
+# previous staged images moved aside by tools/stage.py
+.staged/

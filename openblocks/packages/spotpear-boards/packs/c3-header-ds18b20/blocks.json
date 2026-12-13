@@ -1,0 +1,59 @@
+{
+  "categories": [
+    {
+      "id": "ds18b20",
+      "name": "DS18B20",
+      "color1": "#FF8C1A",
+      "color2": "#DB6E00",
+      "color3": "#DB6E00",
+      "blocks": [
+        {
+          "opcode": "temperature",
+          "blockType": "reporter",
+          "text": "DS18B20 on pin [PIN] temperature (°C)",
+          "arguments": { "PIN": { "type": "number", "menu": "pins", "default": "1" } },
+          "python": { "code": "ds18b20.ds_temperature(${PIN=1})", "order": "ATOMIC", "imports": ["import ds18b20"] }
+        },
+        {
+          "opcode": "temperatureF",
+          "blockType": "reporter",
+          "text": "DS18B20 on pin [PIN] temperature (°F)",
+          "arguments": { "PIN": { "type": "number", "menu": "pins", "default": "1" } },
+          "python": { "code": "ds18b20.ds_temperature_f(${PIN=1})", "order": "ATOMIC", "imports": ["import ds18b20"] }
+        },
+        {
+          "opcode": "temperatureAt",
+          "blockType": "reporter",
+          "text": "DS18B20 number [INDEX] on pin [PIN] temperature (°C)",
+          "arguments": {
+            "INDEX": { "type": "number", "default": "0" },
+            "PIN": { "type": "number", "menu": "pins", "default": "1" }
+          },
+          "python": {
+            "code": "ds18b20.ds_temperature(${PIN=1}, ${INDEX=0})",
+            "order": "ATOMIC",
+            "imports": ["import ds18b20"]
+          }
+        },
+        "---",
+        {
+          "opcode": "count",
+          "blockType": "reporter",
+          "text": "number of DS18B20 on pin [PIN]",
+          "arguments": { "PIN": { "type": "number", "menu": "pins", "default": "1" } },
+          "python": { "code": "ds18b20.ds_count(${PIN=1})", "order": "ATOMIC", "imports": ["import ds18b20"] }
+        },
+        {
+          "opcode": "scan",
+          "blockType": "command",
+          "text": "search DS18B20 on pin [PIN] again",
+          "arguments": { "PIN": { "type": "number", "menu": "pins", "default": "1" } },
+          "python": { "code": "ds18b20.ds_scan(${PIN=1})\n", "imports": ["import ds18b20"] }
+        }
+      ],
+      "menus": {
+        "pins": { "acceptReporters": true, "source": "pins" }
+      }
+    }
+  ]
+}

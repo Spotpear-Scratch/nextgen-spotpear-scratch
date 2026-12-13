@@ -1,0 +1,12 @@
+panel [('init',), ('brightness', 200)] buffers [22368, 22368] double True
+display 466 466 [('set_color_format', 18), ('set_buffers', 22368, 22368, 22368, 0)] events [12]
+lv init True event loop True
+flushes 2 [('flush', 0, 0, 465, 23, 22368, True), ('flush', 100, 200, 131, 231, 2048, True)] ready 2
+interrupted flush: ready 3 flushes 2
+rounder area(2,4,11,13) area(0,0,465,465) area(0,0,1,1)
+brightness 0 100 100 [('brightness', 0), ('brightness', 255), ('brightness', 255)]
+[('sleep',), ('wake',)]
+indev True True (0, 0, 0)
+pressed (1, 465, 10)
+single buffer ('set_buffers', 9320, None, 9320, 0) [('init',), ('brightness', 10)]
+singleton True

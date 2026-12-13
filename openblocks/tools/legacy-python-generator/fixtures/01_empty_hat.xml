@@ -1,0 +1,4 @@
+<xml xmlns="http://www.w3.org/1999/xhtml">
+  <!-- Just the "when spotpear begin" hat with nothing attached. -->
+  <block type="event_whenspotpearbegin" x="40" y="40"></block>
+</xml>

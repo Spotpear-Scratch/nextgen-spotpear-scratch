@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: The user guide
+    url: https://github.com/Spotpear-Scratch/spotpear-scratch.github.io/wiki
+    about: How to connect a board, flash it and build programs

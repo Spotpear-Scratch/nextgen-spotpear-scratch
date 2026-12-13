@@ -1,0 +1,23 @@
+['00', '00', '40', '00', '00', '00'] -> (False, 0, 0, 0, 0, 1)
+['00', '01', '80', '64', '00', 'c8'] -> (True, 366, 266, 0, 1, 2)
+['00', '01', '40', '64', '00', 'c8'] -> (False, 0, 0, 0, 1, 1)
+['00', '01', '00', '64', '00', 'c8'] -> (True, 366, 266, 0, 1, 0)
+['00', '01', '81', 'd2', '01', 'd2'] -> (True, 0, 0, 0, 1, 2)
+['00', '01', '80', '00', '00', '00'] -> (True, 466, 466, 0, 1, 2)
+['00', '01', '80', '64', '00', 'c8'] -> (True, 100, 200, 0, 1, 2)
+gesture 0x01 up
+gesture 0x02 down
+gesture 0x03 left
+gesture 0x04 right
+gesture 0x05 click
+gesture 0x0b double
+gesture 0x0c long
+gesture 0x7f 0x7f
+reset pin (16, 3, -1) level 1
+chip id 0xb7
+read (True, 456, 446, 12) last (True, 456, 446, 12)
+bus ('r', 21, 1, 6)
+irq pin (17, 1, 2) handler True
+delivered [(True, 456, 446, 12)]
+handler removed True
+sleep ('w', 21, 165, b'\x03')

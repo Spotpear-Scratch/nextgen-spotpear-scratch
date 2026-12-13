@@ -1,0 +1,51 @@
+@import "../../css/colors.css";
+@import "../../css/units.css";
+
+.device-button,
+.connection-button {
+    max-width: $menu-bar-item-max-width;
+}
+
+.label {
+    margin: 0 0.25rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.device-icon {
+    height: 20px;
+}
+
+.connected-icon {
+    height: 20px;
+}
+
+.unconnected-icon {
+    width: 20px;
+}
+
+.upload-firmware-icon {
+    height: 20px;
+    vertical-align: middle;
+}
+
+.program-mode-group {
+    padding-right: 1rem;
+    padding-left: 1rem;
+    cursor: default;
+}
+
+.program-mode-group .label {
+    margin-right: 0.7rem;
+}
+
+.program-mode-switch {
+    vertical-align: middle;
+}
+
+@media only screen and (max-width: 1024px) {
+    .label {
+        display: none;
+    }
+}

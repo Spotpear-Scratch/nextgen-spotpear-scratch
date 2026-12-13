@@ -1,0 +1,18 @@
+one line True starts {
+pieces True every piece under 128 True joined is api() True frozen as strings True
+round trip True version constant True True
+keys ['apiVersion', 'board', 'modules'] apiVersion 1.9.0 board spotpear-c3-minitv-144
+version match True
+modules ['spotpear_board', 'spotpear']
+spotpear functions 111 listed 111 missing [] extra []
+spotpear constants missing [] extra []
+spotpear classes [] []
+spotpear_board functions 8 listed 8 missing [] extra []
+spotpear_board constants missing [] extra []
+spotpear_board classes [] []
+set_pwm {'required': 2, 'params': [{'name': 'pin_number'}, {'name': 'duty_0_1023'}, {'name': 'freq', 'default': 'PWM_FREQ'}], 'kwargs': False, 'varargs': False}
+require_api {'required': 1, 'params': [{'name': 'spec'}], 'kwargs': False, 'varargs': False}
+radio_config {'required': 0, 'params': [{'name': 'group', 'default': '0'}], 'kwargs': False, 'varargs': False} radio_on [{'name': 'channel', 'default': 'None'}]
+draw_line ['x1', 'y1', 'x2', 'y2', '_color', 'width'] 0 0x0000ff
+board probe {'required': 1, 'params': [{'name': 'request'}], 'kwargs': False, 'varargs': False} api {'required': 0, 'params': [], 'kwargs': False, 'varargs': False}
+constants start ['name', 'API_VERSION', 'timer1'] API_VERSION listed True

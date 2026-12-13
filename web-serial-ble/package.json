@@ -1,0 +1,47 @@
+{
+  "name": "@spotpear/web-serial-ble",
+  "version": "0.1.0",
+  "description": "Web Serial `Serial` / `SerialPort` over Web Bluetooth, speaking the SpotPear BLE Serial profile v1 (with a Nordic UART Service fallback)",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc && vite build",
+    "clean": "rimraf dist",
+    "format": "prettier --write . && eslint --fix",
+    "lint": "eslint && prettier --check .",
+    "prepublishOnly": "echo \"Please publish through CI only.\" && exit 1",
+    "test": "vitest run"
+  },
+  "overrides": {
+    "vite": "npm:rolldown-vite@7.3.1"
+  },
+  "dependencies": {
+    "@types/w3c-web-serial": "^1.0.8",
+    "@types/web-bluetooth": "^0.0.21"
+  },
+  "devDependencies": {
+    "eslint": "9.39.5",
+    "eslint-config-scratch": "14.1.65",
+    "esptool-js": "^0.6.1",
+    "jsdom": "^26.1.0",
+    "prettier": "3.9.6",
+    "rimraf": "6.1.2",
+    "typescript": "5.9.3",
+    "unplugin-dts": "1.1.0",
+    "vite": "npm:rolldown-vite@7.3.1",
+    "vitest": "4.1.11"
+  }
+}

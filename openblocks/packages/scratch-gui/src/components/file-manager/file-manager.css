@@ -1,0 +1,359 @@
+@import "../../css/colors.css";
+@import "../../css/units.css";
+
+.modal-content {
+    width: 760px;
+    max-width: 95vw;
+}
+
+.header {
+    background-color: $pen-tertiary;
+}
+
+.body {
+    background: $ui-white;
+    color: $text-primary;
+    display: flex;
+    flex-direction: column;
+    min-height: 420px;
+    max-height: 80vh;
+    font-size: 0.85rem;
+}
+
+.tabs {
+    display: flex;
+    border-bottom: 1px solid $ui-black-transparent;
+    padding: 0 0.75rem;
+}
+
+.tab {
+    background: none;
+    border: none;
+    border-bottom: 3px solid transparent;
+    color: $text-primary;
+    cursor: pointer;
+    font-weight: 600;
+    padding: 0.75rem 1rem;
+    font-size: 0.85rem;
+}
+
+.tab-active {
+    border-bottom-color: $motion-primary;
+    color: $motion-primary;
+}
+
+.toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem;
+}
+
+.spacer {
+    flex-grow: 1;
+}
+
+.button {
+    padding: 0.4rem 0.75rem;
+    border-radius: 0.5rem;
+    background: $motion-primary;
+    color: $ui-white;
+    font-weight: 600;
+    font-size: 0.8rem;
+    border: none;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.button:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.button-secondary {
+    background: $ui-tertiary;
+    color: $text-primary;
+}
+
+.button-danger {
+    background: $red-primary;
+}
+
+.button-small {
+    padding: 0.2rem 0.5rem;
+    font-size: 0.75rem;
+}
+
+.file-input {
+    display: none;
+}
+
+.breadcrumbs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0 0.75rem 0.5rem;
+    font-family: monospace;
+}
+
+.crumb {
+    background: none;
+    border: none;
+    color: $motion-primary;
+    cursor: pointer;
+    padding: 0.1rem 0.25rem;
+    font-family: monospace;
+    font-size: 0.85rem;
+}
+
+.crumb-current {
+    color: $text-primary;
+    cursor: default;
+    font-weight: 600;
+}
+
+.list-wrapper {
+    flex-grow: 1;
+    overflow: auto;
+    margin: 0 0.75rem;
+    border: 1px solid $ui-black-transparent;
+    border-radius: 0.5rem;
+    min-height: 200px;
+}
+
+.table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.table th {
+    text-align: left;
+    font-weight: 600;
+    padding: 0.4rem 0.6rem;
+    background: $ui-primary;
+    position: sticky;
+    top: 0;
+}
+
+.table td {
+    padding: 0.35rem 0.6rem;
+    border-top: 1px solid $ui-black-transparent-10;
+    vertical-align: middle;
+}
+
+.name-cell {
+    font-family: monospace;
+    word-break: break-all;
+}
+
+.dir-link {
+    background: none;
+    border: none;
+    color: $motion-primary;
+    cursor: pointer;
+    font-family: monospace;
+    font-size: 0.85rem;
+    padding: 0;
+}
+
+.dir-icon::before {
+    content: "📁 ";
+}
+
+.size-cell {
+    white-space: nowrap;
+    text-align: right;
+    color: $text-primary-transparent;
+}
+
+.actions-cell {
+    white-space: nowrap;
+    text-align: right;
+}
+
+.actions-cell .button {
+    margin-left: 0.25rem;
+}
+
+.empty {
+    padding: 1.5rem;
+    text-align: center;
+    color: $text-primary-transparent;
+}
+
+.status-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.5rem 0.75rem;
+    min-height: 2rem;
+}
+
+.space-label {
+    white-space: nowrap;
+    color: $text-primary-transparent;
+    font-size: 0.75rem;
+}
+
+.bar {
+    flex-grow: 1;
+    height: 0.6rem;
+    background: $ui-tertiary;
+    border-radius: 0.3rem;
+    overflow: hidden;
+}
+
+.bar-fill {
+    height: 100%;
+    background: $motion-primary;
+    transition: width 0.2s;
+}
+
+.bar-fill-warn {
+    background: $ui-orange;
+}
+
+.progress-fill {
+    background: $ui-green;
+}
+
+.busy {
+    color: $text-primary-transparent;
+    font-size: 0.75rem;
+}
+
+.error {
+    margin: 0 0.75rem 0.5rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.5rem;
+    background: $ui-alert-orange;
+    color: $text-primary;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.error-text {
+    flex-grow: 1;
+    word-break: break-word;
+}
+
+.panel {
+    margin: 0 0.75rem 0.75rem;
+    padding: 0.75rem;
+    border-radius: 0.5rem;
+    background: $ui-primary;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.panel-text {
+    flex-grow: 1;
+}
+
+.text-input {
+    flex-grow: 1;
+    min-width: 10rem;
+    padding: 0.35rem 0.5rem;
+    border: 1px solid $ui-black-transparent;
+    border-radius: 0.35rem;
+    font-family: monospace;
+    font-size: 0.85rem;
+}
+
+.viewer {
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+    margin: 0 0.75rem 0.75rem;
+    min-height: 300px;
+}
+
+.viewer-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.35rem 0;
+    font-family: monospace;
+}
+
+.viewer-editor {
+    flex-grow: 1;
+    height: 320px;
+    border: 1px solid $ui-black-transparent;
+    border-radius: 0.5rem;
+    overflow: hidden;
+}
+
+.picker {
+    display: flex;
+    gap: 0.75rem;
+    margin: 0 0.75rem 0.75rem;
+    min-height: 220px;
+}
+
+.picker-list {
+    flex: 1 1 50%;
+    overflow: auto;
+    max-height: 300px;
+    border: 1px solid $ui-black-transparent;
+    border-radius: 0.5rem;
+}
+
+.picker-item {
+    display: block;
+    width: 100%;
+    text-align: left;
+    background: none;
+    border: none;
+    border-bottom: 1px solid $ui-black-transparent-10;
+    padding: 0.4rem 0.6rem;
+    cursor: pointer;
+    color: $text-primary;
+    font-size: 0.85rem;
+}
+
+.picker-item-selected {
+    background: $ui-primary;
+    font-weight: 600;
+}
+
+.picker-item-kind {
+    color: $text-primary-transparent;
+    font-size: 0.75rem;
+    margin-left: 0.35rem;
+}
+
+.picker-preview {
+    flex: 1 1 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem;
+    border: 1px solid $ui-black-transparent;
+    border-radius: 0.5rem;
+}
+
+.preview-image {
+    max-width: 100%;
+    max-height: 180px;
+    background:
+        repeating-conic-gradient($ui-tertiary 0% 25%, $ui-white 0% 50%)
+        50% / 16px 16px;
+    border: 1px solid $ui-black-transparent;
+}
+
+.preview-text {
+    text-align: center;
+    font-size: 0.8rem;
+}
+
+.preview-actions {
+    display: flex;
+    gap: 0.5rem;
+}

@@ -1,0 +1,71 @@
+{
+  "categories": [
+    {
+      "id": "c3gpio",
+      "name": "Header GPIO",
+      "color1": "#4C97FF",
+      "color2": "#3373CC",
+      "color3": "#3373CC",
+      "blocks": [
+        {
+          "opcode": "toggle",
+          "blockType": "command",
+          "text": "toggle pin [PIN]",
+          "arguments": { "PIN": { "type": "number", "menu": "pins", "default": "1" } },
+          "python": { "code": "c3gpio.gpio_toggle(${PIN=1})\n", "imports": ["import c3gpio"] }
+        },
+        {
+          "opcode": "pulse",
+          "blockType": "command",
+          "text": "pulse pin [PIN] [LEVEL] for [MS] ms",
+          "arguments": {
+            "PIN": { "type": "number", "menu": "pins", "default": "1" },
+            "LEVEL": { "type": "string", "menu": "level", "default": "1" },
+            "MS": { "type": "number", "default": "100" }
+          },
+          "python": { "code": "c3gpio.gpio_pulse(${PIN=1}, ${MS=100}, ${LEVEL=1})\n", "imports": ["import c3gpio"] }
+        },
+        "---",
+        {
+          "opcode": "pressed",
+          "blockType": "boolean",
+          "text": "button on pin [PIN] pressed? (to GND)",
+          "arguments": { "PIN": { "type": "number", "menu": "pins", "default": "1" } },
+          "python": { "code": "c3gpio.gpio_pressed(${PIN=1})", "order": "ATOMIC", "imports": ["import c3gpio"] }
+        },
+        {
+          "opcode": "readPullup",
+          "blockType": "reporter",
+          "text": "read pin [PIN] with pull-up",
+          "arguments": { "PIN": { "type": "number", "menu": "pins", "default": "1" } },
+          "python": { "code": "c3gpio.gpio_read_pullup(${PIN=1})", "order": "ATOMIC", "imports": ["import c3gpio"] }
+        },
+        {
+          "opcode": "pulseLength",
+          "blockType": "reporter",
+          "text": "length of [LEVEL] pulse on pin [PIN] (µs, wait up to [MS] ms)",
+          "arguments": {
+            "PIN": { "type": "number", "menu": "pins", "default": "1" },
+            "LEVEL": { "type": "string", "menu": "level", "default": "1" },
+            "MS": { "type": "number", "default": "1000" }
+          },
+          "python": {
+            "code": "c3gpio.gpio_pulse_length(${PIN=1}, ${LEVEL=1}, ${MS=1000})",
+            "order": "ATOMIC",
+            "imports": ["import c3gpio"]
+          }
+        }
+      ],
+      "menus": {
+        "pins": { "acceptReporters": true, "source": "pins" },
+        "level": {
+          "acceptReporters": true,
+          "items": [
+            { "text": "high", "value": "1" },
+            { "text": "low", "value": "0" }
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "packVersion": 2,
+  "id": "c3-header-buzzer",
+  "name": "C3 header: buzzer",
+  "description": "A passive piezo buzzer on a header pin: tones by frequency or note name, rests, simple melodies.",
+  "version": "1.0.0",
+  "icon": "icon.svg",
+  "boards": ["spotpear-c3-minitv-144"],
+  "requires": {
+    "api": ">=1.5",
+    "features": ["gpio", "pwm"]
+  },
+  "peripherals": [{ "id": "buzzer", "name": "Passive buzzer", "bus": "gpio" }],
+  "driver": "buzzer.py",
+  "blocks": "blocks.json"
+}

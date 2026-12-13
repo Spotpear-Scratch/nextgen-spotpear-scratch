@@ -1,0 +1,14 @@
+# SpotPear C3 MiniTV partition table.
+#
+# This is the layout of the image that shipped as version 51c793e3bd (decoded from the staged
+# partition-table.bin): the old overlay's partitions.csv (4 MB factory + 12 MB FAT) was never
+# selected because CONFIG_PARTITION_TABLE_CUSTOM_FILENAME stayed commented out, so the build fell
+# back to ports/esp32/partitions-4MiB.csv. Kept identical so a firmware update does not move or
+# reformat the user's vfs (main.py survives). The remaining 12 MB of the 16 MB flash are unused;
+# growing vfs is a "next major image" change (plan decision 7).
+#
+# Name,   Type, SubType, Offset,  Size, Flags
+nvs,      data, nvs,     0x9000,  0x6000,
+phy_init, data, phy,     0xf000,  0x1000,
+factory,  app,  factory, 0x10000, 0x300000,
+vfs,      data, fat,     0x310000, 0xF0000,

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">
+  <!-- the chip package, its top edge open where the arrow enters; no pins on the top side -->
+  <path d="M25 14H18a4 4 0 0 0-4 4v28a4 4 0 0 0 4 4h28a4 4 0 0 0 4-4V18a4 4 0 0 0-4-4h-7" stroke-width="5"/>
+  <!-- two pins on each of the other three sides -->
+  <path d="M26 52v7M38 52v7M5 26h7M5 38h7M52 26h7M52 38h7" stroke-width="5" stroke-linecap="butt"/>
+  <!-- the arrow pointing down into the centre of the chip -->
+  <path d="M32 3v26" stroke-width="6"/>
+  <path d="M22 27h20L32 42Z" fill="#fff" stroke="none"/>
+</svg>

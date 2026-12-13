@@ -1,0 +1,241 @@
+import PropTypes from 'prop-types';
+import React from 'react';
+import bindAll from 'lodash.bindall';
+
+import {connect} from 'react-redux';
+import {compose} from 'redux';
+import {injectIntl, defineMessages} from 'react-intl';
+
+import VM from '@scratch/scratch-vm';
+import intlShape from '../lib/intlShape.js';
+import analytics from '../lib/analytics';
+import {closeUploadProgress} from '../reducers/modals';
+import {showAlertWithTimeout} from '../reducers/alerts';
+
+import UploadProgressComponent, {PHASES} from '../components/upload-progress/upload-progress.jsx';
+
+const messages = defineMessages({
+    uploadErrorMessage: {
+        defaultMessage: 'Upload error',
+        description: 'Prompt for upload error',
+        id: 'gui.uploadProgress.uploadErrorMessage'
+    },
+    uploadTimeout: {
+        defaultMessage: 'Upload timeout',
+        description: 'Prompt for upload timeout',
+        id: 'gui.uploadProgress.uploadTimeoutMessage'
+    }
+});
+
+const UPLOAD_TIMEOUT_TIME = 60 * 1000; // 60s
+const AUTO_CLOSE_TIME = 3 * 1000; // 3s
+
+class UploadProgress extends React.Component {
+    constructor (props) {
+        super(props);
+        bindAll(this, [
+            'handleAbort',
+            'handleCancel',
+            'handleConnectionLostError',
+            'handleHelp',
+            'handleSetUploadAbortEnabled',
+            'handleStdout',
+            'handleUploadError',
+            'handleUploadSuccess',
+            'handleUploadTimeout',
+            'handleStopAutoClose'
+        ]);
+        this.state = {
+            device: this.props.deviceData.find(dev => dev.deviceId === props.deviceId),
+            phase: PHASES.uploading,
+            abortEnabled: false,
+            text: '',
+            autoCloseCount: AUTO_CLOSE_TIME
+        };
+        this.uploadTimeout = null;
+        this.autoCloseInterval = null;
+        this.scrollableRef = React.createRef();
+    }
+    componentDidMount () {
+        this.props.vm.addListener('PERIPHERAL_UPLOAD_STDOUT', this.handleStdout);
+        this.props.vm.addListener('PERIPHERAL_UPLOAD_ERROR', this.handleUploadError);
+        this.props.vm.addListener('PERIPHERAL_CONNECTION_LOST_ERROR', this.handleConnectionLostError);
+        this.props.vm.addListener('PERIPHERAL_UPLOAD_SUCCESS', this.handleUploadSuccess);
+        this.props.vm.addListener('PERIPHERAL_SET_UPLOAD_ABORT_ENABLED', this.handleSetUploadAbortEnabled);
+        // If the upload produces no output for a while, switch to the timeout
+        // phase so the user can close the modal.
+        this.restartUploadTimeout();
+        analytics.event({
+            category: 'devices',
+            action: 'uploading',
+            label: this.props.deviceId
+        });
+    }
+    componentWillUnmount () {
+        this.props.vm.removeListener('PERIPHERAL_UPLOAD_STDOUT', this.handleStdout);
+        this.props.vm.removeListener('PERIPHERAL_UPLOAD_ERROR', this.handleUploadError);
+        this.props.vm.removeListener('PERIPHERAL_CONNECTION_LOST_ERROR', this.handleConnectionLostError);
+        this.props.vm.removeListener('PERIPHERAL_UPLOAD_SUCCESS', this.handleUploadSuccess);
+        this.props.vm.removeListener('PERIPHERAL_SET_UPLOAD_ABORT_ENABLED', this.handleSetUploadAbortEnabled);
+        clearTimeout(this.uploadTimeout);
+        clearInterval(this.autoCloseInterval);
+    }
+    restartUploadTimeout () {
+        clearTimeout(this.uploadTimeout);
+        this.uploadTimeout = setTimeout(this.handleUploadTimeout, UPLOAD_TIMEOUT_TIME);
+    }
+    handleAbort () {
+        this.props.vm.abortUploadToPeripheral(this.props.deviceId);
+        clearTimeout(this.uploadTimeout);
+        this.setState({abortEnabled: false});
+    }
+    handleCancel () {
+        this.props.onCloseUploadProgress();
+    }
+    handleHelp () {
+        if (this.state.device && this.state.device.helpLink) {
+            window.open(this.state.device.helpLink, '_blank');
+        }
+        analytics.event({
+            category: 'devices',
+            action: 'upload help',
+            label: this.props.deviceId
+        });
+    }
+    handleStdout (data) {
+        this.setState(prevState => ({
+            text: prevState.text + data.message
+        }));
+        if (this.scrollableRef.current) {
+            this.scrollableRef.current.scrollToBottom();
+        }
+        this.restartUploadTimeout();
+    }
+    handleSetUploadAbortEnabled (enabled) {
+        this.setState({abortEnabled: Boolean(enabled)});
+    }
+    handleConnectionLostError (data) {
+        this.setState(prevState => ({
+            text: `${prevState.text + data.message} ${data.deviceId}\r\n`,
+            phase: PHASES.error
+        }));
+        clearTimeout(this.uploadTimeout);
+    }
+    handleUploadError (data) {
+        // if the upload has already succeeded, ignore late errors.
+        if (this.state.phase !== PHASES.success) {
+            this.setState(prevState => ({
+                text: `${prevState.text + data.message}\r\n` +
+                    `${this.props.intl.formatMessage(messages.uploadErrorMessage)}\r\n`,
+                phase: PHASES.error
+            }));
+            this.props.onUploadError();
+            analytics.event({
+                category: 'devices',
+                action: 'upload error',
+                label: this.props.deviceId
+            });
+            clearTimeout(this.uploadTimeout);
+        }
+    }
+    handleUploadSuccess (aborted) {
+        // if aborted, don't show the success alert.
+        if (aborted) {
+            this.setState({
+                phase: PHASES.aborted
+            });
+        } else {
+            this.setState({
+                phase: PHASES.success
+            });
+            this.props.onUploadSuccess();
+        }
+        clearInterval(this.autoCloseInterval);
+        this.autoCloseInterval = setInterval(() => {
+            const remaining = this.state.autoCloseCount - 1000;
+            this.setState({autoCloseCount: remaining});
+            if (remaining <= 0) {
+                clearInterval(this.autoCloseInterval);
+                this.autoCloseInterval = null;
+                this.handleCancel();
+            }
+        }, 1000);
+
+        clearTimeout(this.uploadTimeout);
+    }
+    handleUploadTimeout () {
+        this.setState(prevState => ({
+            text: `${prevState.text}\r\n${this.props.intl.formatMessage(messages.uploadTimeout)}`,
+            phase: PHASES.timeout
+        }));
+        this.props.onUploadError();
+        analytics.event({
+            category: 'devices',
+            action: 'upload timeout',
+            label: this.props.deviceId
+        });
+    }
+    handleStopAutoClose () {
+        if (this.autoCloseInterval) {
+            clearInterval(this.autoCloseInterval);
+            this.autoCloseInterval = null;
+            this.setState({
+                autoCloseCount: 0
+            });
+        }
+    }
+
+    render () {
+        const device = this.state.device;
+        return (
+            <UploadProgressComponent
+                connectionSmallIconURL={device && device.connectionSmallIconURL}
+                name={device && device.name}
+                abortEnabled={this.state.abortEnabled}
+                autoCloseCount={this.state.autoCloseCount}
+                onAbort={this.handleAbort}
+                onCancel={this.handleCancel}
+                onHelp={device && device.helpLink ? this.handleHelp : null}
+                onStopAutoClose={this.handleStopAutoClose}
+                text={this.state.text}
+                phase={this.state.phase}
+                scrollableRef={this.scrollableRef}
+            />
+        );
+    }
+}
+
+UploadProgress.propTypes = {
+    deviceData: PropTypes.arrayOf(PropTypes.shape({
+        connectionSmallIconURL: PropTypes.string,
+        deviceId: PropTypes.string,
+        helpLink: PropTypes.string,
+        name: PropTypes.oneOfType([PropTypes.string, PropTypes.node])
+    })).isRequired,
+    deviceId: PropTypes.string.isRequired,
+    intl: intlShape.isRequired,
+    vm: PropTypes.instanceOf(VM).isRequired,
+    onCloseUploadProgress: PropTypes.func.isRequired,
+    onUploadError: PropTypes.func.isRequired,
+    onUploadSuccess: PropTypes.func.isRequired
+};
+
+const mapStateToProps = state => ({
+    deviceData: state.scratchGui.deviceData.deviceData,
+    deviceId: state.scratchGui.device.deviceId,
+    vm: state.scratchGui.vm
+});
+
+const mapDispatchToProps = dispatch => ({
+    onCloseUploadProgress: () => dispatch(closeUploadProgress()),
+    onUploadError: () => showAlertWithTimeout(dispatch, 'uploadError'),
+    onUploadSuccess: () => showAlertWithTimeout(dispatch, 'uploadSuccess')
+});
+
+export default compose(
+    injectIntl,
+    connect(
+        mapStateToProps,
+        mapDispatchToProps
+    )
+)(UploadProgress);

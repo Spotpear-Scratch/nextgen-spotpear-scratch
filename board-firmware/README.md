@@ -1,0 +1,530 @@
+# board-firmware — lv_micropython images for the SpotPear boards (WS7)
+
+Two boards on one pinned lv_micropython tree:
+
+| Board | Directory | Chip | Panel | Status |
+|---|---|---|---|---|
+| `SPOTPEARC3` | `boards/SPOTPEARC3/` | ESP32-C3, 16 MB flash | ST7735 128×128 (`st77xx.py`) | rebuild of the shipped MiniTV image with the bootloader hook and pinned deps |
+| `SPOTPEARS3AMOLED143` | `boards/SPOTPEARS3AMOLED143/` | ESP32-S3-PICO-1-N8R8 (8 MB flash, 8 MB octal PSRAM) | CO5300 466×466 AMOLED over QSPI (`cmodules/co5300` + `amoled.py`) | new port: display, touch, audio, battery, BLE direct mode, OTA — build-verified only |
+
+Hardware facts for the AMOLED board: `docs/amoled-143c-hardware.md`. Plan context: `../docs/README.SpotPearPlan.md`
+§2.4 (4–6), §3.5, §4.4, §6 (6–8).
+
+## Layout
+
+```
+board-firmware/
+  Makefile                  pinned build entry points (below)
+  boards/SPOTPEARC3/        mpconfigboard.{h,cmake}, sdkconfig.c3usb, partitions.csv, manifest.py,
+                            _boot.py, modules/{spotpear.py, st77xx.py, spotpear_board.py, ...}
+  boards/SPOTPEARS3AMOLED143/
+                            mpconfigboard.{h,cmake}, sdkconfig.board, partitions.csv, manifest.py,
+                            _boot.py, modules/{spotpear.py, amoled.py, cst820.py, es8311.py, es7210.py,
+                            battery.py, button.py, led.py, power.py, spotpear_board.py, ble_serial.py,
+                            ota.py, flashbdev.py, inisetup.py}
+  boards/SPOTPEARS3LCD128BOX/
+                            the ESP32-S3-LCD-1.28-BOX (docs/design-lcd-128-box.md): mpconfigboard.{h,cmake},
+                            sdkconfig.board (16 MB), partitions.csv, manifest.py, _boot.py (power hold, /sd),
+                            modules/{spotpear.py, lcd128.py, cst820.py, es8311.py, battery.py, button.py,
+                            led.py (WS2812), power.py, spotpear_board.py, ble_serial.py, ota.py, ...}
+  modules-common/           Python shared by the boards, symlinked into each modules/ and frozen by every
+                            manifests: spotpear_draw.py (the canvas every drawing block paints into)
+  cmodules/co5300/          user C module: esp_lcd_panel_io_spi in quad mode for the AMOLED
+  cmodules/gc9a01/          user C module: esp_lcd_panel_io_spi (4-wire) for the 1.28 BOX's GC9A01A
+  cmodules/spotpear_pdm/    user C module: the I2S PDM transmitter, sampled sound and sine tones on one pin (both images)
+  cmodules/spotpear_adpcm/  user C module: IMA ADPCM block decoder + PCM gain for the sound files (both images)
+  tests/                    MicroPython test set (run-tests.sh, *.py + *.py.exp, fakes/)
+  tools/gen_api.py          api.json + frozen spotpear_api.py from the board modules (ast)
+  tools/check_api_compat.py append-only check between two api.json files
+  tools/stage.py            copies images + api.json, writes firmware.json, updates the board manifest
+  tools/serial_ready.py     puts the port back in the state the browser can read (after esptool)
+  tools/tests/              pytest for the three tools
+  docs/                     hardware notes
+```
+
+The work tree is `../.tools/lv_micropython` (git-ignored, ~2 GB with submodules); `boards/*` are symlinked into
+`ports/esp32/boards/` there. Generated (ignored) files under `boards/<BOARD>/`: `spotpear_version.h`,
+`api.json` and `modules/spotpear_api.py` (both from `make api-<BOARD>`). Previous staged images go
+to `.staged/` (ignored).
+
+## Pinned versions
+
+| What | Value |
+|---|---|
+| lv_micropython | `acfeb7b7ead9eedc636d2d82c8a8d9908ea5ffac` (MicroPython v1.24.1) |
+| `user_modules/lv_binding_micropython` | `f33add088fb69b41fd01f0a9e5f3424005bf04f2` (LVGL v9.3.0) |
+| ESP-IDF | `v5.2.2` at `IDF_PATH` (default `../Web-Polyfill-Serial/upLGVL/esp-idf` next to the repository); Python env `~/.espressif/python_env/idf5.2_py3.13_env`, CMake `~/.espressif/tools/cmake/3.30.2` |
+| Host build | GCC 16: `HOST_CFLAGS_EXTRA=-Wno-unterminated-string-initialization` (new -Werror warning in `py/emitinline*.c`) |
+
+`make check-idf` refuses to build if `IDF_PATH` is not exactly at the tag. The old tree at
+`Web-Polyfill-Serial/upLGVL/uplvgl/board_firmware/lv_micropython` is the same lv_micropython commit;
+the live `51c793e3bd` image came from it.
+
+### Patches to the pinned tree
+
+`patches/*.patch` are applied once to the checkout by `make patch` (idempotent: each patch is skipped
+when `git apply --check -R` says it is already in). `link-boards`, and so every build, depends on it.
+
+| Patch | Why |
+|---|---|
+| `0001-esp32-lv_deinit-on-soft-reset.patch` | LVGL allocates on the MicroPython heap (`LV_STDLIB_MICROPYTHON`). After a soft reboot `lv_is_initialized()` is still true while every display, screen and callback is garbage, and the next `init_display()` faults (`Guru Meditation Error: Load access fault`, reproduced on the C3 on every soft reboot after the display was used, which is what an upload does). `ports/esp32/main.c` now calls `lv_deinit()` before `gc_sweep_all()`, while the objects are valid. |
+| `0004-esp32-usb-serial-jtag-drain-at-init.patch` | `ports/esp32/usb_serial_jtag.c`: a packet that reaches the USB-Serial-JTAG in the first ~0.45 s after a reset (the editor probing a board it has just reset, a host write left pending) sat in the RX FIFO with its interrupt already cleared; nothing ever read it, the peripheral NAKed every later packet and the board was deaf until a bootloader round trip. `usb_serial_jtag_init()` drains the FIFO once the interrupt is armed. The ISR also reads a packet when the 260-byte stdin ring buffer is full (a program that never reads stdin while the host keeps sending): the interrupt character still counts, the other bytes are dropped, so Ctrl-C always stops a program (measured on the C3 2026-09-10, TODO 74). |
+| `0003-esp32-spotpear-pdm-soft-reset.patch` | `ports/esp32/main.c` calls `spotpear_pdm_soft_reset()` in the soft-reset teardown (next to `machine_pwm_deinit_all()`): the PDM output's I2S channel and its ISR outlived the reset and the handler root pointer (not cleared by `mp_init`) pointed into the swept heap, so the first DMA callback of the next upload printed garbage into the REPL stream or rebooted the board (seen by the user 2026-09-10 uploading a second sound program). |
+| `0005-esp32-machine-i2s-mck.patch` | `ports/esp32/machine_i2s.c` + `mpconfigport.h`: `machine.I2S(..., mck=Pin(n))` drives the I2S master clock out of a pin (`MICROPY_PY_MACHINE_I2S_MCK`, the extmod already parses the keyword; the ESP32 port hard-coded `mclk = I2S_GPIO_UNUSED`). The ES8311 of the S3 boards needs MCLK = 256 x the sample rate; without the patch every `machine.I2S(mck=...)` raised `TypeError: extra keyword arguments given` (the user on the 1.28 BOX, 2026-09-12: no playback, no tone, no recording). |
+| `0002-lvgl-fonts.patch` | The font set of both images in the binding's `lv_conf.h` (docs/design-display-drawing.md, decision 11): Montserrat 14/16 (4 bpp) off, UNSCII 8/16 on, `LV_FONT_CUSTOM_DECLARE` for the three fonts of `cmodules/spotpear_fonts/`, `LV_FONT_DEFAULT` = our 2-bit Montserrat 14. |
+
+## Commands
+
+```
+make setup                        # clone + pin lv_micropython, init submodules, build mpy-cross
+make unix                         # host micropython (ports/unix, standard variant) for the tests
+make test                         # tools pytest + tests/run-tests.sh (24 board tests) + upstream tests/basics
+make api-SPOTPEARC3               # boards/SPOTPEARC3/{api.json, modules/spotpear_api.py} (build-* does this first)
+make check-api                    # committed api.json == fresh generation, append-only vs the committed one
+make build-SPOTPEARC3             # -> .tools/lv_micropython/ports/esp32/build-SPOTPEARC3/
+make build-SPOTPEARS3AMOLED143
+make deploy-<BOARD> PORT=/dev/ttyACM0
+make monitor-<BOARD> PORT=/dev/ttyACM0
+make erase-<BOARD>  PORT=...
+make stage-<BOARD>                # copy images + api.json + firmware.json into the GUI (see below)
+make release-<BOARD> [DRY_RUN=1]  # publish the staged images as GitHub release firmware.release (see below)
+make clean / make mrproper        # drop build dirs / drop the whole work tree
+```
+
+Each `build-<BOARD>` first writes `boards/<BOARD>/spotpear_version.h` with
+`#define SPOTPEAR_FW_VERSION "<git rev-parse --short=10 HEAD>"` (only when it changes), which
+`mpconfigboard.h` folds into `MICROPY_HW_BOARD_NAME` as `"... (version <sha>)"`. The editor compares
+that part of the banner (`os.uname().machine`) with `firmware.json`.
+
+`stage-<BOARD>` copies `bootloader.bin`, `partition-table.bin`, `micropython.bin` (plus any other
+image in the build's `flasher_args.json`, e.g. `ota_data_initial.bin`) into a folder per version in
+`@spotpear/boards` (`../openblocks/packages/spotpear-boards/boards/<board-id>/firmware/<version>/`, under the
+folder the editor serves as `static/boards/<board-id>/`; ignored by git: images are published as GitHub releases,
+docs/design-repo-migration.md 4-7), writes `firmware.json` there, copies the
+board's `api.json` next to the manifest, and sets `firmware.version`, `firmware.built` (the image's MicroPython
+build date, read from the banner string in `micropython.bin`; the board reports the same date in
+`info()["built"]`), `firmware.apiVersion`, the
+flash settings of the build, `firmware.images` (each with its `size` and `sha256`: the editor refuses a download
+that does not match, before it touches the board) and `firmware.release` (`fw-<board id>-<api>-<version>`) in that
+board's `manifest.json` (every other key is left alone; the file keeps its prettier formatting). A manifest that
+reuses the board's images through `../<board-id>/firmware/` (example-blink) gets the same firmware section
+(`--shared-by`):
+
+```json
+{"version": "0399752360", "apiVersion": "1.0.0", "board": "SPOTPEARC3", "chip": "esp32c3",
+ "flashSize": "16MB", "flashMode": "dio", "flashFreq": "80m",
+ "images": [{"name": "bootloader.bin", "addr": 0, "url": "firmware/0399752360/bootloader.bin", "size": 17376,
+             "sha256": "…"}, ...]}
+```
+
+Board ids: `SPOTPEARC3` → `spotpear-c3-minitv-144`, `SPOTPEARS3AMOLED143` → `spotpear-s3-amoled-143`.
+The version in the descriptor is read out of `micropython.bin` (the HEAD at build time); the stager
+warns if HEAD has moved since, and if `api.json` is newer than the image (rebuild). Images of a
+different version already in the board folder (another version's folder, or the flat `firmware/*.bin` layout of
+before) are moved to `board-firmware/.staged/<BOARD>/previous-<version>/` (with a copy of the manifest and
+api.json of that version) first; nothing is deleted and nothing old stays inside the boards package.
+
+`release-<BOARD>` (`tools/release.py`) checks every staged file against the manifest's sha256 and publishes the
+images, `firmware.json`, `SHA256SUMS` and the licences of MicroPython, LVGL and ESP-IDF as the GitHub release
+`firmware.release` in `FIRMWARE_REPO` (default `Spotpear-Scratch/nextgen-spotpear-scratch`). A release that exists
+already is never replaced; `DRY_RUN=1` checks and prints the command only. The site's deploy copies the current
+image and the 5 before it from the releases onto the site (decision 6).
+
+## What was built (2026-09-08, version `0399752360`, API 1.0.0)
+
+| | C3 (`SPOTPEARC3`) | S3 AMOLED (`SPOTPEARS3AMOLED143`) |
+|---|---|---|
+| `micropython.bin` | 2,979,056 B (166,672 left in the 3 MB slot) | 2,637,072 B (508,656 left in each 3 MB OTA slot) |
+| `bootloader.bin` / `partition-table.bin` | 17,376 / 3,072 | 19,152 / 3,072 (+ `ota_data_initial.bin` 8,192 at 0xd000) |
+| Flash | 16 MB, DIO, 80 MHz (same as the shipped image) | 8 MB, QIO (esptool mode `dio`), 80 MHz |
+| Partitions | nvs, phy_init, factory 3 MB @0x10000, vfs 960 K @0x310000 | nvs, otadata, phy_init, ota_0/ota_1 3 MB, assets 512 K, vfs 1472 K (LittleFS) |
+| Console | UART0 + USB-Serial-JTAG | UART0 + USB-Serial-JTAG (VID 303A PID 1001; TinyUSB off) |
+| Radio | BLE (NimBLE) + WiFi | BLE (NimBLE) + WiFi, `ble_serial` direct mode started by `_boot.py` |
+
+The C3 partition layout is the one decoded from the staged `partition-table.bin` of `51c793e3bd`
+(the old overlay's own `partitions.csv` was never selected: `CONFIG_PARTITION_TABLE_CUSTOM_FILENAME`
+was commented out, so the build used `partitions-4MiB.csv`). It is now explicit and unchanged so a
+firmware update keeps the user's vfs. The other 12 MB stay unused until a major image (plan
+decision 7).
+
+## API conventions (docs/design-packs-and-capabilities.md section 1)
+
+* One API, ours: snake_case functions in `spotpear.py`, numeric indices for pins, buttons and
+  timers (`set_pin(1, 1)`, `get_button(2)`, `set_timer(3, ...)`), options as keyword arguments
+  with defaults (`set_pwm(n, duty, freq=1000)`), plain return types (`int`, `str`, `bool`, tuples of
+  those). No device objects and no micro:bit shims: the block templates are retargeted to these
+  names instead.
+* Append-only: a function or parameter is never removed or reordered, a new parameter always has a
+  default, a removal becomes a shim that warns. Newer firmware runs older programs.
+* `API_VERSION` (semver, in `spotpear.py`, both boards): MINOR for additions (a new function or
+  parameter), PATCH for behaviour fixes, MAJOR never in normal operation. Generated programs
+  start with `require_api("1.0")`; an older board raises
+  `RuntimeError("This program needs firmware API 1.2, this board has 1.0: update the firmware from the editor")`
+  (same major and at least the requested minor.patch pass). `spotpear_board.info()` reports it as
+  `api`, `spotpear_board.api_lines()` hands the frozen table over as string pieces of at most 120
+  characters (`api()` is their join, kept for API 1.0 callers).
+* `api.json` flow: `make api-<BOARD>` (part of every `build-<BOARD>`) runs `tools/gen_api.py`,
+  which walks the board modules with the host `ast` (`spotpear`, `spotpear_board`, `power`,
+  `cst820`, `es8311`, `es7210`, `battery`, `button`, `led`, `ble_serial`, `ota`, `amoled` —
+  whichever exist) and writes `boards/<BOARD>/api.json` plus `modules/spotpear_api.py`. The frozen
+  module holds **string constants only** (`API_VERSION`, `BOARD`, `API_JSON` = the compact JSON in
+  pieces of at most 120 characters): strings of a frozen module live in flash, whereas a dict
+  literal is rebuilt on the heap at every import (6.8 KB on the C3) and serialising it needs as
+  much again, which a running display program cannot spare (about 4 KB free) — that is how
+  `api()` came to fail with MemoryError and the editor to report "not a compatible API" on a
+  healthy board. `spotpear_board.api_lines()` returns the pieces (272 bytes to import, measured)
+  and the editor prints them one per line; `api()` joins them. Public
+  names only: functions with `params` (name, `default` as source text), `required`, `varargs`,
+  `kwargs`; classes with their `functions` (`__init__` included, `self` listed) and `constants`;
+  module `constants` (public names bound by assignment, source order). `make stage-<BOARD>`
+  copies the file to `openblocks/packages/spotpear-boards/boards/<board-id>/api.json`, the
+  committed baseline that `@spotpear/boards` audits every template call against.
+  `make check-api` regenerates, runs `tools/check_api_compat.py <committed> <fresh>` (append-only:
+  nothing removed, no parameter removed/reordered, no default dropped, no new parameter without
+  a default, version not backwards, major unchanged; a warning when additions come without a
+  minor bump) and then fails unless the two files are identical, so an API change without a
+  rebuild + restage cannot land.
+* Wireless is ESP-NOW on the Wi-Fi radio (`radio_on/off/send/receive/set_channel/config`): every
+  frame is one group byte plus the payload (so 249 payload bytes; longer messages are truncated
+  with a printed warning), sent to the broadcast peer `ff:ff:ff:ff:ff:ff`; frames from another
+  group are ignored so classes can share a channel. Received messages queue up to 16 entries
+  (oldest dropped, `radio_dropped()` counts). `radio_on()` activates the station interface without
+  joining anything; `radio_off()` deactivates it again only if `radio_on()` started it. The channel
+  (1..13) can only be set while the station is not joined to an access point: a joined station
+  follows its AP's channel, so `radio_set_channel()` raises `RuntimeError` then (proper Wi-Fi
+  blocks are TODO 42, BLE board-to-board TODO 43). The S3 manifest freezes the port's `espnow.py`
+  wrapper (the C3 overlay carries its own copy); `_espnow` is linked in both images.
+
+## Board API (what generated programs call)
+
+Both `spotpear.py` modules expose the same names; the S3 keeps the C3 semantics unless noted.
+
+| Function | C3 MiniTV | S3 AMOLED 1.43 |
+|---|---|---|
+| `API_VERSION`, `api_version()`, `require_api(spec)` | `"1.5.0"` (1.1 added `api_lines()`; 1.2 the canvas, the pen extras and `rgb()`; 1.3 fonts; 1.4 sprites and shapes; 1.5 engines, sound outputs, notes and tones); see above | same |
+| `board_setup()` | hard reset on soft reset, display, blue screen, buttons, LED off | same, plus `ota.mark_valid()` |
+| `set_timer(1..5, ms, cb)`, `sleep(ms)` | five `machine.Timer(-1)` one-shots | same |
+| `init_display()` | ST7735 over `machine.SPI(1)` | CO5300 via `co5300.Display` + `amoled.AMOLED`, CST820 attached as LVGL pointer |
+| `clear_screen`, `set_screen_background_color`, `draw_pixel/rectangle/line/circle`, `draw_rectangle_outline`, `draw_circle_outline`, `draw_rounded_rectangle`, `draw_arc`, `display_text_at_position`, `rgb(r, g, b)` | every one paints into the full-screen canvas that `init_display()` creates (`spotpear_draw.Canvas`, 128×128 RGB565 = 32 KB, one LVGL object; framebuf in C for fill/pixel/rect/circle/1-px lines, LVGL's draw API through a canvas layer for text, thick lines, outlines, rounded corners and arcs); nothing is allocated per call and the functions return None. `clear_screen` fills the canvas and deletes every widget above it; `set_screen_background_color` (the "fill screen with" block) fills the canvas. Colours are `0xRRGGBB` through `rbg_to_rgb()` → `spotpear_draw.to_rgb()`, the one place the order is decided (`SWAP_GB = True`: the MiniTV panel exchanges green and blue, checked by eye, TODO 49). `docs/design-display-drawing.md` | identical code on a 466×466 canvas (434 KB, PSRAM) |
+| `parse_matrix`, `draw_grid(grid, border, colour, w, h)` | lit cells filled with a 1-px border, painted into the canvas (16×16 heart: 4.7 ms, 0 bytes) | identical; a request at exactly 128×128 (the generator's constant) is scaled to 466×466 (`SCALE_LEGACY_GRID`) |
+| `set_led(0/1)` | GPIO11 | GPIO5, active low per the schematic (`led.py`, `ACTIVE_HIGH = False`; the pin is taken over high) |
+| `set_pin(1..5, level)` | `PIN_MAP` = GPIO 1/6/21/20/7 (silk names IO1, IO6, IO21, IO20, IO7 in `PIN_NAMES`; IO20/IO21 are UART0's pads, where the ROM bootloader prints its banner at reset — the REPL itself is on USB-Serial-JTAG), 1 = high (`PIN_INVERT = False`); takes the pin back from PWM | raises `RuntimeError` — no user pads; `PIN_MAP` can map a pad, everything below then works on it |
+| `set_pwm(n, duty_0_1023, freq=1000)` | `machine.PWM`, 1023 = always high, one object per pin | same when mapped |
+| `read_pin(n)` | 0/1 (pin switched to input) | same when mapped |
+| `read_analog(n)` | 0..4095 over 0..3.3 V, `ADC_PINS = (1,)` only (ESP32-C3 ADC1 = GPIO0..4), others `RuntimeError` | `ADC_PINS = ()` |
+| `pin_touched(n)` | `RuntimeError("no touch pads on this board")` (no touch peripheral) | 0/1 from `machine.TouchPad` when the mapped GPIO is 1..14 (`TOUCH_THRESHOLD`), else the same error |
+| `get_button(n, event="pressed")`, `set_button_callback(n, cb)` | 0/1 ints, one per debounced *change of state* (`"pressed"`: the pad went down, `"released"`: it came back up), consumed by the read; two buttons K1 = GPIO8, K2 = GPIO10, "other" = both within 200 ms; the first call registers the interrupts on both edges (a generated program calls `init_display()`, never `board_setup()`). The pads have no external resistor: internal pull-up, active-low (`BUTTON_PULL`, `BUTTON_ACTIVE_LEVEL`; swap to `PULL_DOWN` + `1` if a board's buttons short to 3.3 V); the handler waits `BUTTON_SETTLE_MS` = 5 for the contact, edges within `BUTTON_DEBOUNCE_MS` = 50 of an accepted change are bounce, a same-state edge is a glitch (API 1.7.0) | `"released"` is the debounced release of the one BOOT button whatever `n`; the rest as before | one BOOT button: 1 = click, 2 = long press (≥ 0.8 s), other = double click (`button.py`) |
+| `radio_on(channel=None)`, `radio_off()`, `radio_send(text)`, `radio_receive()`, `radio_set_channel(n)`, `radio_config(group=0)`, `radio_dropped()` | ESP-NOW broadcast, see the conventions above | identical |
+| `fs_rm/fs_write/fs_ls/fs_cat`, `freemem()` | | identical |
+| `touch_get()` → `(pressed, x, y, gesture)`, `set_touch_callback(fn)` | — | CST820 on I2C0 (47/48), INT GPIO17 |
+| `set_brightness(0..100)` | — | CO5300 command 0x51 |
+| `pin_gpio(pin)`, `pin_name(gpio)`, `engines()`, `disable(kind, n)` | a header pad by silk name (`"IO6"`) or logical id (2) → GPIO; every engine in existence as `(kind, n, {role: pad})`; release one (`spotpear_engines`, docs/design-engines-and-packs.md) | same; no pads, so `pin_gpio` raises |
+| `enable_i2c(n, sda, scl, freq)`, `i2c(n)`, `i2c_scan(n)`, `i2c_write(n, addr, data)`, `i2c_read(n, addr, nbytes)` | I2C #1 = the hardware controller (implicit on SDA IO6 / SCL IO7 at 100 kHz without an enable), #2.. `machine.SoftI2C`; `i2c(n)` is the shared `machine.I2C` object packs take; hex text in and out (`"0x38 0x76"`) | `i2c(1)` is the internal bus (touch, codecs); `enable_i2c` raises |
+| `enable_uart(n, tx, rx, baud)`, `uart(n)`, `uart_write(n, data)`, `uart_read(n, max_bytes)`, `uart_readline(n)`, `uart_any(n)` | UART #1 = UART1 on any two pads, #2 = UART0 (the console pads) | raises (no pads) |
+| `enable_spi(n, sck, mosi, miso, baud)`, `spi(n)`, `spi_write(n, data)`, `spi_read(n, nbytes, write)` | `machine.SoftSPI` (the display owns SPI2) | raises (no pads) |
+| `enable_pwm(n, pin, freq)`, `pwm(n)`, `pwm_set(n, duty_0_1023, freq)`, `pwm_freq(n, freq)` | six LEDC channels, duty 0 until `pwm_set` | raises (no pads) |
+| `enable_buzzer(n, pin)`, `register_sound_output(kind, n, backend)`, `set_sound_output(kind, n)` / `("buzzer:1")`, `sound_output()`, `sound_output_name()` | a passive buzzer (PWM square wave) as sound output "buzzer #n"; a pack registers its own backend (`tone(freq, ms)`, `set_volume(v)`, optional `tone_start/tone_stop`, `start(rate, ch)/write(buf)/stop()`); the first registered output is used until a program routes the Sound blocks | the codec is the built-in output "codec #1"; a pack output can take over and hand back |
+| `play_tone(hz, ms)`, `play_note(note, ms)`, `tone_start(hz)`, `tone_stop()`, `set_volume(0..100)`, `stop_all_sounds()`, `note_frequency(note)` | through the sound output; `play_note` takes `C4`, `F#5`, `Bb3`, `R` (rest) or a frequency; `RuntimeError("no sound output")` without a buzzer | `play_tone` keeps its `rate` parameter and its sine through the ES8311 unless routed elsewhere; `codec_play_tone`, `codec_volume` are the codec-only functions |
+| `play_wav(path)`, `audio_off()` | — | ES8311 + NS4150 on I2S0 (MCLK38/BCLK39/WS40/DOUT41); `audio_off` stops I2S and powers the codecs down |
+| `mic_level()`, `record_wav(path, ms)` | — | ES7210 on I2S0 DIN42 (exclusive with playback: same BCLK/WS) |
+| `battery_voltage()`, `battery_percent()`, `is_charging()` | — | ADC1 ch3 (GPIO4 ×2), ETA6098 STAT GPIO7 |
+| `board_info()` / `spotpear_board.info()` | `{"board":"spotpear-c3-minitv-144", ...}` | `{"board":"spotpear-s3-amoled-143", ...}` |
+| `spotpear_board.api_lines()`, `api()`, `spotpear_board.probe(request)` | frozen `api.json` as pieces / one line; bus probe (below) | identical |
+
+`spotpear_board.info()` returns one JSON line: `board`, `machine` (banner), `version` (parsed from the
+banner), `micropython` (release), `api` (`API_VERSION`), `features` (list).
+
+### `spotpear_board.probe(request)`
+
+Generic and data-driven (the pack's peripheral entries drive it; the firmware knows no chips):
+only the buses named in the request are touched, errors are reported per bus / per id and never
+raised. `request` is a JSON string or dict, the result one JSON line (`probe_dict()` returns the
+dict):
+
+```json
+{"i2c": [{"bus": 0, "sda": 6, "scl": 7, "freq": 100000, "ids": [{"addr": 118, "reg": 208, "len": 1}]}],
+ "onewire": [{"pin": 1}], "sd": false}
+```
+```json
+{"i2c": [{"bus": 0, "addrs": [21, 24, 118], "ids": [{"addr": 118, "reg": 208, "value": [88]}], "error": null}],
+ "onewire": [{"pin": 1, "roms": ["28ff640e7c1c0327"], "error": null}], "sd": {"present": false}, "ms": 87}
+```
+
+* `i2c`: a bus without `sda`/`scl` is opened on the board's default pins (the S3's internal I2C0
+  with touch + codecs; the board manifest marks those addresses as internal); `"soft": true` uses
+  `machine.SoftI2C` on any pins. Ids are read only for addresses found by the scan (`"error":
+  "no device"` otherwise); `reg` omitted reads raw bytes. `value` is a list of ints.
+* `onewire`: `onewire.OneWire(Pin(pin)).scan()`, ROMs as hex strings.
+* `sd`: `false`/absent → `{"present": false}`; an object of `machine.SDCard` keywords tries to
+  open the card (`size`, `blockSize` when present; both images are built without SD support, so
+  the answer is `{"present": false, "error": "no SD card support in this firmware"}`).
+* `ms`: time spent. A malformed request yields `{"error": "...", "ms": n}`.
+
+### Drivers (S3), hardware only through `machine.*`
+
+`cst820.py` (decode + gestures + INT callback), `es8311.py` (esp_codec_dev 1.5.4 register sequence:
+open / set_fs / start / suspend, volume = default 0..100 → −50..0 dB curve minus 6 dB PA gain into
+register 0x32, mute), `es7210.py` (open / set_fs / start / stop, MIC1+MIC2, 30 dB, gain codes, mute),
+`battery.py`, `button.py` (debounce 30 ms, double 300 ms, long 800 ms), `led.py`, `power.py`
+(codec LDO GPIO18, PA GPIO46, light/deep sleep), `amoled.py`, `ble_serial.py`, `ota.py`.
+
+### The serial port and the browser (TODO 47)
+
+`esptool` and every other pyserial program set the tty's `VMIN` to 0. A read with no data waiting
+then *succeeds with zero bytes* instead of failing with EAGAIN, and Chromium's serial backend --
+which tries one read immediately after opening -- treats a zero-byte read as `DEVICE_LOST`. The
+page sees `NetworkError: The device has been lost` on a board that is perfectly healthy, and
+because `VMIN` belongs to the tty rather than to the open file, it stays broken for every later
+opener until the device is unplugged. That is why a replug was the only known cure.
+
+    python3 tools/serial_ready.py            # VMIN back to 1: the browser can read the port again
+    python3 tools/serial_ready.py --reset    # pulse EN first, for a board that has gone quiet
+    make serial-ready PORT=/dev/ttyACM0      # the same, and run after deploy-/monitor-/erase-
+
+Flashing from the *editor* (esptool-js in the browser) never causes this; flashing from this
+machine always does. A board that has stopped answering altogether is a different fault: the
+USB-Serial-JTAG has gone quiet or the chip is held in reset, and a reset pulse revives it.
+
+### Drawing (both boards)
+
+`modules-common/spotpear_draw.py` is the only drawing code: `Canvas(parent, w, h)` owns a
+`bytearray(w*h*2)`, wraps it in `framebuf.FrameBuffer(RGB565)` and hands the same bytes to an
+`lv.canvas` (`set_buffer`). framebuf paints what it can in C; the LVGL draw path is
+`canvas.init_layer(layer)` → `lv.draw_rect/draw_line/draw_arc/draw_label(layer, dsc, …)` →
+`canvas.finish_layer(layer)` (which invalidates the canvas); descriptors and the layer are created
+once and reused. The board module keeps the `Canvas` in `_canvas`: LVGL only holds a raw pointer
+to the buffer and the collector must not free it. The C3 driver runs with one quarter-frame draw
+buffer (`doublebuffer=False`). Nothing forces a refresh: the 25 Hz `lv_utils.event_loop` composites
+the canvas into the strips (measured on the MiniTV: 42 ms for a full frame, 4.7 ms to paint the
+16×16 heart, 34.7 KB for canvas + framebuf, heap flat over repeated redraws).
+
+**Fonts.** `spotpear_draw.FONTS` maps `(family, size)` to an `lv` font attribute: Montserrat 12
+(1 bpp), 14 (2 bpp) and 16 (1 bpp) are our own hinted builds in `cmodules/spotpear_fonts/`
+(regenerate with `tools/gen_fonts.sh`, a user C module both `mpconfigboard.cmake` files pull in),
+Montserrat 24 and Unscii 8/16 are LVGL built-ins switched on by `patches/0002-lvgl-fonts.patch`.
+`font_for(size, font)` is case-insensitive on the family and returns Unscii-8 for anything else;
+`display_text_at_position(text, x, y, color, size=14, font="Montserrat")` and `fonts()` are the API
+(1.3.0). The 4-bit Montserrat 14/16 are not compiled in any more: `lv.font_montserrat_14` does not
+exist on the board (the fake `tests/fakes/lvgl.py` mirrors that).
+
+**Sprites and shapes.** `modules-common/spotpear_sprites.py` (both boards) keeps one registry of
+named widgets above the canvas: sprites are `lv.image` objects fed from `/assets/sprites/<name>/
+<costume>.bin` (LVGL indexed images the editor uploads, ordered by the folder's `index.json`) through
+the binding's `fs_driver` with a 4 KB read cache; shapes are `lv.obj` / `lv.label`. Sprites take
+Scratch coordinates, shapes and text the panel's. `clear_screen()` empties the registry. API 1.4.0:
+`sprite_*` and `shape_*` in `spotpear.py` (docs/design-sprites-and-sound.md). Measured on the
+MiniTV: 22 ms per 32×32 sprite move with the cache, 108 ms without.
+
+**Backdrops** (API 1.9.0, docs/design-sprites-and-sound.md decisions 9–13): the stage's costumes,
+converted by the editor to the display's size, live in `/assets/backdrops/` with the same
+`index.json`; `switch_backdrop(name)` / `next_backdrop()` paint one into the pen canvas through
+`spotpear_draw.Canvas.image` (`lv.draw_image` into the canvas layer, the file streamed by LVGL's
+decoder), so pen blocks draw over it and sprites stay above; `clear_screen()` repaints the current
+backdrop after its fill, `set_screen_background_color()` covers and forgets it; `backdrop_name()`.
+
+**Flush and Ctrl-C.** Both flush callbacks call `flush_ready()` in a `finally`: the editor's Ctrl-C
+before an upload can land inside the SPI write of a busy panel (a sprite loop), and without it LVGL
+waited for that flush forever, its timer never returned and the board went quiet (USB writes from
+the host block when MicroPython stops reading). Seen on the MiniTV 2026-09-09, fixed in `17d7a92`.
+The timer pass itself runs with `micropython.kbd_intr(-1)` (`spotpear_draw.guard_event_loop`); a
+Ctrl-C that arrives meanwhile is a plain 0x03 byte in stdin, and `cmodules/spotpear_stdin`
+`pending_ctrl_c()` removes exactly those bytes from the port's ring buffer after the pass (the
+loop is then frozen so the editor's next Ctrl-C reaches the program). Draining stdin from Python
+to find them ate the REPL's input whenever a program had ended and the board sat at the prompt
+with the display loop running (seen on the MiniTV 2026-09-10, TODO 67).
+
+### Engines and sound outputs (both boards)
+
+`modules-common/spotpear_engines.py` (docs/design-engines-and-packs.md) keeps one table of numbered
+engines per protocol. `enable_i2c(1, "IO6", "IO7")` claims the two pads for "I2C #1" and builds the
+`machine.I2C`; `i2c(1)` hands the same object to every block and pack driver; a second claim of a
+pad raises (`IO7 is the SCL of I2C #1`) before anything is touched. The first numbers of a
+protocol are the hardware controllers the board module lists (`HW`), the rest software
+(`SoftI2C`, `SoftSPI`). Pads are named by silk screen (`PIN_NAMES`) and accepted as the Pins
+blocks' logical ids as well; the generator emits the ids. Sound outputs share one small backend
+interface: `tone(freq, ms)` and `set_volume(percent)`, optional `tone_start(freq)`/`tone_stop()`
+for held tones, and `start(rate, channels)` / `write(buf)` → bytes taken / `stop()` for sampled
+sound (not streamed by the firmware yet, TODO 63). The buzzer (`Buzzer`, PWM square wave at 50 %
+duty scaled by the volume) and the AMOLED codec (`_CodecOutput` in its `spotpear.py`) are the
+built-in backends; a pack registers its own with `register_sound_output(kind, n, backend)`, which
+becomes the output when none was selected. The board module configures the module once at import
+(`spotpear_engines.configure(pin_names, pin_map, hw, defaults, builtin_outputs, pwm_channels)`).
+
+**The PDM output and project sounds (API 1.6.0, decisions 12–17).** `cmodules/spotpear_pdm` (both
+images, measured on the MiniTV 2026-09-10) is the sampled output the MiniTV lacks otherwise: the
+I2S PDM transmitter driven through the IDF driver directly (`machine.I2S` stays compiled out).
+`start(dout, rate, clk=-1, port=0)` claims the I2S controller and the pin(s), 16-bit mono at
+8000–48000 Hz; `write(buf, timeout_ms=0)` copies into the DMA ring (8 × 256 frames, 128 ms at
+16 kHz, auto-cleared when starved) and returns the bytes taken; `irq(handler)` schedules a Python
+callable (`micropython.schedule`) whenever a DMA buffer frees, which is how the player pumps
+without a timer and without Python in interrupt context; `tone_start(freq)` / `tone_stop()` are
+a sine generated in C from the same callback (at most 3 buffers ahead, so a stopped tone tails off
+within 50 ms); `set_volume()`, `queued()` (bytes not yet sent), `stop()`, `active()`. Without a clock
+pin it uses the DAC line mode (PDM clock 6.144 MHz: a piezo or an RC filter + amplifier), with one
+the codec line mode (PDM clock 128 × rate: PDM-input amplifiers). The three wirings and what a
+bare piezo sounds like are in `openblocks/packages/spotpear-boards/README.md` ("Sampled sound on
+the MiniTV").
+
+`enable_pdm(n, pin, clk=None)` (`spotpear_engines.PdmOutput`, `HW["pdm"]` = the I2S controllers:
+one on the C3, none on the AMOLED whose I2S feeds the codec) claims DATA and optionally CLK and
+registers "PDM output #n" as a sampled output; `sampled_output()` picks it for sounds even while a
+buzzer is the routed output for notes. `modules-common/spotpear_sound.py` plays
+`/assets/sounds/<sprite>/<name>.wav`: `sound_play(name, wait=False)` opens the WAV (mono IMA ADPCM
+0x11 with 256-byte blocks, or 16-bit PCM), starts the output at the file's rate (a new rate restarts
+the transmitter), registers `_pump` as the output's `on_need` handler (a 20 ms `machine.Timer` for
+an output without one) and pumps: read one block, `spotpear_adpcm.decode_block(raw, buf, volume)`
+(`scale()` for PCM), write what the ring takes, keep the rest; `wait=True` pumps and sleeps until
+`sound_playing()` is false (file done and the ring drained). One voice (decision 14): a new sound,
+a note or a tone stops the playing sound (`spotpear_engines._sampled_stop`) and a sound stops a
+tone; `sound_stop()` / `stop all sounds` tear the transmitter down so nothing tails.
+`cmodules/spotpear_adpcm`: `decode_block(src, dst, gain=100)`, `samples_per_block(block_align)`,
+`scale(buf, gain)`; `tests/fakes/spotpear_adpcm.py` is the same decoder in Python plus the
+reference encoder (`encode_block`, `encode_wav`) the tests and the editor's golden fixtures use.
+
+### Display path (S3)
+
+`cmodules/co5300/co5300.c` wraps `esp_lcd_panel_io_spi` (SPI2_HOST, quad, 40 MHz, 32-bit command
+words: `0x02<<24|cmd<<8` for parameters, `0x32<<24|0x2C<<8` for pixels, `0x3C` for continued
+chunks) and the init table from the hardware notes. `co5300.Display(...)` has `init()`,
+`brightness()`, `set_window()`, `flush(x0,y0,x1,y1,buf, swap=, wait=)`, `wait()`, `done()`,
+`sleep()`, `wake()`, `alloc_buffer(n)`, `write_cmd()`. `amoled.py` creates
+`lv.display_create(466, 466)` with two partial RGB565 buffers (24 rows, internal DMA RAM if
+available, else PSRAM with chunked transfers) and the 2-pixel INVALIDATE_AREA rounder the vendor
+uses. `x_gap` defaults to 8 (`co5300.X_GAP`): every vendor demo passes 8 to
+`esp_lcd_panel_set_gap` and the run-time CASET overrides the init table's columns 6..471 — if the
+picture is shifted by two columns on real hardware, construct with `x_gap=6`. The per-GPIO wiring,
+the chips on each bus and their id registers are in `../README.ESP32-S3-Touch-AMOLED-1.43C.md`;
+`tools/amoled_bench.py` runs the bench checks (identity, I2C ids, raw panel fills, colour bars,
+touch, battery, LED, sound, mic) over the USB port with pyserial.
+
+### BLE direct mode (S3)
+
+`ble_serial.py` implements profile v1 §9 on `bluetooth.BLE()`: service `fff0` with LINE_STATUS,
+CTRL_LINES, STATUS, LINE_CODING, TXD, RXD, INFO (`mode=1`, features CREDITS|LINE_CODING|BOOTLOADER_CMD,
+`board_id=0` — `profile.json` has no id for this board yet), CREDITS; `os.dupterm()` of the object;
+DTR rising edge → `machine.soft_reset()`, RTS rising edge → `machine.reset()`, BREAK/POWER ignored.
+Name `SpotPear-AMOLED143-<addr4>`. `_boot.py` starts it unless a file `ble.off` exists. Deviations:
+the ESP32 port does not deliver read requests, so sticky STATUS bits are cleared after they are
+notified once; an invalid LINE_CODING cannot be refused with ATT 0x80, so the previous value is
+restored and ERROR is raised in STATUS.
+
+### OTA (S3)
+
+`ota.begin(size, sha256)` / `write(chunk)` / `write_b64(text)` / `finish()` writes 4 KB blocks into
+`esp32.Partition(RUNNING).get_next_update()`, verifies size and SHA-256, then `set_boot()`.
+`board_setup()` calls `ota.mark_valid()` so rollback (`CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE`) is
+cancelled once the new image runs.
+
+## Tests
+
+`make test` builds the host interpreter, regenerates the API tables, runs the tool tests
+(`tools/tests`, pytest from `../.tools/pyenv`; 32 tests for `gen_api.py`, `check_api_compat.py`,
+`stage.py`, `serial_ready.py`) and `tests/run-tests.sh`: 28 tests, each `tests/<name>.py` compared with
+`tests/<name>.py.exp`, with `MICROPYPATH=tests/fakes:boards/<BOARD>/modules` (the board comes from a
+`# board:` line; default S3). `tests/fakes/` provides `machine` (Pin with shared levels and IRQ
+triggers, I2C with a register map, scripted reads and per-bus presets, SoftI2C, I2S capturing
+writes / patterned reads, ADC with per-pin values, PWM recording freq/duty/deinit, TouchPad, SDCard,
+Timer, SPI and SoftSPI, UART recording writes and serving queued bytes), `espnow` (peer list, send log, injectable frames, irq), `network` (WLAN with
+active/channel/isconnected), `onewire` (ROMs per pin), `lvgl` (records objects and style calls, can
+simulate flushes and invalidations), `lv_utils`, `co5300`, `bluetooth` (GATT server with
+connect/mtu/write helpers), `esp32` (partition table), `vfs_fake` (injected via `sys.modules`),
+`time` (no sleeps).
+
+| Test | Covers |
+|---|---|
+| `c3_spotpear_api`, `s3_spotpear_api` | every API function above on each board, incl. the ST7735 command stream / CO5300 flush path |
+| `drivers_cst820` | packet decode, events, mirroring, gestures, reset pulse, INT callback |
+| `drivers_es8311`, `drivers_es7210` | full register write sequences at 16 kHz, 44.1 kHz clocks, volume/gain mapping, mute, suspend/stop |
+| `drivers_battery`, `drivers_button` | voltage curve + charging flag; debounce, click, double, long, timer hook |
+| `c3_pins`, `s3_pins` | `require_api` pass/fail messages; `set_pin/set_pwm/read_pin/read_analog/pin_touched` incl. the C3 touch error, the S3 no-pads errors and the `PIN_MAP` hook (TouchPad, ADC); `get_button` returns ints |
+| `c3_sound` | the ADPCM decoder against the reference encoder (gain, `scale`), `wav_open` on ADPCM and PCM files, `enable_pdm` claims/refusals (#2, a taken pin, CLK), tones through the C generator, a sound pumped from the fake's `drain()` and matching the decoder block by block, `wait=True` through the sleep hook, PCM at half volume, one voice (a tone stops a sound, a new sound replaces one), `stop all sounds`, a missing file, disable |
+| `c3_engines`, `s3_engines` | pins by silk name / logical id, I2C #1 implicit and re-enabled, software I2C #2, pin claims and conflicts, disable, UART/SPI/PWM instances and helpers, the buzzer as sound output (tones, notes, volume, held tones), routing between outputs, a pack's registered output; on the S3 every enable raises, `i2c(1)` is the internal bus, the codec is "codec #1" and `play_tone`/`set_volume` route through it |
+| `c3_radio`, `s3_radio` | ESP-NOW on/off/send (str, bytes, truncation, failure)/receive (irq and polling), group filter, queue overflow and drop count, channel range and the joined-to-AP error |
+| `c3_api_json`, `s3_api_json` | `api_lines()` pieces (all under 128, string constants, join to `api()`) and JSON round-trip against the frozen table, every public function/constant of `spotpear.py` and `spotpear_board.py` listed (vs `dir()`), signatures, S3 classes, `info()["api"]` |
+| `c3_probe`, `s3_probe` | `probe()` with fake buses: scan, id reads, missing device, bus error, OneWire ROMs and error, SD absent/present/unsupported, soft I2C, malformed request |
+| `c3_board_info`, `s3_board_info` | `spotpear_board.info()` JSON and version parsing |
+| `ble_serial_codec`, `ble_serial_server`, `ble_profile` | INFO/LINE_CODING/CREDITS codecs, adv payloads; GATT flow, credits, DTR/RTS edges, overflow, disconnect; constants vs `profile.json` |
+| `ota_chunks` | block packing, padding, size/sha errors, boot slot |
+| `amoled_display` | buffers, flush, rounder, brightness, touch indev |
+| `c3_boot_recovery`, `s3_boot_recovery` | `_boot.py` recovery (buttons held → `main.py` removed), mounts, BLE autostart / `ble.off` |
+
+The same binary then runs upstream `tests/basics` (531 tests; `PYTHONWARNINGS=ignore` because
+CPython 3.14 prints SyntaxWarnings into the reference output of the `try_finally_*` tests).
+
+## Verified / not verified
+
+Verified here: both images build and link with the pinned tree; `make test` passes (24 tool + 24 board
++ 531 upstream); `make check-api` passes against the staged `api.json`; both images freeze
+`spotpear_api.py` and `espnow.py` and link `_espnow`;
+`machine.bootloader` is compiled into both images (`bootloader` qstr present, `machine_bootloader_rtc`
+linked); the S3 console is USB-Serial-JTAG (no TinyUSB symbols); `co5300` and
+`esp_lcd_new_panel_io_spi` are linked; partition tables decode as listed; the frozen modules are in
+the images.
+
+Needs a board:
+- C3: the staged image is now the `0399752360` rebuild (the design makes the API mandatory for the
+  first release), **not yet hardware-verified** (TODO 9/10): that it boots, the banner reads
+  `(version 0399752360)`, `machine.bootloader()` enters the ROM loader and esptool-js `no_reset`
+  syncs, and that the vfs survives the update. The hardware-verified `51c793e3bd` images are kept
+  in `.staged/SPOTPEARC3/previous-51c793e3bd/` (with its manifest).
+- Both: ESP-NOW on real radios (`espnow.irq` delivery, channel setting on an idle station, range),
+  PWM/ADC on the C3 header pads, `machine.TouchPad` thresholds if a pad is ever mapped on the S3,
+  the I2C probe on the S3's internal bus (it re-initialises the driver at the requested frequency).
+- S3 display: the init table on the real CO5300, the `x_gap` (8 per the vendor demos, else 6), the 2-pixel alignment, whether
+  RAMWRC (0x3C) continues chunked PSRAM writes, DMA from internal vs PSRAM buffers, frame rate.
+- S3 touch: the CST820 register decode and gesture ids (from the CST816S map), INT polarity.
+- S3 audio: ES8311/ES7210 sequences on the real codecs, MCLK from `machine.I2S(mck=38)`, the PA
+  polarity, volume curve, exclusive TX/RX switching on the shared BCLK/WS.
+- S3 power/battery: LED polarity (active low from the schematic), ADC calibration, STAT polarity, the
+  CODEC_EN pull-up (rail on at boot) and the PA pull-down.
+- S3 BLE direct mode: NimBLE + LVGL heap headroom, dupterm over `gatts_notify`, MTU/credits against
+  the `web-serial-ble` polyfill, resets from CTRL_LINES.
+- S3 OTA over the REPL/BLE, rollback behaviour.
+
+## Interpretations made
+
+- `MICROPY_BOARD_ENTER_BOOTLOADER`: MicroPython 1.24.1 already defaults it to `machine_bootloader_rtc()`
+  on the C3/S3 (`ports/esp32/mpconfigport.h`), and the old tree is the same commit, so the shipped
+  `51c793e3bd` image very likely has `machine.bootloader()` already. The board headers now define
+  `MICROPY_ESP32_USE_BOOTLOADER_RTC (1)` and the macro explicitly (both are required: the first
+  compiles the function).
+- The C3 keeps the 3 MB + 960 K layout of the shipped image rather than the 4 MB + 12 MB one the old
+  overlay described (never active).
+- `set_pin` on the S3 raises (`RuntimeError` now, like every other pin function) instead of driving
+  the I2C/UART pads.
+- Pin levels are plain (`set_pin(n, 1)` drives the pad high, `PIN_INVERT = False`). The shipped C3
+  image inverted `set_pin`, but no block or generator ever emitted the call, so the inversion had no
+  user-facing history; `set_pwm` (1023 = high) and `read_pin` follow the same scale and `PIN_INVERT`
+  flips all three if a board needs it.
+- `get_button` returns 0/1 ints (it returned `True`/`False`/`None`).
+- `api.json` follows the shape `@spotpear/boards` validates (`src/api-audit.ts`): `apiVersion`,
+  `board`, `modules` only (no `generatedFrom`); class methods under `functions` with `self`;
+  keyword-only parameters listed like the others. `spotpear_board.info()["api"]` and
+  `api_version()` read the frozen table (falling back to `spotpear.API_VERSION`) so the probe does
+  not import LVGL.
+- The boards package's `manifest.schema.json` / `validate-manifest.ts` do not list
+  `firmware.apiVersion` yet (that side of the design is the editor workstream's); the stager writes
+  it anyway as the design requires. `flashMode` is now the build's esptool value (`dio` for both;
+  the S3 manifest said `qio`).
+- `probe()` re-creates `machine.I2C(bus, ...)` for every request, so an internal bus ends up at the
+  requested frequency until the next reset.
+- The single BOOT button maps click/long/double onto buttons 1/2/"both".
+- `draw_grid` at the generator's fixed 128×128 is scaled to the full AMOLED (`SCALE_LEGACY_GRID`).
+- `ble_serial` advertises `board_id 0` until `profile.json` gains an id for the AMOLED board.
+- `firmware.json` carries the version embedded in the image (HEAD at build time), which can differ
+  from the HEAD at staging time when other workstreams commit in between (it did: built at
+  `275f29f5c6`).
+- Deep-sleep/RTC wake, the TE pin and the `assets` partition content are wired but unused.
+
+## Done: the C3 "future work" from the stub README
+
+1. **Bootloader hook** — `boards/SPOTPEARC3/mpconfigboard.h` defines
+   `MICROPY_ESP32_USE_BOOTLOADER_RTC (1)` and `MICROPY_BOARD_ENTER_BOOTLOADER(nargs, args) machine_bootloader_rtc()`;
+   the `bootloader` qstr is in the image. (The pinned port already defaulted to it; see above.)
+2. **Pinned SHAs** — `Makefile`: `LV_MICROPYTHON_SHA`, `LV_BINDING_SHA`, `ESP_IDF_TAG=v5.2.2`, verified
+   by `make pin` / `make check-idf`.
+3. **Built and staged** — version `0399752360` (API 1.0.0) replaces the hardware-verified
+   `51c793e3bd` images in the C3 board folder (the API is mandatory for the first release; the old
+   images sit in `.staged/SPOTPEARC3/previous-51c793e3bd/`). The version string is generated into
+   `spotpear_version.h` from `git rev-parse --short=10 HEAD` instead of `sed` on a tracked file. The
+   first update of an old MiniTV still needs the manual BOOT+RESET step if its image lacks the hook.

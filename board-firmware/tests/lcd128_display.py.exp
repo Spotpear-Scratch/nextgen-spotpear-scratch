@@ -1,0 +1,10 @@
+panel [('init', 72, True)] buffers [11520, 11520] double True
+backlight pin Pin(42) freq 1000 duty at 100 % 0 brightness 100
+display 240 240 [('set_color_format', 18), ('set_buffers', 11520, 11520, 11520, 0)] events []
+lv init True event loop True
+flushes 2 [('flush', 0, 0, 239, 23, 11520, True), ('flush', 100, 200, 131, 231, 2048, True)] ready 2
+interrupted flush: ready 3 flushes 2
+brightness 0 65535 50 32768 100 0
+sleep ('sleep',) duty 65535
+wake ('wake',) duty 0 brightness 100
+madctl 0x48 invert True

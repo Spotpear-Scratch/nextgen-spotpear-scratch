@@ -1,0 +1,3 @@
+API_VERSION 1.9.0 hook None muted False
+mute(1) -> True True effective 0 set 80
+mute(0) -> False False effective 80

@@ -1,0 +1,9 @@
+{
+  // Type information for ESLint (typescript-eslint's project service) and editors; `npm run build` uses ../tsconfig.json.
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "types": ["vite/client", "@types/w3c-web-serial", "@types/web-bluetooth", "node"],
+    "noUnusedLocals": false
+  },
+  "include": ["."]
+}

@@ -1,0 +1,27 @@
+name SpotPear-AMOLED143-1A2B active True gap_name SpotPear-AMOLED143-1A2B mtu 517
+service UUID('0000fff0-5350-4541-5242-4c4553455249') [('fff1', 18), ('fff2', 10), ('fff3', 18), ('fff4', 10), ('fff8', 12), ('fff9', 16), ('fffa', 2), ('fffb', 28)]
+handles [('CREDITS', 30), ('CTRL_LINES', 18), ('INFO', 28), ('LINE_CODING', 22), ('LINE_STATUS', 16), ('RXD', 26), ('STATUS', 20), ('TXD', 24)]
+txd append True line status c0 line coding 00c20100000008 ctrl 00
+info {'max_payload': 20, 'reserved': 0, 'rx_buffer': 256, 'tx_buffer': 256, 'fw': (0, 1, 0), 'mode': 1, 'board_id': 0, 'features': 304, 'protocol_version': 1}
+advert 100000 020106180953706f74506561722d414d4f4c45443134332d31413242 1107 True
+conn 7 grant notify [b'\x00\x01'] grant 256
+mtu -> max_payload 244 244
+any 10 poll 5
+readinto 4 b'prin' read b't(1)\r\n' readinto empty None poll 4
+replenish after 25% [b'\x00\x01', b'F\x00'] grant 256
+write 500 notifies [244, 12] pending 0
+throttled True credits left 100 notified []
+pending 50 notified [100]
+after grant pending 0 notified [100, 50] credits 950
+zero resets credits 0
+overflow status ['10'] status now 0 kept 256
+resets ['soft', 'hard'] ctrl 0e
+line coding (9600, 0, 2, 7, None) 80250000000207
+bad line coding (9600, 0, 2, 7, None) 80250000000207 ['01']
+short line coding 80250000000207
+tx overflow ['20', '20'] kept 256
+disconnected None 0 adverts 2
+write while disconnected 1 1
+stopped False False
+module start SpotPear-AMOLED143-1A2B True True
+module stop None False

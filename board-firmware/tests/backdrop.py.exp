@@ -1,0 +1,13 @@
+before '' 0
+day ('image', {'opa': 255, 'src': 'S:bd/day.bin'}, (0, 0, 127, 127)) day children 1
+next S:bd/night.bin night
+wraps day
+by number night
+unknown: the stage has no backdrop 'dusk'
+clear repaints 1 image night children 1
+after fill '' repaints 0
+missing: no backdrops are on the board: upload the program from the editor
+done
+ctrl-c delivered after the paint; painted 1 kbd_intr [-1, 3] drained 0
+at the REPL no delivery: kbd_intr [-1, -1] name night
+done 2

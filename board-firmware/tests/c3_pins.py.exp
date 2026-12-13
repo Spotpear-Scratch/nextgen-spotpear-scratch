@@ -1,0 +1,43 @@
+API_VERSION 1.9.0 (1, 9, 0)
+require_api('1.0') -> True
+require_api('1.0.0') -> True
+require_api('1') ValueError: require_api: expected MAJOR.MINOR[.PATCH], got '1'
+require_api('1.4') unexpectedly passed
+require_api('1.4.0') unexpectedly passed
+require_api('1.0.1') unexpectedly passed
+require_api('2.0') RuntimeError: This program needs firmware API 2.0, this board has 1.9: update the firmware from the editor
+require_api('0.9') RuntimeError: This program needs firmware API 0.9, this board has 1.9: regenerate the program for this board
+PIN_MAP [(1, 1), (2, 6), (3, 21), (4, 20), (5, 7)] invert False adc (1,)
+set_pin 1 -> GPIO 1 levels 1 0
+set_pin 2 -> GPIO 6 levels 1 0
+set_pin 3 -> GPIO 21 levels 1 0
+set_pin 4 -> GPIO 20 levels 1 0
+set_pin 5 -> GPIO 7 (IO7) 1
+RuntimeError: pin 6: this board has pins [1, 2, 3, 4, 5]
+set_pwm -> 512 1023 0 1023
+pwm pin Pin(6) instances 1 log [('freq', 2000), ('duty_u16', 65535), ('freq', 1000), ('duty_u16', 0), ('freq', 1000), ('duty_u16', 65535)]
+duty_u16 of 1023 65535 of 512 (ctor) 32799
+pwm released True gpio6 level 1 tracked {}
+new pwm object True freq 1000
+inverted duty -> 0 0
+inverted set_pin(2, 1) -> GPIO6 0
+read_pin(3) 1 (21, 1, -1)
+read_pin(3) 0
+read_analog(1) full 4095 atten 3
+read_analog(1) half 2048
+read_analog(2) RuntimeError: pin 2 (GPIO6) has no ADC on this board; analog pins: [1]
+read_analog(3) RuntimeError: pin 3 (GPIO21) has no ADC on this board; analog pins: [1]
+read_analog(4) RuntimeError: pin 4 (GPIO20) has no ADC on this board; analog pins: [1]
+pin_touched(1) RuntimeError: no touch pads on this board
+pin_touched(9) RuntimeError: pin 9: this board has pins [1, 2, 3, 4, 5]
+irq pins before []
+get_button idle 0 0 0
+irq pins after [8, 10]
+registered once True
+pull-up idle levels 1 1 edges True True
+get_button(1) after press 1 int 0 released 0
+after release: pressed 0 released 1 0
+press with bounce -> 1 0
+same-state edge -> 0 0
+release after the glitch -> 0 1
+K2 pressed 1 K1 0 unknown event 0

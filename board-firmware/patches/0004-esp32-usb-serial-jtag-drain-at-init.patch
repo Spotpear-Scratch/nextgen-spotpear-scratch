@@ -1,0 +1,56 @@
+diff --git a/ports/esp32/usb_serial_jtag.c b/ports/esp32/usb_serial_jtag.c
+index 32eb806e7..2bb6dbe32 100644
+--- a/ports/esp32/usb_serial_jtag.c
++++ b/ports/esp32/usb_serial_jtag.c
+@@ -47,16 +47,28 @@ static void usb_serial_jtag_handle_rx(void) {
+     } else {
+         portENTER_CRITICAL(&rx_mux);
+     }
+-    size_t req_len = ringbuf_free(&stdin_ringbuf);
+-    if (req_len > USB_SERIAL_JTAG_BUF_SIZE) {
+-        req_len = USB_SERIAL_JTAG_BUF_SIZE;
+-    }
+-    size_t len = usb_serial_jtag_ll_read_rxfifo(rx_buf, req_len);
+-    for (size_t i = 0; i < len; ++i) {
+-        if (rx_buf[i] == mp_interrupt_char) {
+-            mp_sched_keyboard_interrupt();
+-        } else {
+-            ringbuf_put(&stdin_ringbuf, rx_buf[i]);
++    // SpotPear: the packet has to leave the FIFO whole. Reading only what the ring buffer can hold
++    // (a program that never reads stdin while the host keeps sending) left the rest of the packet in
++    // the FIFO; a new packet event never comes for it, the peripheral NAKs every later packet and the
++    // interrupt character can never arrive: the board was deaf and the program could not be stopped.
++    // Bytes the ring buffer cannot take are dropped; the interrupt character always counts (measured
++    // on the C3 MiniTV, docs/design-board-recovery.md).
++    while (usb_serial_jtag_ll_rxfifo_data_available()) {
++        size_t req_len = ringbuf_free(&stdin_ringbuf);
++        if (req_len > USB_SERIAL_JTAG_BUF_SIZE) {
++            req_len = USB_SERIAL_JTAG_BUF_SIZE;
++        }
++        bool full = req_len == 0;
++        size_t len = usb_serial_jtag_ll_read_rxfifo(rx_buf, full ? USB_SERIAL_JTAG_BUF_SIZE : req_len);
++        if (len == 0) {
++            break;
++        }
++        for (size_t i = 0; i < len; ++i) {
++            if (rx_buf[i] == mp_interrupt_char) {
++                mp_sched_keyboard_interrupt();
++            } else if (!full) {
++                ringbuf_put(&stdin_ringbuf, rx_buf[i]);
++            }
+         }
+     }
+     if (xPortInIsrContext()) {
+@@ -87,6 +99,12 @@ void usb_serial_jtag_init(void) {
+         USB_SERIAL_JTAG_INTR_SOF);
+     ESP_ERROR_CHECK(esp_intr_alloc(ETS_USB_SERIAL_JTAG_INTR_SOURCE, ESP_INTR_FLAG_LEVEL1,
+         usb_serial_jtag_isr_handler, NULL, NULL));
++    // SpotPear: a packet that arrived while the ROM or the bootloader ran (an editor probing the board
++    // it has just reset, a write left pending by the host) sits in the RX FIFO with its interrupt
++    // cleared above. Nothing would ever read it, the peripheral NAKs every later packet and the board
++    // is deaf until a bootloader round trip drains the FIFO (measured on the C3 MiniTV: any byte in
++    // the first ~0.45 s after a reset; docs/design-board-recovery.md). Take it now.
++    usb_serial_jtag_poll_rx();
+ }
+ 
+ void usb_serial_jtag_poll_rx(void) {

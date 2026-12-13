@@ -1,0 +1,18 @@
+one line True
+keys ['i2c', 'ms', 'onewire', 'sd'] ms int True
+bus0 0 [21, 56, 118] None
+  id {'reg': 208, 'value': [88], 'addr': 118}
+  id {'reg': 167, 'value': [183], 'addr': 21}
+  id {'reg': 0, 'value': [0, 0], 'addr': 56}
+  id {'addr': 99, 'reg': 0, 'error': 'no device', 'value': None}
+bus0 pins Pin(7) Pin(6) 100000 reads [('r', 118, 208, 1), ('r', 21, 167, 1), ('r', 56, 0, 2)]
+bus1 {'ids': [], 'bus': 1, 'error': '[Errno 22] EINVAL: invalid pins', 'addrs': []}
+onewire [{'error': None, 'pin': 1, 'roms': ['28ff640e7c1c0327', '2800000a1b2c3d4e']}, {'error': 'pin 9 busy', 'pin': 9, 'roms': []}, {'error': None, 'pin': 2, 'roms': []}]
+sd {'present': False}
+internal bus [21, 56, 118] None soft [60] SoftI2C
+soft without pins soft i2c needs sda and scl
+sd absent {'present': False, 'error': '[Errno 19] ENODEV: no SD card'} {'slot': 1}
+sd present {'blockSize': 512, 'present': True, 'size': 4294967296}
+empty ['ms'] []
+garbage True ['error', 'ms']
+no SDCard {'present': False, 'error': 'no SD card support in this firmware'}

@@ -1,0 +1,4 @@
+buttons False False -> main.py kept | mounts [('Partition(vfs)', '/')]
+buttons True False -> main.py kept | mounts [('Partition(vfs)', '/')]
+buttons False True -> main.py kept | mounts [('Partition(vfs)', '/')]
+buttons True True -> main.py removed | mounts [('Partition(vfs)', '/')]

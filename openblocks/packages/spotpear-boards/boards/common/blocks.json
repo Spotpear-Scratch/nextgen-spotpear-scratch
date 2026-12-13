@@ -1,0 +1,1577 @@
+{
+  "categories": [
+    {
+      "id": "pin",
+      "name": "Pins",
+      "color1": "#4C97FF",
+      "color2": "#3373CC",
+      "color3": "#3373CC",
+      "blocks": [
+        {
+          "opcode": "setDigitalOutput",
+          "blockType": "command",
+          "text": "set digital pin [PIN] out [LEVEL]",
+          "arguments": {
+            "PIN": {
+              "type": "number",
+              "menu": "pins",
+              "default": "0"
+            },
+            "LEVEL": {
+              "type": "string",
+              "menu": "level",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "set_pin(${PIN=0}, ${LEVEL=0})\n"
+          }
+        },
+        {
+          "opcode": "setPwmOutput",
+          "blockType": "command",
+          "text": "set pwm pin [PIN] out [OUT]",
+          "arguments": {
+            "PIN": {
+              "type": "number",
+              "menu": "pins",
+              "default": "0"
+            },
+            "OUT": {
+              "type": "number",
+              "min": 0,
+              "max": 1023,
+              "default": "1023"
+            }
+          },
+          "python": {
+            "code": "set_pwm(${PIN=0}, ${OUT=0})\n"
+          }
+        },
+        "---",
+        {
+          "opcode": "readDigitalPin",
+          "blockType": "boolean",
+          "text": "read digital pin [PIN]",
+          "arguments": {
+            "PIN": {
+              "type": "number",
+              "menu": "pins",
+              "default": "0"
+            }
+          },
+          "python": {
+            "code": "read_pin(${PIN=0})",
+            "order": "ATOMIC"
+          }
+        },
+        {
+          "opcode": "readAnalogPin",
+          "blockType": "reporter",
+          "text": "read analog pin [PIN]",
+          "arguments": {
+            "PIN": {
+              "type": "number",
+              "menu": "pins",
+              "default": "0"
+            }
+          },
+          "python": {
+            "code": "read_analog(${PIN=0})",
+            "order": "ATOMIC"
+          }
+        },
+        "---",
+        {
+          "opcode": "pinTouched",
+          "blockType": "boolean",
+          "text": "pin [PIN] is touched",
+          "arguments": {
+            "PIN": {
+              "type": "number",
+              "menu": "touchPins",
+              "default": "0"
+            }
+          },
+          "python": {
+            "code": "pin_touched(${PIN=0})",
+            "order": "ATOMIC"
+          }
+        }
+      ],
+      "menus": {
+        "pins": {
+          "acceptReporters": true,
+          "source": "pins"
+        },
+        "level": {
+          "acceptReporters": true,
+          "items": [
+            {
+              "text": "high",
+              "value": "1"
+            },
+            {
+              "text": "low",
+              "value": "0"
+            }
+          ]
+        },
+        "touchPins": {
+          "acceptReporters": true,
+          "source": "pins:touch"
+        }
+      }
+    },
+    {
+      "id": "engines",
+      "name": "Engines",
+      "color1": "#5CB1D6",
+      "color2": "#2E8EB8",
+      "color3": "#2E8EB8",
+      "blocks": [
+        {
+          "opcode": "enableI2c",
+          "blockType": "command",
+          "text": "enable I2C #[N] SDA [SDA] SCL [SCL] at [FREQ] kHz",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "i2cEngines",
+              "default": "1"
+            },
+            "SDA": {
+              "type": "string",
+              "menu": "i2cPins",
+              "default": "2"
+            },
+            "SCL": {
+              "type": "string",
+              "menu": "i2cPins",
+              "default": "5"
+            },
+            "FREQ": {
+              "type": "number",
+              "default": "100"
+            }
+          },
+          "engine": {
+            "provides": "i2c",
+            "number": "N"
+          },
+          "python": {
+            "code": "enable_i2c(${N:field}, ${SDA:field}, ${SCL:field}, ${FREQ=100})\n",
+            "hoist": "engines"
+          }
+        },
+        {
+          "opcode": "i2cScan",
+          "blockType": "reporter",
+          "text": "I2C #[N] addresses",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "i2cEnabled",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "i2c_scan(${N:field})"
+          }
+        },
+        {
+          "opcode": "i2cWrite",
+          "blockType": "command",
+          "text": "I2C #[N] write bytes [DATA] to address [ADDR]",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "i2cEnabled",
+              "default": "1"
+            },
+            "DATA": {
+              "type": "string",
+              "default": "0x00"
+            },
+            "ADDR": {
+              "type": "number",
+              "default": "118"
+            }
+          },
+          "python": {
+            "code": "i2c_write(${N:field}, ${ADDR=0}, ${DATA='0x00'})\n"
+          }
+        },
+        {
+          "opcode": "i2cRead",
+          "blockType": "reporter",
+          "text": "I2C #[N] read [COUNT] bytes from address [ADDR]",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "i2cEnabled",
+              "default": "1"
+            },
+            "COUNT": {
+              "type": "number",
+              "default": "1"
+            },
+            "ADDR": {
+              "type": "number",
+              "default": "118"
+            }
+          },
+          "python": {
+            "code": "i2c_read(${N:field}, ${ADDR=0}, ${COUNT=1})"
+          }
+        },
+        "---",
+        {
+          "opcode": "enableUart",
+          "blockType": "command",
+          "text": "enable UART #[N] TX [TX] RX [RX] at [BAUD] baud",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "uartEngines",
+              "default": "1"
+            },
+            "TX": {
+              "type": "string",
+              "menu": "uartPins",
+              "default": "1"
+            },
+            "RX": {
+              "type": "string",
+              "menu": "uartPins",
+              "default": "5"
+            },
+            "BAUD": {
+              "type": "number",
+              "default": "115200"
+            }
+          },
+          "engine": {
+            "provides": "uart",
+            "number": "N"
+          },
+          "python": {
+            "code": "enable_uart(${N:field}, ${TX:field}, ${RX:field}, ${BAUD=115200})\n",
+            "hoist": "engines"
+          }
+        },
+        {
+          "opcode": "uartWrite",
+          "blockType": "command",
+          "text": "UART #[N] write [TEXT]",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "uartEnabled",
+              "default": "1"
+            },
+            "TEXT": {
+              "type": "string",
+              "default": "hello"
+            }
+          },
+          "python": {
+            "code": "uart_write(${N:field}, ${TEXT='hello'})\n"
+          }
+        },
+        {
+          "opcode": "uartReadLine",
+          "blockType": "reporter",
+          "text": "UART #[N] read line",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "uartEnabled",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "uart_readline(${N:field})"
+          }
+        },
+        {
+          "opcode": "uartRead",
+          "blockType": "reporter",
+          "text": "UART #[N] read all",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "uartEnabled",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "uart_read(${N:field})"
+          }
+        },
+        {
+          "opcode": "uartAny",
+          "blockType": "boolean",
+          "text": "UART #[N] has data?",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "uartEnabled",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "(uart_any(${N:field}) > 0)"
+          }
+        },
+        "---",
+        {
+          "opcode": "enableSpi",
+          "blockType": "command",
+          "text": "enable SPI #[N] CLK [CLK] MOSI [MOSI] MISO [MISO] at [BAUD] Hz",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "spiEngines",
+              "default": "1"
+            },
+            "CLK": {
+              "type": "string",
+              "menu": "spiPins",
+              "default": "2"
+            },
+            "MOSI": {
+              "type": "string",
+              "menu": "spiPins",
+              "default": "5"
+            },
+            "MISO": {
+              "type": "string",
+              "menu": "spiPinsOrNone",
+              "default": "None"
+            },
+            "BAUD": {
+              "type": "number",
+              "default": "1000000"
+            }
+          },
+          "engine": {
+            "provides": "spi",
+            "number": "N"
+          },
+          "python": {
+            "code": "enable_spi(${N:field}, ${CLK:field}, ${MOSI:field}, ${MISO:field}, ${BAUD=1000000})\n",
+            "hoist": "engines"
+          }
+        },
+        {
+          "opcode": "spiWrite",
+          "blockType": "command",
+          "text": "SPI #[N] write bytes [DATA]",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "spiEnabled",
+              "default": "1"
+            },
+            "DATA": {
+              "type": "string",
+              "default": "0x00"
+            }
+          },
+          "python": {
+            "code": "spi_write(${N:field}, ${DATA='0x00'})\n"
+          }
+        },
+        {
+          "opcode": "spiRead",
+          "blockType": "reporter",
+          "text": "SPI #[N] read [COUNT] bytes",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "spiEnabled",
+              "default": "1"
+            },
+            "COUNT": {
+              "type": "number",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "spi_read(${N:field}, ${COUNT=1})"
+          }
+        },
+        "---",
+        {
+          "opcode": "enablePwm",
+          "blockType": "command",
+          "text": "enable PWM #[N] on [PIN] at [FREQ] Hz",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "pwmEngines",
+              "default": "1"
+            },
+            "PIN": {
+              "type": "string",
+              "menu": "pwmPins",
+              "default": "1"
+            },
+            "FREQ": {
+              "type": "number",
+              "default": "1000"
+            }
+          },
+          "engine": {
+            "provides": "pwm",
+            "number": "N"
+          },
+          "python": {
+            "code": "enable_pwm(${N:field}, ${PIN:field}, ${FREQ=1000})\n",
+            "hoist": "engines"
+          }
+        },
+        {
+          "opcode": "pwmDuty",
+          "blockType": "command",
+          "text": "set PWM #[N] duty [DUTY] (0-1023)",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "pwmEnabled",
+              "default": "1"
+            },
+            "DUTY": {
+              "type": "number",
+              "default": "512",
+              "min": 0,
+              "max": 1023
+            }
+          },
+          "python": {
+            "code": "pwm_set(${N:field}, ${DUTY=0})\n"
+          }
+        },
+        {
+          "opcode": "pwmFreq",
+          "blockType": "command",
+          "text": "set PWM #[N] frequency [FREQ] Hz",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "pwmEnabled",
+              "default": "1"
+            },
+            "FREQ": {
+              "type": "number",
+              "default": "1000"
+            }
+          },
+          "python": {
+            "code": "pwm_freq(${N:field}, ${FREQ=1000})\n"
+          }
+        },
+        "---",
+        {
+          "opcode": "enableBuzzer",
+          "blockType": "command",
+          "text": "buzzer #[N] on [PIN]",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "buzzerEngines",
+              "default": "1"
+            },
+            "PIN": {
+              "type": "string",
+              "menu": "pwmPins",
+              "default": "1"
+            }
+          },
+          "engine": {
+            "provides": "buzzer",
+            "number": "N"
+          },
+          "python": {
+            "code": "enable_buzzer(${N:field}, ${PIN:field})\n",
+            "hoist": "engines"
+          }
+        },
+        {
+          "opcode": "enablePdm",
+          "blockType": "command",
+          "text": "PDM output #[N] on [PIN] CLK [CLK]",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "pdmEngines",
+              "default": "1"
+            },
+            "PIN": {
+              "type": "string",
+              "menu": "anyPins",
+              "default": "1"
+            },
+            "CLK": {
+              "type": "string",
+              "menu": "anyPinsOrNone",
+              "default": "None"
+            }
+          },
+          "engine": {
+            "provides": "pdm",
+            "number": "N"
+          },
+          "python": {
+            "code": "enable_pdm(${N:field}, ${PIN:field}, ${CLK:field})\n",
+            "hoist": "engines"
+          }
+        },
+        {
+          "opcode": "disableEngine",
+          "blockType": "command",
+          "text": "disable [KIND] #[N]",
+          "arguments": {
+            "KIND": {
+              "type": "string",
+              "menu": "kinds",
+              "default": "i2c"
+            },
+            "N": {
+              "type": "string",
+              "menu": "numbers",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "disable(${KIND:field|quote}, ${N:field})\n"
+          }
+        }
+      ],
+      "menus": {
+        "i2cEngines": {
+          "source": "engines:i2c"
+        },
+        "i2cEnabled": {
+          "source": "engines:i2c:enabled"
+        },
+        "uartEngines": {
+          "source": "engines:uart"
+        },
+        "uartEnabled": {
+          "source": "engines:uart:enabled"
+        },
+        "spiEngines": {
+          "source": "engines:spi"
+        },
+        "spiEnabled": {
+          "source": "engines:spi:enabled"
+        },
+        "pwmEngines": {
+          "source": "engines:pwm"
+        },
+        "pwmEnabled": {
+          "source": "engines:pwm:enabled"
+        },
+        "buzzerEngines": {
+          "source": "engines:buzzer"
+        },
+        "pdmEngines": {
+          "source": "engines:pdm"
+        },
+        "anyPins": {
+          "source": "pins"
+        },
+        "anyPinsOrNone": {
+          "source": "pins",
+          "items": [
+            {
+              "text": "none",
+              "value": "None"
+            }
+          ]
+        },
+        "i2cPins": {
+          "source": "pins:i2c"
+        },
+        "uartPins": {
+          "source": "pins:uart"
+        },
+        "spiPins": {
+          "source": "pins:spi"
+        },
+        "spiPinsOrNone": {
+          "source": "pins:spi",
+          "items": [
+            {
+              "text": "none",
+              "value": "None"
+            }
+          ]
+        },
+        "pwmPins": {
+          "source": "pins:pwm"
+        },
+        "kinds": {
+          "items": [
+            {
+              "text": "i2c",
+              "value": "i2c"
+            },
+            {
+              "text": "uart",
+              "value": "uart"
+            },
+            {
+              "text": "spi",
+              "value": "spi"
+            },
+            {
+              "text": "pwm",
+              "value": "pwm"
+            },
+            {
+              "text": "buzzer",
+              "value": "buzzer"
+            },
+            {
+              "text": "pdm",
+              "value": "pdm"
+            }
+          ]
+        },
+        "numbers": {
+          "items": [
+            {
+              "text": "#1",
+              "value": "1"
+            },
+            {
+              "text": "#2",
+              "value": "2"
+            },
+            {
+              "text": "#3",
+              "value": "3"
+            },
+            {
+              "text": "#4",
+              "value": "4"
+            },
+            {
+              "text": "#5",
+              "value": "5"
+            },
+            {
+              "text": "#6",
+              "value": "6"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "timer",
+      "name": "Timers",
+      "color1": "#FF3399",
+      "color2": "#C8299A",
+      "color3": "#C8299A",
+      "blocks": [
+        {
+          "opcode": "setTimer",
+          "blockType": "command",
+          "text": "set timer [TIMER] to [VALUE] milliseconds",
+          "arguments": {
+            "TIMER": {
+              "type": "string",
+              "menu": "timers",
+              "default": "1"
+            },
+            "VALUE": {
+              "type": "number",
+              "default": "1023"
+            }
+          },
+          "python": {
+            "code": "set_timer(${TIMER:field}, ${VALUE=0}, on_timer_trigger_timer${TIMER:field})\n",
+            "definitions": {
+              "default on_timer_trigger_timer${TIMER:field}": "on_timer_trigger_timer${TIMER:field} = None\n"
+            }
+          }
+        }
+      ],
+      "menus": {
+        "timers": {
+          "items": [
+            {
+              "text": "A",
+              "value": "1"
+            },
+            {
+              "text": "B",
+              "value": "2"
+            },
+            {
+              "text": "C",
+              "value": "3"
+            },
+            {
+              "text": "D",
+              "value": "4"
+            },
+            {
+              "text": "E",
+              "value": "5"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "display",
+      "name": "Display",
+      "color1": "#9966FF",
+      "color2": "#774DCB",
+      "color3": "#774DCB",
+      "blocks": [
+        {
+          "opcode": "drawPixel",
+          "blockType": "command",
+          "text": "draw pixel at x:[X]y:[Y] in [COLOR]",
+          "arguments": {
+            "X": {
+              "type": "number",
+              "default": "10"
+            },
+            "Y": {
+              "type": "number",
+              "default": "10"
+            },
+            "COLOR": {
+              "type": "color"
+            }
+          },
+          "python": {
+            "code": "draw_pixel(${X}, ${Y}, ${COLOR|hex})\n"
+          }
+        },
+        {
+          "opcode": "drawLine",
+          "blockType": "command",
+          "text": "draw line starting at x1:[X1]y1:[Y1] going to x2:[X2]y2:[Y2] in [COLOR] and [WIDTH] thickness",
+          "arguments": {
+            "X1": {
+              "type": "number",
+              "default": "10"
+            },
+            "Y1": {
+              "type": "number",
+              "default": "10"
+            },
+            "X2": {
+              "type": "number",
+              "default": "50"
+            },
+            "Y2": {
+              "type": "number",
+              "default": "50"
+            },
+            "COLOR": {
+              "type": "color"
+            },
+            "WIDTH": {
+              "type": "number",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "draw_line(${X1}, ${Y1}, ${X2}, ${Y2}, ${COLOR|hex}, ${WIDTH})\n"
+          }
+        },
+        {
+          "opcode": "drawCircle",
+          "blockType": "command",
+          "text": "draw circle starting at x:[X]y:[Y] with radius:[RADIUS] in [COLOR]",
+          "arguments": {
+            "X": {
+              "type": "number",
+              "default": "10"
+            },
+            "Y": {
+              "type": "number",
+              "default": "10"
+            },
+            "RADIUS": {
+              "type": "number",
+              "default": "8"
+            },
+            "COLOR": {
+              "type": "color"
+            }
+          },
+          "python": {
+            "code": "draw_circle(${X}, ${Y}, ${RADIUS}, ${COLOR|hex})\n"
+          }
+        },
+        {
+          "opcode": "drawRectangle",
+          "blockType": "command",
+          "text": "draw rectangle starting at x:[X]y:[Y] with width:[WIDTH] and height:[HEIGHT] in [COLOR]",
+          "arguments": {
+            "X": {
+              "type": "number",
+              "default": "10"
+            },
+            "Y": {
+              "type": "number",
+              "default": "10"
+            },
+            "WIDTH": {
+              "type": "number",
+              "default": "10"
+            },
+            "HEIGHT": {
+              "type": "number",
+              "default": "10"
+            },
+            "COLOR": {
+              "type": "color"
+            }
+          },
+          "python": {
+            "code": "draw_rectangle(${X}, ${Y}, ${WIDTH}, ${HEIGHT}, ${COLOR|hex})\n"
+          }
+        },
+        {
+          "opcode": "drawRectangleOutline",
+          "blockType": "command",
+          "text": "draw rectangle outline at x:[X]y:[Y] with width:[WIDTH] and height:[HEIGHT] in [COLOR] and [THICKNESS] thickness",
+          "arguments": {
+            "X": {
+              "type": "number",
+              "default": "10"
+            },
+            "Y": {
+              "type": "number",
+              "default": "10"
+            },
+            "WIDTH": {
+              "type": "number",
+              "default": "60"
+            },
+            "HEIGHT": {
+              "type": "number",
+              "default": "40"
+            },
+            "COLOR": {
+              "type": "color"
+            },
+            "THICKNESS": {
+              "type": "number",
+              "default": "2"
+            }
+          },
+          "python": {
+            "code": "draw_rectangle_outline(${X}, ${Y}, ${WIDTH}, ${HEIGHT}, ${COLOR|hex}, ${THICKNESS})\n"
+          }
+        },
+        {
+          "opcode": "drawCircleOutline",
+          "blockType": "command",
+          "text": "draw circle outline at x:[X]y:[Y] with radius:[RADIUS] in [COLOR] and [THICKNESS] thickness",
+          "arguments": {
+            "X": {
+              "type": "number",
+              "default": "64"
+            },
+            "Y": {
+              "type": "number",
+              "default": "64"
+            },
+            "RADIUS": {
+              "type": "number",
+              "default": "30"
+            },
+            "COLOR": {
+              "type": "color"
+            },
+            "THICKNESS": {
+              "type": "number",
+              "default": "2"
+            }
+          },
+          "python": {
+            "code": "draw_circle_outline(${X}, ${Y}, ${RADIUS}, ${COLOR|hex}, ${THICKNESS})\n"
+          }
+        },
+        {
+          "opcode": "drawRoundedRectangle",
+          "blockType": "command",
+          "text": "draw rounded rectangle at x:[X]y:[Y] with width:[WIDTH] height:[HEIGHT] and corner radius:[RADIUS] in [COLOR]",
+          "arguments": {
+            "X": {
+              "type": "number",
+              "default": "10"
+            },
+            "Y": {
+              "type": "number",
+              "default": "10"
+            },
+            "WIDTH": {
+              "type": "number",
+              "default": "60"
+            },
+            "HEIGHT": {
+              "type": "number",
+              "default": "40"
+            },
+            "RADIUS": {
+              "type": "number",
+              "default": "8"
+            },
+            "COLOR": {
+              "type": "color"
+            }
+          },
+          "python": {
+            "code": "draw_rounded_rectangle(${X}, ${Y}, ${WIDTH}, ${HEIGHT}, ${RADIUS}, ${COLOR|hex})\n"
+          }
+        },
+        {
+          "opcode": "drawArc",
+          "blockType": "command",
+          "text": "draw arc at x:[X]y:[Y] with radius:[RADIUS] from [START] to [END] degrees in [COLOR] and [THICKNESS] thickness",
+          "arguments": {
+            "X": {
+              "type": "number",
+              "default": "64"
+            },
+            "Y": {
+              "type": "number",
+              "default": "64"
+            },
+            "RADIUS": {
+              "type": "number",
+              "default": "40"
+            },
+            "START": {
+              "type": "number",
+              "default": "0"
+            },
+            "END": {
+              "type": "number",
+              "default": "90"
+            },
+            "COLOR": {
+              "type": "color"
+            },
+            "THICKNESS": {
+              "type": "number",
+              "default": "4"
+            }
+          },
+          "python": {
+            "code": "draw_arc(${X}, ${Y}, ${RADIUS}, ${START}, ${END}, ${COLOR|hex}, ${THICKNESS})\n"
+          }
+        },
+        "---",
+        {
+          "opcode": "clearDisplay",
+          "blockType": "command",
+          "text": "clear screen",
+          "python": {
+            "code": "clear_screen()\n"
+          }
+        },
+        {
+          "opcode": "setBackgroundColor",
+          "blockType": "command",
+          "text": "fill screen with [COLOR]",
+          "arguments": {
+            "COLOR": {
+              "type": "color"
+            }
+          },
+          "python": {
+            "code": "set_screen_background_color(${COLOR|hex|strip})\n"
+          },
+          "notes": "Paints the whole canvas: everything drawn so far is covered (docs/design-display-drawing.md decision 7)."
+        }
+      ]
+    },
+    {
+      "id": "sprites",
+      "name": "Sprites",
+      "color1": "#FF8C1A",
+      "color2": "#DB6E00",
+      "color3": "#DB6E00",
+      "blocks": [
+        {
+          "opcode": "createSprite",
+          "blockType": "command",
+          "text": "create sprite [NAME] with costume [COSTUME]",
+          "arguments": {
+            "NAME": {
+              "type": "string",
+              "menu": "projectSprites",
+              "default": "Sprite1"
+            },
+            "COSTUME": {
+              "type": "string",
+              "menu": "projectCostumes",
+              "default": "1"
+            }
+          },
+          "notes": "The sprite's costumes come from the project: the editor converts every costume of the sprite with this name and uploads them with the program (/assets/sprites/<name>/). COSTUME is a name or a 1-based number.",
+          "python": {
+            "code": "sprite_create(${NAME}, ${COSTUME})\n"
+          }
+        },
+        {
+          "opcode": "spriteGoTo",
+          "blockType": "command",
+          "text": "[NAME] go to x:[X] y:[Y]",
+          "arguments": {
+            "NAME": {
+              "type": "string",
+              "menu": "projectSprites",
+              "default": "Sprite1"
+            },
+            "X": {
+              "type": "number",
+              "default": "0"
+            },
+            "Y": {
+              "type": "number",
+              "default": "0"
+            }
+          },
+          "notes": "Scratch coordinates: the origin is the centre of the panel, y grows upwards, the costume's centre sits on the point.",
+          "python": {
+            "code": "sprite_go_to(${NAME}, ${X}, ${Y})\n"
+          }
+        },
+        {
+          "opcode": "spriteMove",
+          "blockType": "command",
+          "text": "[NAME] move [STEPS] steps",
+          "arguments": {
+            "NAME": {
+              "type": "string",
+              "menu": "projectSprites",
+              "default": "Sprite1"
+            },
+            "STEPS": {
+              "type": "number",
+              "default": "10"
+            }
+          },
+          "python": {
+            "code": "sprite_move(${NAME}, ${STEPS})\n"
+          }
+        },
+        {
+          "opcode": "spriteGlide",
+          "blockType": "command",
+          "text": "[NAME] glide to x:[X] y:[Y] in [MS] ms",
+          "arguments": {
+            "NAME": {
+              "type": "string",
+              "menu": "projectSprites",
+              "default": "Sprite1"
+            },
+            "X": {
+              "type": "number",
+              "default": "0"
+            },
+            "Y": {
+              "type": "number",
+              "default": "0"
+            },
+            "MS": {
+              "type": "number",
+              "default": "500"
+            }
+          },
+          "python": {
+            "code": "sprite_glide(${NAME}, ${X}, ${Y}, ${MS})\n"
+          }
+        },
+        {
+          "opcode": "spriteCostume",
+          "blockType": "command",
+          "text": "[NAME] switch costume to [COSTUME]",
+          "arguments": {
+            "NAME": {
+              "type": "string",
+              "menu": "projectSprites",
+              "default": "Sprite1"
+            },
+            "COSTUME": {
+              "type": "string",
+              "menu": "projectCostumes",
+              "default": "2"
+            }
+          },
+          "python": {
+            "code": "sprite_costume(${NAME}, ${COSTUME})\n"
+          }
+        },
+        {
+          "opcode": "spriteNextCostume",
+          "blockType": "command",
+          "text": "[NAME] next costume",
+          "arguments": {
+            "NAME": {
+              "type": "string",
+              "menu": "projectSprites",
+              "default": "Sprite1"
+            }
+          },
+          "python": {
+            "code": "sprite_next_costume(${NAME})\n"
+          }
+        },
+        {
+          "opcode": "spriteShow",
+          "blockType": "command",
+          "text": "[VISIBLE] sprite [NAME]",
+          "arguments": {
+            "VISIBLE": {
+              "type": "string",
+              "menu": "visibility",
+              "default": "1"
+            },
+            "NAME": {
+              "type": "string",
+              "menu": "projectSprites",
+              "default": "Sprite1"
+            }
+          },
+          "python": {
+            "code": "sprite_show(${NAME}, ${VISIBLE:field=1})\n"
+          }
+        },
+        {
+          "opcode": "spriteRemove",
+          "blockType": "command",
+          "text": "remove sprite [NAME]",
+          "arguments": {
+            "NAME": {
+              "type": "string",
+              "menu": "projectSprites",
+              "default": "Sprite1"
+            }
+          },
+          "python": {
+            "code": "sprite_remove(${NAME})\n"
+          }
+        },
+        "---",
+        {
+          "opcode": "spriteX",
+          "blockType": "reporter",
+          "text": "x of sprite [NAME]",
+          "arguments": {
+            "NAME": {
+              "type": "string",
+              "menu": "projectSprites",
+              "default": "Sprite1"
+            }
+          },
+          "python": {
+            "code": "sprite_x(${NAME})"
+          }
+        },
+        {
+          "opcode": "spriteY",
+          "blockType": "reporter",
+          "text": "y of sprite [NAME]",
+          "arguments": {
+            "NAME": {
+              "type": "string",
+              "menu": "projectSprites",
+              "default": "Sprite1"
+            }
+          },
+          "python": {
+            "code": "sprite_y(${NAME})"
+          }
+        },
+        {
+          "opcode": "spriteCostumeNumber",
+          "blockType": "reporter",
+          "text": "costume # of sprite [NAME]",
+          "arguments": {
+            "NAME": {
+              "type": "string",
+              "menu": "projectSprites",
+              "default": "Sprite1"
+            }
+          },
+          "python": {
+            "code": "sprite_costume_number(${NAME})"
+          }
+        },
+        {
+          "opcode": "spriteTouching",
+          "blockType": "boolean",
+          "text": "sprite [NAME] touching [OTHER]?",
+          "arguments": {
+            "NAME": {
+              "type": "string",
+              "menu": "projectSprites",
+              "default": "Sprite1"
+            },
+            "OTHER": {
+              "type": "string",
+              "menu": "projectSprites",
+              "default": "Sprite2"
+            }
+          },
+          "python": {
+            "code": "sprite_touching(${NAME}, ${OTHER})"
+          }
+        },
+        "---",
+        {
+          "opcode": "switchBackdrop",
+          "blockType": "command",
+          "text": "switch backdrop to [BACKDROP]",
+          "arguments": {
+            "BACKDROP": {
+              "type": "string",
+              "menu": "projectBackdrops",
+              "default": "backdrop1"
+            }
+          },
+          "notes": "Fills the display with one of the stage's backdrops: the editor scales every backdrop to the display (covering it, centred), converts it like a costume and uploads it with the program (/assets/backdrops/). Pen blocks draw over it and sprites stay above it; clear screen keeps it, fill screen with a colour covers it. BACKDROP is a name or a 1-based number.",
+          "python": {
+            "code": "switch_backdrop(${BACKDROP})\n"
+          }
+        },
+        {
+          "opcode": "nextBackdrop",
+          "blockType": "command",
+          "text": "next backdrop",
+          "notes": "The backdrop after the current one, wrapping to the first.",
+          "python": {
+            "code": "next_backdrop()\n"
+          }
+        },
+        {
+          "opcode": "backdropName",
+          "blockType": "reporter",
+          "text": "backdrop name",
+          "notes": "The name of the backdrop on the display, empty before the first switch.",
+          "python": {
+            "code": "backdrop_name()"
+          }
+        }
+      ],
+      "menus": {
+        "projectSprites": {
+          "acceptReporters": true,
+          "source": "project:sprites"
+        },
+        "projectCostumes": {
+          "acceptReporters": true,
+          "source": "project:costumes"
+        },
+        "projectBackdrops": {
+          "acceptReporters": true,
+          "source": "project:backdrops"
+        },
+        "visibility": {
+          "items": [
+            {
+              "text": "show",
+              "value": "1"
+            },
+            {
+              "text": "hide",
+              "value": "0"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "sound",
+      "name": "Sound",
+      "color1": "#CF63CF",
+      "color2": "#BD42BD",
+      "color3": "#BD42BD",
+      "blocks": [
+        {
+          "opcode": "playTone",
+          "blockType": "command",
+          "text": "play tone [FREQ] Hz for [MS] ms",
+          "arguments": {
+            "FREQ": {
+              "type": "number",
+              "default": "440"
+            },
+            "MS": {
+              "type": "number",
+              "default": "200"
+            }
+          },
+          "engine": {
+            "needs": "audio"
+          },
+          "python": {
+            "code": "play_tone(${FREQ=440}, ${MS=200})\n"
+          }
+        },
+        {
+          "opcode": "playNote",
+          "blockType": "command",
+          "text": "play note [NOTE] for [MS] ms",
+          "arguments": {
+            "NOTE": {
+              "type": "number",
+              "menu": "notes",
+              "default": "440"
+            },
+            "MS": {
+              "type": "number",
+              "default": "300"
+            }
+          },
+          "engine": {
+            "needs": "audio"
+          },
+          "python": {
+            "code": "play_note(${NOTE=440}, ${MS=300})\n"
+          }
+        },
+        {
+          "opcode": "toneStart",
+          "blockType": "command",
+          "text": "start tone [FREQ] Hz",
+          "arguments": {
+            "FREQ": {
+              "type": "number",
+              "default": "440"
+            }
+          },
+          "engine": {
+            "needs": "audio"
+          },
+          "python": {
+            "code": "tone_start(${FREQ=440})\n"
+          }
+        },
+        {
+          "opcode": "toneStop",
+          "blockType": "command",
+          "text": "stop tone",
+          "python": {
+            "code": "tone_stop()\n"
+          }
+        },
+        "---",
+        {
+          "opcode": "setVolume",
+          "blockType": "command",
+          "text": "set volume to [VOLUME] %",
+          "arguments": {
+            "VOLUME": {
+              "type": "number",
+              "menu": "volume",
+              "default": "60"
+            }
+          },
+          "python": {
+            "code": "set_volume(${VOLUME=60})\n"
+          }
+        },
+        {
+          "opcode": "speakerMute",
+          "blockType": "command",
+          "text": "speaker mute [MUTE]",
+          "arguments": {
+            "MUTE": {
+              "type": "number",
+              "menu": "mute",
+              "default": "1"
+            }
+          },
+          "notes": "set_speaker_mute(1) holds the sound output at volume 0 and switches the amplifier off on the boards that have one; 0 brings the set volume back (API 1.8.0, docs/design-lcd-128-box.md decision 10).",
+          "python": {
+            "code": "set_speaker_mute(${MUTE=1})\n"
+          }
+        },
+        {
+          "opcode": "playSoundUntilDone",
+          "blockType": "command",
+          "text": "play sound [NAME] until done",
+          "arguments": {
+            "NAME": {
+              "type": "string",
+              "menu": "projectSounds",
+              "default": "Meow"
+            }
+          },
+          "engine": {
+            "needs": "sampled-audio"
+          },
+          "python": {
+            "code": "sound_play(${NAME}, True)\n"
+          }
+        },
+        {
+          "opcode": "startSound",
+          "blockType": "command",
+          "text": "start sound [NAME]",
+          "arguments": {
+            "NAME": {
+              "type": "string",
+              "menu": "projectSounds",
+              "default": "Meow"
+            }
+          },
+          "engine": {
+            "needs": "sampled-audio"
+          },
+          "python": {
+            "code": "sound_play(${NAME})\n"
+          }
+        },
+        {
+          "opcode": "stopAllSounds",
+          "blockType": "command",
+          "text": "stop all sounds",
+          "python": {
+            "code": "stop_all_sounds()\n"
+          }
+        },
+        {
+          "opcode": "soundOutput",
+          "blockType": "command",
+          "text": "sound output is [OUTPUT]",
+          "arguments": {
+            "OUTPUT": {
+              "type": "string",
+              "menu": "outputs"
+            }
+          },
+          "python": {
+            "code": "set_sound_output(${OUTPUT:field|quote})\n",
+            "hoist": "engines"
+          }
+        }
+      ],
+      "menus": {
+        "notes": {
+          "acceptReporters": true,
+          "items": [
+            {
+              "text": "C4",
+              "value": "262"
+            },
+            {
+              "text": "D4",
+              "value": "294"
+            },
+            {
+              "text": "E4",
+              "value": "330"
+            },
+            {
+              "text": "F4",
+              "value": "349"
+            },
+            {
+              "text": "G4",
+              "value": "392"
+            },
+            {
+              "text": "A4",
+              "value": "440"
+            },
+            {
+              "text": "B4",
+              "value": "494"
+            },
+            {
+              "text": "C5",
+              "value": "523"
+            }
+          ]
+        },
+        "volume": {
+          "acceptReporters": true,
+          "items": [
+            {
+              "text": "mute",
+              "value": "0"
+            },
+            {
+              "text": "quiet",
+              "value": "25"
+            },
+            {
+              "text": "normal",
+              "value": "60"
+            },
+            {
+              "text": "loud",
+              "value": "80"
+            },
+            {
+              "text": "max",
+              "value": "100"
+            }
+          ]
+        },
+        "outputs": {
+          "source": "engines:audio:enabled"
+        },
+        "projectSounds": {
+          "acceptReporters": true,
+          "source": "project:sounds"
+        },
+        "mute": {
+          "acceptReporters": true,
+          "items": [
+            {
+              "text": "on",
+              "value": "1"
+            },
+            {
+              "text": "off",
+              "value": "0"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "console",
+      "name": "Console",
+      "color1": "#FF3399",
+      "color2": "#CC297A",
+      "color3": "#CC297A",
+      "blocks": [
+        {
+          "opcode": "consolePrint",
+          "blockType": "command",
+          "text": "print [TEXT]",
+          "arguments": {
+            "TEXT": {
+              "type": "string",
+              "default": "Hello OpenBlock"
+            }
+          },
+          "python": {
+            "code": "print(${TEXT})\n"
+          }
+        }
+      ],
+      "menus": {}
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+@import "../../css/units.css";
+@import "../../css/colors.css";
+
+/* OpenBlock / SpotPear: the connect-policy banner above the code editor (docs section 3). */
+.banner {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: $space;
+    padding: 0.4rem 0.6rem;
+    border-radius: 0.5rem;
+    border: 1px solid $ui-black-transparent;
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 0.75rem;
+    line-height: 1.3;
+    color: $text-primary;
+    background: $ui-white;
+}
+
+.banner-error {
+    background: #fdecea;
+    border-color: #f5b5ae;
+}
+
+.banner-warn {
+    background: #fff6dc;
+    border-color: #f2d68a;
+}
+
+.banner-info {
+    background: #e8f4fd;
+    border-color: #b6dcf7;
+}
+
+.text {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.message {
+    font-weight: bold;
+}
+
+.detail {
+    opacity: 0.8;
+}
+
+.action-button {
+    flex: 0 0 auto;
+    border: 1px solid $ui-black-transparent;
+    border-radius: $form-radius;
+    padding: 0.3rem 0.6rem;
+    background: $motion-primary;
+    color: $ui-white;
+    font-weight: bold;
+    font-size: 0.75rem;
+    cursor: pointer;
+}
+
+.action-button:disabled {
+    opacity: 0.5;
+    cursor: default;
+}

@@ -1,0 +1,67 @@
+@import "../../css/colors.css";
+@import "../../css/units.css";
+
+/* OpenBlock / SpotPear: the bar above the block palette (the column and the flyout start 2.25rem lower, blocks.css) */
+.bar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    /* the palette's width (column + flyout), kept up to date by lib/spotpear-palette-layout.js */
+    width: var(--spotpear-palette-width, 100%);
+    height: 2.25rem;
+    border-right: 1px solid $ui-black-transparent;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0 0.5rem;
+    background: $ui-white;
+    border-bottom: 1px solid $ui-black-transparent;
+    z-index: 2;
+}
+
+.icon {
+    color: $text-primary-transparent;
+    font-size: 1rem;
+    line-height: 1;
+}
+
+.input {
+    flex: 1 1 auto;
+    min-width: 6rem;
+    max-width: 18rem;
+    height: 1.625rem;
+    padding: 0 0.5rem;
+    border: 1px solid $ui-black-transparent;
+    border-radius: 0.5rem;
+    font-size: 0.75rem;
+    font-family: inherit;
+    color: $text-primary;
+    background: $ui-primary;
+    outline: none;
+}
+
+.input:focus {
+    border-color: $motion-primary;
+    box-shadow: 0 0 0 2px hsla(215, 100%, 65%, 0.35);
+}
+
+.count {
+    font-size: 0.7rem;
+    color: $text-primary-transparent;
+    white-space: nowrap;
+}
+
+.clear {
+    border: none;
+    background: transparent;
+    color: $text-primary-transparent;
+    font-size: 1rem;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0 0.25rem;
+}
+
+.clear:hover {
+    color: $text-primary;
+}

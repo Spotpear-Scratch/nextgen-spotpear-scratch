@@ -1,0 +1,99 @@
+{
+  "categories": [
+    {
+      "id": "buzzer",
+      "name": "Buzzer",
+      "color1": "#5CB1D6",
+      "color2": "#2E8EB8",
+      "color3": "#2E8EB8",
+      "blocks": [
+        {
+          "opcode": "tone",
+          "blockType": "command",
+          "text": "buzzer on pin [PIN] play [FREQ] Hz for [MS] ms",
+          "arguments": {
+            "PIN": { "type": "number", "menu": "pins", "default": "1" },
+            "FREQ": { "type": "number", "default": "440" },
+            "MS": { "type": "number", "default": "200" }
+          },
+          "python": { "code": "buzzer.buzz_tone(${PIN=1}, ${FREQ=440}, ${MS=200})\n", "imports": ["import buzzer"] }
+        },
+        {
+          "opcode": "note",
+          "blockType": "command",
+          "text": "buzzer on pin [PIN] play note [NOTE] for [MS] ms",
+          "arguments": {
+            "PIN": { "type": "number", "menu": "pins", "default": "1" },
+            "NOTE": { "type": "string", "menu": "notes", "default": "C4" },
+            "MS": { "type": "number", "default": "200" }
+          },
+          "python": { "code": "buzzer.buzz_note(${PIN=1}, ${NOTE|quote}, ${MS=200})\n", "imports": ["import buzzer"] }
+        },
+        {
+          "opcode": "melody",
+          "blockType": "command",
+          "text": "buzzer on pin [PIN] play melody [MELODY] at [BPM] bpm",
+          "arguments": {
+            "PIN": { "type": "number", "menu": "pins", "default": "1" },
+            "MELODY": { "type": "string", "default": "C4:1 E4:1 G4:1 C5:2" },
+            "BPM": { "type": "number", "default": "120" }
+          },
+          "python": {
+            "code": "buzzer.buzz_melody(${PIN=1}, ${MELODY}, ${BPM=120})\n",
+            "imports": ["import buzzer"]
+          }
+        },
+        "---",
+        {
+          "opcode": "start",
+          "blockType": "command",
+          "text": "buzzer on pin [PIN] start [FREQ] Hz",
+          "arguments": {
+            "PIN": { "type": "number", "menu": "pins", "default": "1" },
+            "FREQ": { "type": "number", "default": "440" }
+          },
+          "python": { "code": "buzzer.buzz_start(${PIN=1}, ${FREQ=440})\n", "imports": ["import buzzer"] }
+        },
+        {
+          "opcode": "stop",
+          "blockType": "command",
+          "text": "buzzer on pin [PIN] stop",
+          "arguments": { "PIN": { "type": "number", "menu": "pins", "default": "1" } },
+          "python": { "code": "buzzer.buzz_stop(${PIN=1})\n", "imports": ["import buzzer"] }
+        },
+        {
+          "opcode": "frequency",
+          "blockType": "reporter",
+          "text": "frequency of note [NOTE]",
+          "arguments": { "NOTE": { "type": "string", "menu": "notes", "default": "A4" } },
+          "python": {
+            "code": "buzzer.note_frequency(${NOTE|quote})",
+            "order": "ATOMIC",
+            "imports": ["import buzzer"]
+          }
+        }
+      ],
+      "menus": {
+        "pins": { "acceptReporters": true, "source": "pins" },
+        "notes": {
+          "acceptReporters": true,
+          "items": [
+            { "text": "C4", "value": "C4" },
+            { "text": "D4", "value": "D4" },
+            { "text": "E4", "value": "E4" },
+            { "text": "F4", "value": "F4" },
+            { "text": "G4", "value": "G4" },
+            { "text": "A4", "value": "A4" },
+            { "text": "B4", "value": "B4" },
+            { "text": "C5", "value": "C5" },
+            { "text": "D5", "value": "D5" },
+            { "text": "E5", "value": "E5" },
+            { "text": "F5", "value": "F5" },
+            { "text": "G5", "value": "G5" },
+            { "text": "rest", "value": "R" }
+          ]
+        }
+      }
+    }
+  ]
+}

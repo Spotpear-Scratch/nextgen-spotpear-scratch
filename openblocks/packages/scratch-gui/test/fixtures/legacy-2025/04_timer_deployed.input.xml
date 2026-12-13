@@ -1,0 +1,22 @@
+<xml xmlns="http://www.w3.org/1999/xhtml">
+  <!-- The deployed 2025 timer: "set timer [A v] to (ms)" with a menu shadow; the site had no "when timer expires" hat. -->
+  <block type="event_whenspotpearbegin" x="40" y="40">
+    <next>
+      <block type="spotpear_timer_setTimer">
+        <value name="TIMER"><shadow type="spotpear_timer_menu_timer"><field name="timer">A</field></shadow></value>
+        <value name="VALUE"><shadow type="math_positive_number"><field name="NUM">500</field></shadow></value>
+        <next>
+          <block type="spotpear_timer_setTimer">
+            <value name="TIMER"><shadow type="spotpear_timer_menu_timer"><field name="timer">B</field></shadow></value>
+            <value name="VALUE"><shadow type="math_positive_number"><field name="NUM">2000</field></shadow></value>
+            <next>
+              <block type="spotpear_console_consolePrint">
+                <value name="TEXT"><shadow type="text"><field name="TEXT">timers set</field></shadow></value>
+              </block>
+            </next>
+          </block>
+        </next>
+      </block>
+    </next>
+  </block>
+</xml>

@@ -1,0 +1,5 @@
+timers before 5
+get_button(1) idle -> 0
+timer started True period 10 callback True
+after a press and release: get_button(1) -> 1 again -> 0
+set_button_callback keeps the same detector True timers 6

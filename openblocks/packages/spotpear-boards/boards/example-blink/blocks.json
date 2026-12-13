@@ -1,0 +1,128 @@
+{
+  "categories": [
+    {
+      "id": "blink",
+      "name": "Blink",
+      "color1": "#0FBD8C",
+      "color2": "#0DA57A",
+      "color3": "#0B8E69",
+      "blocks": [
+        {
+          "opcode": "setLED",
+          "blockType": "command",
+          "text": "turn LED [STATE]",
+          "arguments": {
+            "STATE": {
+              "type": "menu",
+              "menu": "ledState",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "set_led(${STATE:field})\n"
+          }
+        },
+        {
+          "opcode": "wait",
+          "blockType": "command",
+          "text": "wait [SECONDS] seconds",
+          "arguments": {
+            "SECONDS": {
+              "type": "number",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "sleep(${SECONDS=0} * 1000)\n"
+          }
+        },
+        "---",
+        {
+          "opcode": "buttonIsPressed",
+          "blockType": "boolean",
+          "text": "button [KEY] pressed?",
+          "arguments": {
+            "KEY": {
+              "type": "menu",
+              "menu": "keys",
+              "default": "a"
+            }
+          },
+          "python": {
+            "code": "get_button(${KEY:item})",
+            "order": "ATOMIC"
+          }
+        }
+      ],
+      "menus": {
+        "ledState": {
+          "items": [
+            {
+              "text": "on",
+              "value": "1"
+            },
+            {
+              "text": "off",
+              "value": "0"
+            }
+          ]
+        },
+        "keys": {
+          "items": [
+            {
+              "text": "A",
+              "value": "a",
+              "python": "1"
+            },
+            {
+              "text": "B",
+              "value": "b",
+              "python": "2"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "hats": [
+    {
+      "opcode": "event_whenexampleblinkbegin",
+      "blockType": "hat",
+      "text": "when board starts",
+      "python": {
+        "hat": {
+          "kind": "begin"
+        }
+      }
+    },
+    {
+      "opcode": "event_whenexampleblinkbutton",
+      "blockType": "hat",
+      "text": "when button [KEY_OPTION] pressed",
+      "arguments": {
+        "KEY_OPTION": {
+          "type": "menu",
+          "options": [
+            {
+              "text": "A",
+              "value": "a",
+              "python": "get_button(1)"
+            },
+            {
+              "text": "B",
+              "value": "b",
+              "python": "get_button(2)"
+            }
+          ]
+        }
+      },
+      "python": {
+        "hat": {
+          "kind": "poll",
+          "name": "on_button_${KEY_OPTION:field}",
+          "condition": "${KEY_OPTION:item}"
+        }
+      }
+    }
+  ]
+}

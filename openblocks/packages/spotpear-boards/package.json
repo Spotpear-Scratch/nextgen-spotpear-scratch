@@ -1,0 +1,46 @@
+{
+  "name": "@spotpear/boards",
+  "version": "0.1.0",
+  "description": "Board manifests for the SpotPear Scratch editor: bundled boards, manifest/blocks validators and the converters that turn a board's data into VM device info, scratch-blocks definitions and a firmware descriptor",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs",
+      "default": "./dist/index.js"
+    },
+    "./boards-index.json": "./dist/boards-index.json",
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "boards",
+    "dist",
+    "schema"
+  ],
+  "scripts": {
+    "build": "tsc && vite build && node scripts/write-boards-index.mjs",
+    "clean": "rimraf dist",
+    "format": "prettier --write . && eslint --fix",
+    "lint": "eslint && prettier --check .",
+    "prepublishOnly": "echo \"Please publish through CI only.\" && exit 1",
+    "test": "vitest run"
+  },
+  "overrides": {
+    "vite": "npm:rolldown-vite@7.3.1"
+  },
+  "devDependencies": {
+    "eslint": "9.39.5",
+    "eslint-config-scratch": "14.1.65",
+    "prettier": "3.9.6",
+    "rimraf": "6.1.2",
+    "typescript": "5.9.3",
+    "unplugin-dts": "1.1.0",
+    "vite": "npm:rolldown-vite@7.3.1",
+    "vitest": "4.1.11"
+  }
+}

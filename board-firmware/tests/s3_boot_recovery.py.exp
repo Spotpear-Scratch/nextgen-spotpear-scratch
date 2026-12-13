@@ -1,0 +1,3 @@
+button up -> main.py kept | mounts [('Partition(vfs)', '/'), ('VfsLfs2(Partition(assets))', '/assets')] | ble ('SpotPear-AMOLED143-1A2B', True)
+button held -> main.py removed | mounts [('Partition(vfs)', '/'), ('VfsLfs2(Partition(assets))', '/assets')] | ble ('SpotPear-AMOLED143-1A2B', True)
+button up -> main.py kept | mounts [('Partition(vfs)', '/'), ('VfsLfs2(Partition(assets))', '/assets')] | ble None

@@ -1,0 +1,85 @@
+name: release
+
+# A tag vX.Y.Z releases the editor (docs/design-repo-migration.md decisions 6, 9, 10):
+# 1. every check of ci.yml runs again; nothing is published if one fails;
+# 2. the production build of the site is attached to the GitHub release vX.Y.Z as site.tar.gz;
+# 3. the site repository (spotpear-scratch.github.io) is told to deploy it: its own workflow
+#    (deploy/site-repo/deploy.yml here) adds the firmware window from the releases and publishes the root site.
+# Checks that need hardware are the release checklist ticked in the release pull request.
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    needs: checks
+    # only in the public repository (the private development copy has no Pages and no releases)
+    if: github.repository == 'Spotpear-Scratch/nextgen-spotpear-scratch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - name: The tag names the editor's version (openblocks/packages/scratch-gui/src/lib/spotpear-version.json)
+        env: { TAG: '${{ github.ref_name }}' }
+        run: |
+          want="v$(node -p "require('./openblocks/packages/scratch-gui/src/lib/spotpear-version.json').version")"
+          test "$TAG" = "$want" || { echo "tag $TAG but the editor says $want"; exit 1; }
+      - name: Build the site
+        run: |
+          (cd web-serial-ble && npm ci && npm run build)
+          (cd device-link && npm ci && npm run build)
+          cd openblocks
+          npm ci
+          for p in task-herder scratch-storage scratch-svg-renderer scratch-paint scratch-render; do npm --workspace @scratch/$p run build || exit 1; done
+          npm --workspace @spotpear/boards run build
+          npm --workspace @scratch/scratch-vm run build
+          npm --workspace @spotpear/python-generator run build
+          cd packages/scratch-gui
+          NODE_ENV=production BUILD_TYPE=dev npx webpack --output-path "$GITHUB_WORKSPACE/site"
+          cd "$GITHUB_WORKSPACE"
+          find site -name '*.map' -delete
+          tar -czf site.tar.gz -C site .
+      - name: The editor release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ github.ref_name }}" site.tar.gz --repo "${{ github.repository }}" \
+            --title "SpotPear Blocks ${{ github.ref_name }}" --generate-notes --verify-tag
+      - name: Tell the site repository to deploy it
+        env:
+          GH_TOKEN: ${{ secrets.SITE_DISPATCH_TOKEN }}
+        run: |
+          gh api repos/Spotpear-Scratch/spotpear-scratch.github.io/dispatches \
+            -f event_type=deploy -f "client_payload[tag]=${{ github.ref_name }}" \
+            -f "client_payload[repo]=${{ github.repository }}"
+
+  # The user guide (docs/guide) becomes the wiki of spotpear-scratch.github.io, whose address users already have
+  # (decision 13): every page is replaced by its file here; pages the guide no longer has are removed.
+  guide:
+    needs: checks
+    if: github.repository == 'Spotpear-Scratch/nextgen-spotpear-scratch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish docs/guide into the wiki
+        env:
+          TOKEN: ${{ secrets.SITE_DISPATCH_TOKEN }}
+        run: |
+          git clone "https://x-access-token:${TOKEN}@github.com/Spotpear-Scratch/spotpear-scratch.github.io.wiki.git" wiki
+          rm -f wiki/*.md
+          cp docs/guide/*.md wiki/
+          cd wiki
+          git config user.name "SpotPear Blocks release"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A
+          git commit -m "The guide of ${{ github.ref_name }}" || echo "the wiki is already up to date"
+          git push
+

@@ -1,0 +1,33 @@
+--- 01_empty_hat.expected.py
+ran to the end
+calls [('api_version', 1), ('clear_screen', 1), ('init_display', 1), ('rbg_to_rgb', 1), ('require_api', 1)]
+--- 02_draw_shapes.expected.py
+ran to the end
+calls [('api_version', 1), ('clear_screen', 2), ('display_text_at_position', 2), ('draw_circle', 1), ('draw_line', 1), ('draw_pixel', 1), ('draw_rectangle', 1), ('init_display', 1), ('rbg_to_rgb', 3), ('require_api', 1), ('set_screen_background_color', 1)]
+--- 03_led.expected.py
+ran to the end
+calls [('api_version', 1), ('clear_screen', 1), ('init_display', 1), ('rbg_to_rgb', 1), ('require_api', 1), ('set_led', 2), ('sleep', 1)]
+--- 04_timer_deployed.expected.py
+timers set
+ran to the end
+calls [('api_version', 1), ('clear_screen', 1), ('init_display', 1), ('rbg_to_rgb', 1), ('require_api', 1), ('set_timer', 2)]
+--- 05_matrix.expected.py
+ran to the end
+calls [('api_version', 1), ('clear_screen', 1), ('draw_grid', 2), ('init_display', 1), ('parse_matrix', 2), ('rbg_to_rgb', 1), ('require_api', 1)]
+--- 06_control.expected.py
+low
+stopped after 60 board calls (a forever loop)
+calls [('api_version', 1), ('button_setup_event_handler', 1), ('clear_screen', 1), ('draw_pixel', 10), ('get_button', 1), ('init_display', 1), ('rbg_to_rgb', 1), ('read_pin', 1), ('require_api', 1), ('set_led', 17), ('sleep', 26)]
+--- 07_variables_operators.expected.py
+pear
+ran to the end
+calls [('api_version', 1), ('clear_screen', 1), ('init_display', 1), ('rbg_to_rgb', 1), ('require_api', 1)]
+--- 08_procedure.expected.py
+ran to the end
+calls [('api_version', 1), ('clear_screen', 1), ('init_display', 1), ('rbg_to_rgb', 1), ('require_api', 1), ('set_led', 6)]
+--- 09_button_hat_forever.expected.py
+stopped after 60 board calls (a forever loop)
+calls [('api_version', 1), ('clear_screen', 1), ('draw_pixel', 19), ('get_button', 37), ('init_display', 1), ('rbg_to_rgb', 1), ('require_api', 1)]
+--- 10_pins_wireless.expected.py
+FAILED RuntimeError: pin 0: this board has pins [1, 2, 3, 4, 5]
+calls [('api_version', 1), ('clear_screen', 1), ('init_display', 1), ('rbg_to_rgb', 1), ('require_api', 1), ('set_pin', 1)]

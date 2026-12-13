@@ -1,0 +1,320 @@
+import { FEATURES, isBoardFeature } from './features'
+import { RECOVERY_STRATEGIES, MANIFEST_VERSION, type BoardManifest, type ValidationResult } from './types'
+import { BoardValidationError, Checker, DEVICE_ID, KEBAB_ID } from './validation'
+
+const MANIFEST_KEYS = [
+  'manifestVersion',
+  'id',
+  'deviceId',
+  'name',
+  'vendor',
+  'description',
+  'mcu',
+  'icon',
+  'connectionIcon',
+  'tags',
+  'helpUrl',
+  'learnMoreUrl',
+  'programMode',
+  'connection',
+  'firmware',
+  'blocks',
+  'blocksVersion',
+  'upgrades',
+  'python',
+  'packs',
+  'pins',
+  'features',
+  'buses',
+  'engines',
+  'display',
+]
+const DISPLAY_KEYS = ['width', 'height', 'spriteBox', 'swapGB']
+const SPRITE_BOX_KEYS = ['width', 'height']
+const CONNECTION_KEYS = ['transport', 'baudRate', 'pnpIds', 'probe', 'recovery']
+const PROBE_KEYS = ['bannerPrefix']
+const FIRMWARE_KEYS = [
+  'version',
+  'built',
+  'apiVersion',
+  'chip',
+  'flashSize',
+  'flashMode',
+  'flashFreq',
+  'images',
+  'release',
+  'bootloader',
+  'partitionTable',
+  'app',
+]
+const IMAGE_KEYS = ['name', 'addr', 'url', 'size', 'sha256']
+const LEGACY_IMAGE_KEYS = ['addr', 'url']
+const LEGACY_IMAGE_NAMES = ['bootloader', 'partitionTable', 'app'] as const
+const PYTHON_KEYS = ['module', 'imports', 'setup']
+const PIN_KEYS = ['name', 'id', 'gpio', 'note', 'capabilities', 'description']
+const ENGINE_KEYS = ['count', 'audio', 'sampled', 'builtin', 'implicit', 'soft']
+const BUSES_KEYS = ['i2c', 'onewire']
+const I2C_BUS_KEYS = ['bus', 'sda', 'scl', 'freq', 'soft', 'internal', 'name', 'devices']
+const I2C_DEVICE_KEYS = ['addr', 'name']
+const ONEWIRE_KEYS = ['pins']
+const PROGRAM_MODES = ['upload', 'realtime'] as const
+const TRANSPORTS = ['serial'] as const
+const HEX_OR_NUMBER = /^0[xX][0-9a-fA-F]+$/
+/** `1`, `1.2` or `1.2.3` (an optional pre-release suffix is accepted, ignored by comparisons). */
+export const SEMVER = /^\d+(?:\.\d+){0,2}(?:-[0-9A-Za-z.-]+)?$/
+
+/**
+ * Checks a parsed `manifest.json`. Every problem is reported with its JSON path.
+ * @param input - the parsed JSON
+ * @returns the manifest (typed) or the list of errors
+ */
+export function validateManifest(input: unknown): ValidationResult<BoardManifest> {
+  const c = new Checker('manifest')
+  const m = c.object('manifest', input)
+  if (!m) return c.result(null as unknown as BoardManifest)
+  c.onlyKeys('manifest', m, MANIFEST_KEYS)
+
+  const version = c.number('manifest.manifestVersion', m.manifestVersion, true, { integer: true })
+  if (version !== null && version !== MANIFEST_VERSION) {
+    c.fail('manifest.manifestVersion', `unsupported version ${version} (this editor understands ${MANIFEST_VERSION})`)
+  }
+  c.string('manifest.id', m.id, true, KEBAB_ID, 'must be kebab-case (a-z, 0-9 and single hyphens)')
+  c.string(
+    'manifest.deviceId',
+    m.deviceId,
+    true,
+    DEVICE_ID,
+    'must be lowercase letters and digits, starting with a letter',
+  )
+  c.string('manifest.name', m.name)
+  c.string('manifest.vendor', m.vendor, false)
+  c.string('manifest.description', m.description, false)
+  c.string('manifest.mcu', m.mcu, false)
+  c.string('manifest.icon', m.icon)
+  c.string('manifest.connectionIcon', m.connectionIcon, false)
+  c.stringArray('manifest.tags', m.tags, false)
+  c.string('manifest.helpUrl', m.helpUrl, false)
+  c.string('manifest.learnMoreUrl', m.learnMoreUrl, false)
+  // saved-project upgrades (docs/design-project-upgrades.md)
+  c.number('manifest.blocksVersion', m.blocksVersion, false, { integer: true, min: 1 })
+  c.string('manifest.upgrades', m.upgrades, false)
+
+  // packs: the board's own block packs (design-packs-and-capabilities.md, "Boards from a URL" decision 1)
+  if (m.packs !== undefined) {
+    if (typeof m.packs === 'string') {
+      c.string('manifest.packs', m.packs)
+    } else {
+      const packs = c.object('manifest.packs', m.packs)
+      if (packs) {
+        c.onlyKeys('manifest.packs', packs, ['index', 'mode'])
+        c.string('manifest.packs.index', packs.index)
+        if (packs.mode !== undefined && packs.mode !== 'complement' && packs.mode !== 'replace') {
+          c.fail('manifest.packs.mode', 'must be "complement" or "replace"')
+        }
+      }
+    }
+  }
+
+  const modes = c.array('manifest.programMode', m.programMode, true, true)
+  if (modes) {
+    modes.forEach((mode, i) => c.oneOf(`manifest.programMode[${i}]`, mode, PROGRAM_MODES))
+  }
+
+  const display = c.object('manifest.display', m.display, false)
+  if (display) {
+    c.onlyKeys('manifest.display', display, DISPLAY_KEYS)
+    c.number('manifest.display.width', display.width, true, { integer: true, min: 1 })
+    c.number('manifest.display.height', display.height, true, { integer: true, min: 1 })
+    c.boolean('manifest.display.swapGB', display.swapGB, false)
+    const spriteBox = c.object('manifest.display.spriteBox', display.spriteBox, false)
+    if (spriteBox) {
+      c.onlyKeys('manifest.display.spriteBox', spriteBox, SPRITE_BOX_KEYS)
+      c.number('manifest.display.spriteBox.width', spriteBox.width, true, { integer: true, min: 1 })
+      c.number('manifest.display.spriteBox.height', spriteBox.height, true, { integer: true, min: 1 })
+    }
+  }
+
+  const connection = c.object('manifest.connection', m.connection)
+  if (connection) {
+    c.onlyKeys('manifest.connection', connection, CONNECTION_KEYS)
+    c.oneOf('manifest.connection.transport', connection.transport, TRANSPORTS)
+    c.number('manifest.connection.baudRate', connection.baudRate, true, { integer: true, min: 1 })
+    c.stringArray('manifest.connection.pnpIds', connection.pnpIds, false)
+    if (c.stringArray('manifest.connection.recovery', connection.recovery, false)) {
+      ;(connection.recovery as string[]).forEach((id, i) =>
+        c.oneOf(`manifest.connection.recovery[${i}]`, id, RECOVERY_STRATEGIES),
+      )
+    }
+    const probe = c.object('manifest.connection.probe', connection.probe, false)
+    if (probe) {
+      c.onlyKeys('manifest.connection.probe', probe, PROBE_KEYS)
+      c.string('manifest.connection.probe.bannerPrefix', probe.bannerPrefix, false)
+    }
+  }
+
+  const firmware = c.object('manifest.firmware', m.firmware, false)
+  if (firmware) {
+    c.onlyKeys('manifest.firmware', firmware, FIRMWARE_KEYS)
+    c.string(
+      'manifest.firmware.built',
+      firmware.built,
+      false,
+      /^\d{4}-\d{2}-\d{2}$/,
+      'expected a YYYY-MM-DD build date',
+    )
+    c.string('manifest.firmware.version', firmware.version)
+    c.string(
+      'manifest.firmware.apiVersion',
+      firmware.apiVersion,
+      false,
+      SEMVER,
+      'expected a version like "1.0" or "1.2.3"',
+    )
+    // the GitHub release the images are published under (fw-<board>-<api>-<version>)
+    c.string('manifest.firmware.release', firmware.release, false)
+    for (const key of ['chip', 'flashSize', 'flashMode', 'flashFreq']) {
+      c.string(`manifest.firmware.${key}`, firmware[key], false)
+    }
+    const checkImage = (path: string, value: unknown, withName: boolean): void => {
+      const image = c.object(path, value)
+      if (!image) return
+      c.onlyKeys(path, image, withName ? IMAGE_KEYS : LEGACY_IMAGE_KEYS)
+      if (withName) c.string(`${path}.name`, image.name)
+      // size and sha256: the editor checks a downloaded image against them (docs/design-repo-migration.md 7)
+      c.number(`${path}.size`, image.size, false, { integer: true, min: 1 })
+      c.string(`${path}.sha256`, image.sha256, false, /^[0-9a-f]{64}$/, 'expected 64 lower-case hex digits')
+      const addr = image.addr
+      if (typeof addr === 'number') {
+        c.number(`${path}.addr`, addr, true, { integer: true, min: 0 })
+      } else if (typeof addr === 'string') {
+        if (!HEX_OR_NUMBER.test(addr)) c.fail(`${path}.addr`, 'expected a non-negative integer or a "0x..." string')
+      } else {
+        c.fail(
+          `${path}.addr`,
+          addr === undefined ? 'required' : 'expected a non-negative integer or a "0x..." string',
+        )
+      }
+      c.string(`${path}.url`, image.url)
+    }
+    const images = c.array('manifest.firmware.images', firmware.images, false)
+    const legacy = LEGACY_IMAGE_NAMES.filter((name) => firmware[name] !== undefined)
+    if (images) {
+      images.forEach((image, i) => checkImage(`manifest.firmware.images[${i}]`, image, true))
+      const names = new Set<string>()
+      images.forEach((image, i) => {
+        const name = (image as { name?: unknown } | null)?.name
+        if (typeof name === 'string') {
+          if (names.has(name)) c.fail(`manifest.firmware.images[${i}].name`, `duplicate image name "${name}"`)
+          names.add(name)
+        }
+      })
+    }
+    for (const name of legacy) checkImage(`manifest.firmware.${name}`, firmware[name], false)
+    if (!images && legacy.length === 0) {
+      c.fail('manifest.firmware.images', 'required (or the bootloader/partitionTable/app entries)')
+    }
+  }
+
+  c.string('manifest.blocks', m.blocks)
+
+  const python = c.object('manifest.python', m.python)
+  if (python) {
+    c.onlyKeys('manifest.python', python, PYTHON_KEYS)
+    c.string('manifest.python.module', python.module)
+    c.stringArray('manifest.python.imports', python.imports, false)
+    c.string('manifest.python.setup', python.setup, false)
+  }
+
+  const pins = c.array('manifest.pins', m.pins, false)
+  if (pins) {
+    pins.forEach((pin, i) => {
+      const p = c.object(`manifest.pins[${i}]`, pin)
+      if (!p) return
+      c.onlyKeys(`manifest.pins[${i}]`, p, PIN_KEYS)
+      c.string(`manifest.pins[${i}].name`, p.name)
+      c.number(`manifest.pins[${i}].id`, p.id, false, { integer: true, min: 0 })
+      c.number(`manifest.pins[${i}].gpio`, p.gpio, false, { integer: true, min: 0 })
+      c.string(`manifest.pins[${i}].note`, p.note, false)
+      c.stringArray(`manifest.pins[${i}].capabilities`, p.capabilities, false)
+      c.string(`manifest.pins[${i}].description`, p.description, false)
+    })
+  }
+
+  const engines = c.object('manifest.engines', m.engines, false)
+  if (engines) {
+    for (const [protocol, engine] of Object.entries(engines)) {
+      const path = `manifest.engines.${protocol}`
+      if (!KEBAB_ID.test(protocol)) c.fail(path, 'protocol must be kebab-case (a-z, 0-9 and single hyphens)')
+      const e = c.object(path, engine)
+      if (!e) continue
+      c.onlyKeys(path, e, ENGINE_KEYS)
+      c.number(`${path}.count`, e.count, true, { integer: true, min: 1 })
+      c.boolean(`${path}.audio`, e.audio, false)
+      c.boolean(`${path}.builtin`, e.builtin, false)
+      c.boolean(`${path}.sampled`, e.sampled, false)
+      c.number(`${path}.soft`, e.soft, false, { integer: true, min: 1 })
+      const implicit = c.array(`${path}.implicit`, e.implicit, false)
+      implicit?.forEach((n, i) => c.number(`${path}.implicit[${i}]`, n, true, { integer: true, min: 1 }))
+    }
+  }
+  const features = c.stringArray('manifest.features', m.features, false)
+  features?.forEach((feature, i) => {
+    if (!isBoardFeature(feature)) {
+      c.fail(
+        `manifest.features[${i}]`,
+        `unknown feature "${feature}" (capabilities: ${FEATURES.join(', ')}; or an informational descriptor like "display-128x128")`,
+      )
+    }
+  })
+
+  const buses = c.object('manifest.buses', m.buses, false)
+  if (buses) {
+    c.onlyKeys('manifest.buses', buses, BUSES_KEYS)
+    const i2c = c.array('manifest.buses.i2c', buses.i2c, false)
+    i2c?.forEach((entry, i) => {
+      const path = `manifest.buses.i2c[${i}]`
+      const b = c.object(path, entry)
+      if (!b) return
+      c.onlyKeys(path, b, I2C_BUS_KEYS)
+      c.number(`${path}.bus`, b.bus, true, { integer: true, min: 0 })
+      c.number(`${path}.sda`, b.sda, false, { integer: true, min: 0 })
+      c.number(`${path}.scl`, b.scl, false, { integer: true, min: 0 })
+      c.number(`${path}.freq`, b.freq, false, { integer: true, min: 1 })
+      c.boolean(`${path}.soft`, b.soft, false)
+      c.boolean(`${path}.internal`, b.internal, false)
+      c.string(`${path}.name`, b.name, false)
+      const devices = c.array(`${path}.devices`, b.devices, false)
+      devices?.forEach((device, j) => {
+        const d = c.object(`${path}.devices[${j}]`, device)
+        if (!d) return
+        c.onlyKeys(`${path}.devices[${j}]`, d, I2C_DEVICE_KEYS)
+        if (typeof d.addr === 'number')
+          c.number(`${path}.devices[${j}].addr`, d.addr, true, { integer: true, min: 0 })
+        else if (typeof d.addr !== 'string' || !HEX_OR_NUMBER.test(d.addr)) {
+          c.fail(`${path}.devices[${j}].addr`, 'expected a non-negative integer or a "0x..." string')
+        }
+        c.string(`${path}.devices[${j}].name`, d.name)
+      })
+    })
+    const onewire = c.object('manifest.buses.onewire', buses.onewire, false)
+    if (onewire) {
+      c.onlyKeys('manifest.buses.onewire', onewire, ONEWIRE_KEYS)
+      const pins = c.array('manifest.buses.onewire.pins', onewire.pins, true)
+      pins?.forEach((pin, i) => c.number(`manifest.buses.onewire.pins[${i}]`, pin, true, { integer: true, min: 0 }))
+    }
+  }
+
+  return c.result(m as unknown as BoardManifest)
+}
+
+/**
+ * `validateManifest` that throws.
+ * @param input - the parsed JSON
+ * @returns the manifest, typed
+ * @throws {BoardValidationError} listing every problem
+ */
+export function assertManifest(input: unknown): BoardManifest {
+  const result = validateManifest(input)
+  if (!result.ok) throw new BoardValidationError('invalid board manifest', result.errors)
+  return result.value
+}

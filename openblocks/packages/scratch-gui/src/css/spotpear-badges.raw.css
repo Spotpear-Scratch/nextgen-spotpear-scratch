@@ -1,0 +1,51 @@
+/* OpenBlock / SpotPear: capability badges on the toolbox categories (lib/spotpear-badges.js). The badge sits
+   on the lower-right corner of the category's colour bubble like a notification dot, with a thin ring in the
+   palette's background colour so it reads against every bubble colour; the label stays the name alone and
+   never wraps. A badge without a bubble (a plain label) follows the name inline. */
+.blocklyToolboxCategoryLabel {
+    white-space: nowrap;
+}
+
+.categoryBubble {
+    position: relative;
+}
+
+.spotpear-category-badge {
+    display: inline-flex;
+    align-items: center;
+    margin-left: 4px;
+    vertical-align: middle;
+    position: relative;
+    top: -1px;
+}
+
+.spotpear-category-badge--corner {
+    position: absolute;
+    right: -6px;
+    bottom: -4px;
+    margin: 0;
+    top: auto;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    box-shadow: 0 0 0 2px #f9f9f9;
+    background: #f9f9f9;
+}
+
+.spotpear-category-badge-image {
+    width: 12px;
+    height: 12px;
+    display: inline-block;
+}
+
+.spotpear-glyphs {
+    display: inline-flex;
+    gap: 3px;
+    align-items: center;
+}
+
+.spotpear-glyph {
+    width: 16px;
+    height: 16px;
+    opacity: 0.75;
+}

@@ -1,0 +1,760 @@
+{
+  "categories": [
+    {
+      "include": "common:pin"
+    },
+    {
+      "include": "common:engines"
+    },
+    {
+      "include": "common:timer"
+    },
+    {
+      "id": "display",
+      "name": "Display",
+      "color1": "#9966FF",
+      "color2": "#774DCB",
+      "color3": "#774DCB",
+      "blocks": [
+        {
+          "opcode": "setLED",
+          "blockType": "command",
+          "text": "set LED [STATE]",
+          "arguments": {
+            "STATE": {
+              "type": "number",
+              "menu": "ledStatus",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "set_led(${STATE:field=0})\n"
+          }
+        },
+        {
+          "include": "common:display",
+          "blocks": ["drawPixel", "drawLine", "drawCircle", "drawRectangle"]
+        },
+        {
+          "include": "common:display",
+          "blocks": ["drawRectangleOutline", "drawCircleOutline", "drawRoundedRectangle", "drawArc"]
+        },
+        {
+          "opcode": "showImage",
+          "blockType": "command",
+          "text": "show image [VALUE]",
+          "arguments": {
+            "VALUE": {
+              "type": "matrix",
+              "default": "0101010101100010101000100"
+            }
+          },
+          "python": {
+            "code": "draw_grid( parse_matrix('${VALUE:matrix=0|rows(5)}'), 5, 0xff0000, 128, 128 )\n"
+          }
+        },
+        {
+          "opcode": "showImage16x16",
+          "blockType": "command",
+          "text": "show image [VALUE]",
+          "arguments": {
+            "VALUE": {
+              "type": "matrix16x16",
+              "default": "0000000000000000000000000000000000111000001110000111110001111100111111101111111011111111111111111111111111111111011111111111111000111111111111000001111111111000000011111111000000000111111000000000001111000000000000011000000000000000000000000000000000000000"
+            }
+          },
+          "python": {
+            "code": "draw_grid( parse_matrix('${VALUE:matrix=0|rows(16)}'), 1, 0xff0000, 128, 128 )\n"
+          }
+        },
+        {
+          "opcode": "show",
+          "blockType": "command",
+          "text": "show [TEXT] at x:[X]y:[Y] in [COLOR] font [FONT]",
+          "arguments": {
+            "TEXT": {
+              "type": "string",
+              "default": "Hello OpenBlock"
+            },
+            "X": {
+              "type": "number",
+              "default": "10"
+            },
+            "Y": {
+              "type": "number",
+              "default": "10"
+            },
+            "COLOR": {
+              "type": "color"
+            },
+            "FONT": {
+              "type": "string",
+              "menu": "font",
+              "default": "Montserrat-14"
+            }
+          },
+          "notes": "FONT is a dropdown of the fonts compiled into both images (spotpear_draw.FONTS); each item's python is the `size, 'Family'` pair display_text_at_position takes. The OLD generator emitted the bare size 14 whatever the menu said (tools/legacy-python-generator/intentional-changes.json).",
+          "python": {
+            "code": "display_text_at_position(${TEXT}, ${X}, ${Y}, ${COLOR|hex|strip}, ${FONT:item=14, 'Montserrat'})\n"
+          }
+        },
+        "---",
+        {
+          "include": "common:display",
+          "blocks": ["clearDisplay", "setBackgroundColor"]
+        },
+        "---",
+        {
+          "opcode": "rgb",
+          "blockType": "reporter",
+          "text": "r[RED] g[GREEN] b[BLUE] to hex",
+          "arguments": {
+            "RED": {
+              "type": "number",
+              "min": 0,
+              "max": 255,
+              "default": 128
+            },
+            "GREEN": {
+              "type": "number",
+              "min": 0,
+              "max": 255,
+              "default": 128
+            },
+            "BLUE": {
+              "type": "number",
+              "min": 0,
+              "max": 255,
+              "default": 128
+            }
+          },
+          "notes": "LEGACY: the colour is folded to one number at generation time ((r << 16) + (g << 8) + b, operands clamped to 0..255); an expression operand yields a garbage number. Kept as a generator built-in.",
+          "python": {
+            "builtin": "legacyRgb",
+            "order": "ATOMIC"
+          }
+        }
+      ],
+      "menus": {
+        "ledStatus": {
+          "items": [
+            {
+              "text": "on",
+              "value": "1"
+            },
+            {
+              "text": "off",
+              "value": "0"
+            }
+          ]
+        },
+        "font": {
+          "items": [
+            {
+              "text": "Montserrat-12",
+              "value": "Montserrat-12",
+              "python": "12, 'Montserrat'"
+            },
+            {
+              "text": "Montserrat-14",
+              "value": "Montserrat-14",
+              "python": "14, 'Montserrat'"
+            },
+            {
+              "text": "Montserrat-16",
+              "value": "Montserrat-16",
+              "python": "16, 'Montserrat'"
+            },
+            {
+              "text": "Montserrat-24",
+              "value": "Montserrat-24",
+              "python": "24, 'Montserrat'"
+            },
+            {
+              "text": "Unscii-8",
+              "value": "Unscii-8",
+              "python": "8, 'Unscii'"
+            },
+            {
+              "text": "Unscii-16",
+              "value": "Unscii-16",
+              "python": "16, 'Unscii'"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "include": "common:sprites"
+    },
+    {
+      "include": "common:sound"
+    },
+    {
+      "id": "sensor",
+      "name": "Sensor",
+      "color1": "#4CBFE6",
+      "color2": "#2E8EB8",
+      "color3": "#2E8EB8",
+      "blocks": [
+        {
+          "opcode": "buttonIsPressed",
+          "blockType": "boolean",
+          "text": "[KEY] button [EVENT]?",
+          "arguments": {
+            "KEY": {
+              "type": "string",
+              "menu": "keys",
+              "default": "a"
+            },
+            "EVENT": {
+              "type": "string",
+              "menu": "events",
+              "default": "pressed"
+            }
+          },
+          "notes": "True once per debounced change of state: pressed = the pad went down, released = it came back up (API 1.7.0; get_button(n, event)). The texts are the silk names K1 (IO8) and K2 (IO10). Menu values stay a/b so saved projects keep their button; the item's python maps them to the firmware's button numbers. A project saved before the EVENT field takes the default, pressed.",
+          "python": {
+            "code": "get_button(${KEY:item}, '${EVENT:field=pressed}')",
+            "order": "ATOMIC"
+          }
+        }
+      ],
+      "menus": {
+        "events": {
+          "items": [
+            {
+              "text": "pressed",
+              "value": "pressed"
+            },
+            {
+              "text": "released",
+              "value": "released"
+            }
+          ]
+        },
+        "keys": {
+          "items": [
+            {
+              "text": "K1",
+              "value": "a",
+              "python": "1"
+            },
+            {
+              "text": "K2",
+              "value": "b",
+              "python": "2"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "wireless",
+      "name": "Wireless",
+      "color1": "#D65CD6",
+      "color2": "#BD42BD",
+      "color3": "#BD42BD",
+      "blocks": [
+        {
+          "opcode": "openWirelessCommunication",
+          "blockType": "command",
+          "text": "open wireless communication",
+          "python": {
+            "code": "radio_on()\n"
+          }
+        },
+        {
+          "opcode": "closeWirelessCommunication",
+          "blockType": "command",
+          "text": "close wireless communication",
+          "python": {
+            "code": "radio_off()\n"
+          }
+        },
+        {
+          "opcode": "resetWirelessCommunication",
+          "blockType": "command",
+          "text": "reset wireless communication",
+          "python": {
+            "code": "radio_off()\nradio_on()\n"
+          }
+        },
+        "---",
+        {
+          "opcode": "sendWirelessMessage",
+          "blockType": "command",
+          "text": "send wireless message [TEXT]",
+          "arguments": {
+            "TEXT": {
+              "type": "string",
+              "default": "Hello OpenBlock"
+            }
+          },
+          "python": {
+            "code": "radio_send(str(${TEXT}))\n"
+          }
+        },
+        {
+          "opcode": "receiveWirelessMessage",
+          "blockType": "reporter",
+          "text": "receive wireless message",
+          "disableMonitor": true,
+          "python": {
+            "code": "radio_receive()",
+            "order": "ATOMIC"
+          }
+        },
+        {
+          "opcode": "setWirelessCommunicationChannel",
+          "blockType": "command",
+          "text": "set wireless communication channel as [CH]",
+          "arguments": {
+            "CH": {
+              "type": "string",
+              "menu": "channel",
+              "default": "0"
+            }
+          },
+          "python": {
+            "code": "radio_set_channel(${CH:field})\n"
+          }
+        }
+      ],
+      "menus": {
+        "channel": {
+          "items": [
+            {
+              "text": "0",
+              "value": "0"
+            },
+            {
+              "text": "1",
+              "value": "1"
+            },
+            {
+              "text": "2",
+              "value": "2"
+            },
+            {
+              "text": "3",
+              "value": "3"
+            },
+            {
+              "text": "4",
+              "value": "4"
+            },
+            {
+              "text": "5",
+              "value": "5"
+            },
+            {
+              "text": "6",
+              "value": "6"
+            },
+            {
+              "text": "7",
+              "value": "7"
+            },
+            {
+              "text": "8",
+              "value": "8"
+            },
+            {
+              "text": "9",
+              "value": "9"
+            },
+            {
+              "text": "10",
+              "value": "10"
+            },
+            {
+              "text": "11",
+              "value": "11"
+            },
+            {
+              "text": "12",
+              "value": "12"
+            },
+            {
+              "text": "13",
+              "value": "13"
+            },
+            {
+              "text": "14",
+              "value": "14"
+            },
+            {
+              "text": "15",
+              "value": "15"
+            },
+            {
+              "text": "16",
+              "value": "16"
+            },
+            {
+              "text": "17",
+              "value": "17"
+            },
+            {
+              "text": "18",
+              "value": "18"
+            },
+            {
+              "text": "19",
+              "value": "19"
+            },
+            {
+              "text": "20",
+              "value": "20"
+            },
+            {
+              "text": "21",
+              "value": "21"
+            },
+            {
+              "text": "22",
+              "value": "22"
+            },
+            {
+              "text": "23",
+              "value": "23"
+            },
+            {
+              "text": "24",
+              "value": "24"
+            },
+            {
+              "text": "25",
+              "value": "25"
+            },
+            {
+              "text": "26",
+              "value": "26"
+            },
+            {
+              "text": "27",
+              "value": "27"
+            },
+            {
+              "text": "28",
+              "value": "28"
+            },
+            {
+              "text": "29",
+              "value": "29"
+            },
+            {
+              "text": "30",
+              "value": "30"
+            },
+            {
+              "text": "31",
+              "value": "31"
+            },
+            {
+              "text": "32",
+              "value": "32"
+            },
+            {
+              "text": "33",
+              "value": "33"
+            },
+            {
+              "text": "34",
+              "value": "34"
+            },
+            {
+              "text": "35",
+              "value": "35"
+            },
+            {
+              "text": "36",
+              "value": "36"
+            },
+            {
+              "text": "37",
+              "value": "37"
+            },
+            {
+              "text": "38",
+              "value": "38"
+            },
+            {
+              "text": "39",
+              "value": "39"
+            },
+            {
+              "text": "40",
+              "value": "40"
+            },
+            {
+              "text": "41",
+              "value": "41"
+            },
+            {
+              "text": "42",
+              "value": "42"
+            },
+            {
+              "text": "43",
+              "value": "43"
+            },
+            {
+              "text": "44",
+              "value": "44"
+            },
+            {
+              "text": "45",
+              "value": "45"
+            },
+            {
+              "text": "46",
+              "value": "46"
+            },
+            {
+              "text": "47",
+              "value": "47"
+            },
+            {
+              "text": "48",
+              "value": "48"
+            },
+            {
+              "text": "49",
+              "value": "49"
+            },
+            {
+              "text": "50",
+              "value": "50"
+            },
+            {
+              "text": "51",
+              "value": "51"
+            },
+            {
+              "text": "52",
+              "value": "52"
+            },
+            {
+              "text": "53",
+              "value": "53"
+            },
+            {
+              "text": "54",
+              "value": "54"
+            },
+            {
+              "text": "55",
+              "value": "55"
+            },
+            {
+              "text": "56",
+              "value": "56"
+            },
+            {
+              "text": "57",
+              "value": "57"
+            },
+            {
+              "text": "58",
+              "value": "58"
+            },
+            {
+              "text": "59",
+              "value": "59"
+            },
+            {
+              "text": "60",
+              "value": "60"
+            },
+            {
+              "text": "61",
+              "value": "61"
+            },
+            {
+              "text": "62",
+              "value": "62"
+            },
+            {
+              "text": "63",
+              "value": "63"
+            },
+            {
+              "text": "64",
+              "value": "64"
+            },
+            {
+              "text": "65",
+              "value": "65"
+            },
+            {
+              "text": "66",
+              "value": "66"
+            },
+            {
+              "text": "67",
+              "value": "67"
+            },
+            {
+              "text": "68",
+              "value": "68"
+            },
+            {
+              "text": "69",
+              "value": "69"
+            },
+            {
+              "text": "70",
+              "value": "70"
+            },
+            {
+              "text": "71",
+              "value": "71"
+            },
+            {
+              "text": "72",
+              "value": "72"
+            },
+            {
+              "text": "73",
+              "value": "73"
+            },
+            {
+              "text": "74",
+              "value": "74"
+            },
+            {
+              "text": "75",
+              "value": "75"
+            },
+            {
+              "text": "76",
+              "value": "76"
+            },
+            {
+              "text": "77",
+              "value": "77"
+            },
+            {
+              "text": "78",
+              "value": "78"
+            },
+            {
+              "text": "79",
+              "value": "79"
+            },
+            {
+              "text": "80",
+              "value": "80"
+            },
+            {
+              "text": "81",
+              "value": "81"
+            },
+            {
+              "text": "82",
+              "value": "82"
+            },
+            {
+              "text": "83",
+              "value": "83"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "include": "common:console"
+    }
+  ],
+  "hats": [
+    {
+      "opcode": "event_whenspotpearbegin",
+      "blockType": "hat",
+      "text": "when spotpear begin",
+      "python": {
+        "hat": {
+          "kind": "begin"
+        }
+      }
+    },
+    {
+      "opcode": "event_whenspotpearbuttonpressed",
+      "blockType": "hat",
+      "text": "when button [KEY_OPTION] pressed",
+      "arguments": {
+        "KEY_OPTION": {
+          "type": "menu",
+          "options": [
+            {
+              "text": "K1",
+              "value": "a",
+              "python": "get_button(1)"
+            },
+            {
+              "text": "K2",
+              "value": "b",
+              "python": "get_button(2)"
+            },
+            {
+              "text": "K1+K2",
+              "value": "ab",
+              "python": "get_button(1) and get_button(2)"
+            }
+          ]
+        }
+      },
+      "notes": "The texts are the silk names K1 (IO8) and K2 (IO10). suffixKey keeps the original numbering scheme: a second hat for the same button becomes on_button_a1. The option values stay a/b/ab (saved projects, function names); each item's python is the firmware condition.",
+      "python": {
+        "hat": {
+          "kind": "poll",
+          "name": "on_button_${KEY_OPTION:field}",
+          "condition": "${KEY_OPTION:item}",
+          "suffixKey": "event_whenspotpearbegin${KEY_OPTION:field}"
+        }
+      }
+    },
+    {
+      "opcode": "event_whenspotpeartimerexpires",
+      "blockType": "hat",
+      "text": "when timer [TIMER_OPTION] expires",
+      "arguments": {
+        "TIMER_OPTION": {
+          "type": "menu",
+          "options": [
+            {
+              "text": "A",
+              "value": "1"
+            },
+            {
+              "text": "B",
+              "value": "2"
+            },
+            {
+              "text": "C",
+              "value": "3"
+            },
+            {
+              "text": "D",
+              "value": "4"
+            },
+            {
+              "text": "E",
+              "value": "5"
+            }
+          ]
+        }
+      },
+      "notes": "The callback receives the machine.Timer instance. Two hats for the same timer overwrite each other (legacy behaviour).",
+      "python": {
+        "hat": {
+          "kind": "function",
+          "name": "on_timer_trigger_timer${TIMER_OPTION:field}",
+          "params": ["timer"],
+          "suffixKey": "event_whenspotpearbegin${TIMER_OPTION:field}"
+        }
+      }
+    }
+  ]
+}

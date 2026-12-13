@@ -1,0 +1,13 @@
+# SpotPear S3 LCD 1.28 BOX (16 MB flash): two 4 MB OTA app slots for ota.py, a 2 MB "assets"
+# LittleFS for sounds/images shipped with the firmware and the user's "vfs" LittleFS with the rest
+# (docs/design-lcd-128-box.md decision 6). Both data partitions carry subtype "fat" (0x81) like
+# upstream MicroPython; the label is what flashbdev.py / _boot.py look up and both are LittleFS v2.
+#
+# Name,     Type, SubType, Offset,   Size,     Flags
+nvs,        data, nvs,     0x9000,   0x4000,
+otadata,    data, ota,     0xd000,   0x2000,
+phy_init,   data, phy,     0xf000,   0x1000,
+ota_0,      app,  ota_0,   0x10000,  0x400000,
+ota_1,      app,  ota_1,   0x410000, 0x400000,
+assets,     data, fat,     0x810000, 0x200000,
+vfs,        data, fat,     0xa10000, 0x5f0000,

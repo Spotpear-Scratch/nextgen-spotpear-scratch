@@ -1,0 +1,7 @@
+spotpear-s3-amoled-143 ['display-466x466', 'touch', 'buttons-1', 'led', 'audio-out', 'audio-in', 'battery', 'wifi', 'espnow', 'ble', 'ble-direct', 'ota', 'bootloader-cmd', 'littlefs-vfs', 'assets']
+version 275f29f5c6 unknown
+['api', 'board', 'built', 'features', 'machine', 'micropython', 'version']
+built True True
+spotpear-s3-amoled-143 275f29f5c6 1.24.1 Spotpear S3-1.43 AMOLED (version 275f29f5c6) with ESP32S3
+True True 0
+live keys ['api', 'board', 'built', 'features', 'machine', 'micropython', 'version'] board spotpear-s3-amoled-143 features 15

@@ -1,0 +1,973 @@
+[
+  {
+    "id": "pin",
+    "name": "Pins",
+    "color1": "#4C97FF",
+    "color2": "#3373CC",
+    "color3": "#3373CC",
+    "blocks": [
+      {
+        "opcode": "setDigitalOutput",
+        "text": "set digital pin [PIN] out [LEVEL]",
+        "blockType": "command",
+        "arguments": {
+          "PIN": { "type": "number", "menu": "pins", "defaultValue": "1" },
+          "LEVEL": { "type": "string", "menu": "level", "defaultValue": "1" }
+        }
+      },
+      {
+        "opcode": "setPwmOutput",
+        "text": "set pwm pin [PIN] out [OUT]",
+        "blockType": "command",
+        "arguments": {
+          "PIN": { "type": "number", "menu": "pins", "defaultValue": "1" },
+          "OUT": { "type": "uint10_number", "defaultValue": "1023" }
+        }
+      },
+      "---",
+      {
+        "opcode": "readDigitalPin",
+        "text": "read digital pin [PIN]",
+        "blockType": "Boolean",
+        "arguments": { "PIN": { "type": "number", "menu": "pins", "defaultValue": "1" } }
+      },
+      {
+        "opcode": "readAnalogPin",
+        "text": "read analog pin [PIN]",
+        "blockType": "reporter",
+        "arguments": { "PIN": { "type": "number", "menu": "pins", "defaultValue": "1" } }
+      },
+      "---",
+      {
+        "opcode": "pinTouched",
+        "text": "pin [PIN] is touched",
+        "blockType": "Boolean",
+        "arguments": { "PIN": { "type": "number", "menu": "touchPins", "defaultValue": "0" } }
+      }
+    ],
+    "menus": {
+      "pins": {
+        "acceptReporters": true,
+        "items": [
+          { "text": "IO1", "value": "1" },
+          { "text": "IO6", "value": "2" },
+          { "text": "IO7", "value": "5" },
+          { "text": "IO20", "value": "4" },
+          { "text": "IO21", "value": "3" }
+        ]
+      },
+      "level": {
+        "acceptReporters": true,
+        "items": [
+          { "text": "high", "value": "1" },
+          { "text": "low", "value": "0" }
+        ]
+      },
+      "touchPins": { "acceptReporters": true, "items": [{ "text": "none", "value": "" }] }
+    }
+  },
+  {
+    "id": "engines",
+    "name": "Engines",
+    "color1": "#5CB1D6",
+    "color2": "#2E8EB8",
+    "color3": "#2E8EB8",
+    "blocks": [
+      {
+        "opcode": "enableI2c",
+        "text": "enable I2C #[N] SDA [SDA] SCL [SCL] at [FREQ] kHz",
+        "blockType": "command",
+        "arguments": {
+          "N": { "type": "string", "menu": "i2cEngines", "defaultValue": "1" },
+          "SDA": { "type": "string", "menu": "i2cPins", "defaultValue": "2" },
+          "SCL": { "type": "string", "menu": "i2cPins", "defaultValue": "5" },
+          "FREQ": { "type": "number", "defaultValue": "100" }
+        }
+      },
+      {
+        "opcode": "i2cScan",
+        "text": "I2C #[N] addresses",
+        "blockType": "reporter",
+        "arguments": { "N": { "type": "string", "menu": "i2cEnabled", "defaultValue": "1" } }
+      },
+      {
+        "opcode": "i2cWrite",
+        "text": "I2C #[N] write bytes [DATA] to address [ADDR]",
+        "blockType": "command",
+        "arguments": {
+          "N": { "type": "string", "menu": "i2cEnabled", "defaultValue": "1" },
+          "DATA": { "type": "string", "defaultValue": "0x00" },
+          "ADDR": { "type": "number", "defaultValue": "118" }
+        }
+      },
+      {
+        "opcode": "i2cRead",
+        "text": "I2C #[N] read [COUNT] bytes from address [ADDR]",
+        "blockType": "reporter",
+        "arguments": {
+          "N": { "type": "string", "menu": "i2cEnabled", "defaultValue": "1" },
+          "COUNT": { "type": "number", "defaultValue": "1" },
+          "ADDR": { "type": "number", "defaultValue": "118" }
+        }
+      },
+      "---",
+      {
+        "opcode": "enableUart",
+        "text": "enable UART #[N] TX [TX] RX [RX] at [BAUD] baud",
+        "blockType": "command",
+        "arguments": {
+          "N": { "type": "string", "menu": "uartEngines", "defaultValue": "1" },
+          "TX": { "type": "string", "menu": "uartPins", "defaultValue": "1" },
+          "RX": { "type": "string", "menu": "uartPins", "defaultValue": "5" },
+          "BAUD": { "type": "number", "defaultValue": "115200" }
+        }
+      },
+      {
+        "opcode": "uartWrite",
+        "text": "UART #[N] write [TEXT]",
+        "blockType": "command",
+        "arguments": {
+          "N": { "type": "string", "menu": "uartEnabled", "defaultValue": "1" },
+          "TEXT": { "type": "string", "defaultValue": "hello" }
+        }
+      },
+      {
+        "opcode": "uartReadLine",
+        "text": "UART #[N] read line",
+        "blockType": "reporter",
+        "arguments": { "N": { "type": "string", "menu": "uartEnabled", "defaultValue": "1" } }
+      },
+      {
+        "opcode": "uartRead",
+        "text": "UART #[N] read all",
+        "blockType": "reporter",
+        "arguments": { "N": { "type": "string", "menu": "uartEnabled", "defaultValue": "1" } }
+      },
+      {
+        "opcode": "uartAny",
+        "text": "UART #[N] has data?",
+        "blockType": "Boolean",
+        "arguments": { "N": { "type": "string", "menu": "uartEnabled", "defaultValue": "1" } }
+      },
+      "---",
+      {
+        "opcode": "enableSpi",
+        "text": "enable SPI #[N] CLK [CLK] MOSI [MOSI] MISO [MISO] at [BAUD] Hz",
+        "blockType": "command",
+        "arguments": {
+          "N": { "type": "string", "menu": "spiEngines", "defaultValue": "1" },
+          "CLK": { "type": "string", "menu": "spiPins", "defaultValue": "2" },
+          "MOSI": { "type": "string", "menu": "spiPins", "defaultValue": "5" },
+          "MISO": { "type": "string", "menu": "spiPinsOrNone", "defaultValue": "None" },
+          "BAUD": { "type": "number", "defaultValue": "1000000" }
+        }
+      },
+      {
+        "opcode": "spiWrite",
+        "text": "SPI #[N] write bytes [DATA]",
+        "blockType": "command",
+        "arguments": {
+          "N": { "type": "string", "menu": "spiEnabled", "defaultValue": "1" },
+          "DATA": { "type": "string", "defaultValue": "0x00" }
+        }
+      },
+      {
+        "opcode": "spiRead",
+        "text": "SPI #[N] read [COUNT] bytes",
+        "blockType": "reporter",
+        "arguments": {
+          "N": { "type": "string", "menu": "spiEnabled", "defaultValue": "1" },
+          "COUNT": { "type": "number", "defaultValue": "1" }
+        }
+      },
+      "---",
+      {
+        "opcode": "enablePwm",
+        "text": "enable PWM #[N] on [PIN] at [FREQ] Hz",
+        "blockType": "command",
+        "arguments": {
+          "N": { "type": "string", "menu": "pwmEngines", "defaultValue": "1" },
+          "PIN": { "type": "string", "menu": "pwmPins", "defaultValue": "1" },
+          "FREQ": { "type": "number", "defaultValue": "1000" }
+        }
+      },
+      {
+        "opcode": "pwmDuty",
+        "text": "set PWM #[N] duty [DUTY] (0-1023)",
+        "blockType": "command",
+        "arguments": {
+          "N": { "type": "string", "menu": "pwmEnabled", "defaultValue": "1" },
+          "DUTY": { "type": "uint10_number", "defaultValue": "512" }
+        }
+      },
+      {
+        "opcode": "pwmFreq",
+        "text": "set PWM #[N] frequency [FREQ] Hz",
+        "blockType": "command",
+        "arguments": {
+          "N": { "type": "string", "menu": "pwmEnabled", "defaultValue": "1" },
+          "FREQ": { "type": "number", "defaultValue": "1000" }
+        }
+      },
+      "---",
+      {
+        "opcode": "enableBuzzer",
+        "text": "buzzer #[N] on [PIN]",
+        "blockType": "command",
+        "arguments": {
+          "N": { "type": "string", "menu": "buzzerEngines", "defaultValue": "1" },
+          "PIN": { "type": "string", "menu": "pwmPins", "defaultValue": "1" }
+        }
+      },
+      {
+        "opcode": "enablePdm",
+        "text": "PDM output #[N] on [PIN] CLK [CLK]",
+        "blockType": "command",
+        "arguments": {
+          "N": { "type": "string", "menu": "pdmEngines", "defaultValue": "1" },
+          "PIN": { "type": "string", "menu": "anyPins", "defaultValue": "1" },
+          "CLK": { "type": "string", "menu": "anyPinsOrNone", "defaultValue": "None" }
+        }
+      },
+      {
+        "opcode": "disableEngine",
+        "text": "disable [KIND] #[N]",
+        "blockType": "command",
+        "arguments": {
+          "KIND": { "type": "string", "menu": "kinds", "defaultValue": "i2c" },
+          "N": { "type": "string", "menu": "numbers", "defaultValue": "1" }
+        }
+      }
+    ],
+    "menus": {
+      "i2cEngines": {
+        "items": [
+          { "text": "#1", "value": "1" },
+          { "text": "#2", "value": "2" },
+          { "text": "#3", "value": "3" }
+        ]
+      },
+      "i2cEnabled": { "items": [{ "text": "#1", "value": "1" }] },
+      "uartEngines": {
+        "items": [
+          { "text": "#1", "value": "1" },
+          { "text": "#2", "value": "2" }
+        ]
+      },
+      "uartEnabled": { "items": [{ "text": "enable UART #n first", "value": "" }] },
+      "spiEngines": {
+        "items": [
+          { "text": "#1", "value": "1" },
+          { "text": "#2", "value": "2" }
+        ]
+      },
+      "spiEnabled": { "items": [{ "text": "enable SPI #n first", "value": "" }] },
+      "pwmEngines": {
+        "items": [
+          { "text": "#1", "value": "1" },
+          { "text": "#2", "value": "2" },
+          { "text": "#3", "value": "3" },
+          { "text": "#4", "value": "4" },
+          { "text": "#5", "value": "5" },
+          { "text": "#6", "value": "6" }
+        ]
+      },
+      "pwmEnabled": { "items": [{ "text": "enable PWM #n first", "value": "" }] },
+      "buzzerEngines": {
+        "items": [
+          { "text": "#1", "value": "1" },
+          { "text": "#2", "value": "2" }
+        ]
+      },
+      "pdmEngines": { "items": [{ "text": "#1", "value": "1" }] },
+      "anyPins": {
+        "items": [
+          { "text": "IO1", "value": "1" },
+          { "text": "IO6", "value": "2" },
+          { "text": "IO7", "value": "5" },
+          { "text": "IO20", "value": "4" },
+          { "text": "IO21", "value": "3" }
+        ]
+      },
+      "anyPinsOrNone": {
+        "items": [
+          { "text": "IO1", "value": "1" },
+          { "text": "IO6", "value": "2" },
+          { "text": "IO7", "value": "5" },
+          { "text": "IO20", "value": "4" },
+          { "text": "IO21", "value": "3" },
+          { "text": "none", "value": "None" }
+        ]
+      },
+      "i2cPins": {
+        "items": [
+          { "text": "IO1", "value": "1" },
+          { "text": "IO6", "value": "2" },
+          { "text": "IO7", "value": "5" },
+          { "text": "IO20", "value": "4" },
+          { "text": "IO21", "value": "3" }
+        ]
+      },
+      "uartPins": {
+        "items": [
+          { "text": "IO1", "value": "1" },
+          { "text": "IO6", "value": "2" },
+          { "text": "IO7", "value": "5" },
+          { "text": "IO20", "value": "4" },
+          { "text": "IO21", "value": "3" }
+        ]
+      },
+      "spiPins": {
+        "items": [
+          { "text": "IO1", "value": "1" },
+          { "text": "IO6", "value": "2" },
+          { "text": "IO7", "value": "5" },
+          { "text": "IO20", "value": "4" },
+          { "text": "IO21", "value": "3" }
+        ]
+      },
+      "spiPinsOrNone": {
+        "items": [
+          { "text": "IO1", "value": "1" },
+          { "text": "IO6", "value": "2" },
+          { "text": "IO7", "value": "5" },
+          { "text": "IO20", "value": "4" },
+          { "text": "IO21", "value": "3" },
+          { "text": "none", "value": "None" }
+        ]
+      },
+      "pwmPins": {
+        "items": [
+          { "text": "IO1", "value": "1" },
+          { "text": "IO6", "value": "2" },
+          { "text": "IO7", "value": "5" },
+          { "text": "IO20", "value": "4" },
+          { "text": "IO21", "value": "3" }
+        ]
+      },
+      "kinds": {
+        "items": [
+          { "text": "i2c", "value": "i2c" },
+          { "text": "uart", "value": "uart" },
+          { "text": "spi", "value": "spi" },
+          { "text": "pwm", "value": "pwm" },
+          { "text": "buzzer", "value": "buzzer" },
+          { "text": "pdm", "value": "pdm" }
+        ]
+      },
+      "numbers": {
+        "items": [
+          { "text": "#1", "value": "1" },
+          { "text": "#2", "value": "2" },
+          { "text": "#3", "value": "3" },
+          { "text": "#4", "value": "4" },
+          { "text": "#5", "value": "5" },
+          { "text": "#6", "value": "6" }
+        ]
+      }
+    }
+  },
+  {
+    "id": "timer",
+    "name": "Timers",
+    "color1": "#FF3399",
+    "color2": "#C8299A",
+    "color3": "#C8299A",
+    "blocks": [
+      {
+        "opcode": "setTimer",
+        "text": "set timer [TIMER] to [VALUE] milliseconds",
+        "blockType": "command",
+        "arguments": {
+          "TIMER": { "type": "string", "menu": "timers", "defaultValue": "1" },
+          "VALUE": { "type": "number", "defaultValue": "1023" }
+        }
+      }
+    ],
+    "menus": {
+      "timers": {
+        "items": [
+          { "text": "A", "value": "1" },
+          { "text": "B", "value": "2" },
+          { "text": "C", "value": "3" },
+          { "text": "D", "value": "4" },
+          { "text": "E", "value": "5" }
+        ]
+      }
+    }
+  },
+  {
+    "id": "display",
+    "name": "Display",
+    "color1": "#9966FF",
+    "color2": "#774DCB",
+    "color3": "#774DCB",
+    "blocks": [
+      {
+        "opcode": "setLED",
+        "text": "set LED [STATE]",
+        "blockType": "command",
+        "arguments": { "STATE": { "type": "number", "menu": "ledStatus", "defaultValue": "1" } }
+      },
+      {
+        "opcode": "drawPixel",
+        "text": "draw pixel at x:[X]y:[Y] in [COLOR]",
+        "blockType": "command",
+        "arguments": {
+          "X": { "type": "number", "defaultValue": "10" },
+          "Y": { "type": "number", "defaultValue": "10" },
+          "COLOR": { "type": "color" }
+        }
+      },
+      {
+        "opcode": "drawLine",
+        "text": "draw line starting at x1:[X1]y1:[Y1] going to x2:[X2]y2:[Y2] in [COLOR] and [WIDTH] thickness",
+        "blockType": "command",
+        "arguments": {
+          "X1": { "type": "number", "defaultValue": "10" },
+          "Y1": { "type": "number", "defaultValue": "10" },
+          "X2": { "type": "number", "defaultValue": "50" },
+          "Y2": { "type": "number", "defaultValue": "50" },
+          "COLOR": { "type": "color" },
+          "WIDTH": { "type": "number", "defaultValue": "1" }
+        }
+      },
+      {
+        "opcode": "drawCircle",
+        "text": "draw circle starting at x:[X]y:[Y] with radius:[RADIUS] in [COLOR]",
+        "blockType": "command",
+        "arguments": {
+          "X": { "type": "number", "defaultValue": "10" },
+          "Y": { "type": "number", "defaultValue": "10" },
+          "RADIUS": { "type": "number", "defaultValue": "8" },
+          "COLOR": { "type": "color" }
+        }
+      },
+      {
+        "opcode": "drawRectangle",
+        "text": "draw rectangle starting at x:[X]y:[Y] with width:[WIDTH] and height:[HEIGHT] in [COLOR]",
+        "blockType": "command",
+        "arguments": {
+          "X": { "type": "number", "defaultValue": "10" },
+          "Y": { "type": "number", "defaultValue": "10" },
+          "WIDTH": { "type": "number", "defaultValue": "10" },
+          "HEIGHT": { "type": "number", "defaultValue": "10" },
+          "COLOR": { "type": "color" }
+        }
+      },
+      {
+        "opcode": "drawRectangleOutline",
+        "text": "draw rectangle outline at x:[X]y:[Y] with width:[WIDTH] and height:[HEIGHT] in [COLOR] and [THICKNESS] thickness",
+        "blockType": "command",
+        "arguments": {
+          "X": { "type": "number", "defaultValue": "10" },
+          "Y": { "type": "number", "defaultValue": "10" },
+          "WIDTH": { "type": "number", "defaultValue": "60" },
+          "HEIGHT": { "type": "number", "defaultValue": "40" },
+          "COLOR": { "type": "color" },
+          "THICKNESS": { "type": "number", "defaultValue": "2" }
+        }
+      },
+      {
+        "opcode": "drawCircleOutline",
+        "text": "draw circle outline at x:[X]y:[Y] with radius:[RADIUS] in [COLOR] and [THICKNESS] thickness",
+        "blockType": "command",
+        "arguments": {
+          "X": { "type": "number", "defaultValue": "64" },
+          "Y": { "type": "number", "defaultValue": "64" },
+          "RADIUS": { "type": "number", "defaultValue": "30" },
+          "COLOR": { "type": "color" },
+          "THICKNESS": { "type": "number", "defaultValue": "2" }
+        }
+      },
+      {
+        "opcode": "drawRoundedRectangle",
+        "text": "draw rounded rectangle at x:[X]y:[Y] with width:[WIDTH] height:[HEIGHT] and corner radius:[RADIUS] in [COLOR]",
+        "blockType": "command",
+        "arguments": {
+          "X": { "type": "number", "defaultValue": "10" },
+          "Y": { "type": "number", "defaultValue": "10" },
+          "WIDTH": { "type": "number", "defaultValue": "60" },
+          "HEIGHT": { "type": "number", "defaultValue": "40" },
+          "RADIUS": { "type": "number", "defaultValue": "8" },
+          "COLOR": { "type": "color" }
+        }
+      },
+      {
+        "opcode": "drawArc",
+        "text": "draw arc at x:[X]y:[Y] with radius:[RADIUS] from [START] to [END] degrees in [COLOR] and [THICKNESS] thickness",
+        "blockType": "command",
+        "arguments": {
+          "X": { "type": "number", "defaultValue": "64" },
+          "Y": { "type": "number", "defaultValue": "64" },
+          "RADIUS": { "type": "number", "defaultValue": "40" },
+          "START": { "type": "number", "defaultValue": "0" },
+          "END": { "type": "number", "defaultValue": "90" },
+          "COLOR": { "type": "color" },
+          "THICKNESS": { "type": "number", "defaultValue": "4" }
+        }
+      },
+      {
+        "opcode": "showImage",
+        "text": "show image [VALUE]",
+        "blockType": "command",
+        "arguments": { "VALUE": { "type": "matrix", "defaultValue": "0101010101100010101000100" } }
+      },
+      {
+        "opcode": "showImage16x16",
+        "text": "show image [VALUE]",
+        "blockType": "command",
+        "arguments": {
+          "VALUE": {
+            "type": "matrix16x16",
+            "defaultValue": "0000000000000000000000000000000000111000001110000111110001111100111111101111111011111111111111111111111111111111011111111111111000111111111111000001111111111000000011111111000000000111111000000000001111000000000000011000000000000000000000000000000000000000"
+          }
+        }
+      },
+      {
+        "opcode": "show",
+        "text": "show [TEXT] at x:[X]y:[Y] in [COLOR] font [FONT]",
+        "blockType": "command",
+        "arguments": {
+          "TEXT": { "type": "string", "defaultValue": "Hello OpenBlock" },
+          "X": { "type": "number", "defaultValue": "10" },
+          "Y": { "type": "number", "defaultValue": "10" },
+          "COLOR": { "type": "color" },
+          "FONT": { "type": "string", "menu": "font", "defaultValue": "Montserrat-14" }
+        }
+      },
+      "---",
+      { "opcode": "clearDisplay", "text": "clear screen", "blockType": "command" },
+      {
+        "opcode": "setBackgroundColor",
+        "text": "fill screen with [COLOR]",
+        "blockType": "command",
+        "arguments": { "COLOR": { "type": "color" } }
+      },
+      "---",
+      {
+        "opcode": "rgb",
+        "text": "r[RED] g[GREEN] b[BLUE] to hex",
+        "blockType": "reporter",
+        "arguments": {
+          "RED": { "type": "uint8_number", "defaultValue": 128 },
+          "GREEN": { "type": "uint8_number", "defaultValue": 128 },
+          "BLUE": { "type": "uint8_number", "defaultValue": 128 }
+        }
+      }
+    ],
+    "menus": {
+      "ledStatus": {
+        "items": [
+          { "text": "on", "value": "1" },
+          { "text": "off", "value": "0" }
+        ]
+      },
+      "font": {
+        "items": [
+          { "text": "Montserrat-12", "value": "Montserrat-12" },
+          { "text": "Montserrat-14", "value": "Montserrat-14" },
+          { "text": "Montserrat-16", "value": "Montserrat-16" },
+          { "text": "Montserrat-24", "value": "Montserrat-24" },
+          { "text": "Unscii-8", "value": "Unscii-8" },
+          { "text": "Unscii-16", "value": "Unscii-16" }
+        ]
+      }
+    }
+  },
+  {
+    "id": "sprites",
+    "name": "Sprites",
+    "color1": "#FF8C1A",
+    "color2": "#DB6E00",
+    "color3": "#DB6E00",
+    "blocks": [
+      {
+        "opcode": "createSprite",
+        "text": "create sprite [NAME] with costume [COSTUME]",
+        "blockType": "command",
+        "arguments": {
+          "NAME": { "type": "string", "menu": "projectSprites", "defaultValue": "Sprite1" },
+          "COSTUME": { "type": "string", "menu": "projectCostumes", "defaultValue": "1" }
+        }
+      },
+      {
+        "opcode": "spriteGoTo",
+        "text": "[NAME] go to x:[X] y:[Y]",
+        "blockType": "command",
+        "arguments": {
+          "NAME": { "type": "string", "menu": "projectSprites", "defaultValue": "Sprite1" },
+          "X": { "type": "number", "defaultValue": "0" },
+          "Y": { "type": "number", "defaultValue": "0" }
+        }
+      },
+      {
+        "opcode": "spriteMove",
+        "text": "[NAME] move [STEPS] steps",
+        "blockType": "command",
+        "arguments": {
+          "NAME": { "type": "string", "menu": "projectSprites", "defaultValue": "Sprite1" },
+          "STEPS": { "type": "number", "defaultValue": "10" }
+        }
+      },
+      {
+        "opcode": "spriteGlide",
+        "text": "[NAME] glide to x:[X] y:[Y] in [MS] ms",
+        "blockType": "command",
+        "arguments": {
+          "NAME": { "type": "string", "menu": "projectSprites", "defaultValue": "Sprite1" },
+          "X": { "type": "number", "defaultValue": "0" },
+          "Y": { "type": "number", "defaultValue": "0" },
+          "MS": { "type": "number", "defaultValue": "500" }
+        }
+      },
+      {
+        "opcode": "spriteCostume",
+        "text": "[NAME] switch costume to [COSTUME]",
+        "blockType": "command",
+        "arguments": {
+          "NAME": { "type": "string", "menu": "projectSprites", "defaultValue": "Sprite1" },
+          "COSTUME": { "type": "string", "menu": "projectCostumes", "defaultValue": "2" }
+        }
+      },
+      {
+        "opcode": "spriteNextCostume",
+        "text": "[NAME] next costume",
+        "blockType": "command",
+        "arguments": { "NAME": { "type": "string", "menu": "projectSprites", "defaultValue": "Sprite1" } }
+      },
+      {
+        "opcode": "spriteShow",
+        "text": "[VISIBLE] sprite [NAME]",
+        "blockType": "command",
+        "arguments": {
+          "VISIBLE": { "type": "string", "menu": "visibility", "defaultValue": "1" },
+          "NAME": { "type": "string", "menu": "projectSprites", "defaultValue": "Sprite1" }
+        }
+      },
+      {
+        "opcode": "spriteRemove",
+        "text": "remove sprite [NAME]",
+        "blockType": "command",
+        "arguments": { "NAME": { "type": "string", "menu": "projectSprites", "defaultValue": "Sprite1" } }
+      },
+      "---",
+      {
+        "opcode": "spriteX",
+        "text": "x of sprite [NAME]",
+        "blockType": "reporter",
+        "arguments": { "NAME": { "type": "string", "menu": "projectSprites", "defaultValue": "Sprite1" } }
+      },
+      {
+        "opcode": "spriteY",
+        "text": "y of sprite [NAME]",
+        "blockType": "reporter",
+        "arguments": { "NAME": { "type": "string", "menu": "projectSprites", "defaultValue": "Sprite1" } }
+      },
+      {
+        "opcode": "spriteCostumeNumber",
+        "text": "costume # of sprite [NAME]",
+        "blockType": "reporter",
+        "arguments": { "NAME": { "type": "string", "menu": "projectSprites", "defaultValue": "Sprite1" } }
+      },
+      {
+        "opcode": "spriteTouching",
+        "text": "sprite [NAME] touching [OTHER]?",
+        "blockType": "Boolean",
+        "arguments": {
+          "NAME": { "type": "string", "menu": "projectSprites", "defaultValue": "Sprite1" },
+          "OTHER": { "type": "string", "menu": "projectSprites", "defaultValue": "Sprite2" }
+        }
+      },
+      "---",
+      {
+        "opcode": "switchBackdrop",
+        "text": "switch backdrop to [BACKDROP]",
+        "blockType": "command",
+        "arguments": { "BACKDROP": { "type": "string", "menu": "projectBackdrops", "defaultValue": "backdrop1" } }
+      },
+      { "opcode": "nextBackdrop", "text": "next backdrop", "blockType": "command" },
+      { "opcode": "backdropName", "text": "backdrop name", "blockType": "reporter" }
+    ],
+    "menus": {
+      "projectSprites": { "acceptReporters": true, "items": [{ "text": "(no sprites)", "value": "" }] },
+      "projectCostumes": { "acceptReporters": true, "items": [{ "text": "(no costumes)", "value": "" }] },
+      "projectBackdrops": { "acceptReporters": true, "items": [{ "text": "(no backdrops)", "value": "" }] },
+      "visibility": {
+        "items": [
+          { "text": "show", "value": "1" },
+          { "text": "hide", "value": "0" }
+        ]
+      }
+    }
+  },
+  {
+    "id": "sound",
+    "name": "Sound",
+    "color1": "#CF63CF",
+    "color2": "#BD42BD",
+    "color3": "#BD42BD",
+    "blocks": [
+      {
+        "opcode": "playTone",
+        "text": "play tone [FREQ] Hz for [MS] ms",
+        "blockType": "command",
+        "arguments": {
+          "FREQ": { "type": "number", "defaultValue": "440" },
+          "MS": { "type": "number", "defaultValue": "200" }
+        }
+      },
+      {
+        "opcode": "playNote",
+        "text": "play note [NOTE] for [MS] ms",
+        "blockType": "command",
+        "arguments": {
+          "NOTE": { "type": "number", "menu": "notes", "defaultValue": "440" },
+          "MS": { "type": "number", "defaultValue": "300" }
+        }
+      },
+      {
+        "opcode": "toneStart",
+        "text": "start tone [FREQ] Hz",
+        "blockType": "command",
+        "arguments": { "FREQ": { "type": "number", "defaultValue": "440" } }
+      },
+      { "opcode": "toneStop", "text": "stop tone", "blockType": "command" },
+      "---",
+      {
+        "opcode": "setVolume",
+        "text": "set volume to [VOLUME] %",
+        "blockType": "command",
+        "arguments": { "VOLUME": { "type": "number", "menu": "volume", "defaultValue": "60" } }
+      },
+      {
+        "opcode": "speakerMute",
+        "text": "speaker mute [MUTE]",
+        "blockType": "command",
+        "arguments": { "MUTE": { "type": "number", "menu": "mute", "defaultValue": "1" } }
+      },
+      {
+        "opcode": "playSoundUntilDone",
+        "text": "play sound [NAME] until done",
+        "blockType": "command",
+        "arguments": { "NAME": { "type": "string", "menu": "projectSounds", "defaultValue": "Meow" } }
+      },
+      {
+        "opcode": "startSound",
+        "text": "start sound [NAME]",
+        "blockType": "command",
+        "arguments": { "NAME": { "type": "string", "menu": "projectSounds", "defaultValue": "Meow" } }
+      },
+      { "opcode": "stopAllSounds", "text": "stop all sounds", "blockType": "command" },
+      {
+        "opcode": "soundOutput",
+        "text": "sound output is [OUTPUT]",
+        "blockType": "command",
+        "arguments": { "OUTPUT": { "type": "string", "menu": "outputs" } }
+      }
+    ],
+    "menus": {
+      "notes": {
+        "acceptReporters": true,
+        "items": [
+          { "text": "C4", "value": "262" },
+          { "text": "D4", "value": "294" },
+          { "text": "E4", "value": "330" },
+          { "text": "F4", "value": "349" },
+          { "text": "G4", "value": "392" },
+          { "text": "A4", "value": "440" },
+          { "text": "B4", "value": "494" },
+          { "text": "C5", "value": "523" }
+        ]
+      },
+      "volume": {
+        "acceptReporters": true,
+        "items": [
+          { "text": "mute", "value": "0" },
+          { "text": "quiet", "value": "25" },
+          { "text": "normal", "value": "60" },
+          { "text": "loud", "value": "80" },
+          { "text": "max", "value": "100" }
+        ]
+      },
+      "outputs": { "items": [{ "text": "no sound output enabled", "value": "" }] },
+      "projectSounds": { "acceptReporters": true, "items": [{ "text": "(no sounds)", "value": "" }] },
+      "mute": {
+        "acceptReporters": true,
+        "items": [
+          { "text": "on", "value": "1" },
+          { "text": "off", "value": "0" }
+        ]
+      }
+    }
+  },
+  {
+    "id": "sensor",
+    "name": "Sensor",
+    "color1": "#4CBFE6",
+    "color2": "#2E8EB8",
+    "color3": "#2E8EB8",
+    "blocks": [
+      {
+        "opcode": "buttonIsPressed",
+        "text": "[KEY] button [EVENT]?",
+        "blockType": "Boolean",
+        "arguments": {
+          "KEY": { "type": "string", "menu": "keys", "defaultValue": "a" },
+          "EVENT": { "type": "string", "menu": "events", "defaultValue": "pressed" }
+        }
+      }
+    ],
+    "menus": {
+      "events": {
+        "items": [
+          { "text": "pressed", "value": "pressed" },
+          { "text": "released", "value": "released" }
+        ]
+      },
+      "keys": {
+        "items": [
+          { "text": "K1", "value": "a" },
+          { "text": "K2", "value": "b" }
+        ]
+      }
+    }
+  },
+  {
+    "id": "wireless",
+    "name": "Wireless",
+    "color1": "#D65CD6",
+    "color2": "#BD42BD",
+    "color3": "#BD42BD",
+    "blocks": [
+      { "opcode": "openWirelessCommunication", "text": "open wireless communication", "blockType": "command" },
+      { "opcode": "closeWirelessCommunication", "text": "close wireless communication", "blockType": "command" },
+      { "opcode": "resetWirelessCommunication", "text": "reset wireless communication", "blockType": "command" },
+      "---",
+      {
+        "opcode": "sendWirelessMessage",
+        "text": "send wireless message [TEXT]",
+        "blockType": "command",
+        "arguments": { "TEXT": { "type": "string", "defaultValue": "Hello OpenBlock" } }
+      },
+      {
+        "opcode": "receiveWirelessMessage",
+        "text": "receive wireless message",
+        "blockType": "reporter",
+        "disableMonitor": true
+      },
+      {
+        "opcode": "setWirelessCommunicationChannel",
+        "text": "set wireless communication channel as [CH]",
+        "blockType": "command",
+        "arguments": { "CH": { "type": "string", "menu": "channel", "defaultValue": "0" } }
+      }
+    ],
+    "menus": {
+      "channel": {
+        "items": [
+          { "text": "0", "value": "0" },
+          { "text": "1", "value": "1" },
+          { "text": "2", "value": "2" },
+          { "text": "3", "value": "3" },
+          { "text": "4", "value": "4" },
+          { "text": "5", "value": "5" },
+          { "text": "6", "value": "6" },
+          { "text": "7", "value": "7" },
+          { "text": "8", "value": "8" },
+          { "text": "9", "value": "9" },
+          { "text": "10", "value": "10" },
+          { "text": "11", "value": "11" },
+          { "text": "12", "value": "12" },
+          { "text": "13", "value": "13" },
+          { "text": "14", "value": "14" },
+          { "text": "15", "value": "15" },
+          { "text": "16", "value": "16" },
+          { "text": "17", "value": "17" },
+          { "text": "18", "value": "18" },
+          { "text": "19", "value": "19" },
+          { "text": "20", "value": "20" },
+          { "text": "21", "value": "21" },
+          { "text": "22", "value": "22" },
+          { "text": "23", "value": "23" },
+          { "text": "24", "value": "24" },
+          { "text": "25", "value": "25" },
+          { "text": "26", "value": "26" },
+          { "text": "27", "value": "27" },
+          { "text": "28", "value": "28" },
+          { "text": "29", "value": "29" },
+          { "text": "30", "value": "30" },
+          { "text": "31", "value": "31" },
+          { "text": "32", "value": "32" },
+          { "text": "33", "value": "33" },
+          { "text": "34", "value": "34" },
+          { "text": "35", "value": "35" },
+          { "text": "36", "value": "36" },
+          { "text": "37", "value": "37" },
+          { "text": "38", "value": "38" },
+          { "text": "39", "value": "39" },
+          { "text": "40", "value": "40" },
+          { "text": "41", "value": "41" },
+          { "text": "42", "value": "42" },
+          { "text": "43", "value": "43" },
+          { "text": "44", "value": "44" },
+          { "text": "45", "value": "45" },
+          { "text": "46", "value": "46" },
+          { "text": "47", "value": "47" },
+          { "text": "48", "value": "48" },
+          { "text": "49", "value": "49" },
+          { "text": "50", "value": "50" },
+          { "text": "51", "value": "51" },
+          { "text": "52", "value": "52" },
+          { "text": "53", "value": "53" },
+          { "text": "54", "value": "54" },
+          { "text": "55", "value": "55" },
+          { "text": "56", "value": "56" },
+          { "text": "57", "value": "57" },
+          { "text": "58", "value": "58" },
+          { "text": "59", "value": "59" },
+          { "text": "60", "value": "60" },
+          { "text": "61", "value": "61" },
+          { "text": "62", "value": "62" },
+          { "text": "63", "value": "63" },
+          { "text": "64", "value": "64" },
+          { "text": "65", "value": "65" },
+          { "text": "66", "value": "66" },
+          { "text": "67", "value": "67" },
+          { "text": "68", "value": "68" },
+          { "text": "69", "value": "69" },
+          { "text": "70", "value": "70" },
+          { "text": "71", "value": "71" },
+          { "text": "72", "value": "72" },
+          { "text": "73", "value": "73" },
+          { "text": "74", "value": "74" },
+          { "text": "75", "value": "75" },
+          { "text": "76", "value": "76" },
+          { "text": "77", "value": "77" },
+          { "text": "78", "value": "78" },
+          { "text": "79", "value": "79" },
+          { "text": "80", "value": "80" },
+          { "text": "81", "value": "81" },
+          { "text": "82", "value": "82" },
+          { "text": "83", "value": "83" }
+        ]
+      }
+    }
+  },
+  {
+    "id": "console",
+    "name": "Console",
+    "color1": "#FF3399",
+    "color2": "#CC297A",
+    "color3": "#CC297A",
+    "blocks": [
+      {
+        "opcode": "consolePrint",
+        "text": "print [TEXT]",
+        "blockType": "command",
+        "arguments": { "TEXT": { "type": "string", "defaultValue": "Hello OpenBlock" } }
+      }
+    ],
+    "menus": {}
+  }
+]

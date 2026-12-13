@@ -1,0 +1,200 @@
+{
+  "manifestVersion": 1,
+  "id": "spotpear-s3-lcd-128-box",
+  "deviceId": "spotpears3box",
+  "name": "SpotPear S3-1.28 LCD BOX",
+  "vendor": "spotpear.com",
+  "description": "ESP32-S3 (16 MB flash, 8 MB PSRAM) in a round box with a 1.28\" 240x240 touch LCD, speaker, microphones, micro-SD slot and a battery.",
+  "mcu": "ESP32-S3",
+  "icon": "icon.svg",
+  "tags": ["microPython"],
+  "helpUrl": "https://github.com/Spotpear-Scratch/spotpear-scratch.github.io/wiki",
+  "learnMoreUrl": "https://spotpear.com/shop/ESP32-S3-N16R8-AI-DeepSeek-XiaoZhi-XiaGe-Qwen-DouBao-1.28-inch-Round-LCD-BOX-TouchScreen.html",
+  "programMode": ["upload"],
+  "connection": {
+    "transport": "serial",
+    "baudRate": 115200,
+    "pnpIds": ["USB\\VID_303A&PID_1001"],
+    "probe": {
+      "bannerPrefix": "Spot"
+    },
+    "recovery": ["reset-pulse", "reacquire"]
+  },
+  "blocks": "blocks.json",
+  "python": {
+    "module": "spotpear",
+    "imports": ["from spotpear import *"],
+    "setup": "import random\nimport math\nimport machine\nimport lvgl as lv\n\ninit_display()\n\n"
+  },
+  "pins": [
+    {
+      "name": "P14",
+      "id": 1,
+      "gpio": 41,
+      "capabilities": ["digital", "pwm", "i2c", "uart", "spi"]
+    },
+    {
+      "name": "P9",
+      "id": 2,
+      "gpio": 3,
+      "capabilities": ["digital", "pwm", "adc"],
+      "note": "Also the power-hold line the vendor firmware keeps high; driving it low may switch the board off"
+    },
+    {
+      "name": "TX",
+      "id": 3,
+      "gpio": 40,
+      "capabilities": ["digital", "pwm", "uart"],
+      "note": "P5 header: UART TX (the 4G module's RXD)"
+    },
+    {
+      "name": "RX",
+      "id": 4,
+      "gpio": 39,
+      "capabilities": ["digital", "pwm", "uart"],
+      "note": "P5 header: UART RX (the 4G module's TXD)"
+    },
+    {
+      "name": "P13",
+      "id": 5,
+      "gpio": 0,
+      "capabilities": ["digital"],
+      "note": "The BOOT (K2) button line: held low at reset it enters download mode"
+    },
+    {
+      "name": "P11",
+      "id": 6,
+      "gpio": 43,
+      "capabilities": ["digital", "uart"],
+      "note": "UART0 TX: the ROM bootloader prints its banner here at every reset"
+    },
+    {
+      "name": "P10",
+      "id": 7,
+      "gpio": 44,
+      "capabilities": ["digital", "uart"],
+      "note": "UART0 RX: the ROM bootloader listens here for a download request at boot"
+    }
+  ],
+  "features": [
+    "display-240x240",
+    "touch",
+    "buttons-1",
+    "led",
+    "audio-out",
+    "audio-in",
+    "battery",
+    "sd",
+    "pins-7",
+    "gpio",
+    "pwm",
+    "adc",
+    "uart",
+    "wifi",
+    "espnow",
+    "ble",
+    "ble-direct",
+    "ota",
+    "bootloader-cmd",
+    "littlefs-vfs",
+    "assets",
+    "i2c",
+    "i2s"
+  ],
+  "buses": {
+    "i2c": [
+      {
+        "bus": 0,
+        "sda": 15,
+        "scl": 14,
+        "freq": 400000,
+        "internal": true,
+        "name": "internal (codec)",
+        "devices": [
+          {
+            "addr": "0x18",
+            "name": "ES8311 audio codec"
+          }
+        ]
+      },
+      {
+        "bus": 1,
+        "sda": 11,
+        "scl": 7,
+        "freq": 400000,
+        "internal": true,
+        "name": "internal (touch)",
+        "devices": [
+          {
+            "addr": "0x15",
+            "name": "CST816 touch controller"
+          }
+        ]
+      }
+    ]
+  },
+  "engines": {
+    "codec": {
+      "count": 1,
+      "audio": true,
+      "sampled": true,
+      "builtin": true,
+      "implicit": [1]
+    },
+    "uart": {
+      "count": 1
+    },
+    "pwm": {
+      "count": 4
+    }
+  },
+  "display": {
+    "width": 240,
+    "height": 240,
+    "spriteBox": {
+      "width": 100,
+      "height": 100
+    },
+    "swapGB": false
+  },
+  "firmware": {
+    "version": "93cabc4b66",
+    "built": "2026-09-12",
+    "apiVersion": "1.9.0",
+    "chip": "esp32s3",
+    "flashSize": "16MB",
+    "flashMode": "dio",
+    "flashFreq": "80m",
+    "images": [
+      {
+        "name": "bootloader",
+        "addr": "0x0",
+        "url": "firmware/93cabc4b66/bootloader.bin",
+        "size": 19152,
+        "sha256": "ae9ca5714ca3ca48d8618d0041957b752740e91e29330a4786f99a8b0582fc3f"
+      },
+      {
+        "name": "partitionTable",
+        "addr": "0x8000",
+        "url": "firmware/93cabc4b66/partition-table.bin",
+        "size": 3072,
+        "sha256": "4f956739436b4666e7f34818ec2de8d2b44ed23eb70e047f15a513b8d8d231f8"
+      },
+      {
+        "name": "otaData",
+        "addr": "0xd000",
+        "url": "firmware/93cabc4b66/ota_data_initial.bin",
+        "size": 8192,
+        "sha256": "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f"
+      },
+      {
+        "name": "app",
+        "addr": "0x10000",
+        "url": "firmware/93cabc4b66/micropython.bin",
+        "size": 2715456,
+        "sha256": "3124fe8554c7e1a88c172601d1fb568cc593ab9ff0ddbff00b54815ba1029bb6"
+      }
+    ],
+    "release": "fw-spotpear-s3-lcd-128-box-1.9.0-93cabc4b66"
+  }
+}

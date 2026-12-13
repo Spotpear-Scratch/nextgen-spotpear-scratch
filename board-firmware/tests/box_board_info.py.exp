@@ -1,0 +1,6 @@
+spotpear-s3-lcd-128-box ['display-240x240', 'touch', 'buttons-1', 'led', 'audio-out', 'audio-in', 'battery', 'sd', 'pins-7', 'gpio', 'pwm', 'adc', 'uart', 'wifi', 'espnow', 'ble', 'ble-direct', 'ota', 'bootloader-cmd', 'littlefs-vfs', 'assets']
+version 275f29f5c6 unknown
+['api', 'board', 'built', 'features', 'machine', 'micropython', 'version']
+spotpear-s3-lcd-128-box 275f29f5c6 1.24.1 Spotpear S3-1.28 LCD BOX (version 275f29f5c6) with ESP32S3
+True True 0
+live board spotpear-s3-lcd-128-box features 21 True

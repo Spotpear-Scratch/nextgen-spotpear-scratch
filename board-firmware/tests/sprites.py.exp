@@ -1,0 +1,24 @@
+create image S:spr/cat/a.bin pos 48 56 fs [('S', 4096)]
+costume 1 walk at 0 0
+go to 10,20 -> panel 58 36
+move -4.4 -> x 6 panel 54
+next costume 2 sit S:spr/cat/b.bin panel 66 40
+by name 2
+by number wraps 1
+unknown costume: sprite 'cat' has no costume 'nope'
+glide anims [((54, 28), 500), ((36, 86), 500)] landed 28 86 scratch -20 -30
+show/hide [('add_flag', 1), ('remove_flag', 1)]
+touching at centre False False
+touching after move True names ('ball', 'cat')
+recreated ('ball', 'cat') 3 walk
+missing sprite: sprite 'dog' is not on the board: upload the program from the editor
+unknown name: no sprite or shape named 'dog'
+box obj 5 6 20 10 (0, 0) (('color', 16711680), 0)
+circle 12 12 (32767, 0)
+text label ('Hi',) ('unscii_16', 0) 3 4
+box moved 70 80 70 80 touching sprite False
+fade (255, 102) 200 102
+safe names Sprite_1 c_line_2 _ 32
+after removes ('cat', 'hello', 'box') 4
+after clear () 1
+done

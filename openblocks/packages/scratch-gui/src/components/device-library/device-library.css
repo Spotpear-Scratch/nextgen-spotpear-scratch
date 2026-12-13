@@ -1,0 +1,101 @@
+@import "../../css/units.css";
+@import "../../css/colors.css";
+
+.library-scroll-grid {
+    display: flex;
+    justify-content: flex-start;
+    align-content: flex-start;
+    align-items: flex-start;
+    background: $ui-secondary;
+    flex-grow: 1;
+    flex-wrap: wrap;
+    overflow-y: auto;
+    padding: 0.5rem;
+    height: calc(100% - $library-header-height);
+}
+
+.library-scroll-grid.with-filter-bar {
+    height: calc(100% - $library-header-height - $library-filter-bar-height - 2rem);
+}
+
+.filter-bar {
+    display: flex;
+    flex-direction: row;
+    justify-content: flex-start;
+    align-items: center;
+    background-color: $looks-transparent;
+    padding: 1rem;
+    font-size: .875rem;
+}
+
+.filter-bar-item {
+    margin-right: .75rem;
+}
+
+.filter {
+    flex-grow: 0;
+}
+
+.filter-input {
+    width: 11.5rem;
+    transition: .2s;
+}
+
+.filter-input:focus,
+.filter-input:not([value=""]) {
+    width: 18.75rem;
+}
+
+.divider {
+    transform: scaleY(1.39);
+    height: $library-filter-bar-height;
+}
+
+.tag-wrapper {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    row-gap: .5rem;
+}
+
+.add-board-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    flex-basis: 300px;
+    max-width: 300px;
+    min-height: 12rem;
+    margin: $space;
+    padding: 1rem;
+    border: 2px dashed $ui-black-transparent;
+    border-radius: $space;
+    background: $ui-white;
+    color: $text-primary;
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 1rem;
+    cursor: pointer;
+}
+
+.add-board-card:hover {
+    border-color: $motion-primary;
+}
+
+.add-board-plus {
+    font-size: 3rem;
+    line-height: 1;
+    color: $motion-primary;
+}
+
+.add-board-label {
+    margin-top: .5rem;
+    font-weight: bold;
+}
+
+.spinner-wrapper {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
