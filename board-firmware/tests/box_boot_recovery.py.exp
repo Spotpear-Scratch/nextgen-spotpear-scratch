@@ -1,4 +1,6 @@
-button up -> main.py kept | hold 1 | mounts [('Partition(vfs)', '/'), ('VfsLfs2(Partition(assets))', '/assets')] | sd [{'cmd': 18, 'd0': 21, 'width': 1, 'slot': 1, 'sck': 17}] | ble ('SpotPear-BOX128-1A2B', True)
-button held -> main.py removed | hold 1 | mounts [('Partition(vfs)', '/'), ('VfsLfs2(Partition(assets))', '/assets')] | sd [{'cmd': 18, 'd0': 21, 'width': 1, 'slot': 1, 'sck': 17}] | ble ('SpotPear-BOX128-1A2B', True)
-button up -> main.py kept | hold 1 | mounts [('Partition(vfs)', '/'), ('VfsLfs2(Partition(assets))', '/assets')] | sd [{'cmd': 18, 'd0': 21, 'width': 1, 'slot': 1, 'sck': 17}] | ble None
-button up -> main.py kept | hold 1 | mounts [('Partition(vfs)', '/'), ('VfsLfs2(Partition(assets))', '/assets'), ('VfsFat(SDCard(cmd=18, d0=21, sck=17, slot=1, width=1))', '/sd')] | sd [{'cmd': 18, 'd0': 21, 'width': 1, 'slot': 1, 'sck': 17}] | ble ('SpotPear-BOX128-1A2B', True)
+button up -> main.py kept | hold 1 | mounts [('Partition(vfs)', '/'), ('VfsLfs2(Partition(assets))', '/assets')] | sd [{'cmd': 18, 'data': (21,), 'width': 1, 'slot': 1, 'sck': 17}] | ble ('SpotPear-BOX128-1A2B', True)
+button held -> main.py removed | hold 1 | mounts [('Partition(vfs)', '/'), ('VfsLfs2(Partition(assets))', '/assets')] | sd [{'cmd': 18, 'data': (21,), 'width': 1, 'slot': 1, 'sck': 17}] | ble ('SpotPear-BOX128-1A2B', True)
+button up -> main.py kept | hold 1 | mounts [('Partition(vfs)', '/'), ('VfsLfs2(Partition(assets))', '/assets')] | sd [{'cmd': 18, 'data': (21,), 'width': 1, 'slot': 1, 'sck': 17}] | ble None
+button up -> main.py kept | hold 1 | mounts [('Partition(vfs)', '/'), ('VfsLfs2(Partition(assets))', '/assets'), ('VfsFat(SDCard(cmd=18, data=(21,), sck=17, slot=1, width=1))', '/sd')] | sd [{'cmd': 18, 'data': (21,), 'width': 1, 'slot': 1, 'sck': 17}] | ble ('SpotPear-BOX128-1A2B', True)
+sd: RuntimeError('card fault',)
+button up -> main.py kept | hold 1 | mounts [('Partition(vfs)', '/'), ('VfsLfs2(Partition(assets))', '/assets')] | sd [{'cmd': 18, 'data': (21,), 'width': 1, 'slot': 1, 'sck': 17}] | ble ('SpotPear-BOX128-1A2B', True)

@@ -325,10 +325,19 @@ class SDCard:
 
     present = False
     instances = []
+    # The keywords the firmware's SDCard takes: MicroPython 1.24.1's plus cmd= / data= (patch 0006, SD mode pins
+    # through the S3's GPIO matrix). Any other raises as the firmware does: the BOX's boot once passed d0= and,
+    # swallowing the TypeError, never mounted a card (bench 2026-12-13).
+    ALLOWED = ("slot", "width", "cd", "wp", "miso", "mosi", "sck", "cs", "freq", "cmd", "data")
+    error = None  # an exception the next card raises (a card that fails in an unexpected way)
 
     def __init__(self, **kw):
+        if any(k not in SDCard.ALLOWED for k in kw):
+            raise TypeError("extra keyword arguments given")
         self.kw = kw
         SDCard.instances.append(self)
+        if SDCard.error is not None:
+            raise SDCard.error
         if not SDCard.present:
             raise OSError(19, "no SD card")
 

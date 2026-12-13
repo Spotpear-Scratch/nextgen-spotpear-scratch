@@ -76,7 +76,7 @@ Not used: GPIO 33–37 are the octal PSRAM bus; 22–32 do not exist on the S3.
 | I2C1 "touch" | SDA 11, SCL 7 (RST 6, INT 12) | 0x15 CST816 | `machine.I2C(1, scl=Pin(7), sda=Pin(11), freq=400_000)` |
 | SPI display | SCLK 4, MOSI 2, CS 5, DC 47, RST 38, BL 42 | GC9A01A 240×240 | `machine.SPI(2, baudrate=40_000_000, sck=Pin(4), mosi=Pin(2), miso=None)` + a GC9A01 LVGL driver (the binding's `ili9XXX.gc9a01`, or `st77xx`-style Python) |
 | I2S0 | MCLK 16, BCLK 9, WS 45, DOUT 8, DIN 10 | ES8311 (playback on DOUT, microphones on DIN, one direction per `machine.I2S` object) | `machine.I2S(0, sck=Pin(9), ws=Pin(45), sd=Pin(8), mck=Pin(16), mode=I2S.TX, bits=16, format=I2S.STEREO, rate=16000)`; `sd=Pin(10), mode=I2S.RX` |
-| SDMMC | CLK 17, CMD 18, D0 21, D3 13 | micro-SD | `machine.SDCard(slot=1, width=1, sck=17, cmd=18, d0=21)` (S3: SDMMC pins through the GPIO matrix) |
+| SDMMC | CLK 17, CMD 18, D0 21, D3 13 | micro-SD | `machine.SDCard(slot=1, width=1, sck=17, cmd=18, data=(21,))` (S3: SDMMC pins through the GPIO matrix; `cmd` / `data` need patch 0006 of the pinned MicroPython) |
 | ADC1 | GPIO1 | battery divider | `machine.ADC(Pin(1), atten=ADC.ATTN_11DB)` |
 | LEDC | GPIO42 | backlight | `machine.PWM(Pin(42), freq=1000)`; duty inverted (0 = full) |
 | UART0 | GPIO43/44 | pads P11/P10 | REPL / bridge |
