@@ -231,6 +231,28 @@ export function rotateLayout(layout: PartLayout, rotation: number): PartLayout {
 }
 
 /**
+ * A layout mirrored left to right, as a part turned over would look. Flipping comes before turning.
+ * @param layout - the unrotated layout
+ * @returns the mirrored layout
+ */
+export function flipLayout(layout: PartLayout): PartLayout {
+  const { width } = layout
+  const pins: Record<string, PinPlace> = {}
+  for (const [id, pin] of Object.entries(layout.pins)) {
+    pins[id] = place(width - pin.x, pin.y, -pin.nx, pin.ny, pin.room)
+  }
+  const controls: Record<string, ControlPlace> = {}
+  for (const [id, control] of Object.entries(layout.controls)) {
+    controls[id] = { x: round(width - control.x), y: control.y }
+  }
+  let outline = layout.outline
+  if (outline.shape === 'polygon') {
+    outline = { shape: 'polygon', points: outline.points.map(([x, y]) => [round(width - x), y]) }
+  }
+  return { ...layout, outline, pins, controls }
+}
+
+/**
  * Whether a point is inside a part's body.
  * @param layout - the part's layout
  * @param x - the point, in the layout's coordinates

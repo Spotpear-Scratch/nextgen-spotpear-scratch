@@ -5,9 +5,12 @@ import {
     addWire,
     boundsOf,
     colorWire,
+    configurePart,
     diagramToSave,
+    duplicatePart,
     emptyDiagram,
     ensureBoard,
+    flipPart,
     layoutOf,
     movePart,
     pinPlace,
@@ -83,6 +86,27 @@ describe('parts', () => {
         const quarter = rotatePart(diagram, catalogue, 'servo-1');
         expect(quarter.parts[1].rotation).toBe(90);
         expect(pinPlace(quarter, catalogue, 'servo-1:SIG').side).not.toBe(before.side);
+    });
+    test('flip mirrors a part and flips back; its pads change sides', () => {
+        const placed = addPart(withBoard(), catalogue, 'servo');
+        const flipped = flipPart(placed.diagram, placed.id);
+        const servo = flipped.parts.find(p => p.id === placed.id);
+        expect(servo.flip).toBe(true);
+        expect(layoutOf(catalogue.servo).pins.SIG.side).toBe('left');
+        expect(layoutOf(catalogue.servo, servo).pins.SIG.side).toBe('right');
+        expect(flipPart(flipped, placed.id)).toEqual(placed.diagram);
+    });
+    test('a copy keeps the settings, takes the next name and brings no wires; the board is not copied', () => {
+        const placed = addPart(withBoard(), catalogue, 'servo');
+        let diagram = configurePart(placed.diagram, placed.id, 'angle', 90);
+        diagram = addWire(diagram, 'board:IO6', 'servo-1:SIG', '#f5b700').diagram;
+        const copied = duplicatePart(diagram, catalogue, placed.id);
+        expect(copied.id).toBe('servo-2');
+        const copy = copied.diagram.parts.find(p => p.id === 'servo-2');
+        expect(copy).toMatchObject({name: 'Servo 2', config: {angle: 90}});
+        expect(copy.config).not.toBe(diagram.parts.find(p => p.id === placed.id).config);
+        expect(copied.diagram.wires).toHaveLength(1);
+        expect(duplicatePart(diagram, catalogue, BOARD_INSTANCE)).toEqual({diagram, id: null});
     });
     test('removing a part removes its wires; the board stays', () => {
         let {diagram} = addPart(withBoard(), catalogue, 'servo');

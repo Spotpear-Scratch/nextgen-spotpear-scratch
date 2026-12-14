@@ -255,6 +255,8 @@ export interface DiagramPart {
   y: number
   /** Degrees clockwise: 0, 90, 180 or 270. */
   rotation?: number
+  /** Mirrored left to right before it is turned. */
+  flip?: boolean
   /** Per-instance settings (`address` for an I2C part). */
   config?: Record<string, number | string | boolean>
 }

@@ -10,10 +10,15 @@ import React from 'react';
 
 const BODY_COLORS = {
     controllers: '#2f3b52',
+    basics: '#2f7d5b',
+    power: '#883b51',
     sensors: '#6b3fa0',
-    actuators: '#1f6fb5',
-    lighting: '#a8457a',
-    basic: '#2f7d5b',
+    motors: '#1f6fb5',
+    sound: '#1f8a9c',
+    lights: '#a8457a',
+    displays: '#3b5bbd',
+    input: '#b06a1a',
+    communication: '#62469d',
     prototyping: '#6f7a90'
 };
 const DEFAULT_BODY = '#4a5670';
@@ -26,28 +31,13 @@ const PAD_COLORS = {
 };
 const DEFAULT_PAD = '#e8c55a';
 
-const STATE_COLORS = {ok: '#0fbd8c', warning: '#ffab19', source: '#4c97ff', problem: '#d93025'};
+const STATE_COLORS = {ok: '#0fbd8c', warning: '#ffab19', source: '#4c97ff', problem: '#d93025', net: '#4c97ff'};
+
+/** How pads are labelled: with what is printed on the part, the processor's pin number, or what the pin does. */
+const LABEL_MODES = ['printed', 'gpio', 'function'];
 
 const LABEL_INSET = 0.6;
 const LABEL_SIZE = 0.52;
-
-/**
- * What a pad's tooltip says: the facts the rules work with.
- * @param {object} pin - the pin definition
- * @returns {string} one line per fact
- */
-const describePin = pin => {
-    const lines = [pin.label];
-    if (typeof pin.gpio === 'number') lines.push(`GPIO ${pin.gpio}`);
-    const electrical = [pin.type];
-    if (typeof pin.volts === 'number') electrical.push(`${pin.volts} V`);
-    if (pin.role) electrical.push(pin.role);
-    lines.push(electrical.join(' · '));
-    if (pin.caps && pin.caps.length) lines.push(pin.caps.join(', '));
-    if (pin.tags && pin.tags.length) lines.push(`⚠ ${pin.tags.join(', ')}`);
-    if (pin.note) lines.push(pin.note);
-    return lines.join('\n');
-};
 
 /** How far inside its pad a label sits: beside it, or a line below it when the text lies flat under the pad. */
 const LABEL_BELOW = 0.95;
@@ -120,6 +110,19 @@ const outlineShape = (layout, grow, props) => {
 };
 
 const bodyColor = part => BODY_COLORS[part.category] || DEFAULT_BODY;
+
+/**
+ * The text beside a pad.
+ * @param {object} pin - the pin definition
+ * @param {string} mode - one of LABEL_MODES
+ * @param {?string} use - what the wiring uses the pin for ("SDA"), when it is known
+ * @returns {string} the label; a pin without a GPIO number or a use keeps its printed name
+ */
+const padLabel = (pin, mode, use) => {
+    if (mode === 'gpio' && typeof pin.gpio === 'number') return `IO${pin.gpio}`;
+    if (mode === 'function' && use) return use;
+    return pin.silk || pin.label;
+};
 
 /**
  * A polygon cannot be grown by a number the way a rectangle can: it is scaled about the middle of its box.
@@ -206,9 +209,10 @@ PartBody.propTypes = {
 };
 
 // The pads of a part. A pad with `instanceId` carries `data-pin` (`<instance>:<pin>`), which the canvas reads to
-// know what the pointer is on. `states` marks pads while a wire is being drawn or a problem is pointed out:
-// 'source', 'ok', 'warning', 'refuse' or 'problem' by pin reference.
-const PartPads = ({part, layout, instanceId, name, showLabels, states}) => (
+// know what the pointer is on. `states` marks pads while a wire is being drawn, a problem is pointed out or a net
+// is lit: 'source', 'ok', 'warning', 'refuse', 'problem' or 'net' by pin reference. `hot` is the pad under the
+// pointer, drawn larger.
+const PartPads = ({part, layout, instanceId, name, note, showLabels, labelMode, functions, hot, states}) => (
     <g>
         {name ? (
             <text
@@ -240,9 +244,25 @@ const PartPads = ({part, layout, instanceId, name, showLabels, states}) => (
                 pointerEvents="none"
                 {...labelProps(layout.pins[id])}
             >
-                {part.pins[id].silk || part.pins[id].label}
+                {padLabel(part.pins[id], labelMode, functions && functions[`${instanceId}:${id}`])}
             </text>
         )) : null}
+        {note ? (
+            <text
+                x={layout.width / 2}
+                y={layout.height + 0.85}
+                textAnchor="middle"
+                fontSize={0.48}
+                fill="#b45309"
+                stroke="#f7f9fd"
+                strokeWidth={0.18}
+                strokeLinejoin="round"
+                paintOrder="stroke"
+                pointerEvents="none"
+            >
+                {note}
+            </text>
+        ) : null}
         {showLabels ? Object.keys(layout.controls).map(id => (
             <text
                 key={`control-${id}`}
@@ -280,7 +300,7 @@ const PartPads = ({part, layout, instanceId, name, showLabels, states}) => (
                     <circle
                         cx={place.x}
                         cy={place.y}
-                        r={0.3}
+                        r={ref && ref === hot ? 0.42 : 0.3}
                         fill={PAD_COLORS[pin.type] || DEFAULT_PAD}
                         stroke={caution ? '#ff8c1a' : '#ffffff'}
                         strokeWidth={caution ? 0.1 : 0.07}
@@ -293,9 +313,7 @@ const PartPads = ({part, layout, instanceId, name, showLabels, states}) => (
                             fill="transparent"
                             cursor="crosshair"
                             data-pin={ref}
-                        >
-                            <title>{describePin(pin)}</title>
-                        </circle>
+                        />
                     ) : null}
                 </g>
             );
@@ -304,16 +322,21 @@ const PartPads = ({part, layout, instanceId, name, showLabels, states}) => (
 );
 
 PartPads.propTypes = {
+    functions: PropTypes.objectOf(PropTypes.string),
+    hot: PropTypes.string,
     instanceId: PropTypes.string,
+    labelMode: PropTypes.oneOf(LABEL_MODES),
     layout: PartBody.propTypes.layout,
     name: PropTypes.string,
+    note: PropTypes.string,
     part: PartBody.propTypes.part,
     showLabels: PropTypes.bool,
     states: PropTypes.objectOf(PropTypes.string)
 };
 
 PartPads.defaultProps = {
+    labelMode: 'printed',
     showLabels: true
 };
 
-export {PartBody, PartPads, STATE_COLORS, describePin};
+export {LABEL_MODES, PartBody, PartPads, STATE_COLORS, padLabel};

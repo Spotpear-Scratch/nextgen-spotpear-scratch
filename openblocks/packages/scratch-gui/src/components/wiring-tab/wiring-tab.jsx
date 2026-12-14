@@ -9,13 +9,23 @@ import classNames from 'classnames';
 import PropTypes from 'prop-types';
 import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {defineMessages, useIntl} from 'react-intl';
-import {buildNets, checkConnection, checkDiagram, connectionTargets, resolveBindings} from '@spotpear/boards';
+import {
+    buildNets,
+    checkConnection,
+    checkDiagram,
+    connectionTargets,
+    pinFunctions,
+    resolveBindings
+} from '@spotpear/boards';
 
 import {
     BOARD_INSTANCE,
     addPart,
     addWire,
     colorWire,
+    configurePart,
+    duplicatePart,
+    flipPart,
     movePart,
     removePart,
     removeWire,
@@ -94,10 +104,12 @@ const WiringTab = props => {
     const [selection, setSelection] = useState(null);
     const [highlight, setHighlight] = useState([]);
     const [toast, setToast] = useState(null);
+    const [partDrag, setPartDrag] = useState(null);
 
     const nets = useMemo(() => buildNets(diagram, catalogue), [diagram, catalogue]);
     const verdicts = useMemo(() => checkDiagram(diagram, catalogue, rules), [diagram, catalogue, rules]);
     const bindings = useMemo(() => resolveBindings(diagram, catalogue), [diagram, catalogue]);
+    const functions = useMemo(() => pinFunctions(diagram, catalogue, rules), [diagram, catalogue, rules]);
 
     // A selection whose part or wire is gone (deleted, undone, another project) is dropped.
     useEffect(() => {
@@ -176,6 +188,22 @@ const WiringTab = props => {
         if (selection && selection.type === 'part') onChange(rotatePart(diagram, catalogue, selection.id));
     };
 
+    const handleFlip = () => {
+        if (selection && selection.type === 'part') onChange(flipPart(diagram, selection.id));
+    };
+
+    const handleDuplicate = () => {
+        if (!selection || selection.type !== 'part') return;
+        const copied = duplicatePart(diagram, catalogue, selection.id);
+        if (!copied.id) return;
+        onChange(copied.diagram);
+        select({type: 'part', id: copied.id});
+    };
+
+    const handleRemovePart = id => {
+        if (id !== BOARD_INSTANCE) onChange(removePart(diagram, id));
+    };
+
     const handlePointOut = verdict => {
         setHighlight(verdict.pins);
         const partId = verdict.parts[0];
@@ -207,6 +235,7 @@ const WiringTab = props => {
     return (
         <div className={styles.wiringTab}>
             <PartCatalogue
+                bin={partDrag}
                 catalogue={catalogue}
                 onAdd={handleAdd}
             />
@@ -218,15 +247,21 @@ const WiringTab = props => {
                         catalogue={catalogue}
                         checkWire={checkWire}
                         diagram={diagram}
+                        functions={functions}
                         highlight={highlight}
                         lockedPart={BOARD_INSTANCE}
+                        nets={nets}
                         selection={selection}
                         targetsFor={targetsFor}
                         onConnect={handleConnect}
                         onDelete={handleDelete}
+                        onDragState={setPartDrag}
                         onDropPart={handleAdd}
+                        onDuplicate={handleDuplicate}
+                        onFlip={handleFlip}
                         onMovePart={(id, x, y) => onChange(movePart(diagram, id, x, y))}
                         onRedo={onRedo}
+                        onRemovePart={handleRemovePart}
                         onRotate={handleRotate}
                         onSelect={select}
                         onUndo={onUndo}
@@ -271,7 +306,10 @@ const WiringTab = props => {
                 nameOfPin={nameOfPin}
                 selection={selection}
                 onColorWire={(id, color) => onChange(colorWire(diagram, id, color))}
+                onConfigure={(id, key, value) => onChange(configurePart(diagram, id, key, value))}
                 onDelete={handleDelete}
+                onDuplicate={handleDuplicate}
+                onFlip={handleFlip}
                 onRename={(id, name) => onChange(renamePart(diagram, id, name))}
                 onRotate={handleRotate}
             />

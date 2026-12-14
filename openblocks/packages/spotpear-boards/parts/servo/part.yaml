@@ -4,7 +4,7 @@ part: 1
 id: servo
 name: Servo
 kind: module
-category: actuators
+category: motors
 description: Hobby servo (SG90 and similar). Turns to an angle from 0 to 180 degrees.
 pack: c3-header-servo
 headers:

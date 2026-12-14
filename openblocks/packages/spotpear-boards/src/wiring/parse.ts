@@ -647,7 +647,7 @@ export function assertRules(input: unknown, what = 'rule set'): RuleSet {
 }
 
 const DIAGRAM_KEYS = ['version', 'parts', 'wires']
-const DIAGRAM_PART_KEYS = ['id', 'part', 'version', 'name', 'x', 'y', 'rotation', 'config']
+const DIAGRAM_PART_KEYS = ['id', 'part', 'version', 'name', 'x', 'y', 'rotation', 'flip', 'config']
 const WIRE_KEYS = ['id', 'from', 'to', 'color']
 const WIRE_END = /^[A-Za-z0-9_-]+:[A-Za-z0-9_+\-.]+$/
 const ROTATIONS = [0, 90, 180, 270]
@@ -691,6 +691,7 @@ export function validateDiagram(input: unknown): ValidationResult<Diagram> {
       if (ROTATIONS.includes(rotation)) part.rotation = rotation
       else c.fail(`${path}.rotation`, 'expected 0, 90, 180 or 270')
     }
+    if (c.boolean(`${path}.flip`, p.flip, false)) part.flip = true
     const config = c.object(`${path}.config`, p.config, false)
     if (config) {
       const ok = Object.values(config).every((v) => ['number', 'string', 'boolean'].includes(typeof v))

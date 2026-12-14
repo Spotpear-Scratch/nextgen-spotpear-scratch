@@ -12,6 +12,7 @@ import {
   checkConnection,
   checkDiagram,
   connectionTargets,
+  flipLayout,
   formatParam,
   insideOutline,
   layoutPart,
@@ -19,9 +20,11 @@ import {
   mergeRuleSets,
   paramValue,
   parseYaml,
+  pinFunctions,
   resolveBindings,
   resolvePart,
   rotateLayout,
+  signalName,
   validateDiagram,
   validatePart,
   validateRules,
@@ -254,6 +257,17 @@ pins: { A: { type: in }, B: { type: in }, C: { type: ground } }
       ),
     ).toMatch(/at least three corners/)
   })
+  test('a flipped part is mirrored left to right, pads, keys and the way wires leave', () => {
+    const layout = layoutPart(BOARD)
+    const flipped = flipLayout(layout)
+    expect(flipped.pins['3V3']).toMatchObject({ x: layout.width, y: 1, side: 'right', nx: 1, ny: 0 })
+    expect(flipped.pins.IO1).toMatchObject({ x: 0, y: 1, side: 'left', nx: -1 })
+    expect(flipLayout(flipped)).toEqual(layout)
+    expect(
+      validateDiagram({ version: 1, parts: [{ id: 'a', part: 'x', name: 'A', x: 0, y: 0, flip: true }], wires: [] })
+        .value.parts[0].flip,
+    ).toBe(true)
+  })
   test('controls are placed and turn with the part', () => {
     const keyed = part(`
 part: 1
@@ -276,6 +290,30 @@ controls:
     })
     expect(layoutPart(keyed).controls.K1).toEqual({ x: 2, y: 1 })
     expect(rotateLayout(layoutPart(keyed), 90).controls.K1).toEqual({ x: 3, y: 2 })
+  })
+})
+
+describe('what a pad is used for', () => {
+  test('a part pin by its role, a board pin by what it is wired to', () => {
+    const rules = bundledRules()
+    expect(signalName('i2c.sda', 'board', rules)).toBe('SDA')
+    expect(signalName('uart.rx', 'part', rules)).toBe('RX')
+    expect(signalName('uart.rx', 'board', rules)).toBe('TX')
+    expect(signalName('pwm.in', 'board', rules)).toBe('PWM')
+    expect(signalName('digital.in', 'board', rules)).toBe('OUT')
+    expect(signalName('analog.out', 'board', rules)).toBe('ADC')
+    const diagram = {
+      version: 1,
+      parts: [
+        { id: 'board', part: 'test-board', name: 'Board', x: 0, y: 0 },
+        { id: 'uart', part: 'uart-module', name: 'UART', x: 9, y: 0 },
+      ],
+      wires: [{ id: 'w1', from: 'board:IO1', to: 'uart:RX' }],
+    }
+    const functions = pinFunctions(diagram, { 'test-board': BOARD, 'uart-module': UART }, rules)
+    expect(functions['board:IO1']).toBe('TX')
+    expect(functions['uart:RX']).toBe('RX')
+    expect(functions['board:IO2']).toBeUndefined()
   })
 })
 

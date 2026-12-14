@@ -11,8 +11,9 @@ import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {defineMessages, useIntl} from 'react-intl';
 
 import {boundsOf, layoutOf, movePart, pinPlace} from '../../lib/wiring/diagram';
+import {readPreference, writePreference} from '../../lib/wiring/preferences';
 import {wirePath} from '../../lib/wiring/wire-path';
-import {PartBody, PartPads, STATE_COLORS} from './part-shape.jsx';
+import {LABEL_MODES, PartBody, PartPads, STATE_COLORS} from './part-shape.jsx';
 import WiringIcon from './wiring-icons.jsx';
 import styles from './wiring-tab.css';
 
@@ -27,8 +28,14 @@ const FIT_MARGIN = 3;
 /** A pointer that moved less than this many pixels was a click, not a drag. */
 const CLICK_SLOP = 4;
 const REFUSED_FLASH_MS = 1500;
+/** How thick a wire is drawn, in pin pitches. */
+const WIRE_WIDTH = 0.14;
 /** The drag-and-drop type of a catalogue entry dragged onto the canvas; the data is the part id. */
 const PART_MIME = 'application/x-spotpear-part';
+/** A finger held still this long opens the menu a right click opens. */
+const LONG_PRESS_MS = 550;
+/** The parts list carries this attribute: a placed part dropped on it is deleted. */
+const BIN_ATTRIBUTE = 'data-wiring-bin';
 /** The size of a part the catalogue no longer has, in pitches. */
 const MISSING_SIZE = {width: 7, height: 4};
 
@@ -44,6 +51,64 @@ const messages = defineMessages({
         id: 'gui.wiring.remove',
         defaultMessage: 'Delete the selection',
         description: 'Wiring tab toolbar button: delete the selected part or wire'
+    },
+    flip: {
+        id: 'gui.wiring.flip',
+        defaultMessage: 'Flip the selected part',
+        description: 'Wiring tab toolbar button: mirror the selected part left to right'
+    },
+    menuTurn: {id: 'gui.wiring.menuTurn', defaultMessage: 'Turn', description: 'Wiring tab context menu item'},
+    menuFlip: {id: 'gui.wiring.menuFlip', defaultMessage: 'Flip', description: 'Wiring tab context menu item'},
+    menuDuplicate: {
+        id: 'gui.wiring.menuDuplicate',
+        defaultMessage: 'Duplicate',
+        description: 'Wiring tab context menu item: place a second part like this one'
+    },
+    menuRemove: {id: 'gui.wiring.menuRemove', defaultMessage: 'Remove', description: 'Wiring tab context menu item'},
+    removePart: {
+        id: 'gui.wiring.removePart',
+        defaultMessage: 'Remove {name}',
+        description: 'Label of the round X button on a placed part'
+    },
+    labels: {
+        id: 'gui.wiring.labels',
+        defaultMessage: 'Pin names',
+        description: 'Accessibility label of the menu that chooses how pads are labelled'
+    },
+    labelsPrinted: {
+        id: 'gui.wiring.labelsPrinted',
+        defaultMessage: 'Printed name',
+        description: 'Pad labels: what is printed on the board'
+    },
+    labelsGpio: {
+        id: 'gui.wiring.labelsGpio',
+        defaultMessage: 'GPIO number',
+        description: 'Pad labels: the processor pin number'
+    },
+    labelsFunction: {
+        id: 'gui.wiring.labelsFunction',
+        defaultMessage: 'Function',
+        description: 'Pad labels: what the pin is used for (SDA, PWM...)'
+    },
+    tipPrinted: {
+        id: 'gui.wiring.tipPrinted',
+        defaultMessage: 'Printed: {name}',
+        description: 'Line of a pad\'s information card: the text printed beside the pad'
+    },
+    tipFunction: {
+        id: 'gui.wiring.tipFunction',
+        defaultMessage: 'Used as {name}',
+        description: 'Line of a pad\'s information card: what the wiring uses the pin for'
+    },
+    tipCan: {
+        id: 'gui.wiring.tipCan',
+        defaultMessage: 'Can do: {list}',
+        description: 'Line of a pad\'s information card: what a board pin is capable of'
+    },
+    unverified: {
+        id: 'gui.wiring.unverifiedShort',
+        defaultMessage: 'Pad positions not verified',
+        description: 'Short note under a board whose drawing was not checked against the hardware'
     },
     zoomIn: {id: 'gui.wiring.zoomIn', defaultMessage: 'Zoom in', description: 'Wiring tab toolbar button'},
     zoomOut: {id: 'gui.wiring.zoomOut', defaultMessage: 'Zoom out', description: 'Wiring tab toolbar button'},
@@ -87,6 +152,25 @@ const pinUnder = (clientX, clientY) => {
     return pad ? pad.getAttribute('data-pin') : null;
 };
 
+const binUnder = (clientX, clientY) => {
+    const element = document.elementFromPoint(clientX, clientY);
+    return Boolean(element && element.closest(`[${BIN_ATTRIBUTE}]`));
+};
+
+/**
+ * What a pointer event is on.
+ * @param {Element} element - the event's target
+ * @returns {?{type: string, id: string}} the part or wire, or null on the empty sheet
+ */
+const targetOf = element => {
+    const wire = element.closest('[data-wire]');
+    if (wire) return {type: 'wire', id: wire.getAttribute('data-wire')};
+    const part = element.closest('[data-part]');
+    return part ? {type: 'part', id: part.getAttribute('data-part')} : null;
+};
+
+const LABEL_MESSAGES = {printed: 'labelsPrinted', gpio: 'labelsGpio', function: 'labelsFunction'};
+
 const WiringCanvas = props => {
     const {
         canRedo,
@@ -94,13 +178,19 @@ const WiringCanvas = props => {
         catalogue,
         checkWire,
         diagram,
+        functions,
         highlight,
         lockedPart,
+        nets,
         onConnect,
         onDelete,
+        onDragState,
         onDropPart,
+        onDuplicate,
+        onFlip,
         onMovePart,
         onRedo,
+        onRemovePart,
         onRotate,
         onSelect,
         onUndo,
@@ -116,6 +206,17 @@ const WiringCanvas = props => {
     const [pending, setPending] = useState(null);
     const [hover, setHover] = useState(null);
     const [refused, setRefused] = useState(null);
+    // The pad and the part under an idle pointer, and the open context menu.
+    const [hotPin, setHotPin] = useState(null);
+    const [hotPart, setHotPart] = useState(null);
+    const [menu, setMenu] = useState(null);
+    const [labelMode, setLabelMode] = useState(() => {
+        const stored = readPreference('labels', 'printed');
+        return LABEL_MODES.includes(stored) ? stored : 'printed';
+    });
+    const longPress = useRef(null);
+    const pressStart = useRef({x: 0, y: 0});
+    const dragState = useRef(null);
 
     const shown = useMemo(
         () => (drag ? movePart(diagram, drag.id, drag.x, drag.y) : diagram),
@@ -186,15 +287,60 @@ const WiringCanvas = props => {
         setHover(null);
     };
 
+    const cancelLongPress = () => {
+        clearTimeout(longPress.current);
+        longPress.current = null;
+    };
+    useEffect(() => cancelLongPress, []);
+
+    const reportDrag = state => {
+        if (dragState.current === state) return;
+        dragState.current = state;
+        onDragState(state);
+    };
+
+    /**
+     * Opens the menu for what is at a point, and selects it so the menu's items act on it.
+     * @param {?{type: string, id: string}} target - the part or wire, or null on the empty sheet
+     * @param {number} clientX - where the menu opens
+     * @param {number} clientY - where the menu opens
+     */
+    const openMenu = (target, clientX, clientY) => {
+        gesture.current = null;
+        setDrag(null);
+        reportDrag(null);
+        cancelPending();
+        if (!target) {
+            setMenu(null);
+            return;
+        }
+        const rect = wrapRef.current.getBoundingClientRect();
+        onSelect(target);
+        setMenu({target, x: clientX - rect.left, y: clientY - rect.top});
+    };
+
     const connect = (from, to) => {
         cancelPending();
         if (onConnect(from, to) === false) setRefused({from, to});
     };
 
     const handlePointerDown = event => {
+        setMenu(null);
         if (event.button !== 0) return;
         wrapRef.current.focus();
         const world = toWorld(event.clientX, event.clientY);
+        const remove = event.target.closest('[data-remove]');
+        if (remove) {
+            onRemovePart(remove.getAttribute('data-remove'));
+            return;
+        }
+        if (event.pointerType !== 'mouse') {
+            const target = targetOf(event.target);
+            const {clientX, clientY} = event;
+            cancelLongPress();
+            pressStart.current = {x: clientX, y: clientY};
+            longPress.current = setTimeout(() => openMenu(target, clientX, clientY), LONG_PRESS_MS);
+        }
         const pad = event.target.closest('[data-pin]');
         if (pad) {
             const ref = pad.getAttribute('data-pin');
@@ -218,7 +364,13 @@ const WiringCanvas = props => {
         const instance = body && diagram.parts.find(p => p.id === body.getAttribute('data-part'));
         if (instance) {
             onSelect({type: 'part', id: instance.id});
-            gesture.current = {type: 'part', id: instance.id, start: world, x: instance.x, y: instance.y};
+            gesture.current = {
+                type: 'part',
+                id: instance.id,
+                start: world,
+                x: instance.x,
+                y: instance.y
+            };
             return;
         }
         onSelect(null);
@@ -227,6 +379,16 @@ const WiringCanvas = props => {
 
     const handlePointerMove = event => {
         const current = gesture.current;
+        if (longPress.current &&
+            Math.hypot(event.clientX - pressStart.current.x, event.clientY - pressStart.current.y) > CLICK_SLOP) {
+            cancelLongPress();
+        }
+        if (!current && !pending) {
+            const pin = event.target.closest('[data-pin]');
+            const part = event.target.closest('[data-part]');
+            setHotPin(pin ? pin.getAttribute('data-pin') : null);
+            setHotPart(part ? part.getAttribute('data-part') : null);
+        }
         if (pending) {
             const world = toWorld(event.clientX, event.clientY);
             const moved = pending.moved || Boolean(current && current.type === 'wire' &&
@@ -244,6 +406,7 @@ const WiringCanvas = props => {
                 x: Math.round(current.x + world.x - current.start.x),
                 y: Math.round(current.y + world.y - current.start.y)
             });
+            if (current.id !== lockedPart) reportDrag(binUnder(event.clientX, event.clientY) ? 'over' : 'dragging');
         } else if (current.type === 'pan') {
             setView(v => Object.assign({}, v, {
                 x: current.x + event.clientX - current.startX,
@@ -255,6 +418,7 @@ const WiringCanvas = props => {
     const handlePointerUp = event => {
         const current = gesture.current;
         gesture.current = null;
+        cancelLongPress();
         if (!current) return;
         if (current.type === 'wire' && pending) {
             const over = pinUnder(event.clientX, event.clientY);
@@ -262,15 +426,37 @@ const WiringCanvas = props => {
             // Dragged off into nothing: the wire is dropped. A plain click keeps it for the click on the other pad.
             else if (pending.moved) cancelPending();
         } else if (current.type === 'part') {
-            if (drag && (drag.x !== current.x || drag.y !== current.y)) onMovePart(drag.id, drag.x, drag.y);
+            // Dropped on the parts list: the part goes back, as a block dragged to the palette does.
+            const binned = dragState.current === 'over' && binUnder(event.clientX, event.clientY);
+            reportDrag(null);
+            if (binned) onRemovePart(current.id);
+            else if (drag && (drag.x !== current.x || drag.y !== current.y)) onMovePart(drag.id, drag.x, drag.y);
             setDrag(null);
         }
     };
 
     const handlePointerCancel = () => {
         gesture.current = null;
+        cancelLongPress();
+        reportDrag(null);
         setDrag(null);
         cancelPending();
+    };
+
+    const handlePointerLeave = () => {
+        setHotPin(null);
+        setHotPart(null);
+    };
+
+    const handleContextMenu = event => {
+        event.preventDefault();
+        cancelLongPress();
+        openMenu(targetOf(event.target), event.clientX, event.clientY);
+    };
+
+    const chooseLabels = event => {
+        setLabelMode(event.target.value);
+        writePreference('labels', event.target.value);
     };
 
     const handleKeyDown = event => {
@@ -278,7 +464,8 @@ const WiringCanvas = props => {
         const command = event.ctrlKey || event.metaKey;
         const key = event.key.toLowerCase();
         if (event.key === 'Escape') {
-            if (pending) cancelPending();
+            if (menu) setMenu(null);
+            else if (pending) cancelPending();
             else onSelect(null);
         } else if (event.key === 'Delete' || event.key === 'Backspace') {
             onDelete();
@@ -287,8 +474,12 @@ const WiringCanvas = props => {
             else onUndo();
         } else if (command && key === 'y') {
             onRedo();
+        } else if (command && key === 'd') {
+            onDuplicate();
         } else if (!command && key === 'r') {
             onRotate();
+        } else if (!command && key === 'f') {
+            onFlip();
         } else {
             return;
         }
@@ -313,14 +504,22 @@ const WiringCanvas = props => {
         () => (pending ? targetsFor(pending.from) : null),
         [pending && pending.from, targetsFor]
     );
+    // Everything joined to the pad under an idle pointer is lit: its net, through wires and inside parts.
+    const litNet = useMemo(() => {
+        const net = hotPin && !pending && !drag ? nets.netOf.get(hotPin) : null;
+        return new Set(net && net.pins.length > 1 ? net.pins : []);
+    }, [hotPin, Boolean(pending), Boolean(drag), nets]);
     const padStates = useMemo(() => {
         const states = {};
+        litNet.forEach(ref => {
+            states[ref] = 'net';
+        });
         highlight.forEach(ref => {
             states[ref] = 'problem';
         });
         if (pending) Object.assign(states, targets, {[pending.from]: 'source'});
         return states;
-    }, [highlight, pending && pending.from, targets]);
+    }, [highlight, litNet, pending && pending.from, targets]);
 
     const hoverCheck = useMemo(
         () => (pending && hover ? checkWire(pending.from, hover) : null),
@@ -340,6 +539,45 @@ const WiringCanvas = props => {
     const selectedPart = selection && selection.type === 'part' ? selection.id : null;
     const selectedWire = selection && selection.type === 'wire' ? selection.id : null;
     const canDelete = Boolean(selectedWire || (selectedPart && selectedPart !== lockedPart));
+
+    // The card of the pad under the pointer, or of the pad a wire is being drawn from.
+    const tipRef = hotPin && !drag && !menu ? hotPin : null;
+    const tipPin = tipRef ? nets.pins.get(tipRef) : null;
+    const tipPlace = tipPin ? pinPlace(shown, catalogue, tipRef) : null;
+    const tipLines = [];
+    if (tipPin) {
+        const {pin} = tipPin;
+        if (pin.silk && pin.silk !== pin.label) {
+            tipLines.push(intl.formatMessage(messages.tipPrinted, {name: pin.silk}));
+        }
+        if (typeof pin.gpio === 'number') tipLines.push(`GPIO ${pin.gpio}`);
+        if (functions[tipRef]) tipLines.push(intl.formatMessage(messages.tipFunction, {name: functions[tipRef]}));
+        const electrical = [pin.type];
+        if (typeof pin.volts === 'number') electrical.push(`${pin.volts} V`);
+        tipLines.push(electrical.join(' · '));
+        if (pin.caps && pin.caps.length) {
+            tipLines.push(intl.formatMessage(messages.tipCan, {list: pin.caps.join(', ')}));
+        }
+        if (pin.note) tipLines.push(pin.note);
+    }
+
+    const removable = [hotPart, selectedPart].filter((id, i, all) => (
+        id && id !== lockedPart && all.indexOf(id) === i && !drag && !pending
+    ));
+    const menuItem = (message, onClick, enabled = true) => (
+        <button
+            type="button"
+            role="menuitem"
+            className={styles.menuItem}
+            disabled={!enabled}
+            onClick={() => {
+                setMenu(null);
+                onClick();
+            }}
+        >
+            {intl.formatMessage(message)}
+        </button>
+    );
 
     const tool = (name, message, onClick, enabled = true) => (
         <button
@@ -364,6 +602,7 @@ const WiringCanvas = props => {
             onKeyDown={handleKeyDown}
             onDragOver={handleDragOver}
             onDrop={handleDrop}
+            onContextMenu={handleContextMenu}
         >
             <svg
                 ref={svgRef}
@@ -372,6 +611,7 @@ const WiringCanvas = props => {
                 onPointerMove={handlePointerMove}
                 onPointerUp={handlePointerUp}
                 onPointerCancel={handlePointerCancel}
+                onPointerLeave={handlePointerLeave}
             >
                 <defs>
                     <pattern
@@ -410,7 +650,7 @@ const WiringCanvas = props => {
                                 {part ? (
                                     <PartBody
                                         part={part}
-                                        layout={layoutOf(part, instance.rotation)}
+                                        layout={layoutOf(part, instance)}
                                         selected={instance.id === selectedPart}
                                     />
                                 ) : (
@@ -451,6 +691,7 @@ const WiringCanvas = props => {
                         const to = pinPlace(shown, catalogue, wire.to);
                         if (!from || !to) return null;
                         const d = wirePath(from, to);
+                        const lit = litNet.has(wire.from);
                         return (
                             <g
                                 key={wire.id}
@@ -459,28 +700,28 @@ const WiringCanvas = props => {
                                 strokeLinecap="round"
                                 cursor="pointer"
                             >
-                                {wire.id === selectedWire ? (
+                                {wire.id === selectedWire || lit ? (
                                     <path
                                         d={d}
                                         stroke={STATE_COLORS.source}
-                                        strokeWidth={0.62}
-                                        opacity={0.55}
+                                        strokeWidth={WIRE_WIDTH + 0.3}
+                                        opacity={wire.id === selectedWire ? 0.55 : 0.35}
                                     />
                                 ) : null}
                                 <path
                                     d={d}
                                     stroke="rgba(0, 0, 0, 0.4)"
-                                    strokeWidth={0.36}
+                                    strokeWidth={WIRE_WIDTH + 0.06}
                                 />
                                 <path
                                     d={d}
                                     stroke={wire.color || '#f5b700'}
-                                    strokeWidth={0.26}
+                                    strokeWidth={WIRE_WIDTH}
                                 />
                                 <path
                                     d={d}
                                     stroke="transparent"
-                                    strokeWidth={0.9}
+                                    strokeWidth={0.8}
                                 />
                             </g>
                         );
@@ -488,17 +729,51 @@ const WiringCanvas = props => {
                     {shown.parts.map(instance => (catalogue[instance.part] ? (
                         <g
                             key={instance.id}
+                            data-part={instance.id}
                             transform={`translate(${instance.x} ${instance.y})`}
                         >
                             <PartPads
                                 part={catalogue[instance.part]}
-                                layout={layoutOf(catalogue[instance.part], instance.rotation)}
+                                layout={layoutOf(catalogue[instance.part], instance)}
                                 instanceId={instance.id}
                                 name={instance.name}
+                                note={catalogue[instance.part].layoutVerified === false ?
+                                    intl.formatMessage(messages.unverified) : null}
+                                labelMode={labelMode}
+                                functions={functions}
+                                hot={hotPin}
                                 states={padStates}
                             />
                         </g>
                     ) : null))}
+                    {shown.parts.filter(instance => removable.includes(instance.id)).map(instance => {
+                        const part = catalogue[instance.part];
+                        const width = part ? layoutOf(part, instance).width : MISSING_SIZE.width;
+                        return (
+                            <g
+                                key={`remove-${instance.id}`}
+                                data-part={instance.id}
+                                data-remove={instance.id}
+                                transform={`translate(${instance.x + width} ${instance.y})`}
+                                cursor="pointer"
+                                role="button"
+                                aria-label={intl.formatMessage(messages.removePart, {name: instance.name})}
+                            >
+                                <circle
+                                    r={0.5}
+                                    fill="#855cd6"
+                                    stroke="#ffffff"
+                                    strokeWidth={0.08}
+                                />
+                                <path
+                                    d="M-0.2 -0.2L0.2 0.2M0.2 -0.2L-0.2 0.2"
+                                    stroke="#ffffff"
+                                    strokeWidth={0.11}
+                                    strokeLinecap="round"
+                                />
+                            </g>
+                        );
+                    })}
                     {refusedEnds && refusedEnds[0] && refusedEnds[1] ? (
                         <path
                             className={styles.refusedWire}
@@ -529,13 +804,60 @@ const WiringCanvas = props => {
                 {tool('redo', messages.redo, onRedo, canRedo)}
                 <span className={styles.toolSeparator} />
                 {tool('rotate', messages.rotate, onRotate, Boolean(selectedPart))}
+                {tool('flip', messages.flip, onFlip, Boolean(selectedPart))}
                 {tool('remove', messages.remove, onDelete, canDelete)}
                 <span className={styles.toolSeparator} />
                 {tool('zoomOut', messages.zoomOut, () => zoomAt(1 / 1.25))}
                 <span className={styles.zoomValue}>{`${Math.round(view.zoom * 100)}%`}</span>
                 {tool('zoomIn', messages.zoomIn, () => zoomAt(1.25))}
                 {tool('fit', messages.fit, fit)}
+                <span className={styles.toolSeparator} />
+                <select
+                    className={styles.labelSelect}
+                    aria-label={intl.formatMessage(messages.labels)}
+                    title={intl.formatMessage(messages.labels)}
+                    value={labelMode}
+                    onChange={chooseLabels}
+                >
+                    {LABEL_MODES.map(mode => (
+                        <option
+                            key={mode}
+                            value={mode}
+                        >
+                            {intl.formatMessage(messages[LABEL_MESSAGES[mode]])}
+                        </option>
+                    ))}
+                </select>
             </div>
+            {tipPin && tipPlace ? (
+                <div
+                    className={styles.pinTip}
+                    style={{
+                        left: `${view.x + (tipPlace.x * view.zoom * PITCH)}px`,
+                        top: `${view.y + (tipPlace.y * view.zoom * PITCH)}px`
+                    }}
+                    role="tooltip"
+                >
+                    <strong>{`${tipPin.instance.name} ${tipPin.pin.label}`}</strong>
+                    {tipLines.map(line => <span key={line}>{line}</span>)}
+                </div>
+            ) : null}
+            {menu ? (
+                <div
+                    className={styles.contextMenu}
+                    style={{left: `${menu.x}px`, top: `${menu.y}px`}}
+                    role="menu"
+                >
+                    {menu.target.type === 'part' ? (
+                        <React.Fragment>
+                            {menuItem(messages.menuTurn, onRotate)}
+                            {menuItem(messages.menuFlip, onFlip)}
+                            {menuItem(messages.menuDuplicate, onDuplicate, menu.target.id !== lockedPart)}
+                            {menuItem(messages.menuRemove, onDelete, menu.target.id !== lockedPart)}
+                        </React.Fragment>
+                    ) : menuItem(messages.menuRemove, onDelete)}
+                </div>
+            ) : null}
             <div
                 className={classNames(styles.hint, hintLevel && styles[`hint-${hintLevel}`])}
                 role="status"
@@ -555,13 +877,22 @@ WiringCanvas.propTypes = {
         parts: PropTypes.arrayOf(PropTypes.object),
         wires: PropTypes.arrayOf(PropTypes.object)
     }).isRequired,
+    functions: PropTypes.objectOf(PropTypes.string),
     highlight: PropTypes.arrayOf(PropTypes.string),
     lockedPart: PropTypes.string,
+    nets: PropTypes.shape({
+        pins: PropTypes.instanceOf(Map),
+        netOf: PropTypes.instanceOf(Map)
+    }).isRequired,
     onConnect: PropTypes.func.isRequired,
     onDelete: PropTypes.func.isRequired,
+    onDragState: PropTypes.func.isRequired,
     onDropPart: PropTypes.func.isRequired,
+    onDuplicate: PropTypes.func.isRequired,
+    onFlip: PropTypes.func.isRequired,
     onMovePart: PropTypes.func.isRequired,
     onRedo: PropTypes.func.isRequired,
+    onRemovePart: PropTypes.func.isRequired,
     onRotate: PropTypes.func.isRequired,
     onSelect: PropTypes.func.isRequired,
     onUndo: PropTypes.func.isRequired,
@@ -570,7 +901,8 @@ WiringCanvas.propTypes = {
 };
 
 WiringCanvas.defaultProps = {
+    functions: {},
     highlight: []
 };
 
-export {WiringCanvas as default, PART_MIME};
+export {WiringCanvas as default, BIN_ATTRIBUTE, PART_MIME};

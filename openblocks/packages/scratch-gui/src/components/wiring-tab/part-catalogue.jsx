@@ -1,15 +1,20 @@
 /**
- * OpenBlock / SpotPear: the Wiring tab's parts list: everything the catalogue offers besides boards, grouped by
- * category. A part is placed by dragging it onto the canvas or by clicking it.
+ * OpenBlock / SpotPear: the Wiring tab's parts list: everything the catalogue offers besides boards, in folding
+ * categories. A part is placed by dragging it onto the canvas or by clicking it; the round X on a card takes
+ * the part off the list (it stays in the catalogue and can be brought back). While a placed part is dragged,
+ * the list is the bin: dropping the part on it deletes it.
  */
 /* eslint-disable react/jsx-no-bind -- function components: the handlers close over hook state */
+import classNames from 'classnames';
 import PropTypes from 'prop-types';
 import React, {useMemo, useState} from 'react';
 import {defineMessages, useIntl} from 'react-intl';
 
 import {layoutOf} from '../../lib/wiring/diagram';
+import {readPreference, writePreference} from '../../lib/wiring/preferences';
 import {PartBody, PartPads} from './part-shape.jsx';
-import {PART_MIME} from './wiring-canvas.jsx';
+import {BIN_ATTRIBUTE, PART_MIME} from './wiring-canvas.jsx';
+import WiringIcon from './wiring-icons.jsx';
 import styles from './wiring-tab.css';
 
 const messages = defineMessages({
@@ -29,18 +34,47 @@ const messages = defineMessages({
         defaultMessage: 'Add {name} to the diagram',
         description: 'Accessibility label of a part in the parts list'
     },
+    hide: {
+        id: 'gui.wiring.catalogueHide',
+        defaultMessage: 'Remove {name} from the list',
+        description: 'Label of the round X button on a part in the parts list'
+    },
+    hideMenu: {
+        id: 'gui.wiring.catalogueHideMenu',
+        defaultMessage: 'Remove from list',
+        description: 'Context menu item on a part in the parts list'
+    },
+    restore: {
+        id: 'gui.wiring.catalogueRestore',
+        defaultMessage: '{count, plural, one {Show # removed part} other {Show # removed parts}}',
+        description: 'Link under the parts list that brings back the parts taken off it'
+    },
+    bin: {
+        id: 'gui.wiring.catalogueBin',
+        defaultMessage: 'Drop here to delete',
+        description: 'Shown over the parts list while a placed part is dragged'
+    },
+    basics: {id: 'gui.wiring.category.basics', defaultMessage: 'Basics', description: 'Part category'},
+    power: {id: 'gui.wiring.category.power', defaultMessage: 'Power supply', description: 'Part category'},
     sensors: {id: 'gui.wiring.category.sensors', defaultMessage: 'Sensors', description: 'Part category'},
-    actuators: {id: 'gui.wiring.category.actuators', defaultMessage: 'Motors and sound', description: 'Part category'},
-    lighting: {id: 'gui.wiring.category.lighting', defaultMessage: 'Lights', description: 'Part category'},
-    basic: {id: 'gui.wiring.category.basic', defaultMessage: 'Basics', description: 'Part category'},
-    prototyping: {
-        id: 'gui.wiring.category.prototyping',
-        defaultMessage: 'Breadboard',
+    motors: {id: 'gui.wiring.category.motors', defaultMessage: 'Motors', description: 'Part category'},
+    sound: {id: 'gui.wiring.category.sound', defaultMessage: 'Sound', description: 'Part category'},
+    lights: {id: 'gui.wiring.category.lights', defaultMessage: 'Lights', description: 'Part category'},
+    displays: {id: 'gui.wiring.category.displays', defaultMessage: 'Displays', description: 'Part category'},
+    input: {id: 'gui.wiring.category.input', defaultMessage: 'Input', description: 'Part category'},
+    communication: {
+        id: 'gui.wiring.category.communication',
+        defaultMessage: 'Communication',
         description: 'Part category'
-    }
+    },
+    prototyping: {id: 'gui.wiring.category.prototyping', defaultMessage: 'Breadboards', description: 'Part category'},
+    other: {id: 'gui.wiring.category.other', defaultMessage: 'Other', description: 'Part category'}
 });
 
-const CATEGORY_ORDER = ['basic', 'sensors', 'actuators', 'lighting', 'prototyping'];
+/** The standard categories, in the order they are listed; a catalogue's own categories follow by name. */
+const CATEGORY_ORDER = [
+    'basics', 'power', 'sensors', 'motors', 'sound', 'lights', 'displays', 'input', 'communication', 'prototyping'
+];
 
 const Thumbnail = ({part}) => {
     const layout = layoutOf(part);
@@ -67,27 +101,45 @@ Thumbnail.propTypes = {
     part: PropTypes.shape({id: PropTypes.string}).isRequired
 };
 
-const PartCatalogue = ({catalogue, onAdd}) => {
+const PartCatalogue = ({bin, catalogue, onAdd}) => {
     const intl = useIntl();
     const [query, setQuery] = useState('');
+    const [folded, setFolded] = useState(() => readPreference('folded', []));
+    const [hidden, setHidden] = useState(() => readPreference('hidden', []));
+    const [menu, setMenu] = useState(null);
+    const wanted = query.trim().toLowerCase();
+
     const groups = useMemo(() => {
-        const wanted = query.trim().toLowerCase();
         const parts = Object.values(catalogue)
-            .filter(part => part.kind !== 'board')
+            .filter(part => part.kind !== 'board' && !hidden.includes(part.id))
             .filter(part => !wanted ||
                 `${part.name} ${part.description || ''} ${part.id}`.toLowerCase().includes(wanted))
             .sort((a, b) => a.name.localeCompare(b.name));
-        const categories = [...new Set(parts.map(part => part.category || ''))].sort((a, b) => {
+        const categories = [...new Set(parts.map(part => part.category || 'other'))].sort((a, b) => {
             const rank = id => (CATEGORY_ORDER.includes(id) ? CATEGORY_ORDER.indexOf(id) : CATEGORY_ORDER.length);
             return rank(a) - rank(b) || a.localeCompare(b);
         });
-        return categories.map(id => ({id, parts: parts.filter(part => (part.category || '') === id)}));
-    }, [catalogue, query]);
+        return categories.map(id => ({id, parts: parts.filter(part => (part.category || 'other') === id)}));
+    }, [catalogue, hidden, wanted]);
+    const hiddenCount = hidden.filter(id => catalogue[id]).length;
+
+    const toggle = id => {
+        const next = folded.includes(id) ? folded.filter(other => other !== id) : [...folded, id];
+        setFolded(next);
+        writePreference('folded', next);
+    };
+    const hide = ids => {
+        setHidden(ids);
+        writePreference('hidden', ids);
+        setMenu(null);
+    };
 
     return (
         <aside
-            className={styles.catalogue}
+            className={classNames(styles.catalogue, {[styles.catalogueBinOver]: bin === 'over'})}
             aria-label={intl.formatMessage(messages.title)}
+            {...{[BIN_ATTRIBUTE]: ''}}
+            onClick={() => setMenu(null)}
         >
             <h2 className={styles.paneTitle}>{intl.formatMessage(messages.title)}</h2>
             <input
@@ -100,40 +152,114 @@ const PartCatalogue = ({catalogue, onAdd}) => {
             />
             <div className={styles.catalogueList}>
                 {groups.length ? null : <p className={styles.muted}>{intl.formatMessage(messages.empty)}</p>}
-                {groups.map(group => (
-                    <section key={group.id}>
-                        <h3 className={styles.categoryTitle}>
-                            {messages[group.id] ? intl.formatMessage(messages[group.id]) : group.id}
-                        </h3>
-                        {group.parts.map(part => (
+                {groups.map(group => {
+                    // A search shows what it found, folded or not.
+                    const open = Boolean(wanted) || !folded.includes(group.id);
+                    return (
+                        <section key={group.id}>
                             <button
-                                key={part.id}
                                 type="button"
-                                className={styles.catalogueItem}
-                                draggable
-                                aria-label={intl.formatMessage(messages.add, {name: part.name})}
-                                title={part.description}
-                                onClick={() => onAdd(part.id)}
-                                onDragStart={event => {
-                                    event.dataTransfer.setData(PART_MIME, part.id);
-                                    event.dataTransfer.effectAllowed = 'copy';
-                                }}
+                                className={styles.categoryHeader}
+                                aria-expanded={open}
+                                onClick={() => toggle(group.id)}
                             >
-                                <Thumbnail part={part} />
-                                <span className={styles.catalogueText}>
-                                    <span className={styles.catalogueName}>{part.name}</span>
-                                    <span className={styles.catalogueDescription}>{part.description}</span>
+                                <span className={classNames(styles.categoryArrow, {[styles.categoryFolded]: !open})}>
+                                    <WiringIcon
+                                        name="chevron"
+                                        size={14}
+                                    />
                                 </span>
+                                <span className={styles.categoryName}>
+                                    {messages[group.id] ? intl.formatMessage(messages[group.id]) : group.id}
+                                </span>
+                                <span className={styles.categoryCount}>{group.parts.length}</span>
                             </button>
-                        ))}
-                    </section>
-                ))}
+                            {open ? group.parts.map(part => (
+                                <div
+                                    key={part.id}
+                                    className={styles.catalogueCard}
+                                    onContextMenu={event => {
+                                        event.preventDefault();
+                                        const box = event.currentTarget.getBoundingClientRect();
+                                        setMenu({id: part.id, x: event.clientX - box.left, y: event.clientY - box.top});
+                                    }}
+                                >
+                                    <button
+                                        type="button"
+                                        className={styles.catalogueItem}
+                                        draggable
+                                        aria-label={intl.formatMessage(messages.add, {name: part.name})}
+                                        title={part.description}
+                                        onClick={() => onAdd(part.id)}
+                                        onDragStart={event => {
+                                            event.dataTransfer.setData(PART_MIME, part.id);
+                                            event.dataTransfer.effectAllowed = 'copy';
+                                        }}
+                                    >
+                                        <Thumbnail part={part} />
+                                        <span className={styles.catalogueText}>
+                                            <span className={styles.catalogueName}>{part.name}</span>
+                                            <span className={styles.catalogueDescription}>{part.description}</span>
+                                        </span>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className={styles.cardRemove}
+                                        aria-label={intl.formatMessage(messages.hide, {name: part.name})}
+                                        title={intl.formatMessage(messages.hide, {name: part.name})}
+                                        onClick={() => hide([...hidden, part.id])}
+                                    >
+                                        <WiringIcon
+                                            name="close"
+                                            size={12}
+                                        />
+                                    </button>
+                                    {menu && menu.id === part.id ? (
+                                        <div
+                                            className={styles.contextMenu}
+                                            style={{left: `${menu.x}px`, top: `${menu.y}px`}}
+                                            role="menu"
+                                        >
+                                            <button
+                                                type="button"
+                                                role="menuitem"
+                                                className={styles.menuItem}
+                                                onClick={() => hide([...hidden, part.id])}
+                                            >
+                                                {intl.formatMessage(messages.hideMenu)}
+                                            </button>
+                                        </div>
+                                    ) : null}
+                                </div>
+                            )) : null}
+                        </section>
+                    );
+                })}
+                {hiddenCount ? (
+                    <button
+                        type="button"
+                        className={styles.restoreLink}
+                        onClick={() => hide([])}
+                    >
+                        {intl.formatMessage(messages.restore, {count: hiddenCount})}
+                    </button>
+                ) : null}
             </div>
+            {bin ? (
+                <div className={styles.binOverlay}>
+                    <WiringIcon
+                        name="remove"
+                        size={28}
+                    />
+                    <span>{intl.formatMessage(messages.bin)}</span>
+                </div>
+            ) : null}
         </aside>
     );
 };
 
 PartCatalogue.propTypes = {
+    bin: PropTypes.oneOf(['dragging', 'over']),
     catalogue: PropTypes.objectOf(PropTypes.object).isRequired,
     onAdd: PropTypes.func.isRequired
 };

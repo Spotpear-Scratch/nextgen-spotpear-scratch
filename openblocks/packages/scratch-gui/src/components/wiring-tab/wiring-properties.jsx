@@ -8,6 +8,7 @@ import classNames from 'classnames';
 import PropTypes from 'prop-types';
 import React, {useEffect, useState} from 'react';
 import {defineMessages, useIntl} from 'react-intl';
+import {bestUnit, formatParam, paramValue} from '@spotpear/boards';
 
 import {WIRE_COLORS} from '../../lib/wiring/diagram';
 import WiringIcon from './wiring-icons.jsx';
@@ -23,6 +24,17 @@ const messages = defineMessages({
         description: 'Shown beside a pin that has no wire'
     },
     turn: {id: 'gui.wiring.partTurn', defaultMessage: 'Turn', description: 'Button: rotate the part'},
+    flip: {id: 'gui.wiring.partFlip', defaultMessage: 'Flip', description: 'Button: mirror the part left to right'},
+    duplicate: {
+        id: 'gui.wiring.partDuplicate',
+        defaultMessage: 'Duplicate',
+        description: 'Button: place a second part like this one'
+    },
+    unit: {
+        id: 'gui.wiring.paramUnit',
+        defaultMessage: 'Unit of {name}',
+        description: 'Accessibility label of the unit menu beside a value, for example "Unit of Resistance"'
+    },
     remove: {id: 'gui.wiring.partRemove', defaultMessage: 'Delete', description: 'Button: delete the part or wire'},
     boardStays: {
         id: 'gui.wiring.boardStays',
@@ -94,6 +106,130 @@ NameBox.propTypes = {
     onRename: PropTypes.func.isRequired
 };
 
+/**
+ * One setting of a placed part, drawn from its declaration in the part file: a number with its unit and preset
+ * values, a choice or a switch. A number is kept in its base unit; the box shows it in the unit that reads best.
+ */
+const ParamField = ({param, value, onChange, unitLabel}) => {
+    const units = param.units ? Object.keys(param.units) : [];
+    const shown = param.type === 'number' && units.length ? bestUnit(value, param.units) : {unit: '', value};
+    const [unit, setUnit] = useState(shown.unit);
+    const [text, setText] = useState(String(shown.value));
+    useEffect(() => {
+        setUnit(shown.unit);
+        setText(String(shown.value));
+    }, [value]);
+    const factor = units.length ? param.units[unit] : 1;
+    const commit = (nextText, nextFactor) => {
+        const number = Number(nextText);
+        if (nextText.trim() === '' || !Number.isFinite(number)) {
+            setText(String(shown.value));
+            return;
+        }
+        onChange(Number((number * nextFactor).toPrecision(9)));
+    };
+
+    let control;
+    if (param.type === 'boolean') {
+        control = (
+            <input
+                type="checkbox"
+                checked={Boolean(value)}
+                onChange={event => onChange(event.target.checked)}
+            />
+        );
+    } else if (param.type === 'choice') {
+        control = (
+            <select
+                className={styles.paramSelect}
+                value={value}
+                onChange={event => onChange(event.target.value)}
+            >
+                {param.options.map(option => (
+                    <option
+                        key={option}
+                        value={option}
+                    >
+                        {option}
+                    </option>
+                ))}
+            </select>
+        );
+    } else {
+        control = (
+            <span className={styles.paramNumber}>
+                <input
+                    className={styles.textInput}
+                    type="text"
+                    inputMode="decimal"
+                    value={text}
+                    onChange={event => setText(event.target.value)}
+                    onBlur={() => commit(text, factor)}
+                    onKeyDown={event => {
+                        if (event.key === 'Enter') event.target.blur();
+                    }}
+                />
+                {units.length > 1 ? (
+                    <select
+                        className={styles.paramSelect}
+                        aria-label={unitLabel}
+                        value={unit}
+                        onChange={event => {
+                            setUnit(event.target.value);
+                            commit(text, param.units[event.target.value]);
+                        }}
+                    >
+                        {units.map(name => (
+                            <option
+                                key={name}
+                                value={name}
+                            >
+                                {name}
+                            </option>
+                        ))}
+                    </select>
+                ) : <span>{units[0] || ''}</span>}
+            </span>
+        );
+    }
+    return (
+        <label className={classNames(styles.field, {[styles.fieldInline]: param.type === 'boolean'})}>
+            <span className={styles.fieldLabel}>{param.label}</span>
+            {control}
+            {param.presets ? (
+                <span className={styles.presets}>
+                    {param.presets.map(preset => (
+                        <button
+                            key={preset}
+                            type="button"
+                            className={classNames(styles.paneButton, {[styles.presetOn]: preset === value})}
+                            onClick={event => {
+                                event.preventDefault();
+                                onChange(preset);
+                            }}
+                        >
+                            {formatParam(param, preset)}
+                        </button>
+                    ))}
+                </span>
+            ) : null}
+        </label>
+    );
+};
+
+ParamField.propTypes = {
+    onChange: PropTypes.func.isRequired,
+    param: PropTypes.shape({
+        label: PropTypes.string,
+        options: PropTypes.arrayOf(PropTypes.string),
+        presets: PropTypes.arrayOf(PropTypes.number),
+        type: PropTypes.string,
+        units: PropTypes.objectOf(PropTypes.number)
+    }).isRequired,
+    unitLabel: PropTypes.string,
+    value: PropTypes.oneOfType([PropTypes.number, PropTypes.string, PropTypes.bool]).isRequired
+};
+
 const WiringProperties = props => {
     const {
         bindings,
@@ -103,7 +239,10 @@ const WiringProperties = props => {
         lockedPart,
         nameOfPin,
         onColorWire,
+        onConfigure,
         onDelete,
+        onDuplicate,
+        onFlip,
         onRename,
         onRotate,
         selection
@@ -127,6 +266,15 @@ const WiringProperties = props => {
                     onRename={name => onRename(instance.id, name)}
                 />
                 {part ? <p className={styles.muted}>{part.description}</p> : null}
+                {part && part.params ? Object.values(part.params).map(param => (
+                    <ParamField
+                        key={param.id}
+                        param={param}
+                        unitLabel={intl.formatMessage(messages.unit, {name: param.label})}
+                        value={paramValue(param, instance.config)}
+                        onChange={value => onConfigure(instance.id, param.id, value)}
+                    />
+                )) : null}
                 {part && part.layoutVerified === false ? (
                     <p className={styles.note}>{intl.formatMessage(messages.layoutUnverified)}</p>
                 ) : null}
@@ -141,6 +289,25 @@ const WiringProperties = props => {
                             size={16}
                         />
                         {intl.formatMessage(messages.turn)}
+                    </button>
+                    <button
+                        type="button"
+                        className={styles.paneButton}
+                        onClick={onFlip}
+                    >
+                        <WiringIcon
+                            name="flip"
+                            size={16}
+                        />
+                        {intl.formatMessage(messages.flip)}
+                    </button>
+                    <button
+                        type="button"
+                        className={styles.paneButton}
+                        disabled={instance.id === lockedPart}
+                        onClick={onDuplicate}
+                    >
+                        {intl.formatMessage(messages.duplicate)}
                     </button>
                     <button
                         type="button"
@@ -293,7 +460,10 @@ WiringProperties.propTypes = {
     lockedPart: PropTypes.string,
     nameOfPin: PropTypes.func.isRequired,
     onColorWire: PropTypes.func.isRequired,
+    onConfigure: PropTypes.func.isRequired,
     onDelete: PropTypes.func.isRequired,
+    onDuplicate: PropTypes.func.isRequired,
+    onFlip: PropTypes.func.isRequired,
     onRename: PropTypes.func.isRequired,
     onRotate: PropTypes.func.isRequired,
     selection: PropTypes.shape({type: PropTypes.string, id: PropTypes.string})

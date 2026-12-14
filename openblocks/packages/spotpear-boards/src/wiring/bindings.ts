@@ -4,7 +4,7 @@
  * dropdowns and enable blocks when a project has a diagram.
  */
 import { buildNets, membersOf, netAt, type NetPin } from './nets'
-import type { Catalogue, DerivedBus, Diagram, PinBinding, WiringBindings } from './types'
+import type { Catalogue, DerivedBus, Diagram, PinBinding, RuleSet, WiringBindings } from './types'
 
 /**
  * Resolves a diagram against the programmable board (the first placed part of kind `board`).
@@ -71,4 +71,46 @@ export function resolveBindings(diagram: Diagram, catalogue: Catalogue): WiringB
     if (pack && !packs.includes(pack)) packs.push(pack)
   }
   return { board: board?.id ?? null, pins, buses: [...buses.values()], packs }
+}
+
+/**
+ * A signal role as a few capital letters for a pad's label: `i2c.sda` is "SDA" on both ends of the wire, while
+ * a part's `uart.rx` is "TX" at the board, and a part's `digital.in` is "OUT" there.
+ * @param role - a signal role (a key of the rule set's `signals`)
+ * @param end - whose pad is labelled: the part that has the role, or the board pin wired to it
+ * @param rules - the rule set, for the roles a role joins
+ * @returns the short name
+ */
+export function signalName(role: string, end: 'part' | 'board', rules: RuleSet): string {
+  const [family, last = family] = role.split('.')
+  if (family === 'pwm') return 'PWM'
+  if (family === 'onewire') return '1-WIRE'
+  if (family === 'analog') return end === 'board' ? 'ADC' : 'ANALOG'
+  if (end === 'part') return last.toUpperCase()
+  const partner = Object.hasOwn(rules.signals, role) ? rules.signals[role].joins?.[0] : undefined
+  if (partner) return (partner.split('.')[1] ?? partner).toUpperCase()
+  if (family === 'digital') return last === 'in' ? 'OUT' : 'IN'
+  return last.toUpperCase()
+}
+
+/**
+ * What each pad is used for, as the wiring implies it: a part's pin by its role, a board pin by the role of the
+ * part pin it is wired to.
+ * @param diagram - the placed parts and wires
+ * @param catalogue - the part definitions by id
+ * @param rules - the rule set
+ * @returns pin reference -> short function name, for the pads that have one
+ */
+export function pinFunctions(diagram: Diagram, catalogue: Catalogue, rules: RuleSet): Record<string, string> {
+  const nets = buildNets(diagram, catalogue)
+  const out: Record<string, string> = {}
+  for (const p of nets.pins.values()) {
+    if (p.pin.role !== undefined) {
+      out[p.ref] = signalName(p.pin.role, 'part', rules)
+    } else if (p.pin.caps !== undefined) {
+      const role = membersOf(nets, netAt(nets, p.ref)).find((m) => m.pin.role !== undefined)?.pin.role
+      if (role !== undefined) out[p.ref] = signalName(role, 'board', rules)
+    }
+  }
+  return out
 }

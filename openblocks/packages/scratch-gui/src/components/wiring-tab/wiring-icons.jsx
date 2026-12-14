@@ -8,6 +8,8 @@ const PATHS = {
     undo: 'M8 5 3.5 9.5 8 14M4 9.5h8a4.5 4.5 0 0 1 0 9h-2',
     redo: 'M12 5l4.5 4.5L12 14M16 9.5H8a4.5 4.5 0 0 0 0 9h2',
     rotate: 'M16 10a6 6 0 1 0-1.8 4.3M16 5v5h-5',
+    flip: 'M10 3v14M7 6 3 10l4 4zM13 6l4 4-4 4z',
+    plus: 'M10 4v12M4 10h12',
     remove: 'M4 6h12M8 6V4h4v2M6 6l.7 10h6.6L14 6M8.5 9v5M11.5 9v5',
     zoomIn: 'M9 4a5 5 0 1 0 0 10A5 5 0 0 0 9 4zM13 13l4 4M9 7v4M7 9h4',
     zoomOut: 'M9 4a5 5 0 1 0 0 10A5 5 0 0 0 9 4zM13 13l4 4M7 9h4',

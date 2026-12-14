@@ -3,7 +3,7 @@ part: 1
 id: button
 name: Button
 kind: module
-category: basic
+category: input
 description: Push button to ground. Reads low while pressed (use the pull-up).
 headers:
   - { id: J1, side: left, pins: [OUT, GND] }

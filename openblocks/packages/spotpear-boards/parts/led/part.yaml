@@ -3,7 +3,7 @@ part: 1
 id: led
 name: LED
 kind: module
-category: basic
+category: lights
 description: A light with its resistor on board. On when the pin is high.
 onboard: [resistor]
 headers:

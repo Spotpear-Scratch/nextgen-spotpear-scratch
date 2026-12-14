@@ -3,7 +3,7 @@ part: 1
 id: buzzer
 name: Buzzer
 kind: module
-category: actuators
+category: sound
 description: Passive piezo buzzer. Plays tones and simple melodies.
 pack: c3-header-buzzer
 headers:

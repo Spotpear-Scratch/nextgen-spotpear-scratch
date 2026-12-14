@@ -1,5 +1,5 @@
 /** The wiring model, its files and the electrical checker (docs/design-wiring.md). */
-export { resolveBindings } from './bindings'
+export { pinFunctions, resolveBindings, signalName } from './bindings'
 export { bundledRules, DEFAULT_RULES, loadBundledParts, loadBundledRuleSets, withManifestPins } from './catalogue'
 export {
   checkConnection,
@@ -10,6 +10,7 @@ export {
   type TargetState,
 } from './check'
 export {
+  flipLayout,
   insideOutline,
   layoutPart,
   rotateLayout,

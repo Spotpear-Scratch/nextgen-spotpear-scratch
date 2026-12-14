@@ -3,7 +3,7 @@
  * wires between their pins, and the edits the tab makes to them. Every function returns a new diagram; nothing
  * here knows about React or the VM. Positions are in pin pitches (one unit = the distance between two pads).
  */
-import {layoutPart, rotateLayout} from '@spotpear/boards';
+import {flipLayout, layoutPart, rotateLayout} from '@spotpear/boards';
 
 /** The instance id of the programmable board: the board chosen in the editor, placed without being asked for. */
 const BOARD_INSTANCE = 'board';
@@ -25,19 +25,26 @@ const emptyDiagram = () => ({version: 1, parts: [], wires: []});
 const layouts = new WeakMap();
 
 /**
- * The body size and pin places of a part at a rotation (cached per part definition).
+ * The body size and pin places of a part as it is placed (cached per part definition).
  * @param {object} part - the part definition
- * @param {number} [rotation] - degrees clockwise
- * @returns {{width: number, height: number, pins: object}} the layout, origin at the body's top left corner
+ * @param {?{rotation: ?number, flip: ?boolean}} [placed] - the instance: degrees clockwise, and whether it is
+ *   mirrored first
+ * @returns {{width: number, height: number, pins: object}} the layout, origin at the top left corner of its box
  */
-const layoutOf = (part, rotation = 0) => {
-    let byRotation = layouts.get(part);
-    if (!byRotation) {
-        byRotation = {};
-        layouts.set(part, byRotation);
+const layoutOf = (part, placed = null) => {
+    const rotation = (placed && placed.rotation) || 0;
+    const flip = Boolean(placed && placed.flip);
+    let cache = layouts.get(part);
+    if (!cache) {
+        cache = {};
+        layouts.set(part, cache);
     }
-    if (!byRotation[rotation]) byRotation[rotation] = rotateLayout(layoutPart(part), rotation);
-    return byRotation[rotation];
+    const key = `${rotation}${flip ? 'f' : ''}`;
+    if (!cache[key]) {
+        const flat = layoutPart(part);
+        cache[key] = rotateLayout(flip ? flipLayout(flat) : flat, rotation);
+    }
+    return cache[key];
 };
 
 /**
@@ -53,7 +60,7 @@ const pinPlace = (diagram, catalogue, ref) => {
     const instance = diagram.parts.find(p => p.id === ref.slice(0, split));
     const part = instance && catalogue[instance.part];
     if (!part) return null;
-    const place = layoutOf(part, instance.rotation).pins[ref.slice(split + 1)];
+    const place = layoutOf(part, instance).pins[ref.slice(split + 1)];
     return place ? Object.assign({}, place, {x: instance.x + place.x, y: instance.y + place.y}) : null;
 };
 
@@ -67,7 +74,7 @@ const boundsOf = (diagram, catalogue) => {
     const boxes = diagram.parts
         .filter(p => catalogue[p.part])
         .map(p => {
-            const {width, height} = layoutOf(catalogue[p.part], p.rotation);
+            const {width, height} = layoutOf(catalogue[p.part], p);
             return {left: p.x, top: p.y, right: p.x + width, bottom: p.y + height};
         });
     if (!boxes.length) return null;
@@ -167,8 +174,8 @@ const rotatePart = (diagram, catalogue, id) => withPart(diagram, id, p => {
     const part = catalogue[p.part];
     if (!part) return {};
     const rotation = ((p.rotation || 0) + 90) % 360;
-    const before = layoutOf(part, p.rotation);
-    const after = layoutOf(part, rotation);
+    const before = layoutOf(part, p);
+    const after = layoutOf(part, {rotation, flip: p.flip});
     // Half a pitch is dropped towards zero both ways, so four turns bring the part back where it was.
     return {
         rotation,
@@ -176,6 +183,52 @@ const rotatePart = (diagram, catalogue, id) => withPart(diagram, id, p => {
         y: p.y + Math.trunc((before.height - after.height) / 2)
     };
 });
+
+/**
+ * Mirrors a part left to right, as if it were turned over.
+ * @param {object} diagram - the diagram
+ * @param {string} id - the instance to flip
+ * @returns {object} the new diagram
+ */
+const flipPart = (diagram, id) => Object.assign({}, diagram, {
+    parts: diagram.parts.map(p => {
+        if (p.id !== id) return p;
+        const flipped = Object.assign({}, p);
+        if (p.flip) delete flipped.flip;
+        else flipped.flip = true;
+        return flipped;
+    })
+});
+
+/**
+ * Places a second part like one that is there, with its settings but without its wires.
+ * @param {object} diagram - the diagram
+ * @param {object} catalogue - part definitions by id
+ * @param {string} id - the instance to copy; the board is never copied
+ * @returns {{diagram: object, id: ?string}} the new diagram and the copy's id, or the same diagram and null
+ */
+const duplicatePart = (diagram, catalogue, id) => {
+    const original = diagram.parts.find(p => p.id === id);
+    const part = original && catalogue[original.part];
+    if (!part || id === BOARD_INSTANCE) return {diagram, id: null};
+    const copyId = numbered(new Set(diagram.parts.map(p => p.id)), n => `${original.part}-${n}`);
+    const name = numbered(new Set(diagram.parts.map(p => p.name)), n => `${part.name} ${n}`);
+    const copy = Object.assign({}, original, {id: copyId, name, x: original.x + 2, y: original.y + 2});
+    if (original.config) copy.config = Object.assign({}, original.config);
+    return {diagram: Object.assign({}, diagram, {parts: [...diagram.parts, copy]}), id: copyId};
+};
+
+/**
+ * Changes one setting of a placed part (a resistor's value).
+ * @param {object} diagram - the diagram
+ * @param {string} id - the instance
+ * @param {string} key - the parameter's id
+ * @param {number|string|boolean} value - its new value, in the base unit for a number
+ * @returns {object} the new diagram
+ */
+const configurePart = (diagram, id, key, value) => withPart(diagram, id, p => ({
+    config: Object.assign({}, p.config, {[key]: value})
+}));
 
 /**
  * @param {object} diagram - the diagram
@@ -262,9 +315,12 @@ export {
     addWire,
     boundsOf,
     colorWire,
+    configurePart,
     diagramToSave,
+    duplicatePart,
     emptyDiagram,
     ensureBoard,
+    flipPart,
     layoutOf,
     movePart,
     pinPlace,
