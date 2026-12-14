@@ -29,6 +29,8 @@ export interface SoundBundle {
 export interface UploadSoundsOptions {
   abortSignal?: AbortSignal
   onProgress?: (message: string) => void
+  /** Bytes of the file being written: its path, bytes so far and its size (the upload dialog's bar). */
+  onBytes?: (path: string, written: number, total: number) => void
 }
 
 export interface UploadSoundsResult {
@@ -115,7 +117,11 @@ export async function uploadSounds(
       continue
     }
     say(`Uploading sound ${sound.name} (${sound.bytes.length} bytes)...\n`)
-    await files.write(`${SOUND_ROOT}/${sound.file}`, sound.bytes, { abortSignal: options.abortSignal })
+    const soundPath = `${SOUND_ROOT}/${sound.file}`
+    await files.write(soundPath, sound.bytes, {
+      abortSignal: options.abortSignal,
+      onProgress: (n, total) => options.onBytes?.(soundPath, n, total),
+    })
     result.written++
   }
   const wanted = new Set(bundle.sounds.map((s) => s.file))

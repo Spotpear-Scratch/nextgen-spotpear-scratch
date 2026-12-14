@@ -160,3 +160,35 @@ failed: Failed to open serial port." On Linux that is almost always a permission
 25. **Chrome's message stays reachable** under Details (the fold-out of decision 11), for issue reports.
 26. **Only "Failed to open serial port" (a `NetworkError` from `port.open`) gets this treatment.** Other errors keep
     today's text.
+
+## The program upload dialog (TODO 125; approved at the bench 2026-12-14)
+
+At the bench (2026-12-14) the user asked for the Upload dialog to get the same treatment as the firmware install:
+today it is Scratch's terminal box of log lines with three dots under it, while the install shows named stages
+and one bar (decision 19). The mock-up (`docs/private/mockups/mock-upload.png`, rendered 2026-12-14) shows the
+three states: uploading, uploaded and failed.
+
+27. **The upload dialog takes the board-step frame** (decisions 9 and 10): the verdict first ("Uploading your
+    program", plain tone, an up arrow; "Keep the board plugged in. The program on the board now stays until the
+    new one is written in full." — true because device-link writes `main.py.tmp` and renames it), the header
+    (Help, board name, close) as today.
+28. **Four named stages: Stop, Send, Check, Restart.** Each is driven by an event the upload already passes
+    through: *Stop* is done when the first `enterRaw({softReset: true})` returns (the board's program stopped);
+    *Send* covers the drivers, sprites and sounds the board lacks and then `main.py`; *Check* is decision 30;
+    *Restart* is the rename, `exitRaw()` and the soft reset, done on `uploadSuccess`. The link socket sends a new
+    `uploadStage` notification next to `uploadStdout`; the log lines stay as they are.
+29. **One bar for Send**, in bytes of the file being written (drivers, costumes and sounds the board lacks, then
+    `main.py`), with "Send: main.py, 3.1 of 5.2 KB" and the percentage under it. (Built per file: which assets the
+    board lacks is only known as they are compared, so a total for the whole upload isn't known up front.) `files.write` already reports bytes;
+    `uploadSprites` and `uploadSounds` report text only today and get a byte callback.
+30. **A real check** (new): before the rename, the size of `main.py.tmp` on the board is compared with what was
+    sent (one `stat`, one round trip). A mismatch fails the upload at *Check*, and the old program stays.
+31. **Uploaded**: green "Program uploaded", "It is running on the board now.", all four stages done, the bar green
+    with the size and time ("701 bytes in 0.4 s"), *Close (3s)* as the one primary button. A click anywhere still
+    stops the countdown, as today.
+32. **Failed**: red "The upload stopped", the stage under way marked with a red cross, one sentence from a short
+    table of known causes (no answer, port gone, board full, timeout) that says what to do, *Close* and
+    *Upload again* (primary). Anything else says "Something went wrong" and opens the log by itself.
+33. **Stop upload** replaces *Abort* (outlined, during Send only); a stopped upload says "Upload stopped; the board
+    restarted with its previous program" in amber.
+34. **The log folds away** under "Show the log" (the fold-out of decision 19), every line as today.

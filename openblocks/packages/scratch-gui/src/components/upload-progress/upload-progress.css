@@ -6,7 +6,7 @@ $upload-motion-transparent: hsla(215, 100%, 65%, 0.35);
 $upload-motion-light-transparent: hsla(215, 100%, 65%, 0.15);
 
 .modal-content {
-    width: 700px;
+    width: 560px; /* OpenBlock / SpotPear: the board-step frame (decision 27) */
 }
 
 .header {

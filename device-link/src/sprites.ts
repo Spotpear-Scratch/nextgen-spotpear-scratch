@@ -37,6 +37,8 @@ export interface SpriteBundle {
 export interface UploadSpritesOptions {
   abortSignal?: AbortSignal
   onProgress?: (message: string) => void
+  /** Bytes of the file being written: its path, bytes so far and its size (the upload dialog's bar). */
+  onBytes?: (path: string, written: number, total: number) => void
 }
 
 export interface UploadSpritesResult {
@@ -175,7 +177,11 @@ export async function uploadSprites(
           ? `Uploading backdrop ${costume.name} (${costume.bytes.length} bytes)...\n`
           : `Uploading sprite ${bundle.name} costume ${costume.name} (${costume.bytes.length} bytes)...\n`,
       )
-      await files.write(`${dir}/${costume.file}`, costume.bytes, { abortSignal: options.abortSignal })
+      const costumePath = `${dir}/${costume.file}`
+      await files.write(costumePath, costume.bytes, {
+        abortSignal: options.abortSignal,
+        onProgress: (n, total) => options.onBytes?.(costumePath, n, total),
+      })
       result.written++
     }
     const wanted = new Set(bundle.costumes.map((c) => c.file))

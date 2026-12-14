@@ -38,6 +38,15 @@ describe('names and bundles', () => {
 })
 
 describe('uploadSprites', () => {
+  test("reports the bytes of each costume it writes (the upload dialog's bar)", async () => {
+    const { repl } = await createRig()
+    const bytesSeen: string[] = []
+    await uploadSprites(new Files(repl), [spriteBundle('cat', [{ name: 'a', bytes: bytes(1, 2, 3) }])], {
+      onBytes: (path, n, total) => bytesSeen.push(`${path} ${n}/${total}`),
+    })
+    expect(bytesSeen).toEqual(['/assets/sprites/cat/a.bin 3/3'])
+  })
+
   test('writes directories, costume files and the index; a second upload skips unchanged files', async () => {
     const { repl, port } = await createRig()
     const files = new Files(repl)

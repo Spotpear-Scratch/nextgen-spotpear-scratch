@@ -1,15 +1,9 @@
 import React from 'react';
-import {FormattedMessage} from 'react-intl';
 import PropTypes from 'prop-types';
-import classNames from 'classnames';
 import keyMirror from 'keymirror';
 
-import Ansi from 'ansi-to-react';
-import ScrollableFeed from 'react-scrollable-feed';
-
-import Box from '../box/box.jsx';
 import Modal from '../../containers/modal.jsx';
-import Dots from '../connection-modal/dots.jsx';
+import UploadStep from './upload-steps.jsx'; // OpenBlock / SpotPear
 
 import styles from './upload-progress.css';
 
@@ -33,96 +27,22 @@ const UploadProgressComponent = props => (
         // close button and the overlay close it like any other modal.
         onRequestClose={props.phase === PHASES.uploading ? props.onStopAutoClose : props.onCancel}
     >
-        <Box
-            className={styles.body}
-            onClick={props.onStopAutoClose}
-        >
-            <Box className={styles.terminalWrapper}>
-                <ScrollableFeed
-                    className={styles.terminalText}
-                    ref={props.scrollableRef}
-                >
-                    <Ansi>
-                        {props.text}
-                    </Ansi>
-                </ScrollableFeed>
-            </Box>
-            <Dots
-                className={styles.bottomAreaItem}
-                counter={0}
-                total={3}
-                success={props.phase === PHASES.success}
-                error={props.phase === PHASES.error || props.phase === PHASES.timeout}
+        {/* OpenBlock / SpotPear: the board-step frame with stages and one bar (docs/design-connect-flow.md 27-34) */}
+        <div onClick={props.onStopAutoClose}>
+            <UploadStep
+                abortEnabled={props.abortEnabled}
+                autoCloseCount={props.autoCloseCount}
+                cause={props.cause}
+                log={props.text}
+                phase={props.phase}
+                result={props.result}
+                sending={props.sending}
+                stage={props.stage}
+                onAbort={props.onAbort}
+                onCancel={props.onCancel}
+                onRetry={props.onRetry}
             />
-            <Box className={styles.bottomArea}>
-                <Box className={classNames(styles.bottomAreaItem, styles.instructions)}>
-                    {props.phase === PHASES.uploading ? (
-                        <FormattedMessage
-                            defaultMessage="Uploading"
-                            description="Prompt for upload in progress"
-                            id="gui.uploadProgress.uploading"
-                        />
-                    ) : null}
-                    {props.phase === PHASES.success ? (
-                        <FormattedMessage
-                            defaultMessage="Upload success"
-                            description="Prompt for upload success"
-                            id="gui.uploadProgress.uploadSuccess"
-                        />
-                    ) : null}
-                    {props.phase === PHASES.error ? (
-                        <FormattedMessage
-                            defaultMessage="Upload error"
-                            description="Prompt for upload error"
-                            id="gui.uploadProgress.uploadError"
-                        />
-                    ) : null}
-                    {props.phase === PHASES.timeout ? (
-                        <FormattedMessage
-                            defaultMessage="Upload timeout"
-                            description="Prompt for upload timeout"
-                            id="gui.uploadProgress.uploadTimeout"
-                        />
-                    ) : null}
-                    {props.phase === PHASES.aborted ? (
-                        <FormattedMessage
-                            defaultMessage="Upload aborted"
-                            description="Prompt for upload aborted"
-                            id="gui.uploadProgress.uploadAborted"
-                        />
-                    ) : null}
-                </Box>
-                {
-                    (props.phase === PHASES.uploading && props.abortEnabled) ?
-                        <button
-                            className={classNames(styles.bottomAreaItem, styles.connectionButton)}
-                            onClick={props.onAbort}
-                        >
-                            <FormattedMessage
-                                defaultMessage="Abort"
-                                description="Button in bottom to abort upload process"
-                                id="gui.uploadProgress.abort"
-                            />
-                        </button> :
-                        <button
-                            className={classNames(styles.bottomAreaItem, styles.connectionButton)}
-                            onClick={props.onCancel}
-                            disabled={props.phase === PHASES.uploading}
-                        >
-                            <FormattedMessage
-                                defaultMessage="Close"
-                                description="Button in bottom to close after upload"
-                                id="gui.uploadProgress.close"
-                            />
-                            &nbsp;
-                            {((props.phase === PHASES.success ||
-                                props.phase === PHASES.aborted) &&
-                                props.autoCloseCount !== 0) ?
-                                `(${props.autoCloseCount / 1000}s)` : null}
-                        </button>
-                }
-            </Box>
-        </Box>
+        </div>
     </Modal>
 );
 
@@ -137,7 +57,13 @@ UploadProgressComponent.propTypes = {
     onStopAutoClose: PropTypes.func.isRequired,
     text: PropTypes.string.isRequired,
     phase: PropTypes.oneOf(Object.keys(PHASES)).isRequired,
-    scrollableRef: PropTypes.shape({current: PropTypes.instanceOf(Object)})
+    scrollableRef: PropTypes.shape({current: PropTypes.instanceOf(Object)}),
+    // OpenBlock / SpotPear: the stages and the bar
+    cause: PropTypes.string,
+    result: PropTypes.shape({bytes: PropTypes.number, seconds: PropTypes.number}),
+    sending: PropTypes.shape({path: PropTypes.string, written: PropTypes.number, total: PropTypes.number}),
+    stage: PropTypes.string,
+    onRetry: PropTypes.func.isRequired
 };
 
 export {

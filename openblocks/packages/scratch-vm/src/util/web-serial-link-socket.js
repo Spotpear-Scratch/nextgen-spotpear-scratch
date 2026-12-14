@@ -8,8 +8,8 @@
  * - file manager / asset store requests (goal 5 and 6): fsList, fsStat, fsRead, fsWrite, fsRemove, fsMkdir,
  *   fsRename, fsStatvfs, assetList, assetPut, assetRemove, factoryReset, readMainPy
  * - the live peripheral probe (TODO 41): probe
- * - notifications: didDiscoverPeripheral, onMessage, uploadStdout, uploadError, uploadSuccess,
- *   setUploadAbortEnabled, firmwareUpdateRequired, boardCompatibility, peripheralUnplug, fsProgress
+ * - notifications: didDiscoverPeripheral, onMessage, uploadStdout, uploadStage, uploadBytes, uploadError,
+ *   uploadSuccess, setUploadAbortEnabled, firmwareUpdateRequired, boardCompatibility, peripheralUnplug, fsProgress
  *
  * Connect policy (docs/design-packs-and-capabilities.md section 3): `discover` probes the board
  * (`spotpear_board.info()`), fetches `spotpear_board.api()` and classifies the result against the board
@@ -516,6 +516,27 @@ class WebSerialLinkSocket {
     }
 
     /**
+     * The upload dialog's stages (docs/design-connect-flow.md decision 28): `stop` as an attempt starts, `send`
+     * once the board's program stopped, then `check` and `restart`. Each is told once per attempt.
+     * @param {string} stage - stop | send | check | restart.
+     */
+    _uploadStage (stage) {
+        if (stage !== 'stop' && this._uploadStageSent === stage) return;
+        this._uploadStageSent = stage;
+        this._notify('uploadStage', {stage});
+    }
+
+    /**
+     * The bytes of the file being sent, for the upload dialog's bar (decision 29).
+     * @param {string} path - the file on the board.
+     * @param {number} written - bytes so far.
+     * @param {number} total - its size.
+     */
+    _uploadBytes (path, written, total) {
+        this._notify('uploadBytes', {path, written, total});
+    }
+
+    /**
      * Forward output from the board to the hardware console, exactly as received.
      * @param {Uint8Array} chunk - the bytes.
      */
@@ -752,7 +773,11 @@ class WebSerialLinkSocket {
         const sounds = (params.config && params.config.sounds) || [];
         this._enqueue(() => this._uploadProgram(source, drivers, sprites, sounds)).catch(error => {
             this._uploadStdout(`Failed: ${error.message}\n`);
-            this._notify('uploadError', {message: error.message});
+            // The dialog names the stage and the cause (docs/design-connect-flow.md decision 32).
+            this._notify('uploadError', {
+                message: error.message,
+                kind: error.name === 'UploadCheckError' ? 'check' : 'other'
+            });
         });
         return null;
     }
@@ -913,13 +938,18 @@ class WebSerialLinkSocket {
             result = await this._withRecovery(async attempt => {
                 if (this._uploadAbort.signal.aborted) return {aborted: true, bytes: 0, durationMs: 0, roundTrips: 0};
                 if (attempt > 0) this._uploadStdout(`Starting the upload again (attempt ${attempt + 1})...\n`);
+                this._uploadStage('stop');
                 if (drivers.length) await this._uploadDrivers(drivers, this._uploadAbort.signal);
                 if (sprites.length) await this._uploadSprites(sprites, this._uploadAbort.signal);
                 if (sounds.length) await this._uploadSounds(sounds, this._uploadAbort.signal);
                 this._uploadStdout(`Uploading main.py (${source.length} bytes)...\n`);
                 return uploadProgram(this._repl, source, {
                     abortSignal: this._uploadAbort.signal,
-                    onProgress: (written, total) => this._uploadStdout(`Written ${written} of ${total} bytes\n`)
+                    onStage: stage => this._uploadStage(stage),
+                    onProgress: (written, total) => {
+                        this._uploadStdout(`Written ${written} of ${total} bytes\n`);
+                        this._uploadBytes('main.py', written, total);
+                    }
                 });
             });
         } finally {
@@ -941,6 +971,7 @@ class WebSerialLinkSocket {
     async _uploadDrivers (drivers, abortSignal) {
         const {Files} = deviceLink();
         await this._repl.enterRaw({softReset: true});
+        this._uploadStage('send');
         const files = new Files(this._repl);
         for (const driver of drivers) {
             if (abortSignal.aborted) return;
@@ -964,7 +995,10 @@ class WebSerialLinkSocket {
                 }
             }
             this._uploadStdout(`Uploading driver ${driver.path} (${wanted.length} bytes)...\n`);
-            await files.write(driver.path, wanted, {abortSignal});
+            await files.write(driver.path, wanted, {
+                abortSignal,
+                onProgress: (written, total) => this._uploadBytes(driver.path, written, total)
+            });
         }
     }
 
@@ -979,6 +1013,7 @@ class WebSerialLinkSocket {
     async _uploadSprites (sprites, abortSignal) {
         const {Files, backdropBundle, spriteBundle, uploadSprites} = deviceLink();
         await this._repl.enterRaw({softReset: true});
+        this._uploadStage('send');
         const bundles = sprites.map(sprite => {
             const costumes = (sprite.costumes || []).map(costume => ({
                 name: costume.name,
@@ -989,6 +1024,7 @@ class WebSerialLinkSocket {
         });
         const result = await uploadSprites(new Files(this._repl), bundles, {
             abortSignal,
+            onBytes: (path, written, total) => this._uploadBytes(path, written, total),
             onProgress: message => this._uploadStdout(message)
         });
         if (result.skipped && !result.written) this._uploadStdout('Sprite costumes and backdrops are up to date.\n');
@@ -1003,12 +1039,14 @@ class WebSerialLinkSocket {
     async _uploadSounds (sounds, abortSignal) {
         const {Files, soundBundle, uploadSounds} = deviceLink();
         await this._repl.enterRaw({softReset: true});
+        this._uploadStage('send');
         const bundle = soundBundle(sounds.map(sound => ({
             name: sound.name,
             bytes: new Uint8Array(Buffer.from(sound.bytes, 'base64'))
         })));
         const result = await uploadSounds(new Files(this._repl), bundle, {
             abortSignal,
+            onBytes: (path, written, total) => this._uploadBytes(path, written, total),
             onProgress: message => this._uploadStdout(message)
         });
         if (result.skipped && !result.written) this._uploadStdout('Sounds are up to date.\n');

@@ -765,6 +765,7 @@
 }
 .stage-done { color: #0B7A57; }
 .stage-current { color: #6B45BF; }
+.stage-failed { color: #B3261E; }
 .progress {
     height: 0.875rem;
     border-radius: 0.4375rem;

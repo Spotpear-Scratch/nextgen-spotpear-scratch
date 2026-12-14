@@ -42,7 +42,7 @@ export {
   uniqueEntries,
   type WriteOptions,
 } from './files'
-export { uploadProgram, type UploadOptions, type UploadResult } from './upload'
+export { uploadProgram, UploadCheckError, type UploadOptions, type UploadResult, type UploadStage } from './upload'
 export {
   ASSET_INDEX_FILE,
   ASSET_INDEX_VERSION,

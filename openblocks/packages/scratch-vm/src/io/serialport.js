@@ -348,6 +348,12 @@ class Serialport extends JSONRPC {
                     message: params.message
                 });
             break;
+        case 'uploadStage': // OpenBlock / SpotPear: the upload dialog's stages (docs/design-connect-flow.md 28)
+            this._runtime.emit(this._runtime.constructor.PERIPHERAL_UPLOAD_STAGE, params);
+            break;
+        case 'uploadBytes': // OpenBlock / SpotPear: the upload dialog's bar (docs/design-connect-flow.md 29)
+            this._runtime.emit(this._runtime.constructor.PERIPHERAL_UPLOAD_BYTES, params);
+            break;
         case 'setUploadAbortEnabled':
             this._runtime.emit(
                 this._runtime.constructor.PERIPHERAL_SET_UPLOAD_ABORT_ENABLED, params);

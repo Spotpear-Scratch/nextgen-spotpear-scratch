@@ -198,6 +198,9 @@ class VirtualMachine extends EventEmitter {
         this.runtime.on(Runtime.PERIPHERAL_UPLOAD_STDOUT, info =>
             this.emit(Runtime.PERIPHERAL_UPLOAD_STDOUT, info)
         );
+        // OpenBlock / SpotPear: the upload dialog's stages and bar (docs/design-connect-flow.md 28-29)
+        this.runtime.on(Runtime.PERIPHERAL_UPLOAD_STAGE, info => this.emit(Runtime.PERIPHERAL_UPLOAD_STAGE, info));
+        this.runtime.on(Runtime.PERIPHERAL_UPLOAD_BYTES, info => this.emit(Runtime.PERIPHERAL_UPLOAD_BYTES, info));
         this.runtime.on(Runtime.PERIPHERAL_SET_UPLOAD_ABORT_ENABLED, enabled =>
             this.emit(Runtime.PERIPHERAL_SET_UPLOAD_ABORT_ENABLED, enabled)
         );

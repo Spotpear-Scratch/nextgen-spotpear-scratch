@@ -819,6 +819,22 @@ class Runtime extends EventEmitter {
     }
 
     /**
+     * OpenBlock / SpotPear: event name for the upload's stage, `{stage}` (docs/design-connect-flow.md 28).
+     * @constant {string}
+     */
+    static get PERIPHERAL_UPLOAD_STAGE () {
+        return 'PERIPHERAL_UPLOAD_STAGE';
+    }
+
+    /**
+     * OpenBlock / SpotPear: event name for the bytes of the file being uploaded, `{path, written, total}`.
+     * @constant {string}
+     */
+    static get PERIPHERAL_UPLOAD_BYTES () {
+        return 'PERIPHERAL_UPLOAD_BYTES';
+    }
+
+    /**
      * Event name for reporting whether an upload can currently be aborted.
      * @constant {string}
      */

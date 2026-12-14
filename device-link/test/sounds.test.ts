@@ -21,6 +21,15 @@ describe('sound bundles', () => {
 })
 
 describe('uploadSounds', () => {
+  test("reports the bytes of each sound it writes (the upload dialog's bar)", async () => {
+    const { repl } = await createRig()
+    const bytesSeen: string[] = []
+    await uploadSounds(new Files(repl), soundBundle([{ name: 'Meow', bytes: bytes(1, 2, 3) }]), {
+      onBytes: (path, n, total) => bytesSeen.push(`${path} ${n}/${total}`),
+    })
+    expect(bytesSeen).toEqual(['/assets/sounds/Meow.wav 3/3'])
+  })
+
   test('writes /assets/sounds/<name>.wav and the index; a second upload skips unchanged files', async () => {
     const { repl, port } = await createRig()
     const files = new Files(repl)
