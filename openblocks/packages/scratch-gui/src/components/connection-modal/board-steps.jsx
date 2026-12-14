@@ -268,8 +268,8 @@ Chevron.propTypes = {open: PropTypes.bool};
  * @param {object} props - `label`, `testId`, `children`
  * @returns {React.ReactElement} the fold-out
  */
-const FoldOut = ({children, label, testId}) => {
-    const [open, setOpen] = useState(false);
+const FoldOut = ({children, defaultOpen, label, testId}) => {
+    const [open, setOpen] = useState(Boolean(defaultOpen));
     const toggle = useCallback(() => setOpen(value => !value), []);
     return (
         <React.Fragment>
@@ -286,7 +286,12 @@ const FoldOut = ({children, label, testId}) => {
         </React.Fragment>
     );
 };
-FoldOut.propTypes = {children: PropTypes.node, label: PropTypes.node.isRequired, testId: PropTypes.string};
+FoldOut.propTypes = {
+    children: PropTypes.node,
+    defaultOpen: PropTypes.bool,
+    label: PropTypes.node.isRequired,
+    testId: PropTypes.string
+};
 
 /**
  * The two-column table of a board and the editor's image (under Details, and in the connected step).
@@ -1070,22 +1075,26 @@ const STAGE_LABELS = [
 ];
 
 /**
- * The four stages of an install (decision 19): done, current, still to come.
- * @param {object} props - `current`: the stage under way (0-3); every stage before it is done
+ * The four stages of an install (decision 19) or of a program upload (decision 28): done, current, failed, still
+ * to come.
+ * @param {object} props - `current`: the stage under way (0-3; 4 = all done); every stage before it is done;
+ * `failed` marks the current one with a red cross; `labels` (the install's by default); `testId`
  * @returns {React.ReactElement} the list
  */
-const FlashStages = ({current}) => (
+const FlashStages = ({current, failed, labels = STAGE_LABELS, testId = 'flash-stages'}) => (
     <ol
         className={styles.stages}
-        data-testid="flash-stages"
+        data-testid={testId}
     >
-        {STAGE_LABELS.map((label, index) => {
-            const state = index < current ? 'done' : (index === current ? 'current' : 'todo');
+        {labels.map((label, index) => {
+            let state = index < current ? 'done' : (index === current ? 'current' : 'todo');
+            if (state === 'current' && failed) state = 'failed';
             return (
                 <li
                     className={classNames(styles.stage, {
                         [styles.stageDone]: state === 'done',
-                        [styles.stageCurrent]: state === 'current'
+                        [styles.stageCurrent]: state === 'current',
+                        [styles.stageFailed]: state === 'failed'
                     })}
                     data-stage-state={state}
                     key={index}
@@ -1105,7 +1114,16 @@ const FlashStages = ({current}) => (
                                 strokeLinejoin="round"
                                 strokeWidth="2.4"
                             />
-                        ) : (
+                        ) : null}
+                        {state === 'failed' ? (
+                            <path
+                                d="M4 4l8 8M12 4l-8 8"
+                                stroke="#B3261E"
+                                strokeLinecap="round"
+                                strokeWidth="2.4"
+                            />
+                        ) : null}
+                        {state === 'current' || state === 'todo' ? (
                             <circle
                                 cx="8"
                                 cy="8"
@@ -1113,7 +1131,7 @@ const FlashStages = ({current}) => (
                                 stroke={state === 'current' ? '#855CD6' : '#B8BCCB'}
                                 strokeWidth="2.2"
                             />
-                        )}
+                        ) : null}
                     </svg>
                     {label}
                 </li>
@@ -1121,7 +1139,12 @@ const FlashStages = ({current}) => (
         })}
     </ol>
 );
-FlashStages.propTypes = {current: PropTypes.number.isRequired};
+FlashStages.propTypes = {
+    current: PropTypes.number.isRequired,
+    failed: PropTypes.bool,
+    labels: PropTypes.arrayOf(PropTypes.node),
+    testId: PropTypes.string
+};
 
 /** Installing the firmware (decision 19): the stages, one bar, the log folded away, no buttons. */
 const FlashingStep = props => (
@@ -1665,7 +1688,12 @@ const NoBrowserStep = props => {
 NoBrowserStep.propTypes = {onCancel: PropTypes.func.isRequired};
 
 export {
+    ActionButton,
     BackToEditorButton,
+    BoardStep,
+    FlashStages,
+    FoldOut,
+    Verdict,
     FilesReadyStep,
     FlashFailedStep,
     FlashingStep,

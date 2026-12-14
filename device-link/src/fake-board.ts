@@ -152,6 +152,8 @@ export class FakeBoard {
   /** How often `main.py` was started by a friendly-mode soft reboot. */
   mainRuns = 0
   bootloaderEntered = false
+  /** Bytes the next closed file loses at its end (a short write the host's size check must catch); then 0. */
+  loseBytesOnClose = 0
   readonly stats = { acks: 0, execs: 0, softReboots: 0, rawPasteEntries: 0 }
   // Where output goes; the fake port sets this.
   output: (bytes: Uint8Array) => void = () => undefined
@@ -653,7 +655,8 @@ export class FakeBoard {
           data.set(c, at)
           at += c.length
         }
-        this.files.set(this.openWrite.path, data)
+        this.files.set(this.openWrite.path, data.subarray(0, Math.max(0, total - this.loseBytesOnClose)))
+        this.loseBytesOnClose = 0
         this.mtimeCounter++
         this.openWrite = null
         return

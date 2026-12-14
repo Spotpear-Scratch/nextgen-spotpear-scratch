@@ -208,6 +208,47 @@ test('upload lands the program as main.py and reports uploadSuccess', async t =>
     t.end();
 });
 
+test('upload reports its stages and the bytes of main.py (docs/design-connect-flow.md decisions 28-29)', async t => {
+    const {socket, notifications, request, waitFor, opened} = createSocket({files: {'/main.py': 'print("old")\n'}});
+    await opened;
+    await request('discover', {});
+    await waitFor('didDiscoverPeripheral');
+
+    const mark = notifications.length;
+    await request('upload', {message: Buffer.from(PROGRAM).toString('base64'), encoding: 'base64', config: {}});
+    await waitFor('uploadSuccess', mark);
+    const stages = notifications.slice(mark)
+        .filter(message => message.method === 'uploadStage')
+        .map(message => message.params.stage);
+    t.same(stages, ['stop', 'send', 'check', 'restart']);
+    const bytes = notifications.slice(mark)
+        .filter(message => message.method === 'uploadBytes')
+        .map(message => message.params);
+    t.ok(bytes.length >= 1);
+    t.same(bytes[bytes.length - 1], {path: 'main.py', written: PROGRAM.length, total: PROGRAM.length});
+    socket.close();
+    t.end();
+});
+
+test('a program that lands short fails at the check with kind "check"; the old main.py stays', async t => {
+    const {port, socket, notifications, request, waitFor, opened} = createSocket({
+        files: {'/main.py': 'print("old")\n'}
+    });
+    await opened;
+    await request('discover', {});
+    await waitFor('didDiscoverPeripheral');
+
+    port.board.loseBytesOnClose = 2;
+    const mark = notifications.length;
+    await request('upload', {message: Buffer.from(PROGRAM).toString('base64'), encoding: 'base64', config: {}});
+    const failure = await waitFor('uploadError', mark);
+    t.equal(failure.params.kind, 'check');
+    t.equal(port.board.readText('/main.py'), 'print("old")\n');
+    t.notOk(notifications.slice(mark).some(message => message.method === 'uploadSuccess'));
+    socket.close();
+    t.end();
+});
+
 test('abortUpload stops the transfer and keeps the previous main.py', async t => {
     const {port, socket, notifications, request, waitFor, opened} = createSocket({
         files: {'/main.py': 'print("old")\n'}

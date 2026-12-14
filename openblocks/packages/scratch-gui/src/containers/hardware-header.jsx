@@ -17,8 +17,7 @@ import {showAlertWithTimeout} from '../reducers/alerts';
 
 import HardwareHeaderComponent from '../components/hardware-header/hardware-header.jsx';
 import {uploadBlockedReason} from '../lib/spotpear-capabilities'; // OpenBlock / SpotPear: the upload gate
-import {prepareSpriteBundles} from '../lib/sprite-bundles'; // OpenBlock / SpotPear: sprites
-import {prepareSoundBundle} from '../lib/sound-bundles'; // OpenBlock / SpotPear: sounds
+import startUpload from '../lib/spotpear-upload'; // OpenBlock / SpotPear: sprites and sounds travel with it
 
 /**
  * Whether the main Blockly workspace has no top-level blocks. Used to refuse
@@ -58,14 +57,9 @@ class HardwareHeader extends React.Component {
             return;
         }
 
-        // OpenBlock / SpotPear: the project's sprite costumes travel with the program (lib/sprite-bundles.js)
         const {vm, deviceId, codeEditorValue} = this.props;
-        prepareSpriteBundles(vm, deviceId)
-            .then(() => prepareSoundBundle(vm, deviceId, codeEditorValue)) // OpenBlock / SpotPear: sounds
-            .then(() => {
-                vm.uploadToPeripheral(deviceId, codeEditorValue);
-                this.props.onOpenUploadProgress();
-            });
+        // OpenBlock / SpotPear: the project's sprite costumes and sounds travel with the program
+        startUpload(vm, deviceId, codeEditorValue).then(() => this.props.onOpenUploadProgress());
     }
 
     render () {

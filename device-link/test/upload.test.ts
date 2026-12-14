@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { uploadProgram } from '../src/index'
+import { UploadCheckError, uploadProgram } from '../src/index'
 import { createRig, makeProgram } from './helpers'
 
 describe('uploadProgram', () => {
@@ -73,5 +73,29 @@ describe('uploadProgram', () => {
     await uploadProgram(repl, 'print(2)\n', { name: 'demo.py', clock })
     expect(port.board.readText('/demo.py')).toBe('print(2)\n')
     expect(port.board.readText('/main.py')).toBe('print("old")\n')
+  })
+  test('reports its stages in order: send, check, restart (docs/design-connect-flow.md decision 28)', async () => {
+    const { repl, clock } = await createRig({ files: { '/main.py': 'print("old")\n' } })
+    const stages: string[] = []
+    await uploadProgram(repl, 'print(1)\n', { onStage: (stage) => stages.push(stage), clock })
+    expect(stages).toEqual(['send', 'check', 'restart'])
+  })
+
+  test('the check compares the size on the board with what was sent; a short file fails and the old program stays (decision 30)', async () => {
+    const { repl, port, clock } = await createRig({ files: { '/main.py': 'print("old")\n' } })
+    port.board.loseBytesOnClose = 3
+    const stages: string[] = []
+    const failure = await uploadProgram(repl, makeProgram(2048), { onStage: (s) => stages.push(s), clock }).catch(
+      (e: unknown) => e,
+    )
+    expect(failure).toBeInstanceOf(UploadCheckError)
+    expect((failure as UploadCheckError).sent).toBe(makeProgram(2048).length)
+    expect((failure as UploadCheckError).found).toBe(makeProgram(2048).length - 3)
+    expect(stages).toEqual(['send', 'check'])
+    expect(port.board.readText('/main.py')).toBe('print("old")\n')
+    expect(port.board.exists('/main.py.tmp')).toBe(false)
+    // The board runs its previous program again.
+    expect(port.board.mode).toBe('friendly')
+    expect(port.board.mainRuns).toBe(1)
   })
 })

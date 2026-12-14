@@ -13,6 +13,9 @@ import {closeUploadProgress} from '../reducers/modals';
 import {showAlertWithTimeout} from '../reducers/alerts';
 
 import UploadProgressComponent, {PHASES} from '../components/upload-progress/upload-progress.jsx';
+// OpenBlock / SpotPear: stages, bar, causes and Upload again (docs/design-connect-flow.md decisions 27-34)
+import {uploadCause} from '../components/upload-progress/upload-steps.jsx';
+import startUpload from '../lib/spotpear-upload';
 
 const messages = defineMessages({
     uploadErrorMessage: {
@@ -25,6 +28,14 @@ const messages = defineMessages({
         description: 'Prompt for upload timeout',
         id: 'gui.uploadProgress.uploadTimeoutMessage'
     }
+});
+
+/**
+ * OpenBlock / SpotPear: what the stages and the bar show at the start of an upload.
+ * @returns {object} the state's upload fields
+ */
+const freshUpload = () => ({
+    stage: 'stop', sending: null, programBytes: null, sendStarted: null, result: null, cause: null
 });
 
 const UPLOAD_TIMEOUT_TIME = 60 * 1000; // 60s
@@ -43,20 +54,26 @@ class UploadProgress extends React.Component {
             'handleUploadError',
             'handleUploadSuccess',
             'handleUploadTimeout',
-            'handleStopAutoClose'
+            'handleStopAutoClose',
+            'handleRetry',
+            'handleStage',
+            'handleBytes'
         ]);
         this.state = {
             device: this.props.deviceData.find(dev => dev.deviceId === props.deviceId),
             phase: PHASES.uploading,
             abortEnabled: false,
             text: '',
-            autoCloseCount: AUTO_CLOSE_TIME
+            autoCloseCount: AUTO_CLOSE_TIME,
+            ...freshUpload()
         };
         this.uploadTimeout = null;
         this.autoCloseInterval = null;
         this.scrollableRef = React.createRef();
     }
     componentDidMount () {
+        this.props.vm.addListener('PERIPHERAL_UPLOAD_STAGE', this.handleStage); // OpenBlock / SpotPear
+        this.props.vm.addListener('PERIPHERAL_UPLOAD_BYTES', this.handleBytes); // OpenBlock / SpotPear
         this.props.vm.addListener('PERIPHERAL_UPLOAD_STDOUT', this.handleStdout);
         this.props.vm.addListener('PERIPHERAL_UPLOAD_ERROR', this.handleUploadError);
         this.props.vm.addListener('PERIPHERAL_CONNECTION_LOST_ERROR', this.handleConnectionLostError);
@@ -72,6 +89,8 @@ class UploadProgress extends React.Component {
         });
     }
     componentWillUnmount () {
+        this.props.vm.removeListener('PERIPHERAL_UPLOAD_STAGE', this.handleStage); // OpenBlock / SpotPear
+        this.props.vm.removeListener('PERIPHERAL_UPLOAD_BYTES', this.handleBytes); // OpenBlock / SpotPear
         this.props.vm.removeListener('PERIPHERAL_UPLOAD_STDOUT', this.handleStdout);
         this.props.vm.removeListener('PERIPHERAL_UPLOAD_ERROR', this.handleUploadError);
         this.props.vm.removeListener('PERIPHERAL_CONNECTION_LOST_ERROR', this.handleConnectionLostError);
@@ -111,13 +130,39 @@ class UploadProgress extends React.Component {
         }
         this.restartUploadTimeout();
     }
+    // ---- OpenBlock / SpotPear: the stages, the bar and Upload again ----
+    handleStage ({stage}) {
+        this.setState(prev => ({
+            stage,
+            sendStarted: stage === 'send' && prev.sendStarted === null ? Date.now() : prev.sendStarted
+        }));
+        this.restartUploadTimeout();
+    }
+    handleBytes ({path, written, total}) {
+        this.setState({
+            sending: {path, written, total},
+            programBytes: path === 'main.py' ? total : this.state.programBytes
+        });
+    }
+    handleRetry () {
+        clearInterval(this.autoCloseInterval);
+        this.setState({
+            phase: PHASES.uploading,
+            text: '',
+            autoCloseCount: AUTO_CLOSE_TIME,
+            ...freshUpload()
+        });
+        this.restartUploadTimeout();
+        startUpload(this.props.vm, this.props.deviceId, this.props.codeEditorValue);
+    }
     handleSetUploadAbortEnabled (enabled) {
         this.setState({abortEnabled: Boolean(enabled)});
     }
     handleConnectionLostError (data) {
         this.setState(prevState => ({
             text: `${prevState.text + data.message} ${data.deviceId}\r\n`,
-            phase: PHASES.error
+            phase: PHASES.error,
+            cause: 'portLost' // OpenBlock / SpotPear
         }));
         clearTimeout(this.uploadTimeout);
     }
@@ -127,7 +172,8 @@ class UploadProgress extends React.Component {
             this.setState(prevState => ({
                 text: `${prevState.text + data.message}\r\n` +
                     `${this.props.intl.formatMessage(messages.uploadErrorMessage)}\r\n`,
-                phase: PHASES.error
+                phase: PHASES.error,
+                cause: uploadCause(data) // OpenBlock / SpotPear
             }));
             this.props.onUploadError();
             analytics.event({
@@ -145,9 +191,15 @@ class UploadProgress extends React.Component {
                 phase: PHASES.aborted
             });
         } else {
-            this.setState({
-                phase: PHASES.success
-            });
+            this.setState(prev => ({
+                phase: PHASES.success,
+                stage: 'restart',
+                // OpenBlock / SpotPear: "701 bytes in 0.4 s", timed from the start of Send
+                result: prev.programBytes === null ? null : {
+                    bytes: prev.programBytes,
+                    seconds: (Date.now() - (prev.sendStarted || Date.now())) / 1000
+                }
+            }));
             this.props.onUploadSuccess();
         }
         clearInterval(this.autoCloseInterval);
@@ -200,12 +252,19 @@ class UploadProgress extends React.Component {
                 text={this.state.text}
                 phase={this.state.phase}
                 scrollableRef={this.scrollableRef}
+                // OpenBlock / SpotPear: the stages and the bar
+                cause={this.state.cause}
+                result={this.state.result}
+                sending={this.state.sending}
+                stage={this.state.stage}
+                onRetry={this.handleRetry}
             />
         );
     }
 }
 
 UploadProgress.propTypes = {
+    codeEditorValue: PropTypes.string, // OpenBlock / SpotPear: Upload again
     deviceData: PropTypes.arrayOf(PropTypes.shape({
         connectionSmallIconURL: PropTypes.string,
         deviceId: PropTypes.string,
@@ -221,6 +280,7 @@ UploadProgress.propTypes = {
 };
 
 const mapStateToProps = state => ({
+    codeEditorValue: state.scratchGui.code.codeEditorValue, // OpenBlock / SpotPear: Upload again
     deviceData: state.scratchGui.deviceData.deviceData,
     deviceId: state.scratchGui.device.deviceId,
     vm: state.scratchGui.vm

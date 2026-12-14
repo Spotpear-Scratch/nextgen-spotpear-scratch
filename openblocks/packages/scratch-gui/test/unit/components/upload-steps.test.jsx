@@ -1,0 +1,127 @@
+/**
+ * OpenBlock / SpotPear: the program upload dialog with named stages and one bar (docs/design-connect-flow.md
+ * decisions 27-34, mock-up approved at the bench on 2026-12-14).
+ */
+import React from 'react';
+import {render, screen, fireEvent} from '@testing-library/react';
+import {IntlProvider} from 'react-intl';
+import UploadStep, {uploadCause} from '../../../src/components/upload-progress/upload-steps.jsx';
+
+const step = (props = {}) => render(
+    <IntlProvider locale="en">
+        <UploadStep
+            abortEnabled={false}
+            autoCloseCount={3000}
+            log={'Uploading main.py (5321 bytes)...\nWritten 1024 of 5321 bytes\n'}
+            phase="uploading"
+            stage="stop"
+            onAbort={jest.fn()}
+            onCancel={jest.fn()}
+            onRetry={jest.fn()}
+            {...props}
+        />
+    </IntlProvider>
+);
+
+const stageStates = () => Array.from(screen.getByTestId('upload-stages').querySelectorAll('li'))
+    .map(li => `${li.textContent}:${li.getAttribute('data-stage-state')}`);
+
+describe('upload step', () => {
+    test('uploading: Stop is under way, the others to come, no buttons until Send', () => {
+        step();
+        expect(screen.getByTestId('connect-outcome').getAttribute('data-outcome')).toBe('uploading');
+        expect(screen.getByText('Uploading your program')).toBeTruthy();
+        expect(stageStates()).toEqual(['Stop:current', 'Send:todo', 'Check:todo', 'Restart:todo']);
+        expect(screen.queryByTestId('upload-stop')).toBeNull();
+    });
+
+    test('sending: Stop done, the bar follows the file in KB, Stop upload calls onAbort', () => {
+        const onAbort = jest.fn();
+        step({
+            abortEnabled: true,
+            onAbort,
+            sending: {path: 'main.py', written: 3174, total: 5321},
+            stage: 'send'
+        });
+        expect(stageStates()).toEqual(['Stop:done', 'Send:current', 'Check:todo', 'Restart:todo']);
+        expect(screen.getByTestId('upload-percent').getAttribute('data-percent')).toBe('60');
+        expect(screen.getByText('Send: main.py, 3.1 of 5.2 KB')).toBeTruthy();
+        fireEvent.click(screen.getByTestId('upload-stop'));
+        expect(onAbort).toHaveBeenCalled();
+    });
+
+    test('a small file counts in bytes; an asset path loses its leading slash', () => {
+        step({sending: {path: '/assets/sounds/Meow.wav', written: 300, total: 700}, stage: 'send'});
+        expect(screen.getByText('Send: assets/sounds/Meow.wav, 300 of 700 bytes')).toBeTruthy();
+    });
+
+    test('the log stays folded under Show the log while things go well', () => {
+        step();
+        expect(screen.queryByTestId('upload-log')).toBeNull();
+        fireEvent.click(screen.getByTestId('upload-log-toggle'));
+        expect(screen.getByTestId('upload-log').textContent).toMatch(/Written 1024 of 5321 bytes/);
+    });
+
+    test('uploaded: every stage done, size and time, Close with its countdown as the one button', () => {
+        const onCancel = jest.fn();
+        step({phase: 'success', result: {bytes: 701, seconds: 0.4}, stage: 'restart', onCancel});
+        expect(screen.getByTestId('connect-outcome').getAttribute('data-tone')).toBe('ok');
+        expect(screen.getByText('Program uploaded')).toBeTruthy();
+        expect(screen.getByText('It is running on the board now.')).toBeTruthy();
+        expect(stageStates()).toEqual(['Stop:done', 'Send:done', 'Check:done', 'Restart:done']);
+        expect(screen.getByText('701 bytes in 0.4 s')).toBeTruthy();
+        const close = screen.getByTestId('upload-close');
+        expect(close.textContent).toBe('Close (3s)');
+        expect(close.getAttribute('data-primary')).toBe('true');
+        fireEvent.click(close);
+        expect(onCancel).toHaveBeenCalled();
+    });
+
+    test('failed: a red cross on the stage under way, the cause, Close and Upload again', () => {
+        const onRetry = jest.fn();
+        step({
+            cause: 'noAnswer',
+            phase: 'error',
+            sending: {path: 'main.py', written: 3072, total: 5321},
+            stage: 'send',
+            onRetry
+        });
+        expect(screen.getByTestId('connect-outcome').getAttribute('data-tone')).toBe('blocked');
+        expect(screen.getByText('The upload stopped')).toBeTruthy();
+        expect(stageStates()).toEqual(['Stop:done', 'Send:failed', 'Check:todo', 'Restart:todo']);
+        expect(screen.getByText(/stopped answering while the program was sent/)).toBeTruthy();
+        expect(screen.queryByTestId('upload-log')).toBeNull();
+        fireEvent.click(screen.getByTestId('upload-retry'));
+        expect(onRetry).toHaveBeenCalled();
+        expect(screen.getByTestId('upload-retry').getAttribute('data-primary')).toBe('true');
+        expect(screen.getByTestId('upload-close')).toBeTruthy();
+    });
+
+    test('a check failure says the old program stays', () => {
+        step({cause: 'check', phase: 'error', stage: 'check'});
+        expect(stageStates()).toEqual(['Stop:done', 'Send:done', 'Check:failed', 'Restart:todo']);
+        expect(screen.getByText(/not the size that was sent/)).toBeTruthy();
+    });
+
+    test('an unknown failure says something went wrong and opens the log by itself', () => {
+        step({cause: 'other', phase: 'error', stage: 'send'});
+        expect(screen.getByText(/Something went wrong/)).toBeTruthy();
+        expect(screen.getByTestId('upload-log')).toBeTruthy();
+    });
+
+    test('stopped: amber, the previous program runs again, Close counts down', () => {
+        step({phase: 'aborted', stage: 'send'});
+        expect(screen.getByTestId('connect-outcome').getAttribute('data-tone')).toBe('update');
+        expect(screen.getByText('Upload stopped; the board restarted with its previous program.')).toBeTruthy();
+        expect(screen.getByTestId('upload-close').textContent).toBe('Close (3s)');
+    });
+
+    test('uploadCause reads the link\'s error into a known cause', () => {
+        expect(uploadCause({kind: 'check', message: 'main.py on the board has 1 bytes'})).toBe('check');
+        expect(uploadCause({message: 'timeout waiting for the raw REPL prompt'})).toBe('noAnswer');
+        expect(uploadCause({message: 'the board did not answer (no reply in 5 s)'})).toBe('noAnswer');
+        expect(uploadCause({message: 'The device has been lost.'})).toBe('portLost');
+        expect(uploadCause({message: 'OSError: [Errno 28] ENOSPC'})).toBe('full');
+        expect(uploadCause({message: 'NameError: name x is not defined'})).toBe('other');
+    });
+});

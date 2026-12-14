@@ -7,12 +7,31 @@ import { type Clock, realClock } from './clock'
 import { Files } from './files'
 import type { Repl } from './repl'
 
+/** The stages of an upload after the board's program stopped (docs/design-connect-flow.md decision 28). */
+export type UploadStage = 'send' | 'check' | 'restart'
+
+/** The file on the board is not the size that was sent (decision 30); the previous program stays. */
+export class UploadCheckError extends Error {
+  readonly path: string
+  readonly sent: number
+  readonly found: number
+  constructor(path: string, sent: number, found: number) {
+    super(`${path} on the board has ${found} bytes, ${sent} were sent`)
+    this.name = 'UploadCheckError'
+    this.path = path
+    this.sent = sent
+    this.found = found
+  }
+}
+
 export interface UploadOptions {
   /** Destination file. Default `main.py`. */
   name?: string
   /** Called after every chunk with bytes written so far. */
   onProgress?: (written: number, total: number) => void
   abortSignal?: AbortSignal
+  /** Called as each stage starts: `send` once the board's program stopped, `check`, `restart`. */
+  onStage?: (stage: UploadStage) => void
   /** Bytes per raw-paste transfer. Default 4096. */
   chunkSize?: number
   /** Deadline for each wait on the board. Default: the REPL's. */
@@ -53,6 +72,7 @@ export async function uploadProgram(
 
   // Raw REPL with a soft reset: a clean heap for the transfer and no main.py started underneath us.
   await repl.enterRaw({ softReset: true, timeoutMs: options.timeoutMs })
+  options.onStage?.('send')
   const files = new Files(repl)
   const written = await files.write(temp, bytes, {
     onProgress: options.onProgress,
@@ -64,6 +84,16 @@ export async function uploadProgram(
   if (aborted) {
     await files.remove(temp)
   } else {
+    // One stat: the file on the board must be what was sent before it replaces the program.
+    options.onStage?.('check')
+    const found = (await files.stat(temp)).size
+    if (found !== bytes.length) {
+      await files.remove(temp)
+      await repl.exitRaw()
+      await repl.softReset(options.restartTimeoutMs ?? 5000)
+      throw new UploadCheckError(name, bytes.length, found)
+    }
+    options.onStage?.('restart')
     await files.rename(temp, name)
   }
 
