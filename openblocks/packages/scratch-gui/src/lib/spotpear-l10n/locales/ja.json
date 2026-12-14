@@ -169,6 +169,8 @@
         "{a} is wired to the board's memory chip and cannot be used.": "{a}はボードのメモリーチップにつながっているので、使えません。",
         "SDA goes to SDA, and SCL to SCL.": "SDAはSDAに、SCLはSCLにつなぎます。",
         "TX goes to the other part's RX.": "TXは相手のパーツのRXにつなぎます。",
-        "RX goes to the other part's TX.": "RXは相手のパーツのTXにつなぎます。"
+        "RX goes to the other part's TX.": "RXは相手のパーツのTXにつなぎます。",
+        "SCK goes to SCK, MOSI to MOSI and MISO to MISO on every SPI part.": "どの SPI 部品でも、SCK は SCK に、MOSI は MOSI に、MISO は MISO につなぎます。",
+        "Every SPI part needs a CS pin of its own.": "SPI 部品には、それぞれ専用の CS ピンが必要です。"
     }
 }

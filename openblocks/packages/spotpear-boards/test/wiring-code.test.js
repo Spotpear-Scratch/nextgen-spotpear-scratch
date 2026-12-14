@@ -4,6 +4,7 @@
  */
 import { describe, expect, test } from 'vitest'
 import {
+  assertPart,
   bundledRules,
   checkDiagram,
   codeWiring,
@@ -13,9 +14,11 @@ import {
   getBundledPack,
   loadBundledParts,
   parsePartReference,
+  parseYaml,
   pinFunctions,
   planMeta,
   validateDiagram,
+  wiringMenuDefault,
   wiringMenuItems,
 } from '../src/index.ts'
 
@@ -269,5 +272,160 @@ describe('the parts a project carries', () => {
     expect(catalogue['acme-motor']).toMatchObject({ id: 'acme-motor', name: 'Motor' })
     expect(catalogue.broken).toBeUndefined()
     expect(catalogue.servo).toBe(parts.servo)
+  })
+})
+
+describe('the pin a new block starts on', () => {
+  const declared = '1'
+  test('a placed part the menu offers comes first', () => {
+    const code = codeWiring(servoOn('IO6'), parts, rules)
+    expect(wiringMenuDefault(wiringMenuItems(code, manifest, PINS_MENU, 'c3-header-servo'), declared)).toBe(
+      '@servo-1:SIG',
+    )
+    // The board's own blocks do not name the servo: they keep the pin they declare.
+    expect(wiringMenuDefault(wiringMenuItems(code, manifest, PINS_MENU, null), declared)).toBe('1')
+  })
+  test('the declared pin, unless the diagram has it spoken for: then the first pin that is free', () => {
+    const none = codeWiring(null, parts, rules)
+    expect(wiringMenuDefault(wiringMenuItems(none, manifest, PINS_MENU, null), declared)).toBe('1')
+    const kept = codeWiring(diagramOf([], [], { IO1: 'uart' }), parts, rules)
+    expect(wiringMenuDefault(wiringMenuItems(kept, manifest, PINS_MENU, null), declared)).toBe('2')
+    expect(wiringMenuDefault(wiringMenuItems(kept, manifest, { source: 'pins:uart' }, null), declared)).toBe('1')
+  })
+  test('a menu with nothing to offer leaves the block as it is declared', () => {
+    expect(wiringMenuDefault([{ text: 'none', value: '' }], declared)).toBe('1')
+    expect(wiringMenuDefault([], undefined)).toBeUndefined()
+  })
+})
+
+describe('SPI from the wiring', () => {
+  const part = (text) => assertPart(parseYaml(text, 'test part'))
+  const CARD = part(`
+part: 1
+id: test-card
+name: Card reader
+kind: module
+headers:
+  - { id: J1, side: left, pins: [VCC, GND, SCK, MOSI, MISO, CS] }
+pins:
+  VCC: { type: power-in, needs: [3.0, 3.6] }
+  GND: { type: ground }
+  SCK: { type: in, role: spi.sck }
+  MOSI: { type: in, role: spi.mosi }
+  MISO: { type: out, role: spi.miso, volts: 3.3 }
+  CS: { type: in, role: spi.cs }
+`)
+  const SCREEN = part(`
+part: 1
+id: test-screen
+name: Screen
+kind: module
+headers:
+  - { id: J1, side: left, pins: [VCC, GND, SCK, MOSI, CS, DC] }
+pins:
+  VCC: { type: power-in, needs: [3.0, 3.6] }
+  GND: { type: ground }
+  SCK: { type: in, role: spi.sck }
+  MOSI: { type: in, role: spi.mosi }
+  CS: { type: in, role: spi.cs }
+  DC: { type: in, role: digital.in }
+`)
+  const catalogue = { ...parts, [CARD.id]: CARD, [SCREEN.id]: SCREEN }
+  const card = { id: 'card-1', part: 'test-card', name: 'Card 1' }
+  const screen = { id: 'screen-1', part: 'test-screen', name: 'Screen 1' }
+  const both = diagramOf(
+    [card, screen],
+    [
+      ['card-1:SCK', 'board:IO6'],
+      ['card-1:MOSI', 'board:IO7'],
+      ['card-1:MISO', 'board:IO20'],
+      ['card-1:CS', 'board:IO21'],
+      ['card-1:VCC', 'board:3V3'],
+      ['card-1:GND', 'board:GND'],
+      ['screen-1:VCC', 'board:3V3'],
+      ['screen-1:GND', 'board:GND'],
+      ['screen-1:SCK', 'board:IO6'],
+      ['screen-1:MOSI', 'board:IO7'],
+      ['screen-1:CS', 'board:IO1'],
+    ],
+  )
+  const screenOnly = diagramOf(
+    [screen],
+    [
+      ['screen-1:SCK', 'board:IO6'],
+      ['screen-1:MOSI', 'board:IO7'],
+    ],
+  )
+
+  test('parts that share clock and data are one bus, with the line back of the part that has one', () => {
+    expect(validateDiagram(both).ok).toBe(true)
+    const serious = checkDiagram(both, catalogue, rules).filter((v) => v.level === 'refuse' || v.level === 'error')
+    // The screen's DC pin is left open in this diagram; nothing is said against the bus.
+    expect(serious.map((v) => [v.code, v.pins])).toEqual([['MUST-CONNECT', ['screen-1:DC']]])
+    const code = codeWiring(both, catalogue, rules)
+    expect(code.buses).toEqual([
+      { protocol: 'spi', pins: { clk: '2', mosi: '5', miso: '4' }, names: ['Card 1', 'Screen 1'] },
+    ])
+    expect(code.reserved).toMatchObject({ 2: 'spi', 5: 'spi', 4: 'spi', 3: 'digital', 1: 'digital' })
+  })
+  test('the chip selects and the other pins of the parts are offered by name; the bus pins are not', () => {
+    const code = codeWiring(both, catalogue, rules)
+    expect(code.pins.map((p) => [p.name, p.boardPin])).toEqual([
+      ['Card 1', '3'],
+      ['Screen 1 CS', '1'],
+      ['Screen 1 DC', null],
+    ])
+    expect(wiringMenuItems(code, manifest, PINS_MENU, null).map((i) => i.text)).toEqual([
+      'Card 1',
+      'Screen 1 CS',
+      'Screen 1 DC',
+      'IO1',
+      'IO21',
+    ])
+    expect(wiringMenuItems(code, manifest, { source: 'pins:spi' }, null).map((i) => i.text)).toEqual([
+      'IO6',
+      'IO7',
+      'IO20',
+    ])
+  })
+  test('the bus is SPI #1 with no enable block in the program', () => {
+    const plan = computeWiredPinPlan([], meta, manifest, codeWiring(both, catalogue, rules))
+    expect(plan.wired).toEqual([
+      {
+        protocol: 'spi',
+        n: 1,
+        names: ['Card 1', 'Screen 1'],
+        block: {
+          id: 'wiring:spi:Card 1+Screen 1',
+          type: type('engines', 'enableSpi'),
+          fields: { N: '1', CLK: '2', MOSI: '5', MISO: '4' },
+        },
+      },
+    ])
+    expect(Object.values(plan.issues).flat()).toEqual([])
+  })
+  test('a bus without a line back says so to the firmware', () => {
+    const plan = computeWiredPinPlan([], meta, manifest, codeWiring(screenOnly, catalogue, rules))
+    expect(plan.wired[0].block.fields).toEqual({ N: '1', CLK: '2', MOSI: '5', MISO: 'None' })
+  })
+  test('an enable block on the same pins is that engine', () => {
+    const enable = {
+      id: 'e1',
+      type: type('engines', 'enableSpi'),
+      fields: { N: '2', CLK: '2', MOSI: '5', MISO: 'None' },
+    }
+    const plan = computeWiredPinPlan([enable], meta, manifest, codeWiring(screenOnly, catalogue, rules))
+    expect(plan.wired).toEqual([{ protocol: 'spi', n: 2, names: ['Screen 1'], block: null }])
+  })
+  test('clock wired to data is refused with the hint', () => {
+    const wrong = diagramOf(
+      [card, screen],
+      [
+        ['card-1:SCK', 'board:IO6'],
+        ['screen-1:MOSI', 'board:IO6'],
+      ],
+    )
+    const clash = checkDiagram(wrong, catalogue, rules).find((v) => v.code === 'SIGNAL-CLASH')
+    expect(clash.message).toContain('SCK goes to SCK')
   })
 })

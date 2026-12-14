@@ -169,6 +169,8 @@
         "{a} is wired to the board's memory chip and cannot be used.": "{a} 連著開發板的記憶體晶片，不能使用。",
         "SDA goes to SDA, and SCL to SCL.": "SDA 接 SDA，SCL 接 SCL。",
         "TX goes to the other part's RX.": "TX 接另一個元件的 RX。",
-        "RX goes to the other part's TX.": "RX 接另一個元件的 TX。"
+        "RX goes to the other part's TX.": "RX 接另一個元件的 TX。",
+        "SCK goes to SCK, MOSI to MOSI and MISO to MISO on every SPI part.": "每個 SPI 元件都是 SCK 接 SCK、MOSI 接 MOSI、MISO 接 MISO。",
+        "Every SPI part needs a CS pin of its own.": "每個 SPI 元件都需要自己的 CS 腳位。"
     }
 }

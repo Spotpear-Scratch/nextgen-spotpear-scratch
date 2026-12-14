@@ -326,10 +326,11 @@ class ExtensionManager {
 
     /**
      * Regenerate blockinfo for any loaded extensions
+     * @param {boolean} [deviceOnly] - OpenBlock / SpotPear: only for the loaded device
      * @returns {Promise} resolved once all the extensions have been reinitialized
      */
-    refreshBlocks () {
-        const allServiceNames = Array.from(this._loadedExtensions.values())
+    refreshBlocks (deviceOnly = false) {
+        const allServiceNames = (deviceOnly ? [] : Array.from(this._loadedExtensions.values()))
             .concat(Array.from(this._loadedDevice.values()));
         const allPromises = allServiceNames.map(serviceName =>
             dispatch.call(serviceName, 'getInfo')

@@ -41,13 +41,20 @@ export function resolveBindings(diagram: Diagram, catalogue: Catalogue): WiringB
   }
 
   const buses = new Map<string, DerivedBus>()
-  const join = (protocol: DerivedBus['protocol'], busPins: Record<string, string>, instance: string): void => {
-    const id = `${protocol}|${Object.entries(busPins)
-      .map(([role, pin]) => `${role}=${pin}`)
-      .join('|')}`
+  // `roles` are the pins that make two parts one bus; a pin beyond them (MISO) is added to the bus when a part
+  // has it.
+  const join = (
+    protocol: DerivedBus['protocol'],
+    busPins: Record<string, string>,
+    instance: string,
+    roles: string[] = Object.keys(busPins),
+  ): void => {
+    const id = `${protocol}|${roles.map((role) => `${role}=${busPins[role]}`).join('|')}`
     const bus = buses.get(id)
-    if (bus) bus.parts.push(instance)
-    else buses.set(id, { protocol, pins: busPins, parts: [instance] })
+    if (bus) {
+      bus.parts.push(instance)
+      Object.assign(bus.pins, busPins)
+    } else buses.set(id, { protocol, pins: busPins, parts: [instance] })
   }
   for (const instance of diagram.parts) {
     const part = catalogue[instance.part]
@@ -63,6 +70,11 @@ export function resolveBindings(diagram: Diagram, catalogue: Catalogue): WiringB
     const rx = at('uart.tx')
     const tx = at('uart.rx')
     if (rx && tx) join('uart', { tx, rx }, instance.id)
+    // Every part of an SPI bus shares the clock and the line the board sends on; a display has no line back.
+    const clk = at('spi.sck')
+    const mosi = at('spi.mosi')
+    const miso = at('spi.miso')
+    if (clk && mosi) join('spi', miso ? { clk, mosi, miso } : { clk, mosi }, instance.id, ['clk', 'mosi'])
   }
 
   const packs: string[] = []

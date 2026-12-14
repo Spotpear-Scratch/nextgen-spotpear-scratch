@@ -169,6 +169,8 @@
         "{a} is wired to the board's memory chip and cannot be used.": "{a} va al chip de memoria de la placa y no se puede usar.",
         "SDA goes to SDA, and SCL to SCL.": "SDA va con SDA, y SCL con SCL.",
         "TX goes to the other part's RX.": "TX va al RX del otro componente.",
-        "RX goes to the other part's TX.": "RX va al TX del otro componente."
+        "RX goes to the other part's TX.": "RX va al TX del otro componente.",
+        "SCK goes to SCK, MOSI to MOSI and MISO to MISO on every SPI part.": "SCK va a SCK, MOSI a MOSI y MISO a MISO en cada componente SPI.",
+        "Every SPI part needs a CS pin of its own.": "Cada componente SPI necesita su propio pin CS."
     }
 }

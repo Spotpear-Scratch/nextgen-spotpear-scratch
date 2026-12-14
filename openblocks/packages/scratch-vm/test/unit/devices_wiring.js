@@ -211,3 +211,59 @@ test('an I2C sensor wired to other pins than the default is engine #1, listed wi
         [{text: '#1 (BMP280 1)', value: '1'}]);
     t.end();
 });
+
+test('a palette block starts on the placed part, and the palette is built again when that changes', async t => {
+    const vm = await wiredVM();
+    const device = vm.extensionManager.loadedDeviceObject();
+    const startOf = (categoryId, opcode, argument) => device.getInfo()
+        .find(c => c.id === categoryId).blocks
+        .find(block => block && block.opcode === opcode).arguments[argument].defaultValue;
+    t.equal(startOf('servo', 'angle', 'PIN'), '1', 'without a diagram: the pin the block declares');
+    const rebuilt = [];
+    vm.runtime.on(Runtime.BLOCKSINFO_UPDATE, info => rebuilt.push(info.id));
+
+    vm.setWiring(POWERED);
+    await new Promise(resolve => setTimeout(resolve, 20));
+    t.ok(rebuilt.includes('spotpear_servo'), 'the servo category is rebuilt once a servo is on the diagram');
+    t.equal(startOf('servo', 'angle', 'PIN'), '@servo1:SIG');
+    t.equal(startOf('pin', 'setDigitalOutput', 'PIN'), '1', 'a block of the board itself is not given the servo');
+    t.equal(device.pinDefaultsChanged(), false);
+
+    rebuilt.length = 0;
+    vm.setWiring(Object.assign({}, POWERED, {
+        wires: POWERED.wires.concat([{id: 'w9', from: 'board:IO7', to: 'board:IO20'}])
+    }));
+    await new Promise(resolve => setTimeout(resolve, 20));
+    t.same(rebuilt, [], 'a change that leaves every start as it was builds nothing');
+
+    vm.setWiring(Object.assign({}, POWERED, {
+        parts: [Object.assign({}, POWERED.parts[0], {functions: {IO1: 'uart'}}), POWERED.parts[1]]
+    }));
+    await new Promise(resolve => setTimeout(resolve, 20));
+    t.equal(startOf('pin', 'setDigitalOutput', 'PIN'), '2', 'IO1 is kept for a UART: the next free pin');
+    t.end();
+});
+
+test('a block goes on naming a part that left the diagram, by the name the part had', async t => {
+    const vm = await wiredVM();
+    const device = vm.extensionManager.loadedDeviceObject();
+    const servoMenu = () => {
+        const category = device.getInfo().find(c => c.id === 'servo');
+        return device[category.menus.pins.items]();
+    };
+    vm.setWiring(POWERED);
+    const menu = addServoBlock(vm, '@servo1:SIG');
+    // An undo on the Wiring tab takes the servo away without asking about the blocks.
+    vm.setWiring(Object.assign({}, POWERED, {parts: [POWERED.parts[0]], wires: []}));
+    t.equal(menu.fields.pins.value, '@servo1:SIG', 'the block is not rewritten');
+    t.same(servoMenu().find(item => item.value === '@servo1:SIG'),
+        {text: 'Servo 1 (not on the diagram)', value: '@servo1:SIG'});
+    // Redo: the servo is back, and so is its plain name.
+    vm.setWiring(POWERED);
+    t.same(servoMenu().filter(item => item.value === '@servo1:SIG'), [{text: 'Servo 1', value: '@servo1:SIG'}]);
+    // A part no diagram of this session ever had is shown by its id.
+    menu.fields.pins.value = '@ghost:SIG';
+    t.same(servoMenu().find(item => item.value === '@ghost:SIG'),
+        {text: 'ghost (not on the diagram)', value: '@ghost:SIG'});
+    t.end();
+});

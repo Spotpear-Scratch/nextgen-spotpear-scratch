@@ -106,6 +106,40 @@ const partReferenceFields = function (runtime, instance) {
 };
 
 /**
+ * The names of the parts a runtime has seen on its diagrams, by instance: a block may go on naming a part that
+ * has left the diagram (an undo on the Wiring tab), and is then shown by the name the part had.
+ * @param {Runtime} runtime - the runtime
+ * @returns {Map<string, string>} instance id -> name
+ */
+const partNames = function (runtime) {
+    if (!runtime.wiringNames) runtime.wiringNames = new Map();
+    (runtime.wiring ? runtime.wiring.parts : []).forEach(instance => {
+        runtime.wiringNames.set(instance.id, instance.name);
+    });
+    return runtime.wiringNames;
+};
+
+/**
+ * Menu items for the parts that blocks name but the diagram, as the Code tab reads it, does not have: the part
+ * was taken off the diagram, or the diagram is drawn for another board. The block keeps its reference (so it
+ * names the part again when the part comes back) and the pin plan says what is wrong with it.
+ * @param {Runtime} runtime - the runtime
+ * @param {?string} boardId - the id of the board the project uses
+ * @returns {Array.<{text: string, value: string}>} one item per missing reference
+ */
+const missingPartItems = function (runtime, boardId) {
+    const offered = new Set(wiringCode(runtime, boardId).pins.map(pin => pin.ref));
+    const names = partNames(runtime);
+    const items = [];
+    partReferenceFields(runtime, null).forEach(({field}) => {
+        if (offered.has(field.value) || items.some(item => item.value === field.value)) return;
+        const {instance} = parsePartReference(field.value);
+        items.push({text: `${names.get(instance) || instance} (not on the diagram)`, value: field.value});
+    });
+    return items;
+};
+
+/**
  * The diagram to save with the project.
  * @param {Runtime} runtime - the runtime
  * @returns {?object} the diagram, or null when the project has none
@@ -130,4 +164,6 @@ const recordedWiring = function (projectJSON) {
     return null;
 };
 
-module.exports = {serializeWiring, recordedWiring, wiringCode, wiringBlockers, partReferenceFields};
+module.exports = {
+    missingPartItems, partNames, partReferenceFields, recordedWiring, serializeWiring, wiringBlockers, wiringCode
+};

@@ -69,6 +69,10 @@ signals:
   i2c.scl: { needs: i2c, hint: 'SDA goes to SDA, and SCL to SCL.' }
   uart.tx: { joins: [uart.rx], shared: false, needs: uart, hint: "TX goes to the other part's RX." }
   uart.rx: { joins: [uart.tx], needs: uart, hint: "RX goes to the other part's TX." }
+  spi.sck: { needs: spi, hint: 'SCK goes to SCK, MOSI to MOSI and MISO to MISO on every SPI part.' }
+  spi.mosi: { needs: spi, hint: 'SCK goes to SCK, MOSI to MOSI and MISO to MISO on every SPI part.' }
+  spi.miso: { needs: spi, hint: 'SCK goes to SCK, MOSI to MOSI and MISO to MISO on every SPI part.' }
+  spi.cs: { shared: false, needs: digital, hint: 'Every SPI part needs a CS pin of its own.' }
   pwm.in: { needs: pwm }
   digital.in: { needs: digital }
   digital.out: { needs: digital }

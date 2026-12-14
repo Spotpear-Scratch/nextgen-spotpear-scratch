@@ -1,5 +1,7 @@
 const Buffer = require('buffer').Buffer;
-const {toDeviceInfo, toFirmwareDescriptor, toLibraryInfo, wiringMenuItems} = require('@spotpear/boards');
+const {
+    toDeviceInfo, toFirmwareDescriptor, toLibraryInfo, wiringMenuDefault, wiringMenuItems
+} = require('@spotpear/boards');
 
 const CommonPeripheral = require('./common/common-peripheral');
 const {packDeviceInfo} = require('./pack-registry');
@@ -8,7 +10,7 @@ const {spriteBundlesForProgram} = require('./sprites');
 const {soundsForProgram} = require('./sounds');
 const {projectSprites, projectCostumes, projectBackdrops, projectSounds} = require('./project-menus');
 const {enabledEngineItems} = require('./workspace-engines');
-const {wiringCode} = require('./wiring');
+const {missingPartItems, wiringCode} = require('./wiring');
 
 /**
  * Menus that list the board's flash asset store (goal 5). A category menu becomes dynamic when its
@@ -79,6 +81,25 @@ const dynamicMenuFunction = function (name, menu, pack = null) {
         return {fn: `wiringPinsMenu_${(pack || 'board').replace(/\W/g, '_')}`, protocol: null, pins: true};
     }
     return null;
+};
+
+/**
+ * What the pin dropdowns of a device's blocks start with, as one text.
+ * @param {Array.<object>} info - category metadata with the dynamic menus installed
+ * @returns {string} the default of every block argument with a pin menu
+ */
+const pinDefaultsOf = function (info) {
+    const out = [];
+    info.forEach(category => (category.blocks || []).forEach(block => {
+        Object.keys((block && block.arguments) || {}).forEach(name => {
+            const argument = block.arguments[name];
+            const menu = argument.menu && category.menus && category.menus[argument.menu];
+            if (menu && typeof menu.items === 'string' && menu.items.startsWith('wiringPinsMenu_')) {
+                out.push(`${category.id}.${block.opcode}.${name}=${argument.defaultValue}`);
+            }
+        });
+    }));
+    return out.join(';');
 };
 
 /**
@@ -226,6 +247,24 @@ const createManifestDeviceClass = function (manifest, blocks, baseUrl) {
          * the extension manager annotates what it receives.
          */
         getInfo () {
+            const info = this.buildInfo();
+            this.paletteDefaults = pinDefaultsOf(info);
+            return info;
+        }
+
+        /**
+         * Whether the palette's blocks would start on other pins or parts than they were last built with: a
+         * change of the wiring diagram can change what a new block names.
+         * @returns {boolean} true when the palette should be built again
+         */
+        pinDefaultsChanged () {
+            return pinDefaultsOf(this.buildInfo()) !== this.paletteDefaults;
+        }
+
+        /**
+         * @returns {Array.<object>} the category metadata of the board and its packs (`getInfo`)
+         */
+        buildInfo () {
             const info = toDeviceInfo(manifest, blocks);
             if (this.runtime.packs) {
                 this.runtime.packs.forBoard(manifest.id).forEach(entry => {
@@ -264,12 +303,38 @@ const createManifestDeviceClass = function (manifest, blocks, baseUrl) {
                     if (!dynamic || !target || !target.menus || !target.menus[name]) return;
                     if (dynamic.pins) {
                         dynamic.fn = `${dynamic.fn}_${category.id}_${name}`;
+                        // A menu that names parts also names those a block still refers to after they left
+                        // the diagram.
                         this[dynamic.fn] = () => wiringMenuItems(
-                            wiringCode(this.runtime, manifest.id), manifest, menu, pack);
+                            wiringCode(this.runtime, manifest.id), manifest, menu, pack
+                        ).concat(menu.acceptReporters ? missingPartItems(this.runtime, manifest.id) : []);
+                        this.startOnWiredPins(target, name, wiringMenuItems(
+                            wiringCode(this.runtime, manifest.id), manifest, menu, pack));
                     } else if (dynamic.protocol !== null && typeof this[dynamic.fn] !== 'function') {
                         this[dynamic.fn] = targetId => this.enabledEnginesMenu(dynamic.protocol, targetId);
                     }
                     target.menus[name].items = dynamic.fn;
+                });
+            });
+        }
+
+        /**
+         * Make the blocks of a category start on what the wiring diagram says (`wiringMenuDefault`): a block
+         * dragged out of the palette names the placed part its pin menu offers, and does not start on a pin the
+         * diagram has spoken for.
+         * @param {object} category - the category's metadata (`toDeviceInfo`)
+         * @param {string} menuName - a pin menu of the category
+         * @param {Array.<{text: string, value: string}>} items - what the menu offers now
+         */
+        startOnWiredPins (category, menuName, items) {
+            (category.blocks || []).forEach(block => {
+                Object.keys((block && block.arguments) || {}).forEach(name => {
+                    const argument = block.arguments[name];
+                    if (argument.menu !== menuName) return;
+                    const declared = typeof argument.defaultValue === 'undefined' ?
+                        argument.defaultValue : String(argument.defaultValue);
+                    const start = wiringMenuDefault(items, declared);
+                    if (typeof start !== 'undefined') argument.defaultValue = start;
                 });
             });
         }

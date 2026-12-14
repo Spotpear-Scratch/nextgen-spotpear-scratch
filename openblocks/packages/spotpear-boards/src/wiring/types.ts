@@ -383,8 +383,8 @@ export interface PinBinding {
 
 /** A bus the wiring implies (an I2C bus from where SDA and SCL of its parts land). */
 export interface DerivedBus {
-  protocol: 'i2c' | 'uart'
-  /** Role -> board pin id (`sda`, `scl` or `tx`, `rx`). */
+  protocol: 'i2c' | 'uart' | 'spi'
+  /** Role -> board pin id (`sda`, `scl`; `tx`, `rx`; `clk`, `mosi` and, where a part has one, `miso`). */
   pins: Record<string, string>
   /** The part instances on the bus. */
   parts: string[]

@@ -49,6 +49,7 @@ export {
   diagramCatalogue,
   parsePartReference,
   partReference,
+  wiringMenuDefault,
   wiringMenuItems,
   type CodeBus,
   type CodePartPin,

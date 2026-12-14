@@ -263,10 +263,23 @@ is built; `docs/TODO.md` section G says what is done.
       sentence is shown with the other reasons, prefixed "Wiring:". A diagram drawn for another
       board than the project's is not read at all.
 
-    Left open: a block taken from the palette still starts on IO1, the part has to be chosen
-    from its menu; SPI buses are not derived; taking a part off with undo, or exchanging the
-    board, leaves blocks that name a part which is not there (the upload is refused and says
-    so).
+    Added after stage 7.
+
+    - **A block from the palette starts on the part.** When a pin menu offers placed parts, a
+      new block starts on the first of them ("Servo 1"); a block of the board itself starts on
+      the pin it declares when that pin is still offered, else on the first pin offered (IO1
+      kept for a UART: IO2). The palette is built again when the wiring changes one of these
+      starts, and only then (`wiringMenuDefault`, `ManifestDevice.pinDefaultsChanged`).
+    - **SPI.** A part whose `spi.sck` and `spi.mosi` reach board pins makes an SPI engine
+      (`spi.miso` joins it when wired; without it the enable line has `None` there), parts on the
+      same clock and data pins share it, and the generator writes `enable_spi(n, sck, mosi, miso,
+      1000000)` when no block does. `spi.cs` is not part of the bus: it is offered in the pin
+      menus under the part's name, and two parts may not share one. No bundled part speaks SPI
+      yet, so this has run in tests only.
+    - **A part that left the diagram.** A block that names a part which is not there (undo on the
+      Wiring tab, a diagram drawn for another board) keeps its reference and reads "Servo 1 (not
+      on the diagram)", by the name the part last had in this session, or by its id. The upload
+      is refused as before, and the block names the part again when it comes back.
 
 ### Languages and export (stage 7)
 

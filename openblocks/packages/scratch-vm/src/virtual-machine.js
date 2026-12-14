@@ -182,7 +182,10 @@ class VirtualMachine extends EventEmitter {
         this.runtime.on(Runtime.CAPABILITY_UPDATE, report => this.emit(Runtime.CAPABILITY_UPDATE, report));
         this.runtime.on(Runtime.CAPABILITY_CHECKING, info => this.emit(Runtime.CAPABILITY_CHECKING, info));
         this.runtime.on(Runtime.WIRING_LOADED, diagram => this.emit(Runtime.WIRING_LOADED, diagram));
-        this.runtime.on(Runtime.WIRING_CHANGED, diagram => this.emit(Runtime.WIRING_CHANGED, diagram));
+        this.runtime.on(Runtime.WIRING_CHANGED, diagram => {
+            this._followWiring();
+            this.emit(Runtime.WIRING_CHANGED, diagram);
+        });
         this.runtime.on(Runtime.REQUIRES_FIRMWARE_UPDATE, info =>
             this.emit(Runtime.REQUIRES_FIRMWARE_UPDATE, info)
         );
@@ -811,6 +814,20 @@ class VirtualMachine extends EventEmitter {
         this.runtime.wiring = diagram;
         this.runtime.emit(Runtime.WIRING_CHANGED, diagram);
         this.runtime.emitProjectChanged();
+    }
+
+    /**
+     * OpenBlock / SpotPear: what follows a change of the wiring diagram inside the VM. The names of its parts are
+     * remembered for blocks that go on naming a part after it left the diagram, and the palette is built again
+     * when its blocks would now start on another pin or part.
+     * @private
+     */
+    _followWiring () {
+        require('./devices/wiring').partNames(this.runtime);
+        const device = this.extensionManager.loadedDeviceObject();
+        if (device && typeof device.pinDefaultsChanged === 'function' && device.pinDefaultsChanged()) {
+            this.extensionManager.refreshBlocks(true);
+        }
     }
 
     /**

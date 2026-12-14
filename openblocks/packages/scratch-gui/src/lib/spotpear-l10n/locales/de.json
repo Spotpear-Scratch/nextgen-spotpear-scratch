@@ -169,6 +169,8 @@
         "{a} is wired to the board's memory chip and cannot be used.": "{a} ist mit dem Speicherchip des Boards verbunden und kann nicht verwendet werden.",
         "SDA goes to SDA, and SCL to SCL.": "SDA gehört an SDA und SCL an SCL.",
         "TX goes to the other part's RX.": "TX gehört an RX des anderen Bauteils.",
-        "RX goes to the other part's TX.": "RX gehört an TX des anderen Bauteils."
+        "RX goes to the other part's TX.": "RX gehört an TX des anderen Bauteils.",
+        "SCK goes to SCK, MOSI to MOSI and MISO to MISO on every SPI part.": "SCK gehört an SCK, MOSI an MOSI und MISO an MISO – bei jedem SPI-Bauteil.",
+        "Every SPI part needs a CS pin of its own.": "Jedes SPI-Bauteil braucht einen eigenen CS-Pin."
     }
 }

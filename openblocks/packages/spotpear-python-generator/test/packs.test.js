@@ -171,6 +171,20 @@ describe('a wired project', () => {
     generator.wiring = null
     expect(generate(generator, begin)).not.toContain('enable_i2c')
   })
+
+  test('an SPI bus the wires imply is enabled too, without a line back when no part has one', () => {
+    definePacks()
+    const generator = packGenerator()
+    const begin = xml(`<block type="event_when${DEVICE}begin" x="40" y="40"></block>`)
+    const spi = (miso) => ({
+      type: `${DEVICE}_engines_enableSpi`,
+      fields: { N: '1', CLK: '2', MOSI: '5', MISO: miso },
+    })
+    generator.wiring = { pins: {}, engines: [spi('4')] }
+    expect(generate(generator, begin)).toContain('enable_spi(1, 2, 5, 4, 1000000)\n')
+    generator.wiring = { pins: {}, engines: [spi('None')] }
+    expect(generate(generator, begin)).toContain('enable_spi(1, 2, 5, None, 1000000)\n')
+  })
 })
 
 describe('require_api', () => {

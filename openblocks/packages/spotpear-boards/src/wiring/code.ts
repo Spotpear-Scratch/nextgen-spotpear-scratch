@@ -1,8 +1,8 @@
 /**
  * What the Code tab reads from a diagram (docs/design-wiring.md decisions 35 and 36). A pin dropdown lists the
  * placed parts by name; the block then stores a part reference (`@servo-1:SIG`) instead of a pin, and the pin
- * plan and the generator look up the board pin the part is wired to at that moment. The I2C and UART buses the
- * wires imply become engines without an enable block, and a pin given a function is kept out of the menus of
+ * plan and the generator look up the board pin the part is wired to at that moment. The I2C, UART and SPI buses
+ * the wires imply become engines without an enable block, and a pin given a function is kept out of the menus of
  * blocks that would use it for something else.
  */
 import { resolveMenuItems } from '../device-info'
@@ -31,8 +31,8 @@ export interface CodePartPin {
 
 /** A bus the wires imply, with the menu values of its board pins. */
 export interface CodeBus {
-  protocol: 'i2c' | 'uart'
-  /** Role -> pin menu value (`sda`, `scl` or `tx`, `rx`). */
+  protocol: 'i2c' | 'uart' | 'spi'
+  /** Role -> pin menu value (`sda`, `scl`; `tx`, `rx`; `clk`, `mosi`, `miso`). */
   pins: Record<string, string>
   /** The names of the parts on the bus. */
   names: string[]
@@ -50,7 +50,8 @@ export interface CodeWiring {
 const REFERENCE = /^@([A-Za-z0-9_-]+):(.+)$/
 /** A pin kept for one of these is not offered to a block that takes any pin. */
 const BUS_CAPABILITIES: readonly string[] = ['i2c', 'uart', 'spi']
-const BUS_ROLE = /^(i2c|uart|spi)\./
+/** The pins of a part that belong to a bus: an engine reaches them, not a pin dropdown. A chip select is a pin. */
+const BUS_ROLE = /^(?:i2c|uart)\.|^spi\.(?:sck|mosi|miso)$/
 
 /**
  * The value a block stores for a part's pin.
@@ -111,7 +112,9 @@ export function codeWiring(diagram: Diagram | null, catalogue: Catalogue, rules:
     const value = valueOf(pinId)
     if (value !== null) out.reserved[value] = capability
   }
-  const signals = (instance: string): number => bindings.pins.filter((b) => b.instance === instance).length
+  // How many pins of a part a dropdown offers: with more than one, each is named with its label.
+  const signals = (instance: string): number =>
+    bindings.pins.filter((b) => b.instance === instance && b.role !== null && !BUS_ROLE.test(b.role)).length
   for (const binding of bindings.pins) {
     const placed = diagram.parts.find((p) => p.id === binding.instance)
     const part = placed && catalogue[placed.part]
@@ -156,6 +159,21 @@ export function codeWiring(diagram: Diagram | null, catalogue: Catalogue, rules:
  * @param pack - the pack the menu belongs to, or null for a menu of the board
  * @returns text/value pairs, never empty
  */
+/**
+ * The pin a new block starts on. A placed part the menu offers comes first, so a servo block dragged out of
+ * the palette names the servo on the diagram; else the pin the block declares, unless the diagram has that pin
+ * spoken for, in which case the first pin that is free for this menu.
+ * @param items - the menu's items with the diagram taken into account (`wiringMenuItems`)
+ * @param declared - the default the block declares
+ * @returns the value the block's dropdown starts with
+ */
+export function wiringMenuDefault(items: readonly BoardMenuItem[], declared: string | undefined): string | undefined {
+  const first = items.at(0)
+  if (!first || first.value === '') return declared
+  if (parsePartReference(first.value)) return first.value
+  return declared !== undefined && items.some((item) => item.value === declared) ? declared : first.value
+}
+
 export function wiringMenuItems(
   code: CodeWiring,
   manifest: BoardManifest,
@@ -299,6 +317,8 @@ export function computeWiredPinPlan(
       const arg = argOf(m, role)
       if (arg !== undefined) fields[arg] = value
     }
+    // A pin the bus does not have (SPI without a line back) is the menu's "none".
+    for (const arg of Object.keys(m.pins)) fields[arg] ??= 'None'
     wired.push({ protocol: bus.protocol, n, names: bus.names, block: { id, type, fields } })
   }
 
