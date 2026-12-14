@@ -105,6 +105,36 @@ export interface BoardPin {
   description?: string
   /** A caveat shown with the pin (`console at boot`). */
   note?: string
+  /**
+   * What the board itself does with the pin (`LED Col 1`, `BUTTON A`), as its pinout prints it; pin menus show it
+   * after the name: `P3 (LED Col 1)`.
+   */
+  function?: string
+}
+
+/**
+ * One version of a board that shares the board's entry, blocks and saved projects (the micro:bit V1 and V2):
+ * what differs from the manifest as written. `withVariant` lays it over the manifest.
+ */
+export interface BoardVariant {
+  /** Kebab-case id (`v2`), unique in the manifest. */
+  id: string
+  /** Shown on the switch (`V2`). */
+  name: string
+  description?: string
+  /** Replaces the manifest's `mcu`. */
+  mcu?: string
+  /** Prefix of the `os.uname().machine` banner that tells this variant from the others. */
+  bannerPrefix?: string
+  /** Features this variant has on top of the manifest's. */
+  features?: string[]
+  /** Pins that differ, by `name` (a pin of the manifest): the stated properties replace the manifest's. */
+  pins?: BoardPin[]
+  /**
+   * What of the board's `api.json` this variant lacks: a module (`microphone`) or one function of a module
+   * (`microbit.set_volume`). Blocks that call it carry the ✗ badge while the variant is chosen.
+   */
+  without?: string[]
 }
 
 /**
@@ -194,6 +224,8 @@ export interface BoardManifest {
   buses?: BoardBuses
   /** Engines by protocol (`i2c`, `uart`, `spi`, `pwm`, `buzzer`, `codec`, ...). */
   engines?: Record<string, BoardEngine>
+  /** The board's versions, the first being the one a new session starts with (`variants.ts`). */
+  variants?: BoardVariant[]
 }
 
 /** Argument (input or field) types a block can declare. */

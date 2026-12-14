@@ -10,6 +10,7 @@ import {capabilityFeaturesOf, svgDataUrl, toHatToolboxXml} from '@spotpear/board
 import {DeviceType} from '../device';
 import {deviceExtras, unselectDevice} from '../libraries/devices/index.jsx';
 import {registerCachedBoards} from './board-loader';
+import {applyStoredVariants} from './variants';
 
 /**
  * @param {object} board - a registry entry from `vm.runtime.boards`
@@ -140,6 +141,9 @@ const findDeviceEntry = (vm, deviceId) => {
  * @returns {Promise<Array<object>>} device library entries
  */
 const loadDeviceCatalogue = vm => (registeredBoards(vm).length ? registerCachedBoards(vm) : Promise.resolve([]))
+    .catch(() => [])
+    // The version chosen for a board with several (the micro:bit V1 or V2) is in force before anything reads it.
+    .then(() => applyStoredVariants(vm))
     .catch(() => [])
     .then(() => buildDeviceCatalogue(vm));
 

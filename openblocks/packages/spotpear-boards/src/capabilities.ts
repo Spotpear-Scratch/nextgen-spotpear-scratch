@@ -16,7 +16,7 @@ import { apiSatisfies, driverModuleName } from './validate-pack'
 export type ApiState = 'no-board' | 'no-firmware' | 'unknown-build' | 'incompatible' | 'older' | 'compatible'
 
 export interface CapabilityReason {
-  /** `api`, `feature`, `call`, `peripheral`, `pack`, `board` */
+  /** `api`, `feature`, `call`, `peripheral`, `pack`, `board`, `variant` */
   kind: string
   text: string
   /** The feature or peripheral the reason is about. */
@@ -114,6 +114,13 @@ export interface CapabilityInput {
     manifest: BoardManifest
     blocks: BoardBlocks
     api: BoardApi | null
+    /**
+     * For a board with versions (the micro:bit V1 and V2): the name of the version in force and the board's API
+     * before that version's `without` was taken out (`api` is the version's). A block the version cannot run but
+     * another could says so in a reason of kind `variant`: that is known from the version the person chose, with
+     * no board connected.
+     */
+    variant?: { name: string; fullApi: BoardApi | null }
   } | null
   packs: CapabilityPack[]
   live?: {
@@ -381,12 +388,18 @@ export function checkCapabilities(input: CapabilityInput): CapabilityReport {
     version: board.manifest.firmware?.version ?? null,
   }
   const boardChecks = callChecks(board.blocks, api, { module })
+  // What another version of the board could run: only asked while the version's own API is the one in force.
+  const fullApi = board.variant && !liveApi ? board.variant.fullApi : null
+  const fullChecks = fullApi && fullApi !== api ? callChecks(board.blocks, fullApi, { module }) : null
   for (const [opcode, full] of opcodesOf(board.deviceId, board.blocks)) {
     const calls = boardChecks.get(opcode) ?? []
     const state = stateOfCalls(calls, api)
     const reasons: CapabilityReason[] = calls
       .filter((call) => !call.ok)
       .map((call) => ({ kind: 'call', text: `${call.name}: ${call.detail ?? 'not in the board API'}` }))
+    if (state === 'missing' && fullChecks && stateOfCalls(fullChecks.get(opcode) ?? [], fullApi) === 'ok') {
+      reasons.unshift({ kind: 'variant', text: `${board.name} ${board.variant?.name ?? ''} does not have this` })
+    }
     if (!api) reasons.push({ kind: 'api', text: 'the board has no api.json to check the calls against' })
     report.blocks[full] = { state, reasons, requirements: [], calls, origin: boardOrigin, checkedAt: now }
   }

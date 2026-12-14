@@ -168,6 +168,16 @@ describe('offline mode', () => {
         expect(report.blocks.spotpear_pin_setDigitalOutput.state).toBe('ok');
         expect(offlineReport(null)).toBeNull();
     });
+    test('offlineReport leaves a block the chosen board version cannot run as it is', () => {
+        const lacking = {
+            state: 'missing',
+            reasons: [{kind: 'variant', text: 'BBC micro:bit V1 does not have this'}],
+            requirements: []
+        };
+        const offline = offlineReport({blocks: Object.assign({bbcmicrobit_sensor_soundLevel: lacking}, report.blocks)});
+        expect(offline.blocks.bbcmicrobit_sensor_soundLevel).toBe(lacking);
+        expect(offline.blocks.spotpear_pin_setDigitalOutput.state).toBe('unknown');
+    });
     test('the badges show nothing as verified until a connect-policy verdict exists', async () => {
         const blocks = [fakeBlock('spotpear_pin_setDigitalOutput', 'ok')];
         const workspace = {

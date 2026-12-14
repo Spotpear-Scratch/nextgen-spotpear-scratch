@@ -78,7 +78,8 @@ Boards reach the editor two ways:
     "imports": ["from spotpear import *"], // lines every hat block adds to the program
     "setup": "import random\n...\ninit_display()\n\n", // emitted verbatim by the `begin` hat
   },
-  "pins": [{ "name": "P0", "capabilities": ["digital", "pwm"], "description": "..." }], // optional
+  // optional; `function` is what the board itself uses the pin for, shown in pin menus as "P3 (LED Col 3)"
+  "pins": [{ "name": "P0", "capabilities": ["digital", "pwm"], "description": "...", "function": "..." }],
   // optional: capability features (FEATURES, below) plus the informational descriptors the firmware's
   // spotpear_board.info() reports (display-128x128, buttons-2, pins-5, fat-vfs, led, espnow, ota, assets)
   "features": ["display-128x128", "buttons-2", "gpio", "pwm", "adc", "i2c", "onewire", "wifi", "ble"],
@@ -88,8 +89,36 @@ Boards reach the editor two ways:
     "i2c": [{ "bus": 0, "sda": 6, "scl": 7, "freq": 100000, "name": "header" }],
     "onewire": { "pins": [1, 6, 21, 20] }, // GPIO numbers the OneWire search tries
   },
+  // optional: the versions of one board that differ in a few pins or parts (the micro:bit V1 and V2), below
+  "variants": [
+    { "id": "v2", "name": "V2" },
+    { "id": "v1", "name": "V1", "mcu": "nRF51822" },
+  ],
 }
 ```
+
+### Variants: one board in several versions
+
+A board sold in versions that run the same blocks lists them in `variants`; the first is the one in force until
+the person chooses another. A variant is `{id, name, description?, mcu?, bannerPrefix?, features?, pins?,
+without?}`: `id` is kebab-case and unique, `mcu` replaces the board's, `features` are added to the board's,
+`pins` overlays the board's pins by `name` (each entry must name a pin of the board, once; its `function`,
+`description` and `capabilities` replace the board's), `without` lists what this version's firmware lacks from
+`api.json` as `module` or `module.function`, and `bannerPrefix` is the start of `os.uname().machine` on this
+version.
+
+`boardVariants(manifest)`, `boardVariant(manifest, id)` (the first when the id is unknown),
+`withVariant(manifest, id)` (the manifest of that version; give it the manifest as written),
+`withVariantApi(api, manifest, id)` (the API without what the version lacks), `variantOfBanner(manifest,
+machine)` (the id whose `bannerPrefix` starts the banner, or null), `bundledPartsFor(manifest)` (the wiring
+catalogue with the board's own part completed from that manifest, so a pad's note follows the version) and
+`pinMenuText(pin)`. The VM keeps both manifests per board (`manifest` in force, `written`) and changes version
+with `vm.setBoardVariant(deviceId, variantId)`; the editor's switch and where the choice is kept are in
+`docs/design-microbit.md`.
+
+`checkCapabilities` takes `board.variant: {name, fullApi}`: a block that the version's API cannot run but the
+whole `api.json` could gets a first reason of kind `variant` ("BBC micro:bit V1 does not have this"), which the
+editor shows as ✗ even with no board connected.
 
 `deviceId` must not contain `_` or `-`: the VM strips vendor prefixes at the first underscore
 and category ids must be letters and digits. A board's opcodes are
@@ -505,6 +534,15 @@ sprite's sound first, and writes it to `/assets/sounds/<name>.wav` next to an `i
 mapping names to files, skipping files the board already has (device-link `sounds.ts`, the
 firmware `spotpear_sound`). One voice per board: a new sound or a note replaces what plays. The
 PDM output's tones are sine waves generated in C; the buzzer keeps its square wave.
+
+## The BBC micro:bit (`bbc-microbit`)
+
+Device id `bbcmicrobit`, variants `v2` (nRF52833) and `v1` (nRF51822). The blocks generate stock micro:bit
+MicroPython (`from microbit import *`, `music`, `radio`), not the SpotPear API; pin blocks call the helper
+`_pin(n)`, which returns `pin0` … `pin20` by number. Its `api.json` is written by hand from the micro:bit
+MicroPython documentation (no firmware is built here; `test/boards-audit.test.js` lists the boards whose API is
+hand-written) and the manifest has no `firmware` block: the editor cannot install MicroPython on it or upload to
+it yet. `docs/design-microbit.md` has the pin table of both versions and what connecting needs.
 
 ## Features, badges and the capability check (design section 5)
 

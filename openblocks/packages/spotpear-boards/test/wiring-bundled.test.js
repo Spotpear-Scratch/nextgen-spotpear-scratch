@@ -19,6 +19,7 @@ const rules = bundledRules()
 describe('bundled parts', () => {
   test('the catalogue has the boards with pads and the first parts', () => {
     expect(Object.keys(parts).sort()).toEqual([
+      'bbc-microbit',
       'bmp280-aht20',
       'breadboard',
       'breadboard-rails',

@@ -132,14 +132,16 @@ const wiringForGenerator = (workspace, vm) => {
 /**
  * Show what the dropdowns of a workspace hold as the menus name it now: a block that names a placed part reads
  * "Servo 1" once the diagram is there, and the part's new name after it was renamed. A dropdown keeps the list
- * it was built with until it is opened, so the lists are made again here.
+ * it was built with until it is opened, so the lists are made again here. Another version of the board
+ * (micro:bit V1 or V2) says other things about its pins, so then every dropdown is read again.
  * @param {object} workspace - the main workspace
+ * @param {boolean} [every] - read every dropdown again, not only those that hold a placed part
  */
-const refreshDropdownTexts = workspace => {
+const refreshDropdownTexts = (workspace, every = false) => {
     workspace.getAllBlocks(false).forEach(block => {
         block.inputList.forEach(input => input.fieldRow.forEach(field => {
             if (typeof field.isOptionListDynamic !== 'function' || !field.isOptionListDynamic()) return;
-            if (!String(field.getValue()).startsWith('@')) return;
+            if (!every && !String(field.getValue()).startsWith('@')) return;
             field.getOptions(false);
             field.doValueUpdate_(field.getValue());
             field.forceRerender();
@@ -232,11 +234,14 @@ const installPinPlan = (ScratchBlocks, workspace, vm, onPlan) => {
     events.forEach(name => vm.on(name, schedule));
     const onWiring = () => refreshDropdownTexts(workspace);
     vm.on('WIRING_CHANGED', onWiring);
+    const onVariant = () => refreshDropdownTexts(workspace, true);
+    vm.on('BOARD_VARIANT_CHANGED', onVariant);
     schedule();
     return () => {
         workspace.removeChangeListener(listener);
         events.forEach(name => vm.removeListener(name, schedule));
         vm.removeListener('WIRING_CHANGED', onWiring);
+        vm.removeListener('BOARD_VARIANT_CHANGED', onVariant);
         if (scheduled) clearTimeout(scheduled);
         resetPinPlan();
     };

@@ -3,7 +3,8 @@ _[Edit this page](https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/e
 
 # Boards
 
-Every board runs SpotPear's MicroPython software; the editor installs and updates it from the connect dialog.
+The SpotPear boards run SpotPear's MicroPython software; the editor installs and updates it from the connect
+dialog.
 The block palette changes with the board: each one shows the categories of what it has.
 
 ## C3 MiniTV (SpotPear C3-1.44)
@@ -36,6 +37,19 @@ A round 1.43" AMOLED touch screen.
 - Wi-Fi, Bluetooth, ESP-NOW.
 - Blocks: Display, Sprites, Animation, Touch, Sensors, Sound, Sound files, Microphone, Power, Board, Timers,
   Console.
+
+## BBC micro:bit (V1 and V2)
+
+The pocket-sized board with 25 LEDs. It is new in the editor: you can build a program and plan the wiring, but
+the editor cannot connect to a micro:bit yet, so it cannot install MicroPython or upload the program.
+
+- nRF52833 (V2) or nRF51822 (V1), a 5 × 5 LED display, two buttons (A, B), an accelerometer and a compass, radio
+  between boards; V2 adds a microphone, a speaker and a touch logo.
+- Pins P0 to P16, P19 and P20 on the edge connector. Some are used by the board itself (the LED display, the
+  buttons, SPI, I2C), and not the same ones on V1 and V2: choose **V1** or **V2** in the bar above the code,
+  and every pin menu says what each pin is used for on your board, for example "P3 (LED Col 3)".
+- With V1 chosen, the blocks that need the microphone, the touch logo or the volume control are marked ✗.
+- Blocks: Pins, Display, Sensor, Sound, Wireless, Console.
 
 ## Demo projects
 

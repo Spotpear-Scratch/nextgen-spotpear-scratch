@@ -6,8 +6,8 @@
  *   findings   the sentences of the wiring checker under the bundled rules
  *   sentences  sentences with values that the VM and the pin plan make (`english.json`)
  *   texts      texts said as they are: the words of the bundled boards' and packs' blocks, their categories and
- *              menus, the packs' names and descriptions, the boards' descriptions and pin notes, and the single
- *              words of `english.json`
+ *              menus, the packs' names and descriptions, the boards' descriptions, versions and pin notes (what a
+ *              board uses a pin for included), and the single words of `english.json`
  * Run `npm run spotpear:l10n` after adding or changing a text; a unit test fails while the file is out of date
  * or a language lacks one of its texts. To start a new language, copy `en.json`, translate the values and add
  * the file to `src/lib/spotpear-l10n/index.js`.
@@ -71,9 +71,24 @@ const bundledTexts = () => {
         if (typeof text === 'string' && boards.hasWords(text)) out.add(text);
     };
     const all = boards.loadBundledBoards();
+    // What a pin menu says of a pin the board uses itself, "P3 (LED Col 1)": said with a sentence, not as a text.
+    const composed = new Set();
     for (const board of all) {
         add(board.manifest.description);
-        boards.deviceInfoTexts(boards.toDeviceInfo(board.manifest, board.blocks)).forEach(add);
+        // A board with versions (the micro:bit V1 and V2) is read once per version: what a pin is used for
+        // differs. A pin menu says it with the sentence "{pin} ({function})" of english.json, so the pack has
+        // the function alone.
+        const versions = boards.boardVariants(board.manifest);
+        const manifests = versions.length ?
+            versions.map(version => boards.withVariant(board.manifest, version.id)) : [board.manifest];
+        versions.forEach(version => add(version.description));
+        manifests.forEach(manifest => (manifest.pins || []).forEach(pin => {
+            add(pin.function);
+            if (pin.function) composed.add(boards.pinMenuText(pin));
+        }));
+        manifests.forEach(manifest => boards.deviceInfoTexts(boards.toDeviceInfo(manifest, board.blocks))
+            .filter(text => !composed.has(text))
+            .forEach(add));
         boards.hatTexts(board.blocks).forEach(add);
     }
     for (const pack of boards.loadBundledPacks()) {
@@ -81,7 +96,9 @@ const bundledTexts = () => {
         add(pack.pack.description);
         // A pack's menus take their pins from a board it is made for.
         const board = all.find(entry => (pack.pack.boards || []).includes(entry.id)) || all[0];
-        boards.deviceInfoTexts(boards.toDeviceInfo(board.manifest, pack.blocks)).forEach(add);
+        boards.deviceInfoTexts(boards.toDeviceInfo(board.manifest, pack.blocks))
+            .filter(text => !composed.has(text))
+            .forEach(add);
         boards.hatTexts(pack.blocks).forEach(add);
     }
     for (const part of Object.values(boards.loadBundledParts())) {

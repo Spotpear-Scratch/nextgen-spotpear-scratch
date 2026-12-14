@@ -67,7 +67,9 @@
         "the OneWire search failed: {errors}",
         "{name} found on GPIO{pin} (ROM {rom})",
         "{name} not found on GPIO {pins}",
-        "{name} not found on GPIO {pins} (no ROM of family {family})"
+        "{name} not found on GPIO {pins} (no ROM of family {family})",
+        "{pin} ({function})",
+        "{board} does not have this"
     ],
     "texts": [
         "a Pins block",

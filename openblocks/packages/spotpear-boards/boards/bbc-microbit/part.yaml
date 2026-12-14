@@ -1,0 +1,59 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# The micro:bit as a wiring part. The firmware pin ids and capabilities of the P pads come from manifest.json
+# (pins of the same name), and so does what the board itself does with a pad (`function`, shown as the pad's
+# note): that differs between V1 and V2, so it is written with the manifest's variants.
+#
+# The pads are the edge connector seen from the front (LEDs and buttons facing you), left to right, in the order
+# of the micro:bit pinout drawings for V1 and V2 (the same on both):
+#
+#   P3 P0 P4 P5 P6 P7 P1 P8 P9 P10 P11 P12 P2 P13 P14 P15 P16 3V P19 P20 GND
+#
+# The real edge has 25 strips at a 1.27 mm pitch, with 0, 1, 2, 3V and GND as wide pads with a hole, 3V on
+# three strips and GND on three. Here every pad is drawn once and at one size, a whole pitch apart, so a wire
+# can be laid to each: the drawing shows the order, not the widths.
+part: 1
+id: bbc-microbit
+name: BBC micro:bit
+kind: board
+category: controllers
+art: art.svg
+layoutVerified: false
+outline: { shape: rect, width: 23, height: 18 }
+pinDefaults:
+  # The nRF51822 and the nRF52833 work at the board's 3.3 V rail and are not 5 V tolerant (3.6 V absolute
+  # maximum).
+  io: { volts: 3.3, tolerates: 3.6 }
+headers:
+  - id: edge
+    side: bottom
+    offset: 1
+    inset: 1
+    pins: [P3, P0, P4, P5, P6, P7, P1, P8, P9, P10, P11, P12, P2, P13, P14, P15, P16, 3V, P19, P20, GND]
+pins:
+  P0: { type: io, silk: '0' }
+  P1: { type: io, silk: '1' }
+  P2: { type: io, silk: '2' }
+  P3: { type: io, silk: '3' }
+  P4: { type: io, silk: '4' }
+  P5: { type: io, silk: '5' }
+  P6: { type: io, silk: '6' }
+  P7: { type: io, silk: '7' }
+  P8: { type: io, silk: '8' }
+  P9: { type: io, silk: '9' }
+  P10: { type: io, silk: '10' }
+  P11: { type: io, silk: '11' }
+  P12: { type: io, silk: '12', tags: [caution] }
+  P13: { type: io, silk: '13' }
+  P14: { type: io, silk: '14' }
+  P15: { type: io, silk: '15' }
+  P16: { type: io, silk: '16' }
+  P19: { type: io, silk: '19' }
+  P20: { type: io, silk: '20' }
+  # How much current the 3V pad may supply differs between the versions and depends on what the board itself
+  # draws, so no `current` is stated.
+  3V: { type: power-out, volts: 3.3 }
+  GND: { type: ground }
+controls:
+  A: { kind: button, at: [3.5, 6.4], note: 'Button A, also on P5.' }
+  B: { kind: button, at: [19.5, 6.4], note: 'Button B, also on P11.' }
+  LOGO: { kind: button, at: [11.5, 0.9], label: logo, note: 'Touch logo: V2 only.' }

@@ -9,6 +9,7 @@ import type {
   BoardManifest,
   BoardMenu,
   BoardMenuItem,
+  BoardPin,
   FirmwareImage,
 } from './types'
 
@@ -127,6 +128,14 @@ function toBlockInfo(block: BoardBlock, context: MenuContext = { menus: {}, pinI
 }
 
 /**
+ * A pin as a pin menu names it: its name, followed by what the board itself does with it when the manifest says.
+ * @param pin - a pin of the manifest
+ * @returns `P0`, or `P3 (LED Col 1)`
+ */
+export const pinMenuText = (pin: BoardPin): string =>
+  pin.function === undefined ? pin.name : `${pin.name} (${pin.function})`
+
+/**
  * The items of a menu as the editor shows them: a `source` menu lists the manifest's pins (value = index),
  * filtered by capability when the source says `pins:<capability>`; `python` texts are not part of the palette.
  * @param manifest - the board's manifest
@@ -143,7 +152,7 @@ export function resolveMenuItems(manifest: BoardManifest, menu: BoardMenu): Boar
   if (kind === 'pins') {
     ;(manifest.pins ?? []).forEach((pin, index) => {
       if (qualifier !== null && !(pin.capabilities ?? []).includes(qualifier)) return
-      items.push({ text: pin.name, value: String(pin.id ?? index) })
+      items.push({ text: pinMenuText(pin), value: String(pin.id ?? index) })
     })
   } else if (kind === 'engines' && qualifier !== null) {
     const [protocol, mode] = qualifier.split(':')

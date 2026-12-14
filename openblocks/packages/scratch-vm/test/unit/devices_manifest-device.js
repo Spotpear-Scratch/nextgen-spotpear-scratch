@@ -293,3 +293,61 @@ test('project name menus and enabled-engine menus are filled by device methods (
     t.same(device.enabledEnginesMenu_audio(null), [{text: 'no sound output enabled', value: ''}]);
     t.end();
 });
+
+test('a board with variants: the micro:bit starts as V2 and can be made a V1', async t => {
+    const vm = new VirtualMachine();
+    const entry = vm.runtime.boards.get('bbcmicrobit');
+    const functionOf = name => (entry.manifest.pins.find(pin => pin.name === name) || {}).function;
+    t.equal(entry.variant, 'v2');
+    t.equal(functionOf('P3'), 'LED Col 3');
+    t.equal(typeof functionOf('P9'), 'undefined');
+    t.ok(entry.api.modules.microphone, 'V2 has the microphone');
+    t.equal(typeof entry.written.pins.find(pin => pin.name === 'P3').function, 'undefined',
+        'the manifest as written says nothing about the pins that differ');
+
+    await vm.extensionManager.loadDeviceURL('bbcmicrobit');
+    const device = vm.extensionManager.loadedDeviceObject();
+    const pinTexts = () => device.wiringPinsMenu_board_pin_pins().map(item => item.text);
+    t.ok(pinTexts().includes('P3 (LED Col 3)'));
+    t.ok(pinTexts().includes('P9'));
+    const report = await vm.checkCapabilities();
+    t.equal(report.blocks.bbcmicrobit_sensor_logoTouched.state, 'ok');
+
+    const events = [];
+    const refreshed = [];
+    vm.on(Runtime.BOARD_VARIANT_CHANGED, payload => events.push(payload));
+    vm.on(Runtime.BLOCKSINFO_UPDATE, info => refreshed.push(info.id));
+    t.equal(await vm.setBoardVariant('bbcmicrobit', 'v1'), true);
+    t.same(events, [{deviceId: 'bbcmicrobit', variant: 'v1'}]);
+    t.equal(vm.runtime.boards.get('bbcmicrobit'), entry, 'the entry is the same object');
+    t.equal(entry.variant, 'v1');
+    t.equal(functionOf('P3'), 'LED Col 1');
+    t.equal(functionOf('P9'), 'LED Col 7');
+    t.notOk(entry.api.modules.microphone, 'V1 has no microphone');
+    t.ok(pinTexts().includes('P3 (LED Col 1)'), 'the pin menu of the loaded device follows');
+    t.ok(pinTexts().includes('P9 (LED Col 7)'));
+    t.ok(refreshed.includes('bbcmicrobit_pin'), 'the blocks are built again');
+    t.equal(vm.runtime.capabilities.report.blocks.bbcmicrobit_sensor_logoTouched.state, 'missing');
+    t.same(vm.runtime.capabilities.report.blocks.bbcmicrobit_sensor_logoTouched.reasons[0], {
+        kind: 'variant',
+        text: 'BBC micro:bit V1 does not have this'
+    }, 'the report says it is the chosen version that lacks it');
+    t.equal(vm.runtime.capabilities.report.blocks.bbcmicrobit_pin_setDigitalOutput.state, 'ok');
+
+    // the same variant again changes nothing
+    t.equal(await vm.setBoardVariant('bbcmicrobit', 'v1'), false);
+    t.equal(events.length, 1);
+
+    t.throws(() => vm.setBoardVariant('bbcmicrobit', 'v3'), /has no variant "v3"/);
+    t.throws(() => vm.setBoardVariant('spotpear', 'v1'), /has no variant "v1"/);
+    t.throws(() => vm.setBoardVariant('nosuchboard', 'v1'), /No board with device id/);
+    t.equal(vm.runtime.boards.get('spotpear').variant, null);
+});
+
+test('a variant chosen before the board is loaded is the one it loads as', async t => {
+    const vm = new VirtualMachine();
+    t.equal(await vm.setBoardVariant('bbcmicrobit', 'v1'), true);
+    await vm.extensionManager.loadDeviceURL('bbcmicrobit');
+    const device = vm.extensionManager.loadedDeviceObject();
+    t.ok(device.wiringPinsMenu_board_pin_pins().some(item => item.text === 'P9 (LED Col 7)'));
+});

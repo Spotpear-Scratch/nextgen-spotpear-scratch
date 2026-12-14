@@ -674,6 +674,25 @@ class VirtualMachine extends EventEmitter {
     }
 
     /**
+     * OpenBlock / SpotPear: choose the variant of a board that has several (the micro:bit V1 or V2). Its pins,
+     * features and API become that version's: when the board is the loaded device its blocks are built again (the
+     * pin menus, the ✓ ? ✗ badges) and the capability check runs again. Emits `BOARD_VARIANT_CHANGED`.
+     * @param {string} deviceId - the board's device id
+     * @param {string} variantId - a variant of the board's manifest
+     * @returns {Promise<boolean>} true when the variant in force changed
+     */
+    setBoardVariant (deviceId, variantId) {
+        if (!this.runtime.boards.setVariant(deviceId, variantId)) return Promise.resolve(false);
+        const loaded = this.runtime.analysisRealDeviceId(this.runtime.getDevice().deviceId || '') === deviceId;
+        this.runtime.emit(Runtime.BOARD_VARIANT_CHANGED, {deviceId, variant: variantId});
+        this.emit(Runtime.BOARD_VARIANT_CHANGED, {deviceId, variant: variantId});
+        if (!loaded) return Promise.resolve(true);
+        return this.runtime.capabilities.check()
+            .then(() => this.extensionManager.refreshBlocks(true))
+            .then(() => true);
+    }
+
+    /**
      * OpenBlock / SpotPear: remove a board registered at runtime; unloads it first when it is the current device.
      * @param {string} deviceId - the board's device id
      * @returns {boolean} true when a board was removed

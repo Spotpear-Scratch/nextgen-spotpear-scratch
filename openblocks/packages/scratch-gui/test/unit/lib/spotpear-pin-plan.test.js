@@ -167,6 +167,14 @@ describe('a wired project', () => {
         const block = {inputList: [{fieldRow: [dropdown('@servo-1:SIG'), dropdown('2'), {getValue: () => 'text'}]}]};
         refreshDropdownTexts({getAllBlocks: () => [block]});
         expect(calls).toEqual(['options @servo-1:SIG false', 'update @servo-1:SIG', 'render @servo-1:SIG']);
+
+        // another version of the board names its pins differently: every dropdown is read again
+        calls.length = 0;
+        refreshDropdownTexts({getAllBlocks: () => [block]}, true);
+        expect(calls).toEqual([
+            'options @servo-1:SIG false', 'update @servo-1:SIG', 'render @servo-1:SIG',
+            'options 2 false', 'update 2', 'render 2'
+        ]);
     });
 });
 

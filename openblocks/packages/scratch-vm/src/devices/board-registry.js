@@ -1,4 +1,6 @@
-const {loadBundledBoards, assertManifest, assertBlocks, assertUpgrades} = require('@spotpear/boards');
+const {
+    loadBundledBoards, assertManifest, assertBlocks, assertUpgrades, boardVariant, withVariant, withVariantApi
+} = require('@spotpear/boards');
 
 const createManifestDeviceClass = require('./manifest-device');
 
@@ -38,8 +40,8 @@ class BoardRegistry {
      * @param {object} [options] - `bundled` marks boards that ship with the editor; `icon` is the icon file's
      * text for bundled boards; `api` the parsed `api.json` when known; `upgrades` the parsed `upgrades.json`
      * (steps upgrading saved projects, docs/design-project-upgrades.md), checked against `blocksVersion`
-     * @returns {object} the registry entry: `{id, deviceId, manifest, blocks, baseUrl, bundled, icon, upgrades,
-     * DeviceClass}`
+     * @returns {object} the registry entry: `{id, deviceId, manifest, written, variant, blocks, baseUrl, bundled,
+     * icon, api, upgrades, DeviceClass}`
      */
     register (manifest, blocks, baseUrl = null, options = {}) {
         const validManifest = assertManifest(manifest);
@@ -57,23 +59,58 @@ class BoardRegistry {
                 throw new Error(`A board with id "${id}" is already registered (device id ${entry.deviceId})`);
             }
         }
+        const variant = boardVariant(validManifest, null);
+        const manifestInForce = withVariant(validManifest, null);
         const entry = {
             id,
             deviceId,
-            manifest: validManifest,
+            /**
+             * The manifest in force: of a board with variants (the micro:bit V1 and V2), the chosen variant's
+             * (`setVariant`); `written` is the manifest as its file has it.
+             */
+            manifest: manifestInForce,
+            written: validManifest,
+            /** The id of the variant in force; null for a board with one version. */
+            variant: variant ? variant.id : null,
             blocks: validBlocks,
             baseUrl,
             bundled: Boolean(options.bundled),
             icon: options.icon || null,
             connectionIcon: options.connectionIcon || null,
-            /** The frozen `api.json` of the board's firmware (bundled boards); null when unknown. */
-            api: options.api || null,
+            /**
+             * The frozen `api.json` of the board's firmware (bundled boards), as the variant in force has it; null
+             * when unknown. `writtenApi` is the file's.
+             */
+            api: withVariantApi(options.api || null, validManifest, null),
+            writtenApi: options.api || null,
             /** The steps upgrading saved projects to this block set; null when the board has none. */
             upgrades,
-            DeviceClass: createManifestDeviceClass(validManifest, validBlocks, baseUrl)
+            DeviceClass: createManifestDeviceClass(manifestInForce, validBlocks, baseUrl)
         };
         this._boards.set(deviceId, entry);
         return entry;
+    }
+
+    /**
+     * Choose the variant of a board: its pins, features and API become that version's. The entry stays the same
+     * object, and so does its device class.
+     * @param {string} deviceId - the board's device id
+     * @param {string} variantId - a variant of the board's manifest
+     * @returns {boolean} true when the variant in force changed
+     */
+    setVariant (deviceId, variantId) {
+        const entry = this._boards.get(deviceId);
+        if (!entry) throw new Error(`No board with device id "${deviceId}"`);
+        const variant = boardVariant(entry.written, variantId);
+        if (!variant || variant.id !== variantId) {
+            throw new Error(`Board "${entry.id}" has no variant "${variantId}"`);
+        }
+        if (entry.variant === variantId) return false;
+        entry.variant = variantId;
+        entry.manifest = withVariant(entry.written, variantId);
+        entry.api = withVariantApi(entry.writtenApi, entry.written, variantId);
+        entry.DeviceClass.useManifest(entry.manifest);
+        return true;
     }
 
     /**

@@ -1,6 +1,7 @@
 /** The wiring model, its files and the electrical checker (docs/design-wiring.md). */
 export { pinFunctions, resolveBindings, signalName } from './bindings'
 export {
+  bundledPartsFor,
   bundledRules,
   DEFAULT_RULES,
   loadBundledIndex,

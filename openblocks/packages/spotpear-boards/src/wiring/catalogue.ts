@@ -38,7 +38,8 @@ export const DEFAULT_RULES = 'electrical'
 
 /**
  * A board's wiring part with the facts its manifest already states: a pin named like a manifest pin takes its
- * GPIO number, firmware id, capabilities and note from there, so they are written once.
+ * GPIO number, firmware id, capabilities and note (else what the board does with the pin) from there, so they
+ * are written once.
  * @param part - the board's `part.yaml`
  * @param manifest - the board's manifest
  * @returns the part with those pins completed (values the part states itself win)
@@ -53,7 +54,7 @@ export function withManifestPins(part: PartDefinition, manifest: BoardManifest):
       gpio: pin.gpio ?? m.gpio,
       firmwareId: pin.firmwareId ?? m.id ?? index,
       caps: pin.caps ?? m.capabilities ?? [],
-      note: pin.note ?? m.note,
+      note: pin.note ?? m.note ?? m.function,
     }
     for (const key of ['gpio', 'note'] as const) if (pins[m.name][key] === undefined) delete pins[m.name][key]
   })
@@ -61,6 +62,8 @@ export function withManifestPins(part: PartDefinition, manifest: BoardManifest):
 }
 
 let parts: Catalogue | null = null
+/** Each board's `part.yaml` as written, before its manifest's pins are laid in. */
+let boardParts: Record<string, PartDefinition> = {}
 let rules: Record<string, RuleSet> | null = null
 
 /**
@@ -91,15 +94,30 @@ export function loadBundledParts(): Catalogue {
     out[part.id] = part
   }
   const boards = loadBundledBoards()
+  const written: Record<string, PartDefinition> = {}
   for (const [path, text] of Object.entries(boardPartFiles)) {
     const part = read(path, text, 'boards')
     if (part.kind !== 'board') throw new Error(`boards/${part.id}/part.yaml: "kind" must be "board"`)
     const board = boards.find((b) => b.id === part.id)
     if (!board) throw new Error(`boards/${part.id}/part.yaml: the folder has no manifest.json`)
+    written[part.id] = part
     out[part.id] = withManifestPins(part, board.manifest)
   }
   parts = out
+  boardParts = written
   return out
+}
+
+/**
+ * The bundled parts with one board's part completed from another manifest of that board: a variant's
+ * (`withVariant`), whose pins say what that version does with them.
+ * @param manifest - the board's manifest in force
+ * @returns the catalogue; the bundled one when the board has no wiring part
+ */
+export function bundledPartsFor(manifest: BoardManifest): Catalogue {
+  const bundled = loadBundledParts()
+  if (!Object.hasOwn(boardParts, manifest.id)) return bundled
+  return { ...bundled, [manifest.id]: withManifestPins(boardParts[manifest.id], manifest) }
 }
 
 let index: CatalogueIndex | null = null

@@ -8,9 +8,10 @@ import React, {useCallback, useEffect, useMemo} from 'react';
 import {defineMessages, useIntl} from 'react-intl';
 import {connect} from 'react-redux';
 import VM from '@scratch/scratch-vm';
-import {bundledRules, loadBundledIndex, loadBundledParts} from '@spotpear/boards';
+import {bundledPartsFor, bundledRules, loadBundledIndex, loadBundledParts} from '@spotpear/boards';
 
 import WiringTabComponent from '../components/wiring-tab/wiring-tab.jsx';
+import {useBoardVariant} from '../lib/boards/variants';
 import errorBoundaryHOC from '../lib/error-boundary-hoc.jsx';
 import {diagramToSave, ensureBoard} from '../lib/wiring/diagram';
 import {CATALOGUES_KEY, buildLibrary, syncDefinitions} from '../lib/wiring/library';
@@ -44,9 +45,16 @@ const WiringTab = props => {
     // The parts that come with the editor, those of the catalogues the person added and those the project carries.
     const [catalogues, setCatalogues] = usePreference(CATALOGUES_KEY, []);
     const intl = useIntl();
+    // The board's own part says what its pads are used for, which depends on the version of the board in force.
+    const {variant} = useBoardVariant(vm, deviceId);
+    const board = deviceId ? vm.runtime.boards.get(vm.runtime.analysisRealDeviceId(deviceId)) : null;
+    const manifestInForce = board ? board.manifest : null;
     const library = useMemo(
-        () => buildLibrary(loadBundledParts(), loadBundledIndex(), catalogues, diagram.definitions, intl.locale),
-        [catalogues, diagram.definitions, intl.locale]
+        () => buildLibrary(
+            manifestInForce ? bundledPartsFor(manifestInForce) : loadBundledParts(),
+            loadBundledIndex(), catalogues, diagram.definitions, intl.locale
+        ),
+        [catalogues, diagram.definitions, intl.locale, manifestInForce, variant]
     );
     const {catalogue, sources} = library;
     // A placed part that is not bundled is saved with the project, so the project opens without its site.
@@ -59,7 +67,6 @@ const WiringTab = props => {
         vm.releaseWiringPart(instance.id);
         return true;
     }, [intl, vm]);
-    const board = deviceId ? vm.runtime.boards.get(vm.runtime.analysisRealDeviceId(deviceId)) : null;
     const boardPartId = board && catalogue[board.id] ? board.id : null;
 
     // A part may ask for further rule sets (`profiles`) on top of the default one.
