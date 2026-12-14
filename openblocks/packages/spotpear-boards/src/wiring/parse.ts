@@ -12,6 +12,8 @@ import {
   CONTROL_KINDS,
   DIAGRAM_VERSION,
   DIRECTIONS,
+  ELEMENTS,
+  EXITS,
   HEADER_SIDES,
   LEVELS,
   OUTLINE_SHAPES,
@@ -88,6 +90,9 @@ const PART_KEYS = [
   'pack',
   'onboard',
   'i2c',
+  'element',
+  'polarity',
+  'art',
   'outline',
   'headers',
   'pins',
@@ -114,7 +119,20 @@ const PIN_KEYS = [
   'mustConnect',
   'note',
 ]
-const HEADER_KEYS = ['id', 'pins', 'side', 'edge', 'arc', 'at', 'direction', 'exit', 'offset', 'step', 'inset']
+const HEADER_KEYS = [
+  'id',
+  'pins',
+  'side',
+  'edge',
+  'arc',
+  'at',
+  'direction',
+  'exit',
+  'offset',
+  'step',
+  'inset',
+  'unlabelled',
+]
 const OUTLINE_KEYS = ['shape', 'width', 'height', 'diameter', 'points']
 const PARAM_KEYS = ['type', 'label', 'default', 'min', 'max', 'units', 'presets', 'options']
 const CONTROL_KEYS = ['kind', 'label', 'at', 'gpio', 'note']
@@ -292,12 +310,17 @@ function checkHeader(c: Checker, path: string, raw: unknown, outline: PartOutlin
     if (!at) return null
     header.at = at
   }
-  for (const key of ['direction', 'exit'] as const) {
-    if (h[key] === undefined) continue
-    if (placement !== 'at') c.fail(`${path}.${key}`, `"${key}" goes with "at"`)
-    const direction = c.oneOf(`${path}.${key}`, h[key], DIRECTIONS)
-    if (direction) header[key] = direction
+  if (h.direction !== undefined) {
+    if (placement !== 'at') c.fail(`${path}.direction`, '"direction" goes with "at"')
+    const direction = c.oneOf(`${path}.direction`, h.direction, DIRECTIONS)
+    if (direction) header.direction = direction
   }
+  if (h.exit !== undefined) {
+    if (placement !== 'at') c.fail(`${path}.exit`, '"exit" goes with "at"')
+    const exit = c.oneOf(`${path}.exit`, h.exit, EXITS)
+    if (exit) header.exit = exit
+  }
+  if (c.boolean(`${path}.unlabelled`, h.unlabelled, false)) header.unlabelled = true
   if (h.offset !== undefined && placement !== 'side' && placement !== 'edge') {
     c.fail(`${path}.offset`, '"offset" goes with "side" or "edge"')
   }
@@ -436,6 +459,10 @@ export function validatePart(input: unknown): ValidationResult<PartDefinition> {
   if (onboard) part.onboard = onboard
   const profiles = names(c, 'part.profiles', p.profiles)
   if (profiles) part.profiles = profiles
+  const element = c.oneOf('part.element', p.element, ELEMENTS, false)
+  if (element) part.element = element
+  const art = c.string('part.art', p.art, false, /^[a-z0-9-]+\.svg$/, 'expected an SVG file name such as "art.svg"')
+  if (art !== null) part.art = art
   const layoutVerified = c.boolean('part.layoutVerified', p.layoutVerified, false)
   if (layoutVerified !== null) part.layoutVerified = layoutVerified
 
@@ -514,6 +541,29 @@ export function validatePart(input: unknown): ValidationResult<PartDefinition> {
   })
   for (const pinId of Object.keys(part.pins)) {
     if (!placed.has(pinId)) c.fail(`part.pins.${pinId}`, 'the pin is on no header, so it cannot be drawn')
+  }
+
+  const polarity = c.object('part.polarity', p.polarity, false)
+  if (polarity) {
+    c.onlyKeys('part.polarity', polarity, ['plus', 'minus', 'when', 'seriesResistor'])
+    const end = (key: 'plus' | 'minus'): string | null => {
+      const pinId = c.string(`part.polarity.${key}`, polarity[key], true, PIN_ID, 'expected a pin id')
+      if (pinId !== null && !Object.hasOwn(part.pins, pinId))
+        c.fail(`part.polarity.${key}`, `no pin "${pinId}" in pins`)
+      return pinId
+    }
+    const plus = end('plus')
+    const minus = end('minus')
+    const when = c.string('part.polarity.when', polarity.when, false)
+    if (when !== null && !(Object.hasOwn(params, when) && params[when].type === 'boolean')) {
+      c.fail('part.polarity.when', `"${when}" names no boolean in params`)
+    }
+    const seriesResistor = c.boolean('part.polarity.seriesResistor', polarity.seriesResistor, false)
+    if (plus !== null && minus !== null) {
+      part.polarity = { plus, minus }
+      if (when !== null) part.polarity.when = when
+      if (seriesResistor) part.polarity.seriesResistor = true
+    }
   }
 
   if (p.internal !== undefined) {
@@ -648,7 +698,7 @@ export function assertRules(input: unknown, what = 'rule set'): RuleSet {
 
 const DIAGRAM_KEYS = ['version', 'parts', 'wires']
 const DIAGRAM_PART_KEYS = ['id', 'part', 'version', 'name', 'x', 'y', 'rotation', 'flip', 'config']
-const WIRE_KEYS = ['id', 'from', 'to', 'color']
+const WIRE_KEYS = ['id', 'from', 'to', 'color', 'via']
 const WIRE_END = /^[A-Za-z0-9_-]+:[A-Za-z0-9_+\-.]+$/
 const ROTATIONS = [0, 90, 180, 270]
 
@@ -715,6 +765,10 @@ export function validateDiagram(input: unknown): ValidationResult<Diagram> {
     const wire: DiagramWire = { id, from, to }
     const color = c.string(`${path}.color`, w.color, false, /^#[0-9a-fA-F]{6}$/, 'expected "#rrggbb"')
     if (color !== null) wire.color = color
+    if (w.via !== undefined) {
+      const via = (c.array(`${path}.via`, w.via) ?? []).map((raw2, k) => point(c, `${path}.via[${k}]`, raw2))
+      if (via.every((p) => p !== null)) wire.via = via
+    }
     diagram.wires.push(wire)
   })
   return c.result(diagram)

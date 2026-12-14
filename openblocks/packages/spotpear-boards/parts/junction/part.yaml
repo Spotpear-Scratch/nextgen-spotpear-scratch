@@ -1,0 +1,13 @@
+# A point where wires meet: every wire on it is the same wire.
+part: 1
+id: junction
+name: Junction
+kind: passive
+category: basics
+description: A dot where three or more wires join.
+art: art.svg
+outline: { shape: circle, diameter: 2 }
+headers:
+  - { id: j, at: [1, 1], exit: any, unlabelled: true, pins: [J] }
+pins:
+  J: { type: passive }

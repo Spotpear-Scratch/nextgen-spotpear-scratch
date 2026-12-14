@@ -14,6 +14,7 @@ id: spotpear-s3-lcd-128-box
 name: SpotPear S3-1.28 LCD BOX
 kind: board
 category: controllers
+art: art.svg
 layoutVerified: false
 outline: { shape: circle, diameter: 16 }
 pinDefaults:

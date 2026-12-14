@@ -10,7 +10,7 @@ import PropTypes from 'prop-types';
 import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {defineMessages, useIntl} from 'react-intl';
 
-import {boundsOf, layoutOf, movePart, pinPlace} from '../../lib/wiring/diagram';
+import {artPlacement, boundsOf, layoutOf, movePart, pinPlace, valueText} from '../../lib/wiring/diagram';
 import {readPreference, writePreference} from '../../lib/wiring/preferences';
 import {wirePath} from '../../lib/wiring/wire-path';
 import {LABEL_MODES, PartBody, PartPads, STATE_COLORS} from './part-shape.jsx';
@@ -32,6 +32,8 @@ const REFUSED_FLASH_MS = 1500;
 const WIRE_WIDTH = 0.14;
 /** The drag-and-drop type of a catalogue entry dragged onto the canvas; the data is the part id. */
 const PART_MIME = 'application/x-spotpear-part';
+/** A part narrower than this many pitches is drawn without its name above it (a junction dot). */
+const MIN_NAMED_WIDTH = 3;
 /** A finger held still this long opens the menu a right click opens. */
 const LONG_PRESS_MS = 550;
 /** The parts list carries this attribute: a placed part dropped on it is deleted. */
@@ -651,6 +653,8 @@ const WiringCanvas = props => {
                                     <PartBody
                                         part={part}
                                         layout={layoutOf(part, instance)}
+                                        flat={layoutOf(part)}
+                                        placement={artPlacement(part, instance)}
                                         selected={instance.id === selectedPart}
                                     />
                                 ) : (
@@ -736,7 +740,9 @@ const WiringCanvas = props => {
                                 part={catalogue[instance.part]}
                                 layout={layoutOf(catalogue[instance.part], instance)}
                                 instanceId={instance.id}
-                                name={instance.name}
+                                name={layoutOf(catalogue[instance.part]).width < MIN_NAMED_WIDTH ?
+                                    null : instance.name}
+                                value={valueText(catalogue[instance.part], instance)}
                                 note={catalogue[instance.part].layoutVerified === false ?
                                     intl.formatMessage(messages.unverified) : null}
                                 labelMode={labelMode}

@@ -6,6 +6,7 @@ name: DS18B20
 kind: module
 category: sensors
 description: Temperature sensor on one data wire (OneWire). Several can share the wire.
+art: art.svg
 pack: c3-header-ds18b20
 onboard: [pullup]
 headers:

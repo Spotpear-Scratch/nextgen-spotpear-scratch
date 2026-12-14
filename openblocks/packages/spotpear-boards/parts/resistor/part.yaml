@@ -1,0 +1,24 @@
+# A resistor. Its two ends are different wires: a supply through a resistor to ground is no short.
+part: 1
+id: resistor
+name: Resistor
+kind: passive
+category: basics
+description: Limits current (in line with an LED) or pulls a line up to a supply.
+art: art.svg
+element: resistor
+outline: { shape: rect, width: 6, height: 2 }
+params:
+  resistance:
+    type: number
+    label: Resistance
+    default: 220
+    min: 0
+    units: { Ω: 1, kΩ: 1000, MΩ: 1000000 }
+    presets: [220, 1000, 4700, 10000]
+headers:
+  - { id: a, side: left, unlabelled: true, pins: [A] }
+  - { id: b, side: right, unlabelled: true, pins: [B] }
+pins:
+  A: { type: passive }
+  B: { type: passive }

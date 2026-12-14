@@ -111,6 +111,19 @@ const outlineShape = (layout, grow, props) => {
 
 const bodyColor = part => BODY_COLORS[part.category] || DEFAULT_BODY;
 
+const artUrls = new WeakMap();
+
+/**
+ * A part's picture as an image address. An SVG shown as an image cannot run script or load anything, which is
+ * why a picture from another site's catalogue is never put into the page as markup.
+ * @param {object} part - the part definition
+ * @returns {string} a `data:` URL
+ */
+const artUrl = part => {
+    if (!artUrls.has(part)) artUrls.set(part, `data:image/svg+xml,${encodeURIComponent(part.artSvg)}`);
+    return artUrls.get(part);
+};
+
 /**
  * The text beside a pad.
  * @param {object} pin - the pin definition
@@ -150,7 +163,7 @@ const describeControl = control => {
 
 const CONTROL_SIZE = 0.9;
 
-const PartBody = ({part, layout, selected}) => (
+const PartBody = ({part, layout, selected, flat, placement}) => (
     <g>
         {selected ? outlineShape(layout, 0.3, {
             fill: 'none',
@@ -164,6 +177,16 @@ const PartBody = ({part, layout, selected}) => (
             stroke: 'rgba(0, 0, 0, 0.35)',
             strokeWidth: 0.06
         })}
+        {part.artSvg ? (
+            <image
+                href={artUrl(part)}
+                width={flat ? flat.width : layout.width}
+                height={flat ? flat.height : layout.height}
+                transform={placement}
+                preserveAspectRatio="none"
+                pointerEvents="none"
+            />
+        ) : null}
         {Object.keys(layout.controls).map(id => {
             const control = part.controls[id];
             const {x, y} = layout.controls[id];
@@ -193,6 +216,10 @@ const PartBody = ({part, layout, selected}) => (
 );
 
 PartBody.propTypes = {
+    // The part's layout before it was flipped or turned, and the SVG transform that places its picture: the
+    // picture is drawn for the part as its file describes it. Left out when the part is neither flipped nor turned.
+    flat: PropTypes.shape({width: PropTypes.number, height: PropTypes.number}),
+    placement: PropTypes.string,
     layout: PropTypes.shape({
         width: PropTypes.number,
         height: PropTypes.number,
@@ -201,6 +228,7 @@ PartBody.propTypes = {
         controls: PropTypes.objectOf(PropTypes.object)
     }).isRequired,
     part: PropTypes.shape({
+        artSvg: PropTypes.string,
         category: PropTypes.string,
         pins: PropTypes.objectOf(PropTypes.object),
         controls: PropTypes.objectOf(PropTypes.object)
@@ -212,12 +240,12 @@ PartBody.propTypes = {
 // know what the pointer is on. `states` marks pads while a wire is being drawn, a problem is pointed out or a net
 // is lit: 'source', 'ok', 'warning', 'refuse', 'problem' or 'net' by pin reference. `hot` is the pad under the
 // pointer, drawn larger.
-const PartPads = ({part, layout, instanceId, name, note, showLabels, labelMode, functions, hot, states}) => (
+const PartPads = ({part, layout, instanceId, name, note, value, showLabels, labelMode, functions, hot, states}) => (
     <g>
         {name ? (
             <text
                 x={layout.width / 2}
-                y={-0.5}
+                y={-0.5 - (value ? 0.7 : 0)}
                 textAnchor="middle"
                 fontSize={0.62}
                 fontWeight="bold"
@@ -231,22 +259,39 @@ const PartPads = ({part, layout, instanceId, name, note, showLabels, labelMode, 
                 {name}
             </text>
         ) : null}
-        {showLabels ? Object.keys(layout.pins).map(id => (
+        {(showLabels ? Object.keys(layout.pins) : []).filter(id => layout.pins[id].labelled !== false)
+            .map(id => (
+                <text
+                    key={id}
+                    dy="0.35em"
+                    fontSize={LABEL_SIZE}
+                    fill="#ffffff"
+                    stroke={bodyColor(part)}
+                    strokeWidth={0.16}
+                    strokeLinejoin="round"
+                    paintOrder="stroke"
+                    pointerEvents="none"
+                    {...labelProps(layout.pins[id])}
+                >
+                    {padLabel(part.pins[id], labelMode, functions && functions[`${instanceId}:${id}`])}
+                </text>
+            ))}
+        {value ? (
             <text
-                key={id}
-                dy="0.35em"
-                fontSize={LABEL_SIZE}
-                fill="#ffffff"
-                stroke={bodyColor(part)}
-                strokeWidth={0.16}
+                x={layout.width / 2}
+                y={-0.45}
+                textAnchor="middle"
+                fontSize={0.52}
+                fill="#575e75"
+                stroke="#f7f9fd"
+                strokeWidth={0.18}
                 strokeLinejoin="round"
                 paintOrder="stroke"
                 pointerEvents="none"
-                {...labelProps(layout.pins[id])}
             >
-                {padLabel(part.pins[id], labelMode, functions && functions[`${instanceId}:${id}`])}
+                {value}
             </text>
-        )) : null}
+        ) : null}
         {note ? (
             <text
                 x={layout.width / 2}
@@ -331,7 +376,9 @@ PartPads.propTypes = {
     note: PropTypes.string,
     part: PartBody.propTypes.part,
     showLabels: PropTypes.bool,
-    states: PropTypes.objectOf(PropTypes.string)
+    states: PropTypes.objectOf(PropTypes.string),
+    // The part's settings in a few words ("4.7 kΩ"), shown under its name.
+    value: PropTypes.string
 };
 
 PartPads.defaultProps = {

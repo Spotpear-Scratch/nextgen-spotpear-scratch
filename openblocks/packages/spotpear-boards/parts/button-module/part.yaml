@@ -1,10 +1,11 @@
 # A push button that joins its output to ground while pressed. Read it with the pin's pull-up switched on.
 part: 1
-id: button
-name: Button
+id: button-module
+name: Button module
 kind: module
 category: input
 description: Push button to ground. Reads low while pressed (use the pull-up).
+art: art.svg
 headers:
   - { id: J1, side: left, pins: [OUT, GND] }
 pins:

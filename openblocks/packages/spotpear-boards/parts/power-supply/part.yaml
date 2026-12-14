@@ -1,0 +1,23 @@
+# A supply besides the board's own: a bench supply, a battery pack, a USB power bank.
+part: 1
+id: power-supply
+name: Power supply
+kind: module
+category: power
+description: A separate supply for motors or lights. Join its ground to the board's ground.
+art: art.svg
+outline: { shape: rect, width: 6, height: 4 }
+params:
+  voltage:
+    type: number
+    label: Voltage
+    default: 5
+    min: 0
+    max: 48
+    units: { V: 1 }
+    presets: [3.3, 5]
+headers:
+  - { id: out, side: right, pins: [V+, GND] }
+pins:
+  V+: { type: power-out, volts: $voltage, label: + }
+  GND: { type: ground, label: '-' }

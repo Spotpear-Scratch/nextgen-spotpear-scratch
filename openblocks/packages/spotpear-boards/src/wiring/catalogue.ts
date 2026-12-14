@@ -20,6 +20,11 @@ const boardPartFiles = import.meta.glob<string>('../../boards/*/part.yaml', {
   query: '?raw',
   import: 'default',
 })
+const artFiles = import.meta.glob<string>(['../../parts/*/*.svg', '../../boards/*/art.svg'], {
+  eager: true,
+  query: '?raw',
+  import: 'default',
+})
 const ruleFiles = import.meta.glob<string>('../../rules/*.yaml', { eager: true, query: '?raw', import: 'default' })
 
 /** The rule set every diagram is checked with. */
@@ -66,6 +71,11 @@ export function loadBundledParts(): Catalogue {
     const part = assertPart(parseYaml(text, what), what)
     if (part.id !== folderOf(path)) throw new Error(`${what}: "id" must equal the folder name (got "${part.id}")`)
     if (Object.hasOwn(out, part.id)) throw new Error(`${what}: a part "${part.id}" already exists`)
+    if (part.art) {
+      const artPath = path.replace(/part\.yaml$/, part.art)
+      if (!Object.hasOwn(artFiles, artPath)) throw new Error(`${what}: "art" names ${part.art}, which is not there`)
+      part.artSvg = artFiles[artPath]
+    }
     return part
   }
   for (const [path, text] of Object.entries(partFiles)) {

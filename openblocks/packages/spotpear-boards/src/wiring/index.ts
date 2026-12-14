@@ -21,6 +21,7 @@ export {
 } from './geometry'
 export { buildNets, splitRef, type NetPin, type Nets } from './nets'
 export { bestUnit, formatParam, paramValue, resolvePart } from './params'
+export { placedLayout, ROUTE_STEP, routeDiagram, type RouteOptions, type WireRoute } from './route'
 export {
   assertDiagram,
   assertPart,

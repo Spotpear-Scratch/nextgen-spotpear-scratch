@@ -41,6 +41,14 @@ export type OutlineShape = (typeof OUTLINE_SHAPES)[number]
 export const DIRECTIONS = ['right', 'down', 'left', 'up'] as const
 export type Direction = (typeof DIRECTIONS)[number]
 
+/** Which way a wire leaves a pad; `any` for a pad with no body around it (a junction). */
+export const EXITS = [...DIRECTIONS, 'any'] as const
+export type Exit = (typeof EXITS)[number]
+
+/** What a two-pin part is, where the checker needs to know. */
+export const ELEMENTS = ['resistor', 'capacitor', 'diode', 'switch'] as const
+export type Element = (typeof ELEMENTS)[number]
+
 export const PARAM_TYPES = ['number', 'choice', 'boolean'] as const
 export type ParamType = (typeof PARAM_TYPES)[number]
 
@@ -103,13 +111,27 @@ export interface PartHeader {
   /** `at`: which way the row runs from the first pad (default `right`). */
   direction?: Direction
   /** `at`: which way wires leave the pads (default: away from the middle of the body). */
-  exit?: Direction
+  exit?: Exit
   /** `side`, `edge`: pitches to skip before the first pad. An `edge` row without it is centred on the edge. */
   offset?: number
   /** The distance between two pads, in pin pitches (default 1). */
   step?: number
   /** `side`, `edge`, `arc`: how far inside the outline the pads sit, in pin pitches (default 0: on the edge). */
   inset?: number
+  /** The pads carry no names: the artwork names the rows (a breadboard's 170 holes). */
+  unlabelled?: boolean
+}
+
+/** Which way round a part must be wired. */
+export interface PartPolarity {
+  /** The pin that goes to the higher voltage (an LED's anode). */
+  plus: string
+  /** The pin that goes towards ground (an LED's cathode). */
+  minus: string
+  /** A boolean parameter: the part is only polarised when it is set (an electrolytic capacitor). */
+  when?: string
+  /** The part burns out wired straight from a supply or an output to ground (an LED). */
+  seriesResistor?: boolean
 }
 
 /** The shape of a part's body. Sizes are in pin pitches. */
@@ -176,6 +198,13 @@ export interface PartDefinition {
   /** What a module carries besides the chip (`i2c-pullups`, `regulator`, `level-shifter`, `resistor`). */
   onboard?: string[]
   i2c?: PartI2c
+  /** What a two-pin part is electrically, where a check depends on it (a resistor makes a pull-up). */
+  element?: Element
+  polarity?: PartPolarity
+  /** The picture drawn on the body: an SVG file in the part's folder (`art.svg`). */
+  art?: string
+  /** That file's text, filled in when the part is loaded. Drawn as an image, never inlined. */
+  artSvg?: string
   /** The body's shape; a rectangle sized from the pads when absent. */
   outline?: PartOutline
   headers: PartHeader[]
@@ -230,6 +259,8 @@ export const CHECKS = [
   'i2c-pullup',
   'capability',
   'signal-clash',
+  'reversed-polarity',
+  'series-resistor',
 ] as const
 export type CheckName = (typeof CHECKS)[number]
 
@@ -267,6 +298,8 @@ export interface DiagramWire {
   from: string
   to: string
   color?: string
+  /** Points the wire is pinned to on its way, in order, in pin pitches: where the user dragged it. */
+  via?: [number, number][]
 }
 
 export interface Diagram {

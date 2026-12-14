@@ -7,6 +7,7 @@ name: BMP280 + AHT20
 kind: module
 category: sensors
 description: Temperature, air pressure and humidity over I2C.
+art: art.svg
 pack: c3-header-bmp280-aht20
 onboard: [i2c-pullups]
 i2c:

@@ -293,6 +293,116 @@ controls:
   })
 })
 
+describe('two-pin parts', () => {
+  const found = (d) => checkDiagram(d, CATALOGUE, RULES).map((v) => v.code)
+  test('a supply through a resistor to ground is no short', () => {
+    const d = diagram({ b: 'test-board', r: 'resistor' }, [['b:3V3', 'r:A']])
+    expect(connect(d, 'r:B', 'b:GND')).toEqual({ allowed: true, verdicts: [] })
+  })
+  test('an LED straight from a pin to ground wants a resistor; either side of it will do', () => {
+    const bare = diagram({ b: 'test-board', led: 'led' }, [
+      ['b:IO1', 'led:A'],
+      ['led:K', 'b:GND'],
+    ])
+    const finding = checkDiagram(bare, CATALOGUE, RULES).find((v) => v.code === 'NO-SERIES-RESISTOR')
+    expect(finding.level).toBe('warning')
+    expect(finding.message).toMatch(/^led is wired straight from b IO1 to ground/)
+    const before = diagram({ b: 'test-board', led: 'led', r: 'resistor' }, [
+      ['b:IO1', 'r:A'],
+      ['r:B', 'led:A'],
+      ['led:K', 'b:GND'],
+    ])
+    expect(found(before)).not.toContain('NO-SERIES-RESISTOR')
+    const after = diagram({ b: 'test-board', led: 'led', r: 'resistor' }, [
+      ['b:IO1', 'led:A'],
+      ['led:K', 'r:A'],
+      ['r:B', 'b:GND'],
+    ])
+    expect(found(after)).not.toContain('NO-SERIES-RESISTOR')
+  })
+  test('an LED the wrong way round is reported; a capacitor only when it is polarised', () => {
+    const led = diagram({ b: 'test-board', led: 'led', r: 'resistor' }, [
+      ['b:3V3', 'led:K'],
+      ['led:A', 'b:GND'],
+    ])
+    expect(found(led)).toContain('REVERSED-POLARITY')
+    const behindResistor = diagram({ b: 'test-board', led: 'led', r: 'resistor' }, [
+      ['b:IO1', 'r:A'],
+      ['r:B', 'led:K'],
+      ['led:A', 'b:GND'],
+    ])
+    expect(found(behindResistor)).toContain('REVERSED-POLARITY')
+    const rightWay = diagram({ b: 'test-board', led: 'led', r: 'resistor' }, [
+      ['b:IO1', 'r:A'],
+      ['r:B', 'led:A'],
+      ['led:K', 'b:GND'],
+    ])
+    expect(found(rightWay)).not.toContain('REVERSED-POLARITY')
+    const cap = diagram({ b: 'test-board', c: 'capacitor' }, [
+      ['b:3V3', 'c:N'],
+      ['c:P', 'b:GND'],
+    ])
+    expect(found(cap)).not.toContain('REVERSED-POLARITY')
+    cap.parts[1].config = { polarised: true }
+    expect(found(cap)).toContain('REVERSED-POLARITY')
+    cap.wires = [
+      { id: 'w1', from: 'b:3V3', to: 'c:P' },
+      { id: 'w2', from: 'c:N', to: 'b:GND' },
+    ]
+    expect(found(cap)).toEqual([])
+  })
+  test('resistors from SDA and SCL to a supply are the pull-ups of an I2C bus', () => {
+    const NO_PULLUPS = part(`
+part: 1
+id: bare-i2c
+name: Bare sensor
+kind: module
+headers: [{ id: h, side: left, pins: [VCC, GND, SDA, SCL] }]
+pins:
+  VCC: { type: power-in, needs: [3.0, 3.6] }
+  GND: { type: ground }
+  SDA: { type: open-drain, role: i2c.sda }
+  SCL: { type: open-drain, role: i2c.scl }
+`)
+    const catalogue = { ...CATALOGUE, 'bare-i2c': NO_PULLUPS }
+    const wires = [
+      ['b:3V3', 's:VCC'],
+      ['b:GND', 's:GND'],
+      ['b:IO1', 's:SDA'],
+      ['b:IO2', 's:SCL'],
+    ]
+    const bare = diagram({ b: 'test-board', s: 'bare-i2c' }, wires)
+    expect(checkDiagram(bare, catalogue, RULES).map((v) => v.code)).toContain('I2C-PULLUP')
+    const pulled = diagram({ b: 'test-board', s: 'bare-i2c', r1: 'resistor', r2: 'resistor' }, [
+      ...wires,
+      ['b:IO1', 'r1:A'],
+      ['r1:B', 'b:3V3'],
+      ['b:IO2', 'r2:A'],
+      ['r2:B', 'b:3V3'],
+    ])
+    expect(checkDiagram(pulled, catalogue, RULES).map((v) => v.code)).not.toContain('I2C-PULLUP')
+  })
+  test('a supply set to 12 V is refused on a 3.3 V pin; a junction joins what is wired to it', () => {
+    const d = diagram({ b: 'test-board', psu: 'power-supply', j: 'junction', s: 'servo' }, [['psu:V+', 'j:J']])
+    d.parts[1].config = { voltage: 12 }
+    const hot = connect(d, 'j:J', 'b:IO1')
+    expect(hot.allowed).toBe(false)
+    expect(hot.verdicts[0].code).toBe('OVER-VOLTAGE')
+    d.parts[1].config = { voltage: 5 }
+    expect(connect(d, 'j:J', 's:V+').allowed).toBe(true)
+  })
+  test('a breadboard column half is one wire; the groove separates the halves', () => {
+    const d = diagram({ b: 'test-board', bb: 'breadboard' }, [['b:3V3', 'bb:a3']])
+    expect(connect(d, 'bb:e3', 'b:GND').allowed).toBe(false)
+    expect(connect(d, 'bb:f3', 'b:GND').allowed).toBe(true)
+    expect(connect(d, 'bb:a4', 'b:GND').allowed).toBe(true)
+    const layout = layoutPart(CATALOGUE.breadboard)
+    expect(layout.pins.a1).toMatchObject({ x: 1, y: 1, ny: -1, labelled: false })
+    expect(layout.pins.j17).toMatchObject({ x: 17, y: 11, ny: 1 })
+    expect(layoutPart(CATALOGUE.junction).pins.J).toMatchObject({ x: 1, y: 1, nx: 0, ny: 0 })
+  })
+})
+
 describe('what a pad is used for', () => {
   test('a part pin by its role, a board pin by what it is wired to', () => {
     const rules = bundledRules()
@@ -471,7 +581,7 @@ describe('checkConnection', () => {
     const noPwm = connect(d, 'servo:SIG', 'b:IN5')
     expect(noPwm.allowed).toBe(false)
     expect(noPwm.verdicts[0].message).toBe('b IN5 cannot do pwm, which servo SIG needs. Pick a pin that can.')
-    const led = connect(diagram({ b: 'test-board', led: 'led' }), 'led:SIG', 'b:IN5')
+    const led = connect(diagram({ b: 'test-board', led: 'led-module' }), 'led:SIG', 'b:IN5')
     expect(codes(led.verdicts)).toEqual(['INPUT-ONLY-PIN'])
   })
   test('a pad that must stay unconnected, a boot pin and a pin wired to a supply', () => {

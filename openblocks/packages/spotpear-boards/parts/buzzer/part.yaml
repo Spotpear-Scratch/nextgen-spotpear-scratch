@@ -5,6 +5,7 @@ name: Buzzer
 kind: module
 category: sound
 description: Passive piezo buzzer. Plays tones and simple melodies.
+art: art.svg
 pack: c3-header-buzzer
 headers:
   - { id: legs, side: left, pins: [SIG, GND] }

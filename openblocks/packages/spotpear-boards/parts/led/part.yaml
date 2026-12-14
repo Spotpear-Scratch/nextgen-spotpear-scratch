@@ -1,13 +1,17 @@
-# An LED on a module board with its series resistor: the signal pin lights it.
+# A bare LED: it needs a resistor in its line, and it only lights one way round.
 part: 1
 id: led
 name: LED
-kind: module
-category: lights
-description: A light with its resistor on board. On when the pin is high.
-onboard: [resistor]
+kind: passive
+category: basics
+description: A bare LED. Put a resistor in its line; the long leg (+) goes towards the pin.
+art: art.svg
+element: diode
+polarity: { plus: A, minus: K, seriesResistor: true }
+outline: { shape: rect, width: 5, height: 2 }
 headers:
-  - { id: J1, side: left, pins: [SIG, GND] }
+  - { id: a, side: left, pins: [A] }
+  - { id: k, side: right, pins: [K] }
 pins:
-  SIG: { type: in, role: digital.in, label: S }
-  GND: { type: ground, label: '-' }
+  A: { type: passive, label: '+' }
+  K: { type: passive, label: '-' }

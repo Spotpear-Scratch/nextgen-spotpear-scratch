@@ -23,6 +23,11 @@ const messages = defineMessages({
         defaultMessage: 'not connected',
         description: 'Shown beside a pin that has no wire'
     },
+    pinsInUse: {
+        id: 'gui.wiring.pinsInUse',
+        defaultMessage: '{used} of {total} in use',
+        description: 'Shown for a part with many pads (a breadboard), whose unused pads are not listed'
+    },
     turn: {id: 'gui.wiring.partTurn', defaultMessage: 'Turn', description: 'Button: rotate the part'},
     flip: {id: 'gui.wiring.partFlip', defaultMessage: 'Flip', description: 'Button: mirror the part left to right'},
     duplicate: {
@@ -230,6 +235,8 @@ ParamField.propTypes = {
     value: PropTypes.oneOfType([PropTypes.number, PropTypes.string, PropTypes.bool]).isRequired
 };
 
+const MANY_PINS = 24;
+
 const WiringProperties = props => {
     const {
         bindings,
@@ -258,6 +265,10 @@ const WiringProperties = props => {
 
     let body;
     if (instance) {
+        const pinRows = part ? part.headers.flatMap(header => header.pins)
+            .map(id => ({id, others: connectionsOf(`${instance.id}:${id}`)})) : [];
+        // A breadboard has far more pads than fit in the pane: only those with a wire are listed.
+        const manyPins = pinRows.length > MANY_PINS;
         body = (
             <React.Fragment>
                 <NameBox
@@ -328,25 +339,30 @@ const WiringProperties = props => {
                 {part ? (
                     <React.Fragment>
                         <h3 className={styles.categoryTitle}>{intl.formatMessage(messages.pins)}</h3>
+                        {manyPins ? (
+                            <p className={styles.muted}>
+                                {intl.formatMessage(messages.pinsInUse, {
+                                    used: pinRows.filter(row => row.others.length).length,
+                                    total: pinRows.length
+                                })}
+                            </p>
+                        ) : null}
                         <ul className={styles.pinList}>
-                            {part.headers.flatMap(header => header.pins).map(id => {
-                                const others = connectionsOf(`${instance.id}:${id}`);
-                                return (
-                                    <li
-                                        key={id}
-                                        className={styles.pinRow}
+                            {pinRows.filter(row => !manyPins || row.others.length).map(({id, others}) => (
+                                <li
+                                    key={id}
+                                    className={styles.pinRow}
+                                >
+                                    <span className={styles.pinLabel}>{part.pins[id].label}</span>
+                                    <span
+                                        className={classNames(styles.pinTarget, {
+                                            [styles.muted]: !others.length
+                                        })}
                                     >
-                                        <span className={styles.pinLabel}>{part.pins[id].label}</span>
-                                        <span
-                                            className={classNames(styles.pinTarget, {
-                                                [styles.muted]: !others.length
-                                            })}
-                                        >
-                                            {others.length ? others.join(', ') : intl.formatMessage(messages.free)}
-                                        </span>
-                                    </li>
-                                );
-                            })}
+                                        {others.length ? others.join(', ') : intl.formatMessage(messages.free)}
+                                    </span>
+                                </li>
+                            ))}
                         </ul>
                     </React.Fragment>
                 ) : null}

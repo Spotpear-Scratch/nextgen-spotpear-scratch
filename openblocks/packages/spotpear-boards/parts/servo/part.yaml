@@ -6,6 +6,7 @@ name: Servo
 kind: module
 category: motors
 description: Hobby servo (SG90 and similar). Turns to an angle from 0 to 180 degrees.
+art: art.svg
 pack: c3-header-servo
 headers:
   - { id: lead, side: left, pins: [GND, V+, SIG] }

@@ -1,0 +1,16 @@
+# A bare push button: its two ends are joined while it is pressed.
+part: 1
+id: push-button
+name: Push button
+kind: passive
+category: input
+description: A bare button. One end to the pin, the other to ground; read it with the pull-up on.
+art: art.svg
+element: switch
+outline: { shape: rect, width: 5, height: 2 }
+headers:
+  - { id: a, side: left, unlabelled: true, pins: [A] }
+  - { id: b, side: right, unlabelled: true, pins: [B] }
+pins:
+  A: { type: passive }
+  B: { type: passive }

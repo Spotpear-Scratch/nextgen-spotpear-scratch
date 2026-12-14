@@ -6,6 +6,7 @@ name: NeoPixel
 kind: module
 category: lights
 description: WS2812 LED strip or ring. Every pixel takes its own colour from one data wire.
+art: art.svg
 pack: c3-header-neopixel
 headers:
   - { id: in, side: left, pins: [GND, VCC, DIN] }

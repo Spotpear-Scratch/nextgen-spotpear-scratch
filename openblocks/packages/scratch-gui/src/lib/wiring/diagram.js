@@ -3,7 +3,7 @@
  * wires between their pins, and the edits the tab makes to them. Every function returns a new diagram; nothing
  * here knows about React or the VM. Positions are in pin pitches (one unit = the distance between two pads).
  */
-import {flipLayout, layoutPart, rotateLayout} from '@spotpear/boards';
+import {flipLayout, formatParam, layoutPart, paramValue, rotateLayout} from '@spotpear/boards';
 
 /** The instance id of the programmable board: the board chosen in the editor, placed without being asked for. */
 const BOARD_INSTANCE = 'board';
@@ -46,6 +46,37 @@ const layoutOf = (part, placed = null) => {
     }
     return cache[key];
 };
+
+/**
+ * The SVG transform that puts a picture drawn for the unturned part onto the part as it is placed.
+ * @param {object} part - the part definition
+ * @param {?{rotation: ?number, flip: ?boolean}} placed - the instance
+ * @returns {?string} the transform, or null for a part that is neither flipped nor turned
+ */
+const artPlacement = (part, placed) => {
+    const rotation = (placed && placed.rotation) || 0;
+    const flip = Boolean(placed && placed.flip);
+    if (!rotation && !flip) return null;
+    const {width, height} = layoutOf(part);
+    const turn = {
+        0: '',
+        90: `translate(${height} 0) rotate(90)`,
+        180: `translate(${width} ${height}) rotate(180)`,
+        270: `translate(0 ${width}) rotate(270)`
+    }[rotation];
+    return `${turn}${flip ? ` translate(${width} 0) scale(-1 1)` : ''}`.trim();
+};
+
+/**
+ * A placed part's settings in a few words, for the drawing: "4.7 kΩ", "5 V".
+ * @param {object} part - the part definition
+ * @param {object} instance - the placed part
+ * @returns {string} the number settings, or an empty string for a part that has none
+ */
+const valueText = (part, instance) => Object.values(part.params || {})
+    .filter(param => param.type === 'number' && param.units)
+    .map(param => formatParam(param, paramValue(param, instance.config)))
+    .join(' · ');
 
 /**
  * Where a pin of a placed part is on the canvas.
@@ -313,6 +344,7 @@ export {
     WIRE_COLORS,
     addPart,
     addWire,
+    artPlacement,
     boundsOf,
     colorWire,
     configurePart,
@@ -328,5 +360,6 @@ export {
     removeWire,
     renamePart,
     rotatePart,
+    valueText,
     wireColorFor
 };

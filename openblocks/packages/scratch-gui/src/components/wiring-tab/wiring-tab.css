@@ -284,8 +284,9 @@ $wiring-pane-width: 15rem;
 
 .catalogue-list,
 .properties-body {
+    /* Must have some height (recalculated by flex-grow) in order to scroll */
+    height: 0;
     flex-grow: 1;
-    min-height: 0;
     overflow-y: auto;
 }
 

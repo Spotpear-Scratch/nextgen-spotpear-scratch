@@ -1,0 +1,22 @@
+# A potentiometer as a voltage divider: the wiper gives a voltage between its two ends.
+part: 1
+id: potentiometer
+name: Potentiometer
+kind: passive
+category: input
+description: A knob. Ends to 3.3 V and ground, the middle pin to an analog input.
+art: art.svg
+outline: { shape: rect, width: 6, height: 5 }
+params:
+  resistance:
+    type: number
+    label: Resistance
+    default: 10000
+    min: 0
+    units: { Ω: 1, kΩ: 1000, MΩ: 1000000 }
+headers:
+  - { id: legs, side: bottom, step: 2, pins: [A, W, B] }
+pins:
+  A: { type: passive, label: '1' }
+  W: { type: passive, role: analog.out, label: W }
+  B: { type: passive, label: '2' }

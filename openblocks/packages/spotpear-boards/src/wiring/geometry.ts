@@ -15,6 +15,8 @@ export interface PinPlace {
   ny: number
   /** The distance to the next pad of the row, in pin pitches: how much room a label has. */
   room: number
+  /** False for a pad whose name is not drawn. */
+  labelled?: boolean
 }
 
 /** A body's shape with its measures, in the same coordinates as the pins. */
@@ -62,7 +64,7 @@ const sideOf = (nx: number, ny: number): HeaderSide => {
   return ny >= 0 ? 'bottom' : 'top'
 }
 
-const place = (x: number, y: number, nx: number, ny: number, room: number): PinPlace => ({
+const place = (x: number, y: number, nx: number, ny: number, room: number, labelled?: boolean): PinPlace => ({
   x: round(x),
   y: round(y),
   side: sideOf(nx, ny),
@@ -70,6 +72,7 @@ const place = (x: number, y: number, nx: number, ny: number, room: number): PinP
   nx: round(nx) + 0,
   ny: round(ny) + 0,
   room,
+  ...(labelled === false ? { labelled } : {}),
 })
 
 /**
@@ -179,7 +182,7 @@ export function layoutPart(part: PartDefinition): PartLayout {
       header.pins.forEach((pin, i) => {
         const x = startX + dx * i * step
         const y = startY + dy * i * step
-        let [nx, ny] = header.exit ? VECTORS[header.exit] : [0, 0]
+        let [nx, ny] = header.exit && header.exit !== 'any' ? VECTORS[header.exit] : [0, 0]
         if (!header.exit) {
           // Away from the middle of the body, across the way the row runs.
           if (dx !== 0) ny = y >= height / 2 ? 1 : -1
@@ -188,6 +191,9 @@ export function layoutPart(part: PartDefinition): PartLayout {
         pins[pin] = place(x, y, nx, ny, step)
       })
     }
+  }
+  for (const header of part.headers) {
+    if (header.unlabelled) for (const pin of header.pins) pins[pin].labelled = false
   }
   const controls: Record<string, ControlPlace> = {}
   for (const control of Object.values(part.controls ?? {})) {
@@ -211,7 +217,7 @@ export function rotateLayout(layout: PartLayout, rotation: number): PartLayout {
     const pins: Record<string, PinPlace> = {}
     for (const [id, pin] of Object.entries(current.pins)) {
       const [x, y] = turn(pin.x, pin.y)
-      pins[id] = place(x, y, -pin.ny, pin.nx, pin.room)
+      pins[id] = place(x, y, -pin.ny, pin.nx, pin.room, pin.labelled)
     }
     const controls: Record<string, ControlPlace> = {}
     for (const [id, control] of Object.entries(current.controls)) {
@@ -239,7 +245,7 @@ export function flipLayout(layout: PartLayout): PartLayout {
   const { width } = layout
   const pins: Record<string, PinPlace> = {}
   for (const [id, pin] of Object.entries(layout.pins)) {
-    pins[id] = place(width - pin.x, pin.y, -pin.nx, pin.ny, pin.room)
+    pins[id] = place(width - pin.x, pin.y, -pin.nx, pin.ny, pin.room, pin.labelled)
   }
   const controls: Record<string, ControlPlace> = {}
   for (const [id, control] of Object.entries(layout.controls)) {

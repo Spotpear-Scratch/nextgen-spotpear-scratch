@@ -10,6 +10,7 @@
  * failure, and a diagram without findings is not a promise that the circuit is safe.
  */
 import { buildNets, membersOf, netAt, pinAt, type NetPin, type Nets } from './nets'
+import { paramValue } from './params'
 import type {
   Catalogue,
   CheckName,
@@ -37,6 +38,8 @@ const CHECK_LEVELS: Record<CheckName, Level> = {
   'i2c-pullup': 'info',
   capability: 'refuse',
   'signal-clash': 'refuse',
+  'reversed-polarity': 'warning',
+  'series-resistor': 'warning',
 }
 
 /** Protections no rule set can lower or switch off: a downloaded catalogue must not be able to allow a short. */
@@ -447,7 +450,18 @@ function checkWhole(diagram: Diagram, ctx: Context): Verdict[] {
       }
     }
     const members = membersOf(nets, netAt(nets, netId))
-    if (pullupLevel && !members.some((m) => (m.part.onboard ?? []).includes('i2c-pullups'))) {
+    // Pull-ups are on a module that says so, or a resistor from the line to a supply.
+    const pulledUp = members.some(
+      (m) =>
+        (m.part.onboard ?? []).includes('i2c-pullups') ||
+        (m.part.element === 'resistor' &&
+          Object.keys(m.part.pins).some(
+            (other) =>
+              other !== m.pin.id &&
+              membersOf(nets, netAt(nets, `${m.instance.id}:${other}`)).some((far) => far.pin.type === 'power-out'),
+          )),
+    )
+    if (pullupLevel && !pulledUp) {
       out.push(
         verdict(
           'I2C-PULLUP',
@@ -455,6 +469,62 @@ function checkWhole(diagram: Diagram, ctx: Context): Verdict[] {
           'No part on this I2C bus says it has pull-up resistors. If the parts are not found, add 4.7 kΩ pull-ups on SDA and SCL.',
           sdaPins,
           {},
+        ),
+      )
+    }
+  }
+
+  // Parts that only work one way round, and parts that need a resistor in their line.
+  const reversedLevel = levelOf(rules, 'reversed-polarity')
+  const seriesLevel = levelOf(rules, 'series-resistor')
+  for (const instance of diagram.parts) {
+    const plusRef = `${instance.id}:`
+    const sample = [...nets.pins.values()].find((p) => p.instance === instance)
+    const polarity = sample?.part.polarity
+    if (!sample || !polarity) continue
+    const when = polarity.when ? sample.part.params?.[polarity.when] : undefined
+    if (when && paramValue(when, instance.config) !== true) continue
+    const plus = pinAt(nets, plusRef + polarity.plus)
+    const minus = pinAt(nets, plusRef + polarity.minus)
+    const others = (p: NetPin): NetPin[] => membersOf(nets, netOf(p)).filter((m) => m.instance !== instance)
+    // What a pin reaches when a resistor in its line is counted as part of the line.
+    const beyond = (p: NetPin): NetPin[] =>
+      others(p).flatMap((m) =>
+        m.part.element === 'resistor'
+          ? [
+              m,
+              ...Object.keys(m.part.pins)
+                .filter((id) => id !== m.pin.id)
+                .flatMap((id) => membersOf(nets, netAt(nets, `${m.instance.id}:${id}`)))
+                .filter((far) => far.instance !== instance && far.instance !== m.instance),
+            ]
+          : [m],
+      )
+    const isDrive = (m: NetPin): boolean => ['power-out', 'out', 'io'].includes(m.pin.type)
+    const drive = (p: NetPin): NetPin | undefined => others(p).find(isDrive)
+    const ground = (p: NetPin): NetPin | undefined => others(p).find((m) => m.pin.type === 'ground')
+    const wrongSupply = beyond(minus).find(isDrive)
+    const wrongGround = beyond(plus).find((m) => m.pin.type === 'ground')
+    if (reversedLevel && wrongSupply && wrongGround) {
+      out.push(
+        verdict(
+          'REVERSED-POLARITY',
+          reversedLevel,
+          '{part} is the wrong way round: {plus} is on ground and {minus} is on {source}. Turn it round.',
+          [plus, minus],
+          { part: instance.name, plus: nameOf(plus), minus: nameOf(minus), source: nameOf(wrongSupply) },
+        ),
+      )
+    }
+    const source = drive(plus)
+    if (seriesLevel && polarity.seriesResistor && source && ground(minus)) {
+      out.push(
+        verdict(
+          'NO-SERIES-RESISTOR',
+          seriesLevel,
+          '{part} is wired straight from {source} to ground. Without a resistor in its line it takes too much current: put a resistor (220 Ω to 1 kΩ) between them.',
+          [plus, minus],
+          { part: instance.name, source: nameOf(source) },
         ),
       )
     }
