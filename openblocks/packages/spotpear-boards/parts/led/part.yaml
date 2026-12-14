@@ -1,0 +1,13 @@
+# An LED on a module board with its series resistor: the signal pin lights it.
+part: 1
+id: led
+name: LED
+kind: module
+category: basic
+description: A light with its resistor on board. On when the pin is high.
+onboard: [resistor]
+headers:
+  - { id: J1, side: left, pins: [SIG, GND] }
+pins:
+  SIG: { type: in, role: digital.in, label: S }
+  GND: { type: ground, label: '-' }

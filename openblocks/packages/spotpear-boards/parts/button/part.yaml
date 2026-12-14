@@ -1,0 +1,12 @@
+# A push button that joins its output to ground while pressed. Read it with the pin's pull-up switched on.
+part: 1
+id: button
+name: Button
+kind: module
+category: basic
+description: Push button to ground. Reads low while pressed (use the pull-up).
+headers:
+  - { id: J1, side: left, pins: [OUT, GND] }
+pins:
+  OUT: { type: open-drain, role: digital.out, label: S }
+  GND: { type: ground, label: '-' }

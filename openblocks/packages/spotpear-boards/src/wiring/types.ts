@@ -1,0 +1,248 @@
+/**
+ * The wiring model (docs/design-wiring.md): a **part** is a board, a module or a passive helper described by its
+ * pins and headers (`part.yaml`); a **diagram** places part instances and joins their pins with wires; a **rule
+ * set** says which joins are refused and why. Everything here is plain data: the checker derives the electrical
+ * consequences from the facts a part states, so a part author rarely writes a rule.
+ */
+
+export const PART_VERSION = 1
+export const RULES_VERSION = 1
+export const DIAGRAM_VERSION = 1
+
+/** What a pin is electrically. The matrix of a rule set is keyed by these. */
+export const PIN_TYPES = [
+  'power-out', // supplies a rail (a board's 3V3 pad)
+  'power-in', // needs a supply (a module's VCC)
+  'ground',
+  'out', // push-pull output that always drives
+  'in', // input that never drives
+  'io', // a processor pin: input or output as the program says
+  'open-drain', // pulls low or lets go (I2C lines, a button to ground)
+  'analog', // analog input
+  'passive', // no behaviour of its own (a breadboard hole)
+  'nc', // must stay unconnected (pads wired to the flash chip)
+] as const
+export type PinType = (typeof PIN_TYPES)[number]
+
+export const PART_KINDS = ['board', 'module', 'passive'] as const
+export type PartKind = (typeof PART_KINDS)[number]
+
+/** `refuse` rejects a wire as it is drawn; `error` lets the diagram stand but blocks an upload. */
+export const LEVELS = ['refuse', 'error', 'warning', 'info'] as const
+export type Level = (typeof LEVELS)[number]
+
+export const HEADER_SIDES = ['left', 'right', 'top', 'bottom'] as const
+export type HeaderSide = (typeof HEADER_SIDES)[number]
+
+export interface PartPin {
+  /** The key in `pins`: what a wire names (`board:IO6`). */
+  id: string
+  /** The text printed on the part (silk screen); the id when not given. */
+  label: string
+  type: PinType
+  /** The level the pin supplies or drives, in volts (`power-out`, `out`, `io`). */
+  volts?: number
+  /** The highest voltage the pin withstands. Unknown when absent: the voltage check then says nothing. */
+  tolerates?: number
+  /** `power-in`: the supply range `[min, max]` in volts. */
+  needs?: [number, number]
+  /** Milliamps: what a `power-out` can supply, what a `power-in` draws. */
+  current?: number
+  /** A module pin's fixed signal role (`i2c.sda`, `uart.tx`, `pwm.in`): keys of a rule set's `signals`. */
+  role?: string
+  /** A board pin's capabilities (`digital`, `pwm`, `adc`, `i2c`, `uart`, `spi`). */
+  caps?: string[]
+  /** Processor GPIO number (boards). */
+  gpio?: number
+  /** The logical pin id the firmware and the pin dropdowns use (the manifest's `pins[].id`). */
+  firmwareId?: number
+  /** Keys of a rule set's `tags` (`strapping`, `console`, `flash`). */
+  tags?: string[]
+  /** The part does not work with this pin left open. */
+  mustConnect?: boolean
+  note?: string
+}
+
+/** A row of pins in physical order; positions are computed from the side and the order. */
+export interface PartHeader {
+  id: string
+  side: HeaderSide
+  /** Pin ids from the first to the last pad (top to bottom on `left`/`right`, left to right on `top`/`bottom`). */
+  pins: string[]
+  /** Pads to skip before the first pin, in pin pitches. */
+  offset?: number
+}
+
+export interface PartI2c {
+  /** The addresses the part can be set to; the first is the default. */
+  addresses: number[]
+  /** Addresses of further chips on the module, always present (the AHT20 beside a BMP280). */
+  fixed?: number[]
+}
+
+export interface PartDefinition {
+  part: typeof PART_VERSION
+  /** kebab-case, unique in a catalogue. */
+  id: string
+  name: string
+  kind: PartKind
+  /** Catalogue heading (`sensors`, `actuators`, `prototyping`). */
+  category?: string
+  description?: string
+  /** Definition version saved with every instance in a project. */
+  version: string
+  /** The block pack the part loads in the Code tab. */
+  pack?: string
+  /** What a module carries besides the chip (`i2c-pullups`, `regulator`, `level-shifter`, `resistor`). */
+  onboard?: string[]
+  i2c?: PartI2c
+  headers: PartHeader[]
+  pins: Record<string, PartPin>
+  /** Groups of pin ids joined inside the part (several GND pads, a breadboard rail). */
+  internal?: string[][]
+  /** Rule-set ids the part asks for besides the catalogue default. */
+  profiles?: string[]
+  /** False when the pad order was not checked against the hardware: the drawing says so. */
+  layoutVerified?: boolean
+}
+
+/** One cell of the type matrix. */
+export interface MatrixRule {
+  a: PinType
+  b: PinType
+  level: Level
+  code: string
+  /** `{a}` and `{b}` name the two pins; `{a.volts}`, `{b.volts}` their levels. */
+  message: string
+}
+
+export interface SignalRule {
+  /** The roles this one may share a net with (TX joins RX). */
+  joins?: string[]
+  /** Several pins with this same role may share a net (I2C lines, a PWM signal to two servos). */
+  shared?: boolean
+  /** The capability a board pin needs to carry the signal (`i2c`, `pwm`, `adc`). */
+  needs?: string
+  /** A sentence added to a refusal (`TX goes to the other side's RX.`). */
+  hint?: string
+}
+
+export interface TagRule {
+  level: Level
+  code: string
+  message: string
+}
+
+/** The named checks the engine implements; a rule set only sets their level. */
+export const CHECKS = [
+  'voltage',
+  'undervoltage',
+  'rail-current',
+  'unpowered-part',
+  'must-connect',
+  'i2c-address-clash',
+  'i2c-pullup',
+  'capability',
+  'signal-clash',
+] as const
+export type CheckName = (typeof CHECKS)[number]
+
+export interface RuleSet {
+  rules: typeof RULES_VERSION
+  id: string
+  matrix: MatrixRule[]
+  signals: Record<string, SignalRule>
+  /** A check left out keeps its built-in level; `off` disables it unless it is a protection. */
+  checks: Partial<Record<CheckName, Level | 'off'>>
+  tags: Record<string, TagRule>
+}
+
+export interface DiagramPart {
+  /** Stable instance id, unique in the diagram; what wires and blocks refer to. */
+  id: string
+  /** The part definition's id. */
+  part: string
+  /** The definition version the instance was placed with. */
+  version?: string
+  name: string
+  x: number
+  y: number
+  /** Degrees clockwise: 0, 90, 180 or 270. */
+  rotation?: number
+  /** Per-instance settings (`address` for an I2C part). */
+  config?: Record<string, number | string | boolean>
+}
+
+export interface DiagramWire {
+  id: string
+  /** `<instance>:<pin>`. */
+  from: string
+  to: string
+  color?: string
+}
+
+export interface Diagram {
+  version: typeof DIAGRAM_VERSION
+  parts: DiagramPart[]
+  wires: DiagramWire[]
+}
+
+/** A pin of a placed part. */
+export interface PinRef {
+  /** `<instance>:<pin>`. */
+  ref: string
+  instance: string
+  pin: string
+}
+
+/** One finding of the checker. */
+export interface Verdict {
+  /** Stable code, upper case (`SHORT-CIRCUIT`); also the translation id. */
+  code: string
+  level: Level
+  /** The English message, placeholders filled in. */
+  message: string
+  /** The pins the finding is about (`<instance>:<pin>`), for highlighting. */
+  pins: string[]
+  /** The part instances the finding is about. */
+  parts: string[]
+  /** The values the message was built from, for a translated message. */
+  values: Record<string, string>
+}
+
+/** A set of pins that are electrically one node. */
+export interface Net {
+  /** The lowest pin reference of the net, as a stable name. */
+  id: string
+  pins: string[]
+}
+
+/** Where a module pin ends up on the programmable board. */
+export interface PinBinding {
+  instance: string
+  pin: string
+  role: string | null
+  /** The board pin on the same net; null when the pin reaches no board pin, or more than one. */
+  boardPin: { instance: string; pin: string; label: string; gpio: number | null; firmwareId: number | null } | null
+}
+
+/** A bus the wiring implies (an I2C bus from where SDA and SCL of its parts land). */
+export interface DerivedBus {
+  protocol: 'i2c' | 'uart'
+  /** Role -> board pin id (`sda`, `scl` or `tx`, `rx`). */
+  pins: Record<string, string>
+  /** The part instances on the bus. */
+  parts: string[]
+}
+
+export interface WiringBindings {
+  /** The instance id of the programmable board, or null when the diagram has none. */
+  board: string | null
+  pins: PinBinding[]
+  buses: DerivedBus[]
+  /** The block packs the placed parts ask for, without duplicates. */
+  packs: string[]
+}
+
+/** The part definitions a diagram is checked against, by id. */
+export type Catalogue = Readonly<Record<string, PartDefinition | undefined>>

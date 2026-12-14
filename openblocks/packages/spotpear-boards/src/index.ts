@@ -207,3 +207,4 @@ export {
   upgradeSprite,
 } from './upgrades'
 export type { AppliedStep, UpgradeBoard, UpgradeFile, UpgradeReport, UpgradeRule, UpgradeStep } from './upgrades'
+export * from './wiring/index'

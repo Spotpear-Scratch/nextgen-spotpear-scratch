@@ -1,0 +1,13 @@
+# A passive piezo buzzer: it sounds at the frequency of the signal it is given.
+part: 1
+id: buzzer
+name: Buzzer
+kind: module
+category: actuators
+description: Passive piezo buzzer. Plays tones and simple melodies.
+pack: c3-header-buzzer
+headers:
+  - { id: legs, side: left, pins: [SIG, GND] }
+pins:
+  SIG: { type: in, role: pwm.in, label: '+' }
+  GND: { type: ground, label: '-' }

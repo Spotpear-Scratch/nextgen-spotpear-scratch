@@ -1,0 +1,26 @@
+# The two power rails of a breadboard: every hole of a rail is the same wire.
+part: 1
+id: breadboard-rails
+name: Breadboard rails
+kind: passive
+category: prototyping
+description: Two rails that carry power and ground to several parts.
+headers:
+  - { id: plus, side: top, pins: [P1, P2, P3, P4, P5, P6] }
+  - { id: minus, side: bottom, pins: [N1, N2, N3, N4, N5, N6] }
+pins:
+  P1: { type: passive, label: '+' }
+  P2: { type: passive, label: '+' }
+  P3: { type: passive, label: '+' }
+  P4: { type: passive, label: '+' }
+  P5: { type: passive, label: '+' }
+  P6: { type: passive, label: '+' }
+  N1: { type: passive, label: '-' }
+  N2: { type: passive, label: '-' }
+  N3: { type: passive, label: '-' }
+  N4: { type: passive, label: '-' }
+  N5: { type: passive, label: '-' }
+  N6: { type: passive, label: '-' }
+internal:
+  - [P1, P2, P3, P4, P5, P6]
+  - [N1, N2, N3, N4, N5, N6]

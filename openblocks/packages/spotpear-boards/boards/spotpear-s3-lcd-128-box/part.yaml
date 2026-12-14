@@ -1,0 +1,35 @@
+# The S3 BOX as a wiring part. GPIO numbers, firmware pin ids and capabilities of the IO pads come from
+# manifest.json (pins of the same name); this file adds the electrical facts and the pads.
+#
+# Pads per the vendor schematic (ESP32S3-1.28inch-BOX.pdf): the four-pin header P5 (V_BAT, TXD_4G, RXD_4G, GND)
+# and the single pads P7 GND, P8 VCC3.3 (the regulator's output), P9..P11, P12 VCC_IN (the switched, unregulated
+# rail: USB through a diode, or the battery), P13 and P14. Where the pads sit on the board is not documented and
+# the power pads' silk names are not known: `layoutVerified` stays false, and the labels below are the net names.
+part: 1
+id: spotpear-s3-lcd-128-box
+name: SpotPear S3-1.28 LCD BOX
+kind: board
+category: controllers
+layoutVerified: false
+pinDefaults:
+  # ESP32-S3 pins work at 3.3 V and are not 5 V tolerant (3.6 V absolute maximum).
+  io: { volts: 3.3, tolerates: 3.6 }
+headers:
+  - { id: pads, side: right, pins: [P14, P9, P13, P11, P10] }
+  - { id: power, side: left, pins: [3V3, VIN, GND] }
+  - { id: P5, side: bottom, pins: [VBAT, TX, RX, GND2] }
+pins:
+  P14: { type: io }
+  P9: { type: io, tags: [caution] }
+  P13: { type: io, tags: [strapping] }
+  P11: { type: io, tags: [console] }
+  P10: { type: io, tags: [console] }
+  TX: { type: io }
+  RX: { type: io }
+  GND: { type: ground }
+  GND2: { type: ground, label: GND }
+  3V3: { type: power-out, volts: 3.3 }
+  VIN: { type: power-out, volts: 5, note: "Unregulated: about 5 V on USB, the battery's voltage otherwise." }
+  VBAT: { type: power-out, volts: 4.2, note: 'The battery itself, not switched off with the board.' }
+internal:
+  - [GND, GND2]

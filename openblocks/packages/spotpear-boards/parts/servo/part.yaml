@@ -1,0 +1,15 @@
+# A hobby servo (SG90 and similar): three wires, brown or black to ground, red to power, orange or yellow to
+# the signal. SG90 figures: 4.8 to 6 V supply, about 650 mA when stalled.
+part: 1
+id: servo
+name: Servo
+kind: module
+category: actuators
+description: Hobby servo (SG90 and similar). Turns to an angle from 0 to 180 degrees.
+pack: c3-header-servo
+headers:
+  - { id: lead, side: left, pins: [GND, V+, SIG] }
+pins:
+  GND: { type: ground }
+  V+: { type: power-in, needs: [4.8, 6], current: 650 }
+  SIG: { type: in, role: pwm.in }

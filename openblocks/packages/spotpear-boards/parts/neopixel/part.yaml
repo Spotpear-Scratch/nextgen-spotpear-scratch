@@ -1,0 +1,15 @@
+# A WS2812B (NeoPixel) strip or ring. WS2812B figures: 3.5 to 5.3 V supply. The current depends on how many
+# pixels there are (up to about 60 mA each at full white), so none is stated here.
+part: 1
+id: neopixel
+name: NeoPixel
+kind: module
+category: lighting
+description: WS2812 LED strip or ring. Every pixel takes its own colour from one data wire.
+pack: c3-header-neopixel
+headers:
+  - { id: in, side: left, pins: [GND, VCC, DIN] }
+pins:
+  GND: { type: ground }
+  VCC: { type: power-in, needs: [3.5, 5.3], label: 5V }
+  DIN: { type: in, role: pixel.din }
