@@ -158,7 +158,7 @@ hardware or GitHub, **done** = accepted. "Closes when" is the acceptance test.
 | 124 | The BOX's `audio` demo stops with `OSError: ENOENT` unless a WAV was copied to `/assets/hello.wav` first (as its README says) | open (found 2026-12-13): a demo should run out of the box. Proposal: the project carries a short `hello` sound, which the editor uploads with the program, and the demo plays that. With a WAV in place the demo runs cleanly (checked 2026-12-13) | The audio demo plays on a board with an empty `/assets` |
 | 125 | The program Upload dialog still shows Scratch's log box and three dots; the user asked for the firmware install's look, named stages and one bar (bench 2026-12-14) | approved at the bench and built 2026-12-14 (bench check pending), `docs/design-connect-flow.md` (decisions 27–34: Stop, Send, Check, Restart; one bar in bytes; a size check before the rename; the log folded away); mock-up `docs/private/mockups/mock-upload.png` | An upload shows the four stages and the bar, and a failure names its stage |
 
-## G. Wiring tab (decided 2026-12-14, `docs/design-wiring.md`; local branch `feat/wiring-tab`, not pushed)
+## G. Wiring tab (decided 2026-12-14, `docs/design-wiring.md`; branch `feat/wiring-tab`)
 
 | # | Task | Status | Closes when |
 |---|---|---|---|
