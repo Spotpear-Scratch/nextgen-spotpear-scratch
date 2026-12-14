@@ -26,6 +26,7 @@ import {
     WIRE_STYLE_KEY,
     bendIndex,
     nearestOnWire,
+    hopPaths,
     routedPath,
     wirePath
 } from '../../lib/wiring/wire-path';
@@ -942,6 +943,31 @@ const WiringCanvas = props => {
                             </g>
                         );
                     })}
+                    <g
+                        data-hops
+                        fill="none"
+                        strokeLinecap="butt"
+                        pointerEvents="none"
+                    >
+                        {shown.wires.flatMap(wire => {
+                            const route = routes[wire.id];
+                            if (!route || !route.hops.length) return [];
+                            return hopPaths(route.points, route.hops, wireStyle).map((d, i) => (
+                                <React.Fragment key={`${wire.id}:${i}`}>
+                                    <path
+                                        d={d}
+                                        stroke="rgba(0, 0, 0, 0.4)"
+                                        strokeWidth={WIRE_WIDTH + 0.06}
+                                    />
+                                    <path
+                                        d={d}
+                                        stroke={wire.color || '#f5b700'}
+                                        strokeWidth={WIRE_WIDTH}
+                                    />
+                                </React.Fragment>
+                            ));
+                        })}
+                    </g>
                     {refusedEnds && refusedEnds[0] && refusedEnds[1] ? (
                         <path
                             className={styles.refusedWire}

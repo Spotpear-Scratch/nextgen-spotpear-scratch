@@ -9,7 +9,7 @@ import {
     removePart,
     splitWire
 } from '../../../../src/lib/wiring/diagram';
-import {bendIndex, nearestOnWire, routedPath} from '../../../../src/lib/wiring/wire-path';
+import {bendIndex, hopPaths, nearestOnWire, routedPath} from '../../../../src/lib/wiring/wire-path';
 
 const catalogue = loadBundledParts();
 const C3 = 'spotpear-c3-minitv-144';
@@ -79,6 +79,20 @@ describe('junctions', () => {
         diagram = addWire(diagram, 'junction-1:J', 'board:IO20', '#f5b700').diagram;
         expect(removePart(diagram, 'junction-1', catalogue).wires.map(w => w.id)).toEqual(['w1']);
         expect(removePart(diagram, 'servo-1', catalogue).wires.map(w => w.id)).toEqual(['w2', 'w3', 'w4']);
+    });
+});
+
+describe('hopPaths', () => {
+    const points = [[0, 0], [10, 0], [10, 6]];
+    test('each bridge of a wire is a path of its own, the same arc the wire draws', () => {
+        const bridges = hopPaths(points, [[4, 0], [7, 0]], 'angled');
+        expect(bridges).toEqual(['M3.74 0 A0.26 0.26 0 0 1 4.26 0', 'M6.74 0 A0.26 0.26 0 0 1 7.26 0']);
+        const whole = routedPath(points, [[4, 0], [7, 0]], 'angled');
+        bridges.forEach(bridge => expect(whole).toContain(bridge.replace('M', 'L')));
+    });
+    test('a wire without a bridge, or with one too near a corner to draw, has none', () => {
+        expect(hopPaths(points, [], 'curved')).toEqual([]);
+        expect(hopPaths(points, [[9.9, 0], [10, 3]], 'angled')).toEqual([]);
     });
 });
 

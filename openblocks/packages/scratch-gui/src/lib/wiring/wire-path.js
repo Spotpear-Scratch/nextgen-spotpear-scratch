@@ -34,14 +34,15 @@ const wirePath = (a, b) => {
 };
 
 /**
- * The line of a routed wire.
+ * Draws a routed wire.
  * @param {Array<Array<number>>} points - the wire's corners from pad to pad
- * @param {Array<Array<number>>} [hops] - where it passes over another wire
- * @param {string} [style] - `angled` (tight corners) or `curved` (wide ones)
- * @returns {string} an SVG path (`d`), in the units of the points
+ * @param {Array<Array<number>>} hops - where it passes over another wire
+ * @param {string} style - `angled` (tight corners) or `curved` (wide ones)
+ * @returns {{d: string, bridges: Array<string>}} the whole line, and each bridge of it as a path of its own
  */
-const routedPath = (points, hops = [], style = 'angled') => {
-    if (points.length < 2) return '';
+const trace = (points, hops, style) => {
+    if (points.length < 2) return {d: '', bridges: []};
+    const arcs = [];
     const reach = CORNER[style] || CORNER.angled;
     const length = k => Math.hypot(points[k + 1][0] - points[k][0], points[k + 1][1] - points[k][1]);
     // How much of the two stretches that meet at a corner the turn takes: never more than half of either.
@@ -66,8 +67,10 @@ const routedPath = (points, hops = [], style = 'angled') => {
                 .filter(at => at - HOP > from && at + HOP < to)
                 .sort((p, q) => p - q);
             for (const at of bridges) {
-                d += ` L${round(ax + (ux * (at - HOP)))} ${round(ay)}` +
-                    ` A${HOP} ${HOP} 0 0 ${ux > 0 ? 1 : 0} ${round(ax + (ux * (at + HOP)))} ${round(ay)}`;
+                const start = `${round(ax + (ux * (at - HOP)))} ${round(ay)}`;
+                const arc = `A${HOP} ${HOP} 0 0 ${ux > 0 ? 1 : 0} ${round(ax + (ux * (at + HOP)))} ${round(ay)}`;
+                d += ` L${start} ${arc}`;
+                arcs.push(`M${start} ${arc}`);
             }
         }
         d += ` L${round(ax + (ux * to))} ${round(ay + (uy * to))}`;
@@ -78,8 +81,27 @@ const routedPath = (points, hops = [], style = 'angled') => {
                 `${round(by + (((cy - by) / next) * turn[k + 1]))}`;
         }
     }
-    return d;
+    return {d, bridges: arcs};
 };
+
+/**
+ * The line of a routed wire.
+ * @param {Array<Array<number>>} points - the wire's corners from pad to pad
+ * @param {Array<Array<number>>} [hops] - where it passes over another wire
+ * @param {string} [style] - `angled` (tight corners) or `curved` (wide ones)
+ * @returns {string} an SVG path (`d`), in the units of the points
+ */
+const routedPath = (points, hops = [], style = 'angled') => trace(points, hops, style).d;
+
+/**
+ * The bridges of a routed wire on their own. A wire is painted whole, in the order the wires were laid, so a
+ * wire laid later covers the bridge that passes over it; the bridges are painted once more above every wire.
+ * @param {Array<Array<number>>} points - the wire's corners from pad to pad
+ * @param {Array<Array<number>>} [hops] - where it passes over another wire
+ * @param {string} [style] - `angled` or `curved`
+ * @returns {Array<string>} one SVG path (`d`) per bridge
+ */
+const hopPaths = (points, hops = [], style = 'angled') => trace(points, hops, style).bridges;
 
 /**
  * The point of a wire nearest to a given point.
@@ -123,4 +145,6 @@ const bendIndex = (points, via, x, y) => {
     return via.filter(([vx, vy]) => nearestOnWire(points, vx, vy).along < at).length;
 };
 
-export {DEFAULT_WIRE_STYLE, WIRE_STYLES, WIRE_STYLE_KEY, bendIndex, nearestOnWire, routedPath, wirePath};
+export {
+    DEFAULT_WIRE_STYLE, WIRE_STYLES, WIRE_STYLE_KEY, bendIndex, hopPaths, nearestOnWire, routedPath, wirePath
+};
