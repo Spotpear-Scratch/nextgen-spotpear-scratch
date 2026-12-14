@@ -28,7 +28,8 @@ import {
     configurePart,
     duplicatePart,
     flipPart,
-    movePart,
+    moveParts,
+    removeItems,
     removePart,
     removeWire,
     renamePart,
@@ -37,6 +38,7 @@ import {
     splitWire,
     wireColorFor
 } from '../../lib/wiring/diagram';
+import {copyItems, pasteItems, readClipboard, writeClipboard} from '../../lib/wiring/clipboard';
 import {connectionLines, partLines, saveDiagramPicture} from '../../lib/wiring/export';
 import {translateVerdicts} from '../../lib/spotpear-l10n';
 import PartCatalogue from './part-catalogue.jsx';
@@ -49,6 +51,17 @@ import styles from './wiring-tab.css';
 
 /** How long a toast stays without being closed. A refusal needs reading, so it stays longer. */
 const TOAST_MS = {refuse: 9000, warning: 7000};
+
+/** Nothing selected. */
+const NOTHING = {parts: [], wires: []};
+/**
+ * @param {?{type: string, id: string}} item - a part or a wire, or null
+ * @returns {{parts: Array<string>, wires: Array<string>}} the selection that is that one thing
+ */
+const only = item => {
+    if (!item) return NOTHING;
+    return item.type === 'part' ? {parts: [item.id], wires: []} : {parts: [], wires: [item.id]};
+};
 
 const messages = defineMessages({
     refused: {
@@ -133,7 +146,15 @@ const WiringTab = props => {
         rules
     } = props;
     const intl = useIntl();
-    const [selection, setSelection] = useState(null);
+    // Everything selected. One thing alone is `selection`: what the details pane shows and the turn and flip
+    // buttons act on.
+    const [picked, setPicked] = useState(NOTHING);
+    const selection = useMemo(() => {
+        if (picked.parts.length + picked.wires.length !== 1) return null;
+        return picked.parts.length ? {type: 'part', id: picked.parts[0]} : {type: 'wire', id: picked.wires[0]};
+    }, [picked]);
+    const setSelection = item => setPicked(only(item));
+    const [canPaste, setCanPaste] = useState(() => Boolean(readClipboard()));
     const [highlight, setHighlight] = useState([]);
     const [toast, setToast] = useState(null);
     const [partDrag, setPartDrag] = useState(null);
@@ -148,12 +169,12 @@ const WiringTab = props => {
     const bindings = useMemo(() => resolveBindings(diagram, catalogue), [diagram, catalogue]);
     const functions = useMemo(() => pinFunctions(diagram, catalogue, rules), [diagram, catalogue, rules]);
 
-    // A selection whose part or wire is gone (deleted, undone, another project) is dropped.
+    // What is selected but gone (deleted, undone, another project) leaves the selection.
     useEffect(() => {
-        if (!selection) return;
-        const list = selection.type === 'part' ? diagram.parts : diagram.wires;
-        if (!list.some(item => item.id === selection.id)) setSelection(null);
-    }, [diagram, selection]);
+        const parts = picked.parts.filter(id => diagram.parts.some(p => p.id === id));
+        const wires = picked.wires.filter(id => diagram.wires.some(w => w.id === id));
+        if (parts.length !== picked.parts.length || wires.length !== picked.wires.length) setPicked({parts, wires});
+    }, [diagram, picked]);
 
     useEffect(() => {
         if (!toast) return;
@@ -188,6 +209,20 @@ const WiringTab = props => {
     const select = next => {
         setSelection(next);
         setHighlight([]);
+    };
+
+    const selectMany = next => {
+        setPicked(next.parts.length || next.wires.length ? next : NOTHING);
+        setHighlight([]);
+    };
+
+    /** Adds a part or a wire to what is selected, or takes it out again. */
+    const toggle = item => {
+        const key = item.type === 'part' ? 'parts' : 'wires';
+        const list = picked[key].includes(item.id) ?
+            picked[key].filter(id => id !== item.id) :
+            [...picked[key], item.id];
+        selectMany(Object.assign({}, picked, {[key]: list}));
     };
 
     const handleConnect = (from, to) => {
@@ -272,9 +307,17 @@ const WiringTab = props => {
     };
 
     const handleDelete = () => {
-        if (!selection) return;
-        if (selection.type === 'wire') onChange(removeWire(diagram, selection.id));
-        else handleRemovePart(selection.id);
+        if (selection) {
+            if (selection.type === 'wire') onChange(removeWire(diagram, selection.id));
+            else handleRemovePart(selection.id);
+            return;
+        }
+        // Several things: a part that blocks of the program name goes only if the person agrees to it.
+        const parts = picked.parts.filter(id => {
+            const instance = id === BOARD_INSTANCE ? null : diagram.parts.find(p => p.id === id);
+            return instance && onBeforeRemovePart(instance);
+        });
+        if (parts.length || picked.wires.length) onChange(removeItems(diagram, parts, picked.wires, catalogue));
     };
 
     const handleRotate = () => {
@@ -285,18 +328,48 @@ const WiringTab = props => {
         if (selection && selection.type === 'part') onChange(flipPart(diagram, selection.id));
     };
 
-    const handleDuplicate = () => {
-        if (!selection || selection.type !== 'part') return;
-        const copied = duplicatePart(diagram, catalogue, selection.id);
-        if (!copied.id) return;
-        onChange(copied.diagram);
-        select({type: 'part', id: copied.id});
+    /** Puts a copied piece on the diagram and selects it. */
+    const paste = (piece, at = null) => {
+        const pasted = piece ? pasteItems(diagram, catalogue, piece, at) : null;
+        if (!pasted || !pasted.parts.length) return;
+        onChange(pasted.diagram);
+        selectMany({parts: pasted.parts, wires: pasted.wires});
     };
 
+    const handleDuplicate = () => {
+        if (selection && selection.type === 'part') {
+            const copied = duplicatePart(diagram, catalogue, selection.id);
+            if (!copied.id) return;
+            onChange(copied.diagram);
+            select({type: 'part', id: copied.id});
+        } else if (picked.parts.length > 1) {
+            paste(copyItems(diagram, picked.parts));
+        }
+    };
+
+    const handleCopy = () => {
+        const piece = copyItems(diagram, picked.parts);
+        if (!piece) return false;
+        writeClipboard(piece);
+        setCanPaste(true);
+        return true;
+    };
+
+    const handleCut = () => {
+        if (handleCopy()) handleDelete();
+    };
+
+    const handlePaste = (at = null) => paste(readClipboard(), at);
+
+    const handleSelectAll = () => selectMany({
+        parts: diagram.parts.map(p => p.id),
+        wires: diagram.wires.map(w => w.id)
+    });
+
     const handlePointOut = verdict => {
-        setHighlight(verdict.pins);
         const partId = verdict.parts[0];
         setSelection(partId && diagram.parts.some(p => p.id === partId) ? {type: 'part', id: partId} : null);
+        setHighlight(verdict.pins);
     };
 
     if (boardState !== 'ready') {
@@ -350,6 +423,8 @@ const WiringTab = props => {
                         highlight={highlight}
                         lockedPart={BOARD_INSTANCE}
                         nets={nets}
+                        canPaste={canPaste}
+                        picked={picked}
                         selection={selection}
                         targetsFor={targetsFor}
                         canJoin={Boolean(catalogue[JUNCTION_PART])}
@@ -362,7 +437,13 @@ const WiringTab = props => {
                         onDropPart={handleAdd}
                         onDuplicate={handleDuplicate}
                         onFlip={handleFlip}
-                        onMovePart={(id, x, y) => onChange(movePart(diagram, id, x, y))}
+                        onCopy={handleCopy}
+                        onCut={handleCut}
+                        onMoveParts={(ids, dx, dy) => onChange(moveParts(diagram, ids, dx, dy))}
+                        onPaste={handlePaste}
+                        onSelectAll={handleSelectAll}
+                        onSelectMany={selectMany}
+                        onToggle={toggle}
                         onRedo={onRedo}
                         onRemovePart={handleRemovePart}
                         onRotate={handleRotate}
@@ -412,7 +493,9 @@ const WiringTab = props => {
                 diagram={diagram}
                 lockedPart={BOARD_INSTANCE}
                 nameOfPin={nameOfPin}
+                picked={picked}
                 selection={selection}
+                onCopy={handleCopy}
                 onColorWire={(id, color) => onChange(colorWire(diagram, id, color))}
                 onConfigure={(id, key, value) => onChange(configurePart(diagram, id, key, value))}
                 onPinFunction={(id, pin, capability) => onChange(setPinFunction(diagram, id, pin, capability))}

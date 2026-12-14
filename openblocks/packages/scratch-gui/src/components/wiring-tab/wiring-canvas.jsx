@@ -16,7 +16,8 @@ import {
     bendWire,
     boundsOf,
     layoutOf,
-    movePart,
+    itemsIn,
+    moveParts,
     pinPlace,
     valueText
 } from '../../lib/wiring/diagram';
@@ -61,6 +62,10 @@ const MIN_NAMED_WIDTH = 3;
 const GRAB_RADIUS = 0.9;
 /** A finger held still this long opens the menu a right click opens. */
 const LONG_PRESS_MS = 550;
+/** How far from a pad's centre a finger may land and still take the pad, in screen pixels. */
+const TOUCH_REACH = 22;
+/** The same when the finger is on a part's body, where it more often means the part. */
+const TOUCH_REACH_ON_PART = 10;
 /** The parts list carries this attribute: a placed part dropped on it is deleted. */
 const BIN_ATTRIBUTE = 'data-wiring-bin';
 /** The size of a part the catalogue no longer has, in pitches. */
@@ -92,6 +97,25 @@ const messages = defineMessages({
         description: 'Wiring tab context menu item: place a second part like this one'
     },
     menuRemove: {id: 'gui.wiring.menuRemove', defaultMessage: 'Remove', description: 'Wiring tab context menu item'},
+    menuCopy: {id: 'gui.wiring.menuCopy', defaultMessage: 'Copy', description: 'Wiring tab context menu item'},
+    menuCut: {id: 'gui.wiring.menuCut', defaultMessage: 'Cut', description: 'Wiring tab context menu item'},
+    menuPaste: {id: 'gui.wiring.menuPaste', defaultMessage: 'Paste', description: 'Wiring tab context menu item'},
+    menuSelectAll: {
+        id: 'gui.wiring.menuSelectAll',
+        defaultMessage: 'Select all',
+        description: 'Wiring tab context menu item of the empty sheet: select every part and wire'
+    },
+    selectSeveral: {
+        id: 'gui.wiring.selectSeveral',
+        defaultMessage: 'Select several parts',
+        description: 'Wiring tab toolbar button that stays pressed: while it is on, dragging on the sheet draws ' +
+            'a box around parts to select them and clicking a part adds it to the selection'
+    },
+    hintSelecting: {
+        id: 'gui.wiring.hintSelecting',
+        defaultMessage: 'Drag a box around the parts to select, or click them one by one.',
+        description: 'Hint under the wiring canvas while the "Select several parts" button is on'
+    },
     menuJunction: {
         id: 'gui.wiring.menuJunction',
         defaultMessage: 'Add junction here',
@@ -191,12 +215,45 @@ const messages = defineMessages({
     }
 });
 
+/** The step an arrow key moves the selected parts, in pitches. */
+const ARROWS = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]};
+
 const clampZoom = zoom => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom));
 
-const pinUnder = (clientX, clientY) => {
+/**
+ * The pad nearest to a point, for a finger that cannot hit something as small as a pad.
+ * @param {Element} root - the drawing
+ * @param {number} clientX - the point
+ * @param {number} clientY - the point
+ * @param {number} reach - how far the pad's centre may be, in screen pixels
+ * @returns {?string} the pad's reference, or null when none is that near
+ */
+const padNear = (root, clientX, clientY, reach) => {
+    let best = null;
+    let bestGap = reach;
+    root.querySelectorAll('[data-pin]').forEach(pad => {
+        const box = pad.getBoundingClientRect();
+        const gap = Math.hypot(box.left + (box.width / 2) - clientX, box.top + (box.height / 2) - clientY);
+        if (gap <= bestGap) {
+            bestGap = gap;
+            best = pad.getAttribute('data-pin');
+        }
+    });
+    return best;
+};
+
+/**
+ * The pad at a point of the screen.
+ * @param {number} clientX - the point
+ * @param {number} clientY - the point
+ * @param {?Element} [root] - the drawing, given for a finger: the nearest pad within reach then counts
+ * @returns {?string} the pad's reference
+ */
+const pinUnder = (clientX, clientY, root = null) => {
     const element = document.elementFromPoint(clientX, clientY);
     const pad = element && element.closest('[data-pin]');
-    return pad ? pad.getAttribute('data-pin') : null;
+    if (pad) return pad.getAttribute('data-pin');
+    return root ? padNear(root, clientX, clientY, TOUCH_REACH) : null;
 };
 
 /**
@@ -232,6 +289,7 @@ const LABEL_MESSAGES = {printed: 'labelsPrinted', gpio: 'labelsGpio', function: 
 
 const WiringCanvas = props => {
     const {
+        canPaste,
         canRedo,
         canUndo,
         catalogue,
@@ -245,19 +303,26 @@ const WiringCanvas = props => {
         onBendWire,
         onConnect,
         onConnectToWire,
+        onCopy,
+        onCut,
         onDelete,
         onDragState,
         onDropPart,
         onDuplicate,
         onFlip,
-        onMovePart,
+        onMoveParts,
+        onPaste,
         onRedo,
         onRemovePart,
         onRotate,
         onSelect,
+        onSelectAll,
+        onSelectMany,
         onSplitWire,
         onExport,
+        onToggle,
         onUndo,
+        picked,
         selection,
         targetsFor
     } = props;
@@ -266,7 +331,11 @@ const WiringCanvas = props => {
     const svgRef = useRef(null);
     const gesture = useRef(null);
     const [view, setView] = useState({zoom: 1, x: 40, y: 40});
+    // The parts being dragged and how far, in pitches.
     const [drag, setDrag] = useState(null);
+    // The box being drawn around parts, from corner to corner in pitches, and whether boxes are drawn at all.
+    const [marquee, setMarquee] = useState(null);
+    const [selecting, setSelecting] = useState(false);
     // The wire being pulled into a new line: its id and the points it is pinned to meanwhile.
     const [bend, setBend] = useState(null);
     const [wireStyle] = usePreference(WIRE_STYLE_KEY, DEFAULT_WIRE_STYLE);
@@ -284,9 +353,12 @@ const WiringCanvas = props => {
     const longPress = useRef(null);
     const pressStart = useRef({x: 0, y: 0});
     const dragState = useRef(null);
+    // The fingers on the sheet, by pointer id, and where the pointer was last seen on it (for pasting there).
+    const fingers = useRef(new Map());
+    const pointerWorld = useRef(null);
 
     const shown = useMemo(() => {
-        const moved = drag ? movePart(diagram, drag.id, drag.x, drag.y) : diagram;
+        const moved = drag ? moveParts(diagram, drag.ids, drag.dx, drag.dy) : diagram;
         return bend ? bendWire(moved, bend.id, bend.via) : moved;
     }, [diagram, drag, bend]);
     const moving = Boolean(drag || bend);
@@ -368,6 +440,8 @@ const WiringCanvas = props => {
     };
     useEffect(() => cancelLongPress, []);
 
+    const severalPicked = picked.parts.length + picked.wires.length > 1;
+
     const reportDrag = state => {
         if (dragState.current === state) return;
         dragState.current = state;
@@ -386,13 +460,30 @@ const WiringCanvas = props => {
         setBend(null);
         reportDrag(null);
         cancelPending();
-        if (!target) {
-            setMenu(null);
-            return;
-        }
+        setMarquee(null);
         const rect = wrapRef.current.getBoundingClientRect();
-        onSelect({type: target.type, id: target.id});
-        setMenu({target, x: clientX - rect.left, y: clientY - rect.top, world: toWorld(clientX, clientY)});
+        // A menu opened on one of several selected parts is for all of them.
+        const grouped = Boolean(target) && target.type === 'part' && severalPicked && picked.parts.includes(target.id);
+        if (!grouped) onSelect(target ? {type: target.type, id: target.id} : null);
+        setMenu({target, grouped, x: clientX - rect.left, y: clientY - rect.top, world: toWorld(clientX, clientY)});
+    };
+
+    /** Two fingers on the sheet: whatever one finger had begun is dropped, and the two move and scale the view. */
+    const startPinch = () => {
+        const [a, b] = [...fingers.current.values()];
+        cancelLongPress();
+        reportDrag(null);
+        setDrag(null);
+        setBend(null);
+        setMarquee(null);
+        cancelPending();
+        gesture.current = {
+            type: 'pinch',
+            gap: Math.hypot(a.x - b.x, a.y - b.y) || 1,
+            x: (a.x + b.x) / 2,
+            y: (a.y + b.y) / 2,
+            view
+        };
     };
 
     const connect = (from, to) => {
@@ -430,8 +521,16 @@ const WiringCanvas = props => {
     const handlePointerDown = event => {
         setMenu(null);
         if (event.button !== 0) return;
+        const touch = event.pointerType === 'touch';
+        if (touch) {
+            fingers.current.set(event.pointerId, {x: event.clientX, y: event.clientY});
+            if (fingers.current.size === 2) startPinch();
+            if (fingers.current.size > 1) return;
+        }
         wrapRef.current.focus();
         const world = toWorld(event.clientX, event.clientY);
+        // Adding to what is selected: the toolbar's button, or Shift or Ctrl held.
+        const several = selecting || event.shiftKey || event.ctrlKey || event.metaKey;
         const remove = event.target.closest('[data-remove]');
         if (remove) {
             onRemovePart(remove.getAttribute('data-remove'));
@@ -445,8 +544,12 @@ const WiringCanvas = props => {
             longPress.current = setTimeout(() => openMenu(target, clientX, clientY), LONG_PRESS_MS);
         }
         const pad = event.target.closest('[data-pin]');
-        if (pad) {
-            const ref = pad.getAttribute('data-pin');
+        let ref = pad ? pad.getAttribute('data-pin') : null;
+        if (!ref && touch) {
+            const onPart = Boolean(event.target.closest('[data-part]'));
+            ref = padNear(svgRef.current, event.clientX, event.clientY, onPart ? TOUCH_REACH_ON_PART : TOUCH_REACH);
+        }
+        if (ref && (pending || !several)) {
             if (pending && pending.from !== ref) {
                 connect(pending.from, ref);
                 return;
@@ -465,6 +568,10 @@ const WiringCanvas = props => {
         event.currentTarget.setPointerCapture(event.pointerId);
         if (wire) {
             const handle = event.target.closest('[data-via]');
+            if (several) {
+                onToggle({type: 'wire', id: wire.getAttribute('data-wire')});
+                return;
+            }
             onSelect({type: 'wire', id: wire.getAttribute('data-wire')});
             gesture.current = {
                 type: 'bend',
@@ -480,14 +587,19 @@ const WiringCanvas = props => {
         const body = event.target.closest('[data-part]');
         const instance = body && diagram.parts.find(p => p.id === body.getAttribute('data-part'));
         if (instance) {
-            onSelect({type: 'part', id: instance.id});
-            gesture.current = {
-                type: 'part',
-                id: instance.id,
-                start: world,
-                x: instance.x,
-                y: instance.y
-            };
+            if (several) {
+                onToggle({type: 'part', id: instance.id});
+                return;
+            }
+            // One of several selected parts takes the others along; any other part becomes the selection.
+            const grouped = severalPicked && picked.parts.includes(instance.id);
+            if (!grouped) onSelect({type: 'part', id: instance.id});
+            gesture.current = {type: 'part', ids: grouped ? picked.parts : [instance.id], start: world};
+            return;
+        }
+        if (several) {
+            gesture.current = {type: 'marquee', start: world};
+            setMarquee({x0: world.x, y0: world.y, x1: world.x, y1: world.y});
             return;
         }
         onSelect(null);
@@ -496,6 +608,25 @@ const WiringCanvas = props => {
 
     const handlePointerMove = event => {
         const current = gesture.current;
+        const touch = event.pointerType === 'touch';
+        if (touch && fingers.current.has(event.pointerId)) {
+            fingers.current.set(event.pointerId, {x: event.clientX, y: event.clientY});
+        }
+        if (current && current.type === 'pinch') {
+            if (fingers.current.size < 2) return;
+            const [a, b] = [...fingers.current.values()];
+            const rect = svgRef.current.getBoundingClientRect();
+            const zoom = clampZoom(current.view.zoom * (Math.hypot(a.x - b.x, a.y - b.y) / current.gap));
+            const k = zoom / current.view.zoom;
+            // The point of the sheet that was between the fingers stays between them.
+            setView({
+                zoom,
+                x: ((a.x + b.x) / 2) - rect.left - ((current.x - rect.left - current.view.x) * k),
+                y: ((a.y + b.y) / 2) - rect.top - ((current.y - rect.top - current.view.y) * k)
+            });
+            return;
+        }
+        pointerWorld.current = toWorld(event.clientX, event.clientY);
         if (longPress.current &&
             Math.hypot(event.clientX - pressStart.current.x, event.clientY - pressStart.current.y) > CLICK_SLOP) {
             cancelLongPress();
@@ -511,7 +642,7 @@ const WiringCanvas = props => {
             const moved = pending.moved || Boolean(current && current.type === 'wire' &&
                 Math.hypot(event.clientX - current.startX, event.clientY - current.startY) > CLICK_SLOP);
             setPending({from: pending.from, x: world.x, y: world.y, moved});
-            const over = pinUnder(event.clientX, event.clientY);
+            const over = pinUnder(event.clientX, event.clientY, touch ? svgRef.current : null);
             setHover(over && over !== pending.from ? over : null);
             return;
         }
@@ -519,11 +650,16 @@ const WiringCanvas = props => {
         if (current.type === 'part') {
             const world = toWorld(event.clientX, event.clientY);
             setDrag({
-                id: current.id,
-                x: Math.round(current.x + world.x - current.start.x),
-                y: Math.round(current.y + world.y - current.start.y)
+                ids: current.ids,
+                dx: Math.round(world.x - current.start.x),
+                dy: Math.round(world.y - current.start.y)
             });
-            if (current.id !== lockedPart) reportDrag(binUnder(event.clientX, event.clientY) ? 'over' : 'dragging');
+            if (current.ids.some(id => id !== lockedPart)) {
+                reportDrag(binUnder(event.clientX, event.clientY) ? 'over' : 'dragging');
+            }
+        } else if (current.type === 'marquee') {
+            const world = toWorld(event.clientX, event.clientY);
+            setMarquee({x0: current.start.x, y0: current.start.y, x1: world.x, y1: world.y});
         } else if (current.type === 'bend') {
             const wire = diagram.wires.find(w => w.id === current.id);
             const route = routes[current.id];
@@ -550,11 +686,14 @@ const WiringCanvas = props => {
 
     const handlePointerUp = event => {
         const current = gesture.current;
+        fingers.current.delete(event.pointerId);
+        // The view follows two fingers until both are lifted: the one that stays does not start anything.
+        if (current && current.type === 'pinch' && fingers.current.size > 0) return;
         gesture.current = null;
         cancelLongPress();
         if (!current) return;
         if (current.type === 'wire' && pending) {
-            const over = pinUnder(event.clientX, event.clientY);
+            const over = pinUnder(event.clientX, event.clientY, event.pointerType === 'touch' ? svgRef.current : null);
             const element = over ? null : document.elementFromPoint(event.clientX, event.clientY);
             const wire = element && element.closest('[data-wire]');
             if (over && over !== pending.from) connect(pending.from, over);
@@ -566,25 +705,39 @@ const WiringCanvas = props => {
             // Dropped on the parts list: the part goes back, as a block dragged to the palette does.
             const binned = dragState.current === 'over' && binUnder(event.clientX, event.clientY);
             reportDrag(null);
-            if (binned) onRemovePart(current.id);
-            else if (drag && (drag.x !== current.x || drag.y !== current.y)) onMovePart(drag.id, drag.x, drag.y);
+            if (binned && current.ids.length > 1) onDelete();
+            else if (binned) onRemovePart(current.ids[0]);
+            else if (drag && (drag.dx || drag.dy)) onMoveParts(drag.ids, drag.dx, drag.dy);
             setDrag(null);
+        } else if (current.type === 'marquee') {
+            if (marquee) {
+                onSelectMany(itemsIn(diagram, catalogue, {
+                    x: Math.min(marquee.x0, marquee.x1),
+                    y: Math.min(marquee.y0, marquee.y1),
+                    width: Math.abs(marquee.x1 - marquee.x0),
+                    height: Math.abs(marquee.y1 - marquee.y0)
+                }));
+            }
+            setMarquee(null);
         } else if (current.type === 'bend' && bend) {
             onBendWire(bend.id, bend.via);
             setBend(null);
         }
     };
 
-    const handlePointerCancel = () => {
+    const handlePointerCancel = event => {
+        fingers.current.delete(event.pointerId);
         gesture.current = null;
         cancelLongPress();
         reportDrag(null);
         setDrag(null);
         setBend(null);
+        setMarquee(null);
         cancelPending();
     };
 
     const handlePointerLeave = () => {
+        pointerWorld.current = null;
         setHotPin(null);
         setHotPart(null);
     };
@@ -607,9 +760,20 @@ const WiringCanvas = props => {
         if (event.key === 'Escape') {
             if (menu) setMenu(null);
             else if (pending) cancelPending();
+            else if (selecting) setSelecting(false);
             else onSelect(null);
         } else if (event.key === 'Delete' || event.key === 'Backspace') {
             onDelete();
+        } else if (command && key === 'c') {
+            onCopy();
+        } else if (command && key === 'x') {
+            onCut();
+        } else if (command && key === 'v') {
+            onPaste(pointerWorld.current);
+        } else if (command && key === 'a') {
+            onSelectAll();
+        } else if (!command && Object.hasOwn(ARROWS, event.key) && picked.parts.length) {
+            onMoveParts(picked.parts, ...ARROWS[event.key]);
         } else if (command && key === 'z') {
             if (event.shiftKey) onRedo();
             else onUndo();
@@ -666,7 +830,9 @@ const WiringCanvas = props => {
         () => (pending && hover ? checkWire(pending.from, hover) : null),
         [pending && pending.from, hover, checkWire]
     );
-    let hint = intl.formatMessage(pending ? messages.hintPending : messages.hintIdle);
+    let hint = intl.formatMessage(messages.hintIdle);
+    if (pending) hint = intl.formatMessage(messages.hintPending);
+    else if (selecting) hint = intl.formatMessage(messages.hintSelecting);
     let hintLevel = null;
     if (hoverCheck) {
         const first = hoverCheck.verdicts[0];
@@ -679,7 +845,10 @@ const WiringCanvas = props => {
     const refusedEnds = refused && [pinPlace(shown, catalogue, refused.from), pinPlace(shown, catalogue, refused.to)];
     const selectedPart = selection && selection.type === 'part' ? selection.id : null;
     const selectedWire = selection && selection.type === 'wire' ? selection.id : null;
-    const canDelete = Boolean(selectedWire || (selectedPart && selectedPart !== lockedPart));
+    const pickedParts = useMemo(() => new Set(picked.parts), [picked]);
+    const pickedWires = useMemo(() => new Set(picked.wires), [picked]);
+    const canDelete = picked.wires.length > 0 || picked.parts.some(id => id !== lockedPart);
+    const canCopy = picked.parts.some(id => id !== lockedPart);
 
     // The card of the pad under the pointer, or of the pad a wire is being drawn from.
     const tipRef = hotPin && !drag && !menu ? hotPin : null;
@@ -705,7 +874,8 @@ const WiringCanvas = props => {
     const removable = [hotPart, selectedPart].filter((id, i, all) => (
         id && id !== lockedPart && all.indexOf(id) === i && !drag && !pending
     ));
-    const menuWire = menu && menu.target.type === 'wire' ? diagram.wires.find(w => w.id === menu.target.id) : null;
+    const menuWire = menu && menu.target && menu.target.type === 'wire' ?
+        diagram.wires.find(w => w.id === menu.target.id) : null;
     const menuItem = (message, onClick, enabled = true) => (
         <button
             type="button"
@@ -723,11 +893,12 @@ const WiringCanvas = props => {
         </button>
     );
 
-    const tool = (name, message, onClick, enabled = true) => (
+    const tool = (name, message, onClick, enabled = true, pressed = null) => (
         <button
             type="button"
-            className={styles.toolButton}
+            className={classNames(styles.toolButton, {[styles.toolButtonOn]: pressed})}
             aria-label={intl.formatMessage(message)}
+            aria-pressed={pressed === null ? null : pressed}
             title={intl.formatMessage(message)}
             disabled={!enabled}
             onClick={onClick}
@@ -750,7 +921,10 @@ const WiringCanvas = props => {
         >
             <svg
                 ref={svgRef}
-                className={classNames(styles.canvasSvg, {[styles.canvasWiring]: pending})}
+                className={classNames(styles.canvasSvg, {
+                    [styles.canvasWiring]: pending,
+                    [styles.canvasSelecting]: selecting && !pending
+                })}
                 onPointerDown={handlePointerDown}
                 onPointerMove={handlePointerMove}
                 onPointerUp={handlePointerUp}
@@ -805,7 +979,7 @@ const WiringCanvas = props => {
                                         layout={layoutOf(part, instance)}
                                         flat={layoutOf(part)}
                                         placement={artPlacement(part, instance)}
-                                        selected={instance.id === selectedPart}
+                                        selected={pickedParts.has(instance.id)}
                                     />
                                 ) : (
                                     <g>
@@ -814,7 +988,7 @@ const WiringCanvas = props => {
                                             height={MISSING_SIZE.height}
                                             rx={0.4}
                                             fill="#eef1f7"
-                                            stroke={instance.id === selectedPart ? STATE_COLORS.source : '#9aa3b5'}
+                                            stroke={pickedParts.has(instance.id) ? STATE_COLORS.source : '#9aa3b5'}
                                             strokeWidth={0.1}
                                             strokeDasharray="0.4 0.25"
                                         />
@@ -855,12 +1029,12 @@ const WiringCanvas = props => {
                                 strokeLinecap="round"
                                 cursor="pointer"
                             >
-                                {wire.id === selectedWire || lit ? (
+                                {pickedWires.has(wire.id) || lit ? (
                                     <path
                                         d={d}
                                         stroke={STATE_COLORS.source}
                                         strokeWidth={WIRE_WIDTH + 0.3}
-                                        opacity={wire.id === selectedWire ? 0.55 : 0.35}
+                                        opacity={pickedWires.has(wire.id) ? 0.55 : 0.35}
                                     />
                                 ) : null}
                                 <path
@@ -981,6 +1155,20 @@ const WiringCanvas = props => {
                             pointerEvents="none"
                         />
                     ) : null}
+                    {marquee ? (
+                        <rect
+                            data-transient
+                            x={Math.min(marquee.x0, marquee.x1)}
+                            y={Math.min(marquee.y0, marquee.y1)}
+                            width={Math.abs(marquee.x1 - marquee.x0)}
+                            height={Math.abs(marquee.y1 - marquee.y0)}
+                            fill="rgba(76, 151, 255, 0.12)"
+                            stroke={STATE_COLORS.source}
+                            strokeWidth={0.06}
+                            strokeDasharray="0.3 0.2"
+                            pointerEvents="none"
+                        />
+                    ) : null}
                     {pendingFrom ? (
                         <path
                             data-transient
@@ -1002,6 +1190,7 @@ const WiringCanvas = props => {
                 {tool('rotate', messages.rotate, onRotate, Boolean(selectedPart))}
                 {tool('flip', messages.flip, onFlip, Boolean(selectedPart))}
                 {tool('remove', messages.remove, onDelete, canDelete)}
+                {tool('select', messages.selectSeveral, () => setSelecting(on => !on), true, selecting)}
                 <span className={styles.toolSeparator} />
                 {tool('zoomOut', messages.zoomOut, () => zoomAt(1 / 1.25))}
                 <span className={styles.zoomValue}>{`${Math.round(view.zoom * 100)}%`}</span>
@@ -1046,14 +1235,23 @@ const WiringCanvas = props => {
                     style={{left: `${menu.x}px`, top: `${menu.y}px`}}
                     role="menu"
                 >
-                    {menu.target.type === 'part' ? (
+                    {menu.target ? null : (
                         <React.Fragment>
-                            {menuItem(messages.menuTurn, onRotate)}
-                            {menuItem(messages.menuFlip, onFlip)}
-                            {menuItem(messages.menuDuplicate, onDuplicate, menu.target.id !== lockedPart)}
-                            {menuItem(messages.menuRemove, onDelete, menu.target.id !== lockedPart)}
+                            {menuItem(messages.menuPaste, () => onPaste(menu.world), canPaste)}
+                            {menuItem(messages.menuSelectAll, onSelectAll, diagram.parts.length > 0)}
                         </React.Fragment>
-                    ) : (
+                    )}
+                    {menu.target && menu.target.type === 'part' ? (
+                        <React.Fragment>
+                            {menu.grouped ? null : menuItem(messages.menuTurn, onRotate)}
+                            {menu.grouped ? null : menuItem(messages.menuFlip, onFlip)}
+                            {menuItem(messages.menuCopy, onCopy, canCopy)}
+                            {menuItem(messages.menuCut, onCut, canCopy)}
+                            {menuItem(messages.menuDuplicate, onDuplicate, canCopy)}
+                            {menuItem(messages.menuRemove, onDelete, canDelete)}
+                        </React.Fragment>
+                    ) : null}
+                    {menu.target && menu.target.type === 'wire' ? (
                         <React.Fragment>
                             {menuItem(messages.menuJunction, () => {
                                 const place = placeOnWire(menu.target.id, menu.world);
@@ -1069,7 +1267,7 @@ const WiringCanvas = props => {
                             ) : null}
                             {menuItem(messages.menuRemove, onDelete)}
                         </React.Fragment>
-                    )}
+                    ) : null}
                 </div>
             ) : null}
             <div
@@ -1084,6 +1282,7 @@ const WiringCanvas = props => {
 
 WiringCanvas.propTypes = {
     canJoin: PropTypes.bool,
+    canPaste: PropTypes.bool,
     canRedo: PropTypes.bool,
     canUndo: PropTypes.bool,
     catalogue: PropTypes.objectOf(PropTypes.object).isRequired,
@@ -1102,19 +1301,29 @@ WiringCanvas.propTypes = {
     onBendWire: PropTypes.func.isRequired,
     onConnect: PropTypes.func.isRequired,
     onConnectToWire: PropTypes.func.isRequired,
+    onCopy: PropTypes.func.isRequired,
+    onCut: PropTypes.func.isRequired,
     onDelete: PropTypes.func.isRequired,
     onDragState: PropTypes.func.isRequired,
     onDropPart: PropTypes.func.isRequired,
     onDuplicate: PropTypes.func.isRequired,
     onFlip: PropTypes.func.isRequired,
-    onMovePart: PropTypes.func.isRequired,
+    onMoveParts: PropTypes.func.isRequired,
+    onPaste: PropTypes.func.isRequired,
     onRedo: PropTypes.func.isRequired,
     onRemovePart: PropTypes.func.isRequired,
     onRotate: PropTypes.func.isRequired,
     onSelect: PropTypes.func.isRequired,
+    onSelectAll: PropTypes.func.isRequired,
+    onSelectMany: PropTypes.func.isRequired,
     onSplitWire: PropTypes.func.isRequired,
     onExport: PropTypes.func.isRequired,
+    onToggle: PropTypes.func.isRequired,
     onUndo: PropTypes.func.isRequired,
+    picked: PropTypes.shape({
+        parts: PropTypes.arrayOf(PropTypes.string),
+        wires: PropTypes.arrayOf(PropTypes.string)
+    }).isRequired,
     selection: PropTypes.shape({type: PropTypes.string, id: PropTypes.string}),
     targetsFor: PropTypes.func.isRequired
 };

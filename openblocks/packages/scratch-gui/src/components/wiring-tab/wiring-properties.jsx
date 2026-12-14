@@ -46,6 +46,17 @@ const messages = defineMessages({
     },
     turn: {id: 'gui.wiring.partTurn', defaultMessage: 'Turn', description: 'Button: rotate the part'},
     flip: {id: 'gui.wiring.partFlip', defaultMessage: 'Flip', description: 'Button: mirror the part left to right'},
+    copy: {id: 'gui.wiring.partCopy', defaultMessage: 'Copy', description: 'Button: copy the selected parts'},
+    selectedParts: {
+        id: 'gui.wiring.selectedParts',
+        defaultMessage: '{count, plural, one {# part selected} other {# parts selected}}',
+        description: 'Details pane of the Wiring tab when several things are selected'
+    },
+    selectedWires: {
+        id: 'gui.wiring.selectedWires',
+        defaultMessage: '{count, plural, one {# wire selected} other {# wires selected}}',
+        description: 'Details pane of the Wiring tab when several things are selected'
+    },
     duplicate: {
         id: 'gui.wiring.partDuplicate',
         defaultMessage: 'Duplicate',
@@ -275,12 +286,14 @@ const WiringProperties = props => {
         nameOfPin,
         onColorWire,
         onConfigure,
+        onCopy,
         onPinFunction,
         onDelete,
         onDuplicate,
         onFlip,
         onRename,
         onRotate,
+        picked,
         selection
     } = props;
     const intl = useIntl();
@@ -293,7 +306,53 @@ const WiringProperties = props => {
     };
 
     let body;
-    if (instance) {
+    if (picked.parts.length + picked.wires.length > 1) {
+        const movable = picked.parts.some(id => id !== lockedPart);
+        body = (
+            <React.Fragment>
+                {picked.parts.length ? (
+                    <p className={styles.groupLine}>
+                        {intl.formatMessage(messages.selectedParts, {count: picked.parts.length})}
+                    </p>
+                ) : null}
+                {picked.wires.length ? (
+                    <p className={styles.groupLine}>
+                        {intl.formatMessage(messages.selectedWires, {count: picked.wires.length})}
+                    </p>
+                ) : null}
+                <div className={styles.buttonRow}>
+                    <button
+                        type="button"
+                        className={styles.paneButton}
+                        disabled={!movable}
+                        onClick={onCopy}
+                    >
+                        {intl.formatMessage(messages.copy)}
+                    </button>
+                    <button
+                        type="button"
+                        className={styles.paneButton}
+                        disabled={!movable}
+                        onClick={onDuplicate}
+                    >
+                        {intl.formatMessage(messages.duplicate)}
+                    </button>
+                    <button
+                        type="button"
+                        className={styles.paneButton}
+                        disabled={!movable && !picked.wires.length}
+                        onClick={onDelete}
+                    >
+                        <WiringIcon
+                            name="remove"
+                            size={16}
+                        />
+                        {intl.formatMessage(messages.remove)}
+                    </button>
+                </div>
+            </React.Fragment>
+        );
+    } else if (instance) {
         const pinRows = part ? part.headers.flatMap(header => header.pins)
             .map(id => ({id, others: connectionsOf(`${instance.id}:${id}`)})) : [];
         // A breadboard has far more pads than fit in the pane: only those with a wire are listed.
@@ -529,12 +588,17 @@ WiringProperties.propTypes = {
     nameOfPin: PropTypes.func.isRequired,
     onColorWire: PropTypes.func.isRequired,
     onConfigure: PropTypes.func.isRequired,
+    onCopy: PropTypes.func.isRequired,
     onDelete: PropTypes.func.isRequired,
     onPinFunction: PropTypes.func.isRequired,
     onDuplicate: PropTypes.func.isRequired,
     onFlip: PropTypes.func.isRequired,
     onRename: PropTypes.func.isRequired,
     onRotate: PropTypes.func.isRequired,
+    picked: PropTypes.shape({
+        parts: PropTypes.arrayOf(PropTypes.string),
+        wires: PropTypes.arrayOf(PropTypes.string)
+    }).isRequired,
     selection: PropTypes.shape({type: PropTypes.string, id: PropTypes.string})
 };
 

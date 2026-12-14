@@ -126,6 +126,19 @@ is built; `docs/TODO.md` section G says what is done.
     deleted, as blocks are in the Code tab. A built-in catalogue card is hidden, not deleted, and
     comes back through "+".
 
+    As built later (TODO row 131). **Several things at once:** the tab's selection is a set of
+    parts and wires; one thing alone is what the Details pane shows. Shift or Ctrl with a click
+    adds or removes one, Shift with a drag on the sheet draws a box (the toolbar's "Select several
+    parts" button does both for a finger), Ctrl+A takes all. A box takes the parts it touches and
+    the wires between them. Dragging one selected part moves them all, and a wire between two of
+    them keeps its bend points. **Copy and paste:** a copy is the chosen parts (never the board)
+    with the wires between them, kept in the browser's local storage so it pastes into another
+    project or window; pasted parts get new ids and names, land under the pointer or a step beside
+    the original, and are left out if the catalogue does not have them. **Touch:** two fingers
+    move and zoom the sheet about the point between them; a finger that lands within 22 px of a
+    pad takes it (10 px when it is on a part's body, where it more often means the part), on
+    press, while pulling and on release.
+
 ### New parts and artwork (stage 3)
 
 28. **Parts:** resistor (ohm, kilohm, megohm), capacitor (pF, nF, uF, optionally polarised), power

@@ -199,6 +199,68 @@ const withPart = (diagram, id, change) => Object.assign({}, diagram, {
 const movePart = (diagram, id, x, y) => withPart(diagram, id, () => ({x: Math.round(x), y: Math.round(y)}));
 
 /**
+ * @param {string} ref - `<instance>:<pin>`
+ * @returns {string} the instance
+ */
+const instanceOf = ref => ref.slice(0, ref.indexOf(':'));
+
+/**
+ * Moves several parts by the same step. A wire between two of them keeps its shape: its bend points move too.
+ * @param {object} diagram - the diagram
+ * @param {Array<string>} ids - the instances to move
+ * @param {number} dx - pitches to the right
+ * @param {number} dy - pitches down
+ * @returns {object} the new diagram
+ */
+const moveParts = (diagram, ids, dx, dy) => {
+    const moved = new Set(ids);
+    if (!moved.size || (!dx && !dy)) return diagram;
+    return Object.assign({}, diagram, {
+        parts: diagram.parts.map(p => (moved.has(p.id) ? Object.assign({}, p, {x: p.x + dx, y: p.y + dy}) : p)),
+        wires: diagram.wires.map(w => (w.via && moved.has(instanceOf(w.from)) && moved.has(instanceOf(w.to)) ?
+            Object.assign({}, w, {via: w.via.map(([x, y]) => [x + dx, y + dy])}) :
+            w))
+    });
+};
+
+/**
+ * Removes several wires and parts at once. The board stays.
+ * @param {object} diagram - the diagram
+ * @param {Array<string>} partIds - the instances to remove
+ * @param {Array<string>} wireIds - the wires to remove
+ * @param {?object} [catalogue] - part definitions by id (`removePart`)
+ * @returns {object} the new diagram
+ */
+const removeItems = (diagram, partIds, wireIds, catalogue = null) => {
+    const gone = new Set(wireIds);
+    const withoutWires = gone.size ?
+        Object.assign({}, diagram, {wires: diagram.wires.filter(w => !gone.has(w.id))}) :
+        diagram;
+    return partIds.reduce((next, id) => removePart(next, id, catalogue), withoutWires);
+};
+
+/**
+ * What a rectangle on the sheet takes in: the parts it touches and the wires whose ends are both on such parts.
+ * @param {object} diagram - the diagram
+ * @param {object} catalogue - part definitions by id
+ * @param {{x: number, y: number, width: number, height: number}} box - the rectangle, in pitches
+ * @returns {{parts: Array<string>, wires: Array<string>}} the ids
+ */
+const itemsIn = (diagram, catalogue, box) => {
+    const parts = diagram.parts.filter(p => {
+        const part = catalogue[p.part];
+        if (!part) return false;
+        const {width, height} = layoutOf(part, p);
+        return p.x < box.x + box.width && p.x + width > box.x && p.y < box.y + box.height && p.y + height > box.y;
+    }).map(p => p.id);
+    const inside = new Set(parts);
+    return {
+        parts,
+        wires: diagram.wires.filter(w => inside.has(instanceOf(w.from)) && inside.has(instanceOf(w.to))).map(w => w.id)
+    };
+};
+
+/**
  * Turns a part a quarter turn clockwise about its centre.
  * @param {object} diagram - the diagram
  * @param {object} catalogue - part definitions by id
@@ -455,9 +517,13 @@ export {
     emptyDiagram,
     ensureBoard,
     flipPart,
+    instanceOf,
+    itemsIn,
     layoutOf,
     movePart,
+    moveParts,
     pinPlace,
+    removeItems,
     removePart,
     removeWire,
     renamePart,

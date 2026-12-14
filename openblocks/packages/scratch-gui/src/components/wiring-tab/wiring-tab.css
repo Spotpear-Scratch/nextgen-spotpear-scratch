@@ -491,6 +491,11 @@ $wiring-pane-width: 15rem;
     color: $text-primary-transparent;
 }
 
+.group-line {
+    margin: 0 0 0.25rem;
+    font-weight: bold;
+}
+
 .properties p,
 .empty-state p {
     font-size: 0.75rem;
@@ -660,7 +665,8 @@ $wiring-pane-width: 15rem;
     font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
 }
 
-.canvas-wiring {
+.canvas-wiring,
+.canvas-selecting {
     cursor: crosshair;
 }
 
@@ -703,6 +709,12 @@ $wiring-pane-width: 15rem;
 
 .tool-button:hover:not(:disabled) {
     background: $ui-tertiary;
+}
+
+.tool-button-on,
+.tool-button-on:hover:not(:disabled) {
+    background: $looks-secondary;
+    color: $ui-white;
 }
 
 .tool-button:disabled {
