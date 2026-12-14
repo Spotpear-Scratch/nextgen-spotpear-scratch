@@ -25,3 +25,23 @@ pins:
 internal:
   - [P1, P2, P3, P4, P5, P6]
   - [N1, N2, N3, N4, N5, N6]
+# The part in other languages. Machine-drafted on 2026-12-14 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Steckbrett-Schienen'
+    description: 'Zwei Schienen, die Strom und Masse (GND) zu mehreren Bauteilen bringen.'
+  es:
+    name: 'Rieles de protoboard'
+    description: 'Dos rieles que llevan alimentación y tierra (GND) a varios componentes.'
+  ja:
+    name: 'ブレッドボードの電源ライン'
+    description: '電源とGNDをいくつものパーツに届ける2本のラインです。'
+  ko:
+    name: '브레드보드 전원 레일'
+    description: '여러 부품에 전원과 GND를 나눠 주는 두 줄이에요.'
+  zh-cn:
+    name: '面包板电源轨'
+    description: '两条电源轨，把电源和地线送到多个元件。'
+  zh-tw:
+    name: '麵包板電源軌'
+    description: '兩條電源軌，把電源和地線送到多個元件。'

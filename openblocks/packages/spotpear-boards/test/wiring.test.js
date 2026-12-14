@@ -12,6 +12,8 @@ import {
   checkConnection,
   checkDiagram,
   connectionTargets,
+  fillTemplate,
+  findingSentences,
   flipLayout,
   formatParam,
   insideOutline,
@@ -666,6 +668,40 @@ describe('checkDiagram', () => {
   test('a diagram edited by hand into a short is found', () => {
     const d = diagram({ b: 'test-board' }, [['b:5V', 'b:GND']])
     expect(checkDiagram(d, CATALOGUE, RULES)[0]).toMatchObject({ code: 'SHORT-CIRCUIT', level: 'refuse' })
+  })
+})
+
+describe('findings for translation', () => {
+  const sentences = new Set(findingSentences(RULES))
+  const found = [
+    ...connect(diagram({ b: 'test-board', servo: 'servo' }), 'b:3V3', 'servo:GND').verdicts,
+    ...connect(diagram({ u1: 'uart-module', u2: 'uart-module' }), 'u1:TX', 'u2:TX').verdicts,
+    ...connect(diagram({ b: 'test-board' }), 'b:3V3', 'b:3V3').verdicts,
+    ...checkDiagram(
+      diagram({ b: 'test-board', servo: 'servo', led: 'led', gone: 'no-such-part' }, [
+        ['b:5V', 'led:A'],
+        ['led:K', 'b:GND'],
+        ['b:IO4', 'servo:SIG'],
+      ]),
+      CATALOGUE,
+      RULES,
+    ),
+  ]
+
+  test('a finding keeps the sentence it was made from and the values that fill it', () => {
+    expect(found.length).toBeGreaterThan(4)
+    for (const verdict of found) {
+      expect(sentences.has(verdict.template), verdict.template).toBe(true)
+      expect(fillTemplate(verdict.template, verdict.values)).toBe(verdict.message)
+    }
+  })
+  test('a hint is a sentence of its own, so it can be translated too', () => {
+    const clash = found.find((verdict) => verdict.code === 'SIGNAL-CLASH')
+    expect(clash.template).toContain('{hint}')
+    expect(sentences.has(clash.values.hint)).toBe(true)
+  })
+  test('a placeholder without a value stays as written', () => {
+    expect(fillTemplate('{a} needs {cap}. {hint}', { a: 'Servo 1 SIG', hint: '' })).toBe('Servo 1 SIG needs {cap}.')
   })
 })
 

@@ -163,6 +163,14 @@ export interface PartParam {
   options?: string[]
 }
 
+/** A part's texts in one language; what is not given stays as the part states it. */
+export interface PartTexts {
+  name?: string
+  description?: string
+  /** Parameter id -> its label. */
+  params?: Record<string, string>
+}
+
 /** Something on a part that is not wired: a key, a lamp. Drawn and named, so the board is recognised. */
 export interface PartControl {
   id: string
@@ -217,6 +225,8 @@ export interface PartDefinition {
   internal?: string[][]
   /** Rule-set ids the part asks for besides the catalogue default. */
   profiles?: string[]
+  /** The part's texts in other languages, by locale (`zh-cn`, `de`); see `localizePart`. */
+  i18n?: Record<string, PartTexts>
   /** False when the pad order was not checked against the hardware: the drawing says so. */
   layoutVerified?: boolean
 }
@@ -340,11 +350,13 @@ export interface PinRef {
 
 /** One finding of the checker. */
 export interface Verdict {
-  /** Stable code, upper case (`SHORT-CIRCUIT`); also the translation id. */
+  /** Stable code, upper case (`SHORT-CIRCUIT`). */
   code: string
   level: Level
   /** The English message, placeholders filled in. */
   message: string
+  /** The English sentence the message was made from, placeholders in place: what a translation is looked up by. */
+  template: string
   /** The pins the finding is about (`<instance>:<pin>`), for highlighting. */
   pins: string[]
   /** The part instances the finding is about. */

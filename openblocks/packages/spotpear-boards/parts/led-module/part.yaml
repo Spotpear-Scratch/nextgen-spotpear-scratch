@@ -12,3 +12,23 @@ headers:
 pins:
   SIG: { type: in, role: digital.in, label: S }
   GND: { type: ground, label: '-' }
+# The part in other languages. Machine-drafted on 2026-12-14 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'LED-Modul'
+    description: 'Ein Licht mit eingebautem Widerstand. Leuchtet, wenn der Pin auf HIGH ist.'
+  es:
+    name: 'Módulo LED'
+    description: 'Una luz con su resistencia incluida. Se enciende cuando el pin está en nivel alto.'
+  ja:
+    name: 'LEDモジュール'
+    description: '抵抗がついたライトです。ピンがHIGHのときに光ります。'
+  ko:
+    name: 'LED 모듈'
+    description: '저항이 달려 있는 조명이에요. 핀이 HIGH일 때 켜져요.'
+  zh-cn:
+    name: 'LED 模块'
+    description: '自带电阻的灯。引脚为高电平时点亮。'
+  zh-tw:
+    name: 'LED 模組'
+    description: '內建電阻的燈。腳位為高電位時點亮。'

@@ -14,3 +14,23 @@ headers:
 pins:
   A: { type: passive }
   B: { type: passive }
+# The part in other languages. Machine-drafted on 2026-12-14 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Taster'
+    description: 'Ein einzelner Taster. Ein Ende an den Pin, das andere an Masse (GND); lies ihn mit eingeschaltetem Pull-up.'
+  es:
+    name: 'Pulsador'
+    description: 'Un pulsador suelto. Un extremo al pin y el otro a tierra (GND); léelo con la resistencia pull-up activada.'
+  ja:
+    name: '押しボタン'
+    description: 'ボタン単体です。片方をピンに、もう片方をGNDにつなぎ、プルアップをオンにして読み取ります。'
+  ko:
+    name: '누름 버튼'
+    description: '버튼 단품이에요. 한쪽은 핀에, 다른 쪽은 GND에 연결하고 풀업을 켜서 읽어요.'
+  zh-cn:
+    name: '按钮'
+    description: '单个按钮。一端接引脚，另一端接地线；读取时要打开上拉。'
+  zh-tw:
+    name: '按鈕'
+    description: '單顆按鈕。一端接腳位，另一端接地線；讀取時要開啟上拉。'

@@ -123,8 +123,62 @@ const levelOf = (rules: RuleSet, check: CheckName): Level | null => {
  */
 const nameOf = (p: NetPin): string => `${p.instance.name} ${p.pin.label}`
 
-const fill = (template: string, values: Record<string, string>): string =>
+/**
+ * The checker's own sentences (a rule set brings those of its matrix and tags). `{a}` and `{b}` are pins as
+ * `nameOf` names them; a translation is looked up by the sentence (`Verdict.template`).
+ */
+const SENTENCES = {
+  notConnectable: '{a} must stay unconnected. {a.note}',
+  clashSame: '{a} and {b} are both {a.role}: only one may be on a wire. {hint}',
+  clashDifferent: '{a} is {a.role} and {b} is {b.role}: they cannot share a wire. {hint}',
+  overVoltage: '{a} puts {a.volts} V on this wire, but {b} only tolerates {b.limit} V.',
+  underVoltage: '{b} needs at least {b.min} V, but {a} supplies {a.volts} V. It may not work.',
+  noCapability: '{b} cannot do {cap}, which {a} needs. Pick a pin that can.',
+  inputOnly: '{b} is an input-only pin and cannot drive {a}.',
+  pinKept: '{b} is kept for {kept}, but {a} needs {cap}. Change what the pin is for, or pick another pin.',
+  unpowered: '{a.part} has no power: {a} is not connected to a supply.',
+  noGround: '{a} is not connected to ground. Every part needs a ground wire back to the board.',
+  mustConnect: '{a} is not connected.',
+  addressClash:
+    '{a.part} and {b.part} both use address {address} on this I2C bus. Change one address or use another bus.',
+  noPullup:
+    'No part on this I2C bus says it has pull-up resistors. If the parts are not found, add 4.7 kΩ pull-ups on SDA and SCL.',
+  reversed: '{part} is the wrong way round: {plus} is on ground and {minus} is on {source}. Turn it round.',
+  noSeriesResistor:
+    '{part} is wired straight from {source} to ground. Without a resistor in its line it takes too much current: put a resistor (220 Ω to 1 kΩ) between them.',
+  railCurrent:
+    'The parts on {a} can draw {load} mA, but it supplies about {limit} mA. Give them their own power supply.',
+  missingPart: '{part} uses a part ({id}) that is not in the catalogue. Replace it or remove it.',
+  danglingWire: 'A wire ends on a pin that no longer exists. Remove the wire or connect it again.',
+  notWired: '{part} is not wired yet.',
+  unknownPin: 'A wire needs a pin at both ends.',
+  samePin: 'A wire needs two different pins.',
+  alreadyJoined: '{a} and {b} are already connected.',
+} as const
+
+/**
+ * Puts values into a sentence: `{a.volts}` becomes `values['a.volts']`; a placeholder without a value stays.
+ * @param template - the sentence with placeholders
+ * @param values - placeholder -> text
+ * @returns the sentence
+ */
+export const fillTemplate = (template: string, values: Record<string, string>): string =>
   template.replace(/\{([a-zA-Z.]+)\}/g, (whole, key: string) => values[key] ?? whole).trim()
+const fill = fillTemplate
+
+/**
+ * Every sentence a finding can be made from under a rule set, and every hint it can carry: what a translation
+ * has to cover.
+ * @param rules - the rule set in force
+ * @returns the sentences, without duplicates
+ */
+export function findingSentences(rules: RuleSet): string[] {
+  const out = new Set<string>(Object.values(SENTENCES))
+  for (const rule of [...rules.matrix, ...PROTECTED_MATRIX]) out.add(rule.message)
+  for (const tag of Object.values(rules.tags)) out.add(tag.message)
+  for (const signal of Object.values(rules.signals)) if (signal.hint) out.add(signal.hint)
+  return [...out]
+}
 
 const pinValues = (prefix: string, p: NetPin): Record<string, string> => {
   const values: Record<string, string> = { [prefix]: nameOf(p), [`${prefix}.part`]: p.instance.name }
@@ -144,6 +198,7 @@ const verdict = (
   code,
   level,
   message: fill(template, values),
+  template,
   pins: pins.map((p) => p.ref),
   parts: [...new Set(pins.map((p) => p.instance.id))],
   values,
@@ -197,7 +252,7 @@ function checkNet(net: Net, ctx: Context): Verdict[] {
         const nc = p.pin.type === 'nc' ? p : q
         const other = nc === p ? q : p
         out.push(
-          verdict('NOT-CONNECTABLE', 'refuse', '{a} must stay unconnected. {a.note}', [nc, other], {
+          verdict('NOT-CONNECTABLE', 'refuse', SENTENCES.notConnectable, [nc, other], {
             ...pinValues('b', other),
             ...pinValues('a', nc),
             'a.note': nc.pin.note ?? '',
@@ -208,10 +263,7 @@ function checkNet(net: Net, ctx: Context): Verdict[] {
       const signalLevel = levelOf(rules, 'signal-clash')
       if (signalLevel && p.pin.role && q.pin.role && !rolesAgree(rules, p.pin.role, q.pin.role)) {
         const hint = signalOf(rules, p.pin.role).hint ?? signalOf(rules, q.pin.role).hint ?? ''
-        const template =
-          p.pin.role === q.pin.role
-            ? '{a} and {b} are both {a.role}: only one may be on a wire. {hint}'
-            : '{a} is {a.role} and {b} is {b.role}: they cannot share a wire. {hint}'
+        const template = p.pin.role === q.pin.role ? SENTENCES.clashSame : SENTENCES.clashDifferent
         out.push(
           verdict('SIGNAL-CLASH', signalLevel, template, [p, q], {
             ...pinValues('a', p),
@@ -239,13 +291,11 @@ function checkNet(net: Net, ctx: Context): Verdict[] {
       .at(0)
     if (worst && (worst.pin.volts ?? 0) > limit) {
       out.push(
-        verdict(
-          'OVER-VOLTAGE',
-          CHECK_LEVELS.voltage,
-          '{a} puts {a.volts} V on this wire, but {b} only tolerates {b.limit} V.',
-          [worst, m],
-          { ...pinValues('a', worst), ...pinValues('b', m), 'b.limit': String(limit) },
-        ),
+        verdict('OVER-VOLTAGE', CHECK_LEVELS.voltage, SENTENCES.overVoltage, [worst, m], {
+          ...pinValues('a', worst),
+          ...pinValues('b', m),
+          'b.limit': String(limit),
+        }),
       )
     }
   }
@@ -256,13 +306,11 @@ function checkNet(net: Net, ctx: Context): Verdict[] {
     for (const m of members) {
       if (m.pin.type !== 'power-in' || !m.pin.needs || (best.pin.volts ?? 0) >= m.pin.needs[0]) continue
       out.push(
-        verdict(
-          'UNDER-VOLTAGE',
-          underLevel,
-          '{b} needs at least {b.min} V, but {a} supplies {a.volts} V. It may not work.',
-          [best, m],
-          { ...pinValues('a', best), ...pinValues('b', m), 'b.min': String(m.pin.needs[0]) },
-        ),
+        verdict('UNDER-VOLTAGE', underLevel, SENTENCES.underVoltage, [best, m], {
+          ...pinValues('a', best),
+          ...pinValues('b', m),
+          'b.min': String(m.pin.needs[0]),
+        }),
       )
     }
   }
@@ -276,17 +324,15 @@ function checkNet(net: Net, ctx: Context): Verdict[] {
       for (const b of boardPins) {
         if (cap && !(b.pin.caps ?? []).includes(cap)) {
           out.push(
-            verdict(
-              'NO-CAPABILITY',
-              capabilityLevel,
-              '{b} cannot do {cap}, which {a} needs. Pick a pin that can.',
-              [m, b],
-              { ...pinValues('a', m), ...pinValues('b', b), cap },
-            ),
+            verdict('NO-CAPABILITY', capabilityLevel, SENTENCES.noCapability, [m, b], {
+              ...pinValues('a', m),
+              ...pinValues('b', b),
+              cap,
+            }),
           )
         } else if (m.pin.type === 'in' && (b.pin.type === 'in' || b.pin.type === 'analog')) {
           out.push(
-            verdict('INPUT-ONLY-PIN', capabilityLevel, '{b} is an input-only pin and cannot drive {a}.', [m, b], {
+            verdict('INPUT-ONLY-PIN', capabilityLevel, SENTENCES.inputOnly, [m, b], {
               ...pinValues('a', m),
               ...pinValues('b', b),
             }),
@@ -305,13 +351,12 @@ function checkNet(net: Net, ctx: Context): Verdict[] {
         const cap = m.pin.role && m.part.kind !== 'board' ? signalOf(rules, m.pin.role).needs : undefined
         if (cap === undefined || cap === kept) continue
         out.push(
-          verdict(
-            'PIN-KEPT',
-            reservedLevel,
-            '{b} is kept for {kept}, but {a} needs {cap}. Change what the pin is for, or pick another pin.',
-            [m, b],
-            { ...pinValues('a', m), ...pinValues('b', b), cap, kept },
-          ),
+          verdict('PIN-KEPT', reservedLevel, SENTENCES.pinKept, [m, b], {
+            ...pinValues('a', m),
+            ...pinValues('b', b),
+            cap,
+            kept,
+          }),
         )
       }
     }
@@ -371,13 +416,15 @@ function checkWhole(diagram: Diagram, ctx: Context): Verdict[] {
   const netOf = (p: NetPin): Net => netAt(nets, p.ref)
 
   for (const instance of nets.missingParts) {
+    const values = { part: instance.name, id: instance.part }
     out.push({
       code: 'MISSING-PART',
       level: 'error',
-      message: `${instance.name} uses a part (${instance.part}) that is not in the catalogue. Replace it or remove it.`,
+      message: fill(SENTENCES.missingPart, values),
+      template: SENTENCES.missingPart,
       pins: [],
       parts: [instance.id],
-      values: { part: instance.name, id: instance.part },
+      values,
     })
   }
   for (const wire of diagram.wires) {
@@ -385,7 +432,8 @@ function checkWhole(diagram: Diagram, ctx: Context): Verdict[] {
     out.push({
       code: 'DANGLING-WIRE',
       level: 'error',
-      message: 'A wire ends on a pin that no longer exists. Remove the wire or connect it again.',
+      message: SENTENCES.danglingWire,
+      template: SENTENCES.danglingWire,
       pins: [wire.from, wire.to],
       parts: [],
       values: { wire: wire.id },
@@ -401,7 +449,8 @@ function checkWhole(diagram: Diagram, ctx: Context): Verdict[] {
       out.push({
         code: 'NOT-WIRED',
         level: 'warning',
-        message: `${instance.name} is not wired yet.`,
+        message: fill(SENTENCES.notWired, { part: instance.name }),
+        template: SENTENCES.notWired,
         pins: [],
         parts: [instance.id],
         values: { part: instance.name },
@@ -412,31 +461,15 @@ function checkWhole(diagram: Diagram, ctx: Context): Verdict[] {
       const members = membersOf(nets, netOf(p))
       if (p.pin.type === 'power-in') {
         if (powerLevel && !members.some((m) => m.pin.type === 'power-out')) {
-          out.push(
-            verdict(
-              'UNPOWERED-PART',
-              powerLevel,
-              '{a.part} has no power: {a} is not connected to a supply.',
-              [p],
-              pinValues('a', p),
-            ),
-          )
+          out.push(verdict('UNPOWERED-PART', powerLevel, SENTENCES.unpowered, [p], pinValues('a', p)))
         }
       } else if (p.pin.type === 'ground') {
         const grounded = members.some((m) => m.instance.id !== instance.id && m.pin.type === 'ground')
         if (powerLevel && !grounded) {
-          out.push(
-            verdict(
-              'NO-GROUND',
-              powerLevel,
-              '{a} is not connected to ground. Every part needs a ground wire back to the board.',
-              [p],
-              pinValues('a', p),
-            ),
-          )
+          out.push(verdict('NO-GROUND', powerLevel, SENTENCES.noGround, [p], pinValues('a', p)))
         }
       } else if (mustLevel && (p.pin.mustConnect ?? p.pin.role !== undefined) && !leavesPart(netOf(p), p, nets)) {
-        out.push(verdict('MUST-CONNECT', mustLevel, '{a} is not connected.', [p], pinValues('a', p)))
+        out.push(verdict('MUST-CONNECT', mustLevel, SENTENCES.mustConnect, [p], pinValues('a', p)))
       }
     }
   }
@@ -461,13 +494,11 @@ function checkWhole(diagram: Diagram, ctx: Context): Verdict[] {
         const shared = addresses(sdaPins[i]).find((a) => addresses(sdaPins[j]).includes(a))
         if (shared === undefined) continue
         out.push(
-          verdict(
-            'I2C-ADDRESS-CLASH',
-            clashLevel,
-            '{a.part} and {b.part} both use address {address} on this I2C bus. Change one address or use another bus.',
-            [sdaPins[i], sdaPins[j]],
-            { ...pinValues('a', sdaPins[i]), ...pinValues('b', sdaPins[j]), address: hex(shared) },
-          ),
+          verdict('I2C-ADDRESS-CLASH', clashLevel, SENTENCES.addressClash, [sdaPins[i], sdaPins[j]], {
+            ...pinValues('a', sdaPins[i]),
+            ...pinValues('b', sdaPins[j]),
+            address: hex(shared),
+          }),
         )
       }
     }
@@ -484,15 +515,7 @@ function checkWhole(diagram: Diagram, ctx: Context): Verdict[] {
           )),
     )
     if (pullupLevel && !pulledUp) {
-      out.push(
-        verdict(
-          'I2C-PULLUP',
-          pullupLevel,
-          'No part on this I2C bus says it has pull-up resistors. If the parts are not found, add 4.7 kΩ pull-ups on SDA and SCL.',
-          sdaPins,
-          {},
-        ),
-      )
+      out.push(verdict('I2C-PULLUP', pullupLevel, SENTENCES.noPullup, sdaPins, {}))
     }
   }
 
@@ -529,25 +552,21 @@ function checkWhole(diagram: Diagram, ctx: Context): Verdict[] {
     const wrongGround = beyond(plus).find((m) => m.pin.type === 'ground')
     if (reversedLevel && wrongSupply && wrongGround) {
       out.push(
-        verdict(
-          'REVERSED-POLARITY',
-          reversedLevel,
-          '{part} is the wrong way round: {plus} is on ground and {minus} is on {source}. Turn it round.',
-          [plus, minus],
-          { part: instance.name, plus: nameOf(plus), minus: nameOf(minus), source: nameOf(wrongSupply) },
-        ),
+        verdict('REVERSED-POLARITY', reversedLevel, SENTENCES.reversed, [plus, minus], {
+          part: instance.name,
+          plus: nameOf(plus),
+          minus: nameOf(minus),
+          source: nameOf(wrongSupply),
+        }),
       )
     }
     const source = drive(plus)
     if (seriesLevel && polarity.seriesResistor && source && ground(minus)) {
       out.push(
-        verdict(
-          'NO-SERIES-RESISTOR',
-          seriesLevel,
-          '{part} is wired straight from {source} to ground. Without a resistor in its line it takes too much current: put a resistor (220 Ω to 1 kΩ) between them.',
-          [plus, minus],
-          { part: instance.name, source: nameOf(source) },
-        ),
+        verdict('NO-SERIES-RESISTOR', seriesLevel, SENTENCES.noSeriesResistor, [plus, minus], {
+          part: instance.name,
+          source: nameOf(source),
+        }),
       )
     }
   }
@@ -565,13 +584,11 @@ function checkWhole(diagram: Diagram, ctx: Context): Verdict[] {
       const load = loads.reduce((sum, m) => sum + (m.pin.current ?? 0), 0)
       if (load > (supply.pin.current ?? 0)) {
         out.push(
-          verdict(
-            'RAIL-CURRENT',
-            currentLevel,
-            'The parts on {a} can draw {load} mA, but it supplies about {limit} mA. Give them their own power supply.',
-            [supply, ...loads],
-            { ...pinValues('a', supply), load: String(load), limit: String(supply.pin.current) },
-          ),
+          verdict('RAIL-CURRENT', currentLevel, SENTENCES.railCurrent, [supply, ...loads], {
+            ...pinValues('a', supply),
+            load: String(load),
+            limit: String(supply.pin.current),
+          }),
         )
       }
     }
@@ -619,15 +636,27 @@ export function checkConnection(
   const before = makeContext(buildNets(diagram, catalogue), rules)
   const from = before.nets.pins.get(wire.from)
   const to = before.nets.pins.get(wire.to)
-  const refuse = (code: string, message: string): ConnectionCheck => ({
+  const refuse = (code: string, template: string, values: Record<string, string> = {}): ConnectionCheck => ({
     allowed: false,
-    verdicts: [{ code, level: 'refuse', message, pins: [wire.from, wire.to], parts: [], values: {} }],
+    verdicts: [
+      {
+        code,
+        level: 'refuse',
+        message: fill(template, values),
+        template,
+        pins: [wire.from, wire.to],
+        parts: [],
+        values,
+      },
+    ],
   })
-  if (!from || !to) return refuse('UNKNOWN-PIN', 'A wire needs a pin at both ends.')
-  if (wire.from === wire.to) return refuse('SAME-PIN', 'A wire needs two different pins.')
+  if (!from || !to) return refuse('UNKNOWN-PIN', SENTENCES.unknownPin)
+  if (wire.from === wire.to) return refuse('SAME-PIN', SENTENCES.samePin)
   const netFrom = netAt(before.nets, wire.from)
   const netTo = netAt(before.nets, wire.to)
-  if (netFrom === netTo) return refuse('ALREADY-JOINED', `${nameOf(from)} and ${nameOf(to)} are already connected.`)
+  if (netFrom === netTo) {
+    return refuse('ALREADY-JOINED', SENTENCES.alreadyJoined, { a: nameOf(from), b: nameOf(to) })
+  }
 
   const known = new Set([...checkNet(netFrom, before), ...checkNet(netTo, before)].map(key))
   const next: Diagram = { ...diagram, wires: [...diagram.wires, { id: '__proposed__', ...wire }] }

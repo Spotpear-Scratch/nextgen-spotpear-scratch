@@ -285,3 +285,23 @@ internal:
   - [f16, g16, h16, i16, j16]
   - [a17, b17, c17, d17, e17]
   - [f17, g17, h17, i17, j17]
+# The part in other languages. Machine-drafted on 2026-12-14 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Steckbrett'
+    description: '170 Löcher. Die fünf Löcher einer Spalte über oder unter der Rille sind miteinander verbunden.'
+  es:
+    name: 'Protoboard'
+    description: '170 agujeros. Los cinco agujeros de una columna, por encima o por debajo de la ranura, están unidos.'
+  ja:
+    name: 'ブレッドボード'
+    description: '穴は170個。みぞの上または下にある縦1列の5つの穴は、中でつながっています。'
+  ko:
+    name: '브레드보드'
+    description: '구멍 170개. 홈 위쪽이나 아래쪽의 세로 한 줄 구멍 5개는 서로 연결되어 있어요.'
+  zh-cn:
+    name: '面包板'
+    description: '170 个孔。同一列里，凹槽上方或下方的五个孔是连通的。'
+  zh-tw:
+    name: '麵包板'
+    description: '170 個孔。同一直排裡，凹槽上方或下方的五個孔是相通的。'

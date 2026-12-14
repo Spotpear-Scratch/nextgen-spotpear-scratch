@@ -22,3 +22,35 @@ headers:
 pins:
   A: { type: passive }
   B: { type: passive }
+# The part in other languages. Machine-drafted on 2026-12-14 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Widerstand'
+    description: 'Begrenzt den Strom (in Reihe mit einer LED) oder zieht eine Leitung zur Stromversorgung hoch.'
+    params:
+      resistance: 'Widerstand'
+  es:
+    name: 'Resistencia'
+    description: 'Limita la corriente (en serie con un LED) o sube una línea hasta la alimentación.'
+    params:
+      resistance: 'Resistencia'
+  ja:
+    name: '抵抗'
+    description: '電流をおさえたり（LEDと直列に）、線を電源側にプルアップしたりします。'
+    params:
+      resistance: '抵抗値'
+  ko:
+    name: '저항'
+    description: '전류를 제한하거나(LED와 직렬로) 선을 전원 쪽으로 풀업해요.'
+    params:
+      resistance: '저항값'
+  zh-cn:
+    name: '电阻'
+    description: '限制电流（和 LED 串联），或者把线路上拉到电源。'
+    params:
+      resistance: '阻值'
+  zh-tw:
+    name: '電阻'
+    description: '限制電流（和 LED 串聯），或者把線路上拉到電源。'
+    params:
+      resistance: '電阻值'

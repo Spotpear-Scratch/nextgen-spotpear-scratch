@@ -42,14 +42,14 @@ const WiringTab = props => {
     } = props;
     // The parts that come with the editor, those of the catalogues the person added and those the project carries.
     const [catalogues, setCatalogues] = usePreference(CATALOGUES_KEY, []);
+    const intl = useIntl();
     const library = useMemo(
-        () => buildLibrary(loadBundledParts(), loadBundledIndex(), catalogues, diagram.definitions),
-        [catalogues, diagram.definitions]
+        () => buildLibrary(loadBundledParts(), loadBundledIndex(), catalogues, diagram.definitions, intl.locale),
+        [catalogues, diagram.definitions, intl.locale]
     );
     const {catalogue, sources} = library;
     // A placed part that is not bundled is saved with the project, so the project opens without its site.
     const handleChange = useCallback(next => onChange(syncDefinitions(next, sources)), [onChange, sources]);
-    const intl = useIntl();
     // Blocks that name the part ("Servo 1") name the pin it was wired to once it is gone.
     const handleBeforeRemovePart = useCallback(instance => {
         if (!vm.wiringPartUses(instance.id)) return true;

@@ -60,8 +60,9 @@ the ESP32-DevKitC-32E board and a graphical catalogue editor are later work. Dec
     far; changeable in the details pane.
 14. **Undo and redo** cover every edit (up to 100 steps); the board being placed or exchanged by
     the editor is no step.
-15. **Checker messages are English** for now. Each carries its code and the values it was built
-    from, so translations can be added by code without changing the engine.
+15. **Checker messages are English** in the engine. Each carries its code, the sentence it was
+    made from and the values that fill it, so the GUI says it in the app's language (decision 37)
+    without changing the engine.
 
 ## Second pass (agreed 2026-12-14, built in stages)
 
@@ -261,6 +262,53 @@ is built; `docs/TODO.md` section G says what is done.
     language files merged over upstream Scratch's (which has none of them); checker reasons are
     translated by code; names in `part.yaml` may be given per language.
 38. The diagram can be exported as an image with a parts list.
+
+    As built.
+
+    - **The editor's own text.** `src/lib/spotpear-l10n/locales/<locale>.json` in the GUI holds
+      one file per language (`de`, `es`, `ja`, `ko`, `zh-cn`, `zh-tw`). `messages` is laid over
+      upstream's messages for that language in the locales reducer, so react-intl finds SpotPear's
+      texts where it finds Scratch's and the tab follows the language menu with no code of its
+      own. A message a file lacks stays English.
+    - **Checker reasons are translated by their English sentence, not by code** (a change to
+      decisions 15 and 37): `SIGNAL-CLASH` has two sentences and the matrix rules of a rule set
+      share codes, so the code does not name the sentence. Every finding now carries `template`
+      (the sentence with its placeholders) beside `values`; the language file's `findings` maps
+      the English sentence to the translated one and `fillTemplate` fills it. A hint
+      (`{hint}`) is a sentence of its own and is looked up the same way. `findingSentences(rules)`
+      lists what a language has to cover. A sentence from a rule set someone adds has no
+      translation and is shown as written.
+    - **Parts and catalogues.** `part.yaml` takes an `i18n` block: per locale a `name`, a
+      `description` and `params` (labels by parameter id). `index.yaml` takes one with `name`,
+      `description`, `categories` and `groups`. `localizePart` and `localizeIndex` pick the
+      locale, else its language (`zh` for `zh-cn`), else leave the English. The sixteen bundled
+      parts and the bundled index carry all six languages. A part placed while the app is in
+      Japanese is named in Japanese ("サーボ 1"); a part already placed keeps the name it has,
+      as that name is the user's.
+    - **Review.** Every translation was drafted by a language model on 2026-12-14 and nobody who
+      speaks the language has read it. Each language file says so in `_meta`, each `i18n` block
+      in a comment above it. Choices a reader should look at first: "ground" is 地线 / 地線 in
+      Chinese, `GND` in Japanese and Korean, "Masse (GND)" and "tierra (GND)"; "board" is 开发板 /
+      開發板, ボード, 보드, "Board", "placa"; Korean writes both particle forms after a name it
+      cannot know (`{a}은(는)`); Spanish keeps the decimal point (3.3 V), German uses the comma.
+    - **Still English:** the reasons an upload is refused (they are made in the VM, the wiring
+      ones included), the pin plan's messages, pin notes, pin names and pin types (`power-out` in
+      the hover card) of `part.yaml`, signal
+      roles and capabilities inside a sentence (`uart.tx`, `pwm`), finding codes, and SpotPear's
+      texts outside the Wiring tab (block names, board library, upload dialogue), which have no
+      language files yet. The overlay takes them when they are written.
+    - **Tests.** A GUI test reads the wiring messages out of the source the way the build does
+      and fails for a language that lacks one, cannot be formatted, drops a value or asks for one
+      the English text does not have; the same for every checker sentence. A boards test fails
+      for a bundled part or group without a name in each language.
+    - **Export.** "Save as picture" on the toolbar downloads `wiring.png`: the drawing as on the
+      canvas (grid, remove buttons, bend handles and a wire in the making left out), a title
+      ("Wiring of SpotPear C3-1.44") and below it two lists, the parts ("2 × Resistor 220 Ω
+      (Resistor 1, Resistor 2)", junctions not counted) and one line per wire ("Servo 1 SIG ↔
+      SpotPear C3-1.44 IO6"). It is built as a stand-alone SVG (computed styles copied onto each
+      element, since a picture has no style sheet) and drawn into a PNG at twice the size. Texts
+      are in the app's language. Not built: a choice of SVG or PDF, a file name taken from the
+      project, and a net-by-net list (a junction appears as an end of its wires).
 
 ## Open
 

@@ -7,6 +7,8 @@
 import {
     CATALOGUE_LIMITS,
     assertCatalogueIndex,
+    localizeIndex,
+    localizePart,
     parseYaml,
     partFromSource
 } from '@spotpear/boards';
@@ -123,6 +125,7 @@ const fetchCatalogue = async (address, taken = [], fetchFn = (...args) => window
         fetchedAt: new Date().toISOString()
     };
     if (index.description) catalogue.description = index.description;
+    if (index.i18n) catalogue.i18n = index.i18n;
     return catalogue;
 };
 
@@ -147,12 +150,14 @@ const readPart = (source, what) => {
  * @param {object} bundledIndex - the bundled parts as a catalogue (`loadBundledIndex`)
  * @param {Array<object>} catalogues - the catalogues the person added, as `fetchCatalogue` returns them
  * @param {?object} definitions - the definitions the open project carries, by part id
+ * @param {string} [locale] - the app's language: names and descriptions are given in it where a part or a
+ *   catalogue has them (`i18n`)
  * @returns {{catalogue: object, sources: object, categories: object, collections: Array<object>}} the parts by
  *   id; the text of every part that is not bundled; display names of categories; and the parts by where they
  *   came from: `{id, name, description, url, kind, groups, parts, problems}` with `kind` `bundled`, `added`
  *   or `project`
  */
-const buildLibrary = (bundled, bundledIndex, catalogues, definitions) => {
+const buildLibrary = (bundled, bundledIndex, catalogues, definitions, locale = 'en') => {
     const catalogue = Object.assign({}, bundled);
     const sources = {};
     const categories = {};
@@ -180,17 +185,20 @@ const buildLibrary = (bundled, bundledIndex, catalogues, definitions) => {
     const projectParts = Object.keys(definitions || {})
         .filter(id => take(id, definitions[id], `${id} (saved in the project)`, projectProblems));
 
+    const ownIndex = localizeIndex(bundledIndex, locale);
     const collections = [{
-        id: bundledIndex.id,
-        name: bundledIndex.name,
-        description: bundledIndex.description,
+        id: ownIndex.id,
+        name: ownIndex.name,
+        description: ownIndex.description,
         kind: 'bundled',
-        groups: bundledIndex.groups,
-        parts: bundledIndex.parts.map(entry => entry.id),
+        groups: ownIndex.groups,
+        parts: ownIndex.parts.map(entry => entry.id),
         problems: []
     }];
     const offered = new Set();
-    for (const added of catalogues) {
+    for (const stored of catalogues) {
+        // What was kept of a site's index has the fields `localizeIndex` reads.
+        const added = localizeIndex(stored, locale);
         const problems = [...(added.problems || [])];
         const parts = added.parts
             .filter(entry => take(entry.id, entry, `${entry.id} (${added.name})`, problems))
@@ -220,6 +228,9 @@ const buildLibrary = (bundled, bundledIndex, catalogues, definitions) => {
             problems: projectProblems
         });
     }
+    Object.keys(catalogue).forEach(id => {
+        catalogue[id] = localizePart(catalogue[id], locale);
+    });
     return {catalogue, sources, categories, collections};
 };
 

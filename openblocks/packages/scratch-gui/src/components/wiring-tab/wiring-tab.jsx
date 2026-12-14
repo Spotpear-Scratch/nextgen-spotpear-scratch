@@ -37,6 +37,8 @@ import {
     splitWire,
     wireColorFor
 } from '../../lib/wiring/diagram';
+import {connectionLines, partLines, saveDiagramPicture} from '../../lib/wiring/export';
+import {translateVerdicts} from '../../lib/spotpear-l10n';
 import PartCatalogue from './part-catalogue.jsx';
 import WiringLibrary from './wiring-library.jsx';
 import WiringCanvas from './wiring-canvas.jsx';
@@ -58,6 +60,27 @@ const messages = defineMessages({
         id: 'gui.wiring.toastWarned',
         defaultMessage: 'Connected, but check this',
         description: 'Title of the toast shown when a wire is allowed with a warning'
+    },
+    exportTitle: {
+        id: 'gui.wiring.exportTitle',
+        defaultMessage: 'Wiring of {board}',
+        description: 'Title printed at the top of the saved picture of a diagram, for example ' +
+            '"Wiring of SpotPear C3-1.44"'
+    },
+    exportParts: {
+        id: 'gui.wiring.exportParts',
+        defaultMessage: 'Parts',
+        description: 'Heading of the parts list printed below the diagram in the saved picture'
+    },
+    exportConnections: {
+        id: 'gui.wiring.exportConnections',
+        defaultMessage: 'Connections',
+        description: 'Heading of the list of wires printed below the diagram in the saved picture'
+    },
+    exportFailed: {
+        id: 'gui.wiring.exportFailed',
+        defaultMessage: 'The picture could not be made.',
+        description: 'Shown when saving the diagram as a picture failed'
     },
     closeToast: {
         id: 'gui.wiring.toastClose',
@@ -117,7 +140,11 @@ const WiringTab = props => {
     const [libraryOpen, setLibraryOpen] = useState(false);
 
     const nets = useMemo(() => buildNets(diagram, catalogue), [diagram, catalogue]);
-    const verdicts = useMemo(() => checkDiagram(diagram, catalogue, rules), [diagram, catalogue, rules]);
+    // The checker speaks English; its sentences are shown in the app's language where there is a translation.
+    const verdicts = useMemo(
+        () => translateVerdicts(checkDiagram(diagram, catalogue, rules), intl.locale),
+        [diagram, catalogue, rules, intl.locale]
+    );
     const bindings = useMemo(() => resolveBindings(diagram, catalogue), [diagram, catalogue]);
     const functions = useMemo(() => pinFunctions(diagram, catalogue, rules), [diagram, catalogue, rules]);
 
@@ -149,10 +176,10 @@ const WiringTab = props => {
             .map(nameOfPin);
     }, [nets, nameOfPin]);
 
-    const checkWire = useCallback(
-        (from, to) => checkConnection(diagram, catalogue, rules, {from, to}),
-        [diagram, catalogue, rules]
-    );
+    const checkWire = useCallback((from, to) => {
+        const check = checkConnection(diagram, catalogue, rules, {from, to});
+        return Object.assign({}, check, {verdicts: translateVerdicts(check.verdicts, intl.locale)});
+    }, [diagram, catalogue, rules, intl.locale]);
     const targetsFor = useCallback(
         from => connectionTargets(diagram, catalogue, rules, from),
         [diagram, catalogue, rules]
@@ -205,6 +232,24 @@ const WiringTab = props => {
         setHighlight([]);
         setToast(first && first.level !== 'info' ? {level: 'warning', message: first.message, code: first.code} : null);
         return true;
+    };
+
+    /** The drawing as it is on the canvas, with what to collect and what to join, as a PNG file. */
+    const handleExport = svg => {
+        select(null);
+        const texts = {
+            title: intl.formatMessage(messages.exportTitle, {board: boardName}),
+            partsTitle: intl.formatMessage(messages.exportParts),
+            parts: partLines(diagram, catalogue),
+            connectionsTitle: intl.formatMessage(messages.exportConnections),
+            connections: connectionLines(diagram, nameOfPin)
+        };
+        // Two frames later the selection's highlight has left the drawing that is copied.
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+            saveDiagramPicture(svg, diagram, catalogue, texts, 'wiring').catch(() => {
+                setToast({level: 'refuse', message: intl.formatMessage(messages.exportFailed), code: null});
+            });
+        }));
     };
 
     const handleSplitWire = (wireId, at, viaIndex) => {
@@ -322,6 +367,7 @@ const WiringTab = props => {
                         onRemovePart={handleRemovePart}
                         onRotate={handleRotate}
                         onSelect={select}
+                        onExport={handleExport}
                         onUndo={onUndo}
                     />
                     {toast ? (
@@ -330,11 +376,15 @@ const WiringTab = props => {
                             role="alert"
                         >
                             <div className={styles.toastText}>
-                                <strong className={styles.toastTitle}>
-                                    {intl.formatMessage(toast.level === 'refuse' ? messages.refused : messages.warned)}
-                                </strong>
+                                {toast.code ? (
+                                    <strong className={styles.toastTitle}>
+                                        {intl.formatMessage(
+                                            toast.level === 'refuse' ? messages.refused : messages.warned
+                                        )}
+                                    </strong>
+                                ) : null}
                                 <span>{toast.message}</span>
-                                <code className={styles.toastCode}>{toast.code}</code>
+                                {toast.code ? <code className={styles.toastCode}>{toast.code}</code> : null}
                             </div>
                             <button
                                 type="button"

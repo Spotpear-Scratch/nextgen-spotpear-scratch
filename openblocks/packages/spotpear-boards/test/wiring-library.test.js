@@ -3,6 +3,8 @@ import { describe, expect, test } from 'vitest'
 import {
   loadBundledIndex,
   loadBundledParts,
+  localizeIndex,
+  localizePart,
   parseYaml,
   partFromSource,
   validateArt,
@@ -61,7 +63,7 @@ describe('index.yaml', () => {
       ],
     })
     expect(errors(result)).toEqual([
-      'index.rules: unknown property (allowed: catalogue, id, name, description, categories, groups, parts)',
+      'index.rules: unknown property (allowed: catalogue, id, name, description, categories, groups, parts, i18n)',
       'index.catalogue: unsupported version (expected 1)',
       'index.parts[1].id: duplicate part "p"',
     ])
@@ -141,5 +143,103 @@ describe('definitions in a project', () => {
       'wiring.definitions.b.source: expected a web address',
       'wiring.definitions.c.more: unknown property (allowed: yaml, art, source)',
     ])
+  })
+})
+
+describe('texts in other languages', () => {
+  const PART = `
+part: 1
+id: acme-motor
+name: Motor
+kind: module
+category: motors
+description: Turns.
+params:
+  speed: { type: number, label: Speed, default: 50, units: { Hz: 1 } }
+headers:
+  - { id: lead, side: left, pins: [GND, SIG] }
+pins:
+  GND: { type: ground }
+  SIG: { type: in, role: pwm.in }
+i18n:
+  de: { name: Motor (de), description: Dreht sich., params: { speed: Drehzahl } }
+  zh: { name: 电机 }
+`
+  const part = () => partFromSource({ yaml: PART }, 'acme-motor')
+
+  test('a part carries its texts by language', () => {
+    expect(part().i18n).toEqual({
+      de: { name: 'Motor (de)', description: 'Dreht sich.', params: { speed: 'Drehzahl' } },
+      zh: { name: '电机' },
+    })
+  })
+  test('a part is shown in the language of the app, a text it lacks stays as written', () => {
+    const de = localizePart(part(), 'de')
+    expect([de.name, de.description, de.params.speed.label]).toEqual(['Motor (de)', 'Dreht sich.', 'Drehzahl'])
+    expect(de.params.speed.default).toBe(50)
+    const zh = localizePart(part(), 'zh-cn')
+    expect([zh.name, zh.description, zh.params.speed.label]).toEqual(['电机', 'Turns.', 'Speed'])
+  })
+  test('a language the part does not have leaves the part alone', () => {
+    const original = part()
+    expect(localizePart(original, 'ja')).toBe(original)
+    expect(localizePart(original, 'en')).toBe(original)
+  })
+  test('the block names languages and the parameters the part has', () => {
+    const wrong = PART.replace(
+      'zh: { name: 电机 }',
+      'ZH: { name: 电机 }\n  es: { params: { torque: Par }, colour: rojo }',
+    )
+    expect(() => partFromSource({ yaml: wrong }, 'acme-motor')).toThrow(
+      /part\.i18n\.ZH: expected a lower-case locale[\s\S]*part\.i18n\.es\.colour: unknown property[\s\S]*part\.i18n\.es\.params\.torque: the part has no such parameter/,
+    )
+  })
+
+  const TRANSLATED = `${INDEX}
+i18n:
+  ja:
+    name: アクメのパーツ
+    description: ロボット用。
+    categories: { robots: ロボット }
+    groups:
+      kit: { name: ロボットキット }
+`
+  test('an index carries the catalogue, its categories and its groups by language', () => {
+    const result = validateCatalogueIndex(parseYaml(TRANSLATED, 'index.yaml'))
+    expect(errors(result)).toEqual([])
+    const ja = localizeIndex(result.value, 'ja')
+    expect([ja.name, ja.description, ja.categories, ja.groups[0].name, ja.groups[0].parts]).toEqual([
+      'アクメのパーツ',
+      'ロボット用。',
+      { robots: 'ロボット' },
+      'ロボットキット',
+      ['acme-motor'],
+    ])
+    expect(localizeIndex(result.value, 'de')).toBe(result.value)
+  })
+
+  const LANGUAGES = ['de', 'es', 'ja', 'ko', 'zh-cn', 'zh-tw']
+  test('every bundled part and group has a name and a description in each language of the app', () => {
+    const missing = []
+    for (const [id, bundled] of Object.entries(loadBundledParts())) {
+      if (bundled.kind === 'board') continue
+      for (const language of LANGUAGES) {
+        const texts = bundled.i18n?.[language]
+        if (!texts?.name) missing.push(`${id} ${language} name`)
+        if (bundled.description && !texts?.description) missing.push(`${id} ${language} description`)
+        for (const param of Object.keys(bundled.params ?? {})) {
+          if (!texts?.params?.[param]) missing.push(`${id} ${language} params.${param}`)
+        }
+      }
+    }
+    const index = loadBundledIndex()
+    for (const language of LANGUAGES) {
+      const texts = index.i18n?.[language]
+      if (!texts?.name || !texts.description) missing.push(`index ${language}`)
+      for (const group of index.groups) {
+        if (!texts?.groups?.[group.id]?.name) missing.push(`index ${language} group ${group.id}`)
+      }
+    }
+    expect(missing).toEqual([])
   })
 })

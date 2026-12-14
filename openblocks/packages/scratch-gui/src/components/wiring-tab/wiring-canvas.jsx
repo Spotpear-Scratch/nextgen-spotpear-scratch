@@ -158,6 +158,11 @@ const messages = defineMessages({
         defaultMessage: 'Show everything',
         description: 'Wiring tab toolbar button: zoom so the whole diagram is visible'
     },
+    exportPicture: {
+        id: 'gui.wiring.exportPicture',
+        defaultMessage: 'Save as picture',
+        description: 'Toolbar button on the Wiring tab: saves the diagram with its parts list as an image file'
+    },
     canvas: {
         id: 'gui.wiring.canvasLabel',
         defaultMessage: 'Wiring diagram',
@@ -250,6 +255,7 @@ const WiringCanvas = props => {
         onRotate,
         onSelect,
         onSplitWire,
+        onExport,
         onUndo,
         selection,
         targetsFor
@@ -939,6 +945,7 @@ const WiringCanvas = props => {
                     {refusedEnds && refusedEnds[0] && refusedEnds[1] ? (
                         <path
                             className={styles.refusedWire}
+                            data-transient
                             d={wirePath(refusedEnds[0], refusedEnds[1])}
                             fill="none"
                             stroke={STATE_COLORS.problem}
@@ -950,6 +957,7 @@ const WiringCanvas = props => {
                     ) : null}
                     {pendingFrom ? (
                         <path
+                            data-transient
                             d={wirePath(pendingFrom, pendingTo)}
                             fill="none"
                             stroke={hintLevel === 'refuse' ? STATE_COLORS.problem : STATE_COLORS.source}
@@ -990,6 +998,8 @@ const WiringCanvas = props => {
                         </option>
                     ))}
                 </select>
+                <span className={styles.toolSeparator} />
+                {tool('picture', messages.exportPicture, () => onExport(svgRef.current), diagram.parts.length > 0)}
             </div>
             {tipPin && tipPlace ? (
                 <div
@@ -1077,6 +1087,7 @@ WiringCanvas.propTypes = {
     onRotate: PropTypes.func.isRequired,
     onSelect: PropTypes.func.isRequired,
     onSplitWire: PropTypes.func.isRequired,
+    onExport: PropTypes.func.isRequired,
     onUndo: PropTypes.func.isRequired,
     selection: PropTypes.shape({type: PropTypes.string, id: PropTypes.string}),
     targetsFor: PropTypes.func.isRequired

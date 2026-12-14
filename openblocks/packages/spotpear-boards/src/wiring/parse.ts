@@ -36,6 +36,7 @@ import {
   type PartParam,
   type PartPin,
   type PartSource,
+  type PartTexts,
   type PinType,
   type RuleSet,
   type SignalRule,
@@ -102,6 +103,7 @@ const PART_KEYS = [
   'internal',
   'profiles',
   'layoutVerified',
+  'i18n',
   'pinDefaults',
 ]
 const PIN_KEYS = [
@@ -424,6 +426,43 @@ function checkControl(c: Checker, path: string, id: string, raw: unknown): PartC
   return control
 }
 
+const LOCALE = /^[a-z]{2,3}(?:-[a-z0-9]+)*$/
+const TEXT_KEYS = ['name', 'description', 'params']
+
+/**
+ * Reads the `i18n` block of a part: per locale, the name, the description and the labels of its parameters.
+ * @param c - the checker
+ * @param path - where the block is, for messages
+ * @param raw - the parsed value
+ * @param paramIds - the part's parameter ids
+ * @returns the texts by locale, or null when there are none
+ */
+function partTexts(c: Checker, path: string, raw: unknown, paramIds: string[]): Record<string, PartTexts> | null {
+  const block = c.object(path, raw, false)
+  if (!block) return null
+  const out: Record<string, PartTexts> = {}
+  for (const [locale, value] of Object.entries(block)) {
+    const at = `${path}.${locale}`
+    if (!LOCALE.test(locale)) c.fail(at, 'expected a lower-case locale such as "de" or "zh-cn"')
+    const t = c.object(at, value)
+    if (!t) continue
+    c.onlyKeys(at, t, TEXT_KEYS)
+    const texts: PartTexts = {}
+    const name = c.string(`${at}.name`, t.name, false)
+    if (name !== null) texts.name = name
+    const description = c.string(`${at}.description`, t.description, false)
+    if (description !== null) texts.description = description
+    const params = c.object(`${at}.params`, t.params, false)
+    for (const [id, label] of Object.entries(params ?? {})) {
+      if (!paramIds.includes(id)) c.fail(`${at}.params.${id}`, 'the part has no such parameter')
+      const text = c.string(`${at}.params.${id}`, label)
+      if (text !== null) (texts.params ??= {})[id] = text
+    }
+    out[locale] = texts
+  }
+  return Object.keys(out).length ? out : null
+}
+
 /**
  * Checks a parsed `part.yaml`. Every problem is reported with its path.
  * @param input - the parsed document
@@ -583,6 +622,8 @@ export function validatePart(input: unknown): ValidationResult<PartDefinition> {
     })
     part.internal = groups
   }
+  const i18n = partTexts(c, 'part.i18n', p.i18n, Object.keys(part.params ?? {}))
+  if (i18n) part.i18n = i18n
   return c.result(part)
 }
 

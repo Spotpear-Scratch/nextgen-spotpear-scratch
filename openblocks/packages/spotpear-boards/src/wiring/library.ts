@@ -33,9 +33,22 @@ export interface CatalogueIndex {
   groups: CatalogueGroup[]
   /** Every part with the path of its `part.yaml`, relative to the index. */
   parts: { id: string; path: string }[]
+  /** The catalogue's texts in other languages, by locale; see `localizeIndex`. */
+  i18n?: Record<string, IndexTexts>
 }
 
-const INDEX_KEYS = ['catalogue', 'id', 'name', 'description', 'categories', 'groups', 'parts']
+/** A catalogue's texts in one language; what is not given stays as the index states it. */
+export interface IndexTexts {
+  name?: string
+  description?: string
+  /** Category id -> its name. */
+  categories?: Record<string, string>
+  /** Group id -> its name and description. */
+  groups?: Record<string, { name?: string; description?: string }>
+}
+
+const INDEX_KEYS = ['catalogue', 'id', 'name', 'description', 'categories', 'groups', 'parts', 'i18n']
+const LOCALE = /^[a-z]{2,3}(?:-[a-z0-9]+)*$/
 const GROUP_KEYS = ['id', 'name', 'description', 'parts']
 /** A path below the index: no scheme, no leading slash, no `..`. */
 const RELATIVE_PATH = /^(?!\/)(?!.*(?:^|\/)\.\.(?:\/|$))[A-Za-z0-9._\-/]+\.yaml$/
@@ -120,7 +133,95 @@ export function validateCatalogueIndex(input: unknown): ValidationResult<Catalog
     if (text !== null) group.description = text
     index.groups.push(group)
   })
+
+  for (const [locale, raw] of Object.entries(c.object('index.i18n', d.i18n, false) ?? {})) {
+    const at = `index.i18n.${locale}`
+    if (!LOCALE.test(locale)) c.fail(at, 'expected a lower-case locale such as "de" or "zh-cn"')
+    const t = c.object(at, raw)
+    if (!t) continue
+    c.onlyKeys(at, t, ['name', 'description', 'categories', 'groups'])
+    const texts: IndexTexts = {}
+    const localName = c.string(`${at}.name`, t.name, false)
+    if (localName !== null) texts.name = localName
+    const localDescription = c.string(`${at}.description`, t.description, false)
+    if (localDescription !== null) texts.description = localDescription
+    for (const [key, value] of Object.entries(c.object(`${at}.categories`, t.categories, false) ?? {})) {
+      const label = c.string(`${at}.categories.${key}`, value)
+      if (label !== null) (texts.categories ??= {})[key] = label
+    }
+    for (const [key, value] of Object.entries(c.object(`${at}.groups`, t.groups, false) ?? {})) {
+      const g = c.object(`${at}.groups.${key}`, value)
+      if (!g) continue
+      c.onlyKeys(`${at}.groups.${key}`, g, ['name', 'description'])
+      const groupTexts: { name?: string; description?: string } = {}
+      const groupName = c.string(`${at}.groups.${key}.name`, g.name, false)
+      if (groupName !== null) groupTexts.name = groupName
+      const groupText = c.string(`${at}.groups.${key}.description`, g.description, false)
+      if (groupText !== null) groupTexts.description = groupText
+      ;(texts.groups ??= {})[key] = groupTexts
+    }
+    ;(index.i18n ??= {})[locale] = texts
+  }
   return c.result(index)
+}
+
+/**
+ * The texts of a locale: its own (`zh-cn`), else those of its language (`zh`).
+ * @param i18n - texts by locale
+ * @param locale - the app's language
+ * @returns the texts, or undefined when the language is not there
+ */
+function textsFor<T>(i18n: Record<string, T> | undefined, locale: string): T | undefined {
+  if (!i18n) return undefined
+  const wanted = locale.toLowerCase()
+  if (Object.hasOwn(i18n, wanted)) return i18n[wanted]
+  const language = wanted.split('-')[0]
+  return Object.hasOwn(i18n, language) ? i18n[language] : undefined
+}
+
+/**
+ * A part as a language shows it: its name, description and parameter labels from its `i18n` block.
+ * @param part - the part definition
+ * @param locale - the app's language (`de`, `zh-cn`)
+ * @returns the part, the same object when it has nothing for the language
+ */
+export function localizePart(part: PartDefinition, locale: string): PartDefinition {
+  const texts = textsFor(part.i18n, locale)
+  if (!texts) return part
+  const out: PartDefinition = { ...part, name: texts.name ?? part.name }
+  if (texts.description !== undefined) out.description = texts.description
+  if (part.params && texts.params) {
+    const labels = texts.params
+    out.params = Object.fromEntries(
+      Object.entries(part.params).map(([id, param]) => [
+        id,
+        Object.hasOwn(labels, id) ? { ...param, label: labels[id] } : param,
+      ]),
+    )
+  }
+  return out
+}
+
+/**
+ * A catalogue's index as a language shows it: its name, its description, its categories and its groups.
+ * @param index - a catalogue's index, bundled or fetched
+ * @param locale - the app's language
+ * @returns the index, the same object when it has nothing for the language
+ */
+export function localizeIndex(index: CatalogueIndex, locale: string): CatalogueIndex {
+  const texts = textsFor(index.i18n, locale)
+  if (!texts) return index
+  const out: CatalogueIndex = {
+    ...index,
+    name: texts.name ?? index.name,
+    categories: { ...index.categories, ...texts.categories },
+    groups: index.groups.map((group) => {
+      const local = texts.groups && Object.hasOwn(texts.groups, group.id) ? texts.groups[group.id] : undefined
+      return local ? { ...group, ...local } : group
+    }),
+  }
+  if (texts.description !== undefined) out.description = texts.description
+  return out
 }
 
 /**

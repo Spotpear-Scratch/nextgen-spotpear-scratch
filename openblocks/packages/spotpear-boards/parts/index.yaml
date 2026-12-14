@@ -18,3 +18,83 @@ groups:
     name: Ready-made modules
     description: Parts with their resistors already on the board.
     parts: [led-module, button-module, neopixel, servo]
+# The catalogue in other languages. Machine-drafted on 2026-12-14 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'SpotPear-Bauteile'
+    description: 'Die Bauteile, die im Editor enthalten sind.'
+    groups:
+      starter:
+        name: 'Starter-Set'
+        description: 'Was du für die ersten Schaltungen brauchst.'
+      sensors:
+        name: 'Sensoren'
+        description: 'Temperatur, Druck und Luftfeuchtigkeit.'
+      modules:
+        name: 'Fertige Module'
+        description: 'Bauteile, bei denen die Widerstände schon eingebaut sind.'
+  es:
+    name: 'Componentes SpotPear'
+    description: 'Los componentes que vienen con el editor.'
+    groups:
+      starter:
+        name: 'Kit de inicio'
+        description: 'Lo que necesitan los primeros circuitos.'
+      sensors:
+        name: 'Sensores'
+        description: 'Temperatura, presión y humedad.'
+      modules:
+        name: 'Módulos listos para usar'
+        description: 'Componentes que ya traen sus resistencias incluidas.'
+  ja:
+    name: 'SpotPearのパーツ'
+    description: 'エディターに付属するパーツです。'
+    groups:
+      starter:
+        name: 'スターターキット'
+        description: '最初の回路に必要なものです。'
+      sensors:
+        name: 'センサー'
+        description: '温度・気圧・湿度。'
+      modules:
+        name: 'すぐ使えるモジュール'
+        description: '抵抗がはじめからついているパーツです。'
+  ko:
+    name: 'SpotPear 부품'
+    description: '편집기에 기본으로 들어 있는 부품이에요.'
+    groups:
+      starter:
+        name: '스타터 키트'
+        description: '첫 회로에 필요한 것들이에요.'
+      sensors:
+        name: '센서'
+        description: '온도, 기압, 습도.'
+      modules:
+        name: '완성형 모듈'
+        description: '저항이 이미 달려 있는 부품이에요.'
+  zh-cn:
+    name: 'SpotPear 元件'
+    description: '编辑器自带的元件。'
+    groups:
+      starter:
+        name: '入门套件'
+        description: '搭建最初几个电路要用的元件。'
+      sensors:
+        name: '传感器'
+        description: '温度、气压和湿度。'
+      modules:
+        name: '成品模块'
+        description: '已经自带电阻的元件。'
+  zh-tw:
+    name: 'SpotPear 元件'
+    description: '編輯器內建的元件。'
+    groups:
+      starter:
+        name: '入門套件'
+        description: '製作最初幾個電路要用的元件。'
+      sensors:
+        name: '感測器'
+        description: '溫度、氣壓和濕度。'
+      modules:
+        name: '現成模組'
+        description: '已經內建電阻的元件。'

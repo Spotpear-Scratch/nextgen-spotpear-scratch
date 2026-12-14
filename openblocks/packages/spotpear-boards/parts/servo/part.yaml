@@ -14,3 +14,23 @@ pins:
   GND: { type: ground }
   V+: { type: power-in, needs: [4.8, 6], current: 650 }
   SIG: { type: in, role: pwm.in }
+# The part in other languages. Machine-drafted on 2026-12-14 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Servo'
+    description: 'Modellbau-Servo (SG90 und ähnliche). Dreht sich auf einen Winkel von 0 bis 180 Grad.'
+  es:
+    name: 'Servo'
+    description: 'Servo de modelismo (SG90 y similares). Gira hasta un ángulo de 0 a 180 grados.'
+  ja:
+    name: 'サーボ'
+    description: 'ホビー用サーボ（SG90など）です。0～180度の角度に回ります。'
+  ko:
+    name: '서보'
+    description: '취미용 서보(SG90 등)예요. 0~180도 사이의 각도로 돌아요.'
+  zh-cn:
+    name: '舵机'
+    description: '小型舵机（SG90 等）。可以转到 0 到 180 度之间的某个角度。'
+  zh-tw:
+    name: '伺服馬達'
+    description: '小型伺服馬達（SG90 等）。可以轉到 0 到 180 度之間的某個角度。'

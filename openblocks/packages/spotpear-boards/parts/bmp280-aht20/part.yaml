@@ -20,3 +20,23 @@ pins:
   GND: { type: ground }
   SCL: { type: open-drain, role: i2c.scl, tolerates: 3.6 }
   SDA: { type: open-drain, role: i2c.sda, tolerates: 3.6 }
+# The part in other languages. Machine-drafted on 2026-12-14 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'BMP280 + AHT20'
+    description: 'Temperatur, Luftdruck und Luftfeuchtigkeit über I2C.'
+  es:
+    name: 'BMP280 + AHT20'
+    description: 'Temperatura, presión del aire y humedad por I2C.'
+  ja:
+    name: 'BMP280 + AHT20'
+    description: '温度・気圧・湿度をI2Cで測ります。'
+  ko:
+    name: 'BMP280 + AHT20'
+    description: 'I2C로 온도, 기압, 습도를 측정해요.'
+  zh-cn:
+    name: 'BMP280 + AHT20'
+    description: '通过 I2C 测量温度、气压和湿度。'
+  zh-tw:
+    name: 'BMP280 + AHT20'
+    description: '透過 I2C 測量溫度、氣壓和濕度。'

@@ -12,3 +12,23 @@ headers:
 pins:
   SIG: { type: in, role: pwm.in, label: '+' }
   GND: { type: ground, label: '-' }
+# The part in other languages. Machine-drafted on 2026-12-14 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Summer'
+    description: 'Passiver Piezo-Summer. Spielt Töne und einfache Melodien.'
+  es:
+    name: 'Zumbador'
+    description: 'Zumbador piezoeléctrico pasivo. Toca tonos y melodías sencillas.'
+  ja:
+    name: 'ブザー'
+    description: 'パッシブ型の圧電ブザーです。音や簡単なメロディーを鳴らせます。'
+  ko:
+    name: '부저'
+    description: '수동 피에조 부저예요. 음과 간단한 멜로디를 낼 수 있어요.'
+  zh-cn:
+    name: '蜂鸣器'
+    description: '无源压电蜂鸣器。可以播放音调和简单的旋律。'
+  zh-tw:
+    name: '蜂鳴器'
+    description: '無源壓電蜂鳴器。可以播放音調和簡單的旋律。'

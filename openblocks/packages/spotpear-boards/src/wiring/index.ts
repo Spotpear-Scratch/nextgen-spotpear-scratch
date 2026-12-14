@@ -11,6 +11,8 @@ export {
 export {
   checkConnection,
   checkDiagram,
+  fillTemplate,
+  findingSentences,
   connectionTargets,
   mergeRuleSets,
   type ConnectionCheck,
@@ -32,9 +34,12 @@ export {
   CATALOGUE_VERSION,
   partFromSource,
   validateArt,
+  localizeIndex,
+  localizePart,
   validateCatalogueIndex,
   type CatalogueGroup,
   type CatalogueIndex,
+  type IndexTexts,
 } from './library'
 export { buildNets, splitRef, type NetPin, type Nets } from './nets'
 export { bestUnit, formatParam, paramValue, resolvePart } from './params'
