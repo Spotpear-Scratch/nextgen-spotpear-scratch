@@ -56,7 +56,8 @@ test('a project is saved with its diagram and brings it back', async t => {
     const loaded = [];
     const other = new VirtualMachine();
     other.attachStorage(makeTestStorage());
-    other.runtime.on(Runtime.WIRING_LOADED, diagram => loaded.push(diagram));
+    // The editor listens on the VM, which forwards the runtime's event.
+    other.on(Runtime.WIRING_LOADED, diagram => loaded.push(diagram));
     await other.loadProject(JSON.stringify(json));
     t.same(other.runtime.wiring, DIAGRAM);
     t.same(loaded, [DIAGRAM]);

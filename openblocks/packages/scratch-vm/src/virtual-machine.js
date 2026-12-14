@@ -181,6 +181,7 @@ class VirtualMachine extends EventEmitter {
         this.runtime.on(Runtime.BOARD_COMPATIBILITY, info => this.emit(Runtime.BOARD_COMPATIBILITY, info));
         this.runtime.on(Runtime.CAPABILITY_UPDATE, report => this.emit(Runtime.CAPABILITY_UPDATE, report));
         this.runtime.on(Runtime.CAPABILITY_CHECKING, info => this.emit(Runtime.CAPABILITY_CHECKING, info));
+        this.runtime.on(Runtime.WIRING_LOADED, diagram => this.emit(Runtime.WIRING_LOADED, diagram));
         this.runtime.on(Runtime.REQUIRES_FIRMWARE_UPDATE, info =>
             this.emit(Runtime.REQUIRES_FIRMWARE_UPDATE, info)
         );
