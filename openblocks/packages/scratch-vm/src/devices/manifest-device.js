@@ -1,6 +1,6 @@
 const Buffer = require('buffer').Buffer;
 const {
-    toDeviceInfo, toFirmwareDescriptor, toLibraryInfo, wiringMenuDefault, wiringMenuItems
+    toDeviceInfo, toFirmwareDescriptor, toLibraryInfo, translateDeviceInfo, wiringMenuDefault, wiringMenuItems
 } = require('@spotpear/boards');
 
 const CommonPeripheral = require('./common/common-peripheral');
@@ -273,6 +273,8 @@ const createManifestDeviceClass = function (manifest, blocks, baseUrl) {
             }
             // Capability badges and hover tooltips (devices/capabilities.js) on every block, board and pack.
             if (this.runtime.capabilities) this.runtime.capabilities.annotate(info, manifest.deviceId);
+            // The words of the blocks, the categories and the written-out menus in the app's language.
+            if (this.runtime.sayText) translateDeviceInfo(info, this.runtime.sayText);
             // Menus filled when the dropdown opens, for the board's categories and the packs' (each pack's
             // categories follow the board's, in registration order).
             const catalogues = [{blocks, pack: null}].concat(this.runtime.packs ?

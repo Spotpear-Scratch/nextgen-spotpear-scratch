@@ -21,6 +21,7 @@ import {
     pinPlace,
     valueText
 } from '../../lib/wiring/diagram';
+import {translateText} from '../../lib/spotpear-l10n';
 import {readPreference, usePreference, writePreference} from '../../lib/wiring/preferences';
 import {
     DEFAULT_WIRE_STYLE,
@@ -166,6 +167,56 @@ const messages = defineMessages({
         defaultMessage: 'Used as {name}',
         description: 'Line of a pad\'s information card: what the wiring uses the pin for'
     },
+    pinType_powerOut: {
+        id: 'gui.wiring.pinType.powerOut',
+        defaultMessage: 'power supply',
+        description: 'Kind of pin in a pad\'s information card: a pin that supplies power'
+    },
+    pinType_powerIn: {
+        id: 'gui.wiring.pinType.powerIn',
+        defaultMessage: 'power input',
+        description: 'Kind of pin in a pad\'s information card: a pin through which a part is powered'
+    },
+    pinType_ground: {
+        id: 'gui.wiring.pinType.ground',
+        defaultMessage: 'ground',
+        description: 'Kind of pin in a pad\'s information card: a ground pin'
+    },
+    pinType_out: {
+        id: 'gui.wiring.pinType.out',
+        defaultMessage: 'output',
+        description: 'Kind of pin in a pad\'s information card: a pin that only sends a signal'
+    },
+    pinType_in: {
+        id: 'gui.wiring.pinType.in',
+        defaultMessage: 'input',
+        description: 'Kind of pin in a pad\'s information card: a pin that only receives a signal'
+    },
+    pinType_io: {
+        id: 'gui.wiring.pinType.io',
+        defaultMessage: 'input or output',
+        description: 'Kind of pin in a pad\'s information card: a board pin the program can use as input or output'
+    },
+    pinType_openDrain: {
+        id: 'gui.wiring.pinType.openDrain',
+        defaultMessage: 'open-drain line',
+        description: 'Kind of pin in a pad\'s information card: a line that parts pull low and a resistor pulls high'
+    },
+    pinType_analog: {
+        id: 'gui.wiring.pinType.analog',
+        defaultMessage: 'analog signal',
+        description: 'Kind of pin in a pad\'s information card: a pin with an analog voltage'
+    },
+    pinType_passive: {
+        id: 'gui.wiring.pinType.passive',
+        defaultMessage: 'passive',
+        description: 'Kind of pin in a pad\'s information card: an end of a passive part such as a resistor'
+    },
+    pinType_nc: {
+        id: 'gui.wiring.pinType.nc',
+        defaultMessage: 'do not connect',
+        description: 'Kind of pin in a pad\'s information card: a pin that must stay unconnected'
+    },
     tipCan: {
         id: 'gui.wiring.tipCan',
         defaultMessage: 'Can do: {list}',
@@ -297,6 +348,20 @@ const targetOf = element => {
 };
 
 const LABEL_MESSAGES = {printed: 'labelsPrinted', gpio: 'labelsGpio', function: 'labelsFunction'};
+
+/** The message that names each kind of pin in the pad's card. */
+const PIN_TYPE_MESSAGES = {
+    'power-out': 'pinType_powerOut',
+    'power-in': 'pinType_powerIn',
+    'ground': 'pinType_ground',
+    'out': 'pinType_out',
+    'in': 'pinType_in',
+    'io': 'pinType_io',
+    'open-drain': 'pinType_openDrain',
+    'analog': 'pinType_analog',
+    'passive': 'pinType_passive',
+    'nc': 'pinType_nc'
+};
 
 const WiringCanvas = props => {
     const {
@@ -873,13 +938,14 @@ const WiringCanvas = props => {
         }
         if (typeof pin.gpio === 'number') tipLines.push(`GPIO ${pin.gpio}`);
         if (functions[tipRef]) tipLines.push(intl.formatMessage(messages.tipFunction, {name: functions[tipRef]}));
-        const electrical = [pin.type];
+        const kind = PIN_TYPE_MESSAGES[pin.type];
+        const electrical = [kind ? intl.formatMessage(messages[kind]) : pin.type];
         if (typeof pin.volts === 'number') electrical.push(`${pin.volts} V`);
         tipLines.push(electrical.join(' · '));
         if (pin.caps && pin.caps.length) {
             tipLines.push(intl.formatMessage(messages.tipCan, {list: pin.caps.join(', ')}));
         }
-        if (pin.note) tipLines.push(pin.note);
+        if (pin.note) tipLines.push(translateText(pin.note, intl.locale));
     }
 
     const removable = [hotPart, selectedPart].filter((id, i, all) => (

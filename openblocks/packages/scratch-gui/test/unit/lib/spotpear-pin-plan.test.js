@@ -93,10 +93,10 @@ describe('computeWorkspacePlan', () => {
         const vm = fakeVm(c3);
         const plan = computeWorkspacePlan(workspace, vm);
         expect(plan).toBe(currentPinPlan());
-        expect(plan.issues).toEqual({e: ['IO6 is the a Pins block'], p: ['IO6 is the I2C #1 SDA']});
-        expect(pinPlanIssues('p')).toEqual(['IO6 is the I2C #1 SDA']);
+        expect(plan.issues).toEqual({e: ['IO6 is also used by a Pins block'], p: ['IO6 is also used by I2C #1 SDA']});
+        expect(pinPlanIssues('p')).toEqual(['IO6 is also used by I2C #1 SDA']);
         expect(pinPlanIssues('c')).toEqual([]);
-        expect(pinPlanReasons()).toEqual(['IO6 is the a Pins block', 'IO6 is the I2C #1 SDA']);
+        expect(pinPlanReasons()).toEqual(['IO6 is also used by a Pins block', 'IO6 is also used by I2C #1 SDA']);
         // The badge of a flagged block is ✗ whatever the capability report says.
         const badge = {value: badgeDataUrl('ok'),
             getValue () {
@@ -179,7 +179,7 @@ describe('installPinPlan', () => {
         const detach = installPinPlan({Events: {UI: 'ui'}}, workspace, vm, plan => plans.push(plan));
         await new Promise(resolve => setTimeout(resolve, 5));
         expect(plans).toHaveLength(1);
-        expect(enable.tooltip).toBe('✗ Cannot upload:\nthis board has UART #1..2');
+        expect(enable.tooltip).toBe('✗ Cannot upload:\nthis board only has UART #1..2');
         enable.getField = name => (name === 'N' ? field('N', '1') : name === 'TX' ? field('TX', '1') : field('RX', '5'));
         workspace.fire({type: 'change'});
         workspace.fire({type: 'ui'});

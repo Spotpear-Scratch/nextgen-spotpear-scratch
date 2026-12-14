@@ -267,3 +267,47 @@ test('a block goes on naming a part that left the diagram, by the name the part 
         {text: 'ghost (not on the diagram)', value: '@ghost:SIG'});
     t.end();
 });
+
+test('a text pack says the board\'s blocks, categories and menus in another language', async t => {
+    const vm = await wiredVM();
+    const device = vm.extensionManager.loadedDeviceObject();
+    const pins = () => device.getInfo().find(c => c.id === 'pin');
+    const english = pins();
+    vm.setTextPack({
+        texts: {
+            'Pins': 'Pines',
+            'set digital pin [PIN] out [LEVEL]': 'poner el pin digital [PIN] en [LEVEL]',
+            'high': 'alto'
+        },
+        sentences: {'{name} (not on the diagram)': '{name} (no está en el diagrama)'}
+    });
+    const spanish = pins();
+    t.equal(spanish.name, 'Pines');
+    t.equal(spanish.blocks[0].text, 'poner el pin digital [PIN] en [LEVEL]');
+    t.equal(spanish.blocks[0].opcode, english.blocks[0].opcode);
+    t.equal(spanish.blocks[1].text, english.blocks[1].text, 'a text the pack does not have stays English');
+    t.same(spanish.menus.level.items.map(item => [item.text, item.value]), [['alto', '1'], ['low', '0']]);
+
+    // A menu filled when it opens is said in the language where the blocks ask for it.
+    vm.setWiring(POWERED);
+    addServoBlock(vm, '@servo1:SIG');
+    vm.setWiring(Object.assign({}, POWERED, {parts: [POWERED.parts[0]], wires: []}));
+    const servo = device.getInfo().find(c => c.id === 'servo');
+    const items = vm.extensionManager._getExtensionMenuItems(device, servo.menus.pins.items);
+    t.same(items.find(item => item[1] === '@servo1:SIG'), ['Servo 1 (no está en el diagrama)', '@servo1:SIG']);
+    t.same(items[0], ['IO1', '1'], 'a pin keeps its name');
+
+    vm.setTextPack(null);
+    t.equal(pins().name, 'Pins');
+    t.end();
+});
+
+test('the findings that stop an upload are given whole, for another language', async t => {
+    const vm = await wiredVM();
+    vm.setWiring(Object.assign({}, POWERED, {wires: POWERED.wires.slice(0, 1)}));
+    const findings = vm.wiringBlockingFindings();
+    t.ok(findings.length > 0);
+    t.same(findings.map(finding => finding.message), vm.wiringBlockers());
+    t.ok(findings.every(finding => typeof finding.template === 'string' && finding.values));
+    t.end();
+});

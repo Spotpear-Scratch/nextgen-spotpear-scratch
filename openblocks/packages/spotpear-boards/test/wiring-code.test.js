@@ -206,7 +206,7 @@ describe('engines from the wiring', () => {
     const arg = Object.keys(meta[digital].pins)[0]
     const code = codeWiring(bmpOn('IO1', 'IO20'), parts, rules)
     const plan = computeWiredPinPlan([{ id: 'd1', type: digital, fields: { [arg]: '1' } }], meta, manifest, code)
-    expect(plan.issues.d1).toEqual(['IO1 is the I2C #1 SDA'])
+    expect(plan.issues.d1).toEqual(['IO1 is also used by I2C #1 SDA'])
   })
 })
 

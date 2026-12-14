@@ -1544,7 +1544,17 @@ const FilesReadyStep = props => (
                         defaultMessage="They match the manifest of this editor's {board} image{version}."
                         description="Explanation when the chosen firmware files match the manifest"
                         id="gui.connection.filesReady.text"
-                        values={{board: props.boardName || '', version: props.version ? `, version ${props.version}` : ''}} // eslint-disable-line @stylistic/max-len
+                        values={{
+                            board: props.boardName || '',
+                            version: props.version ? (
+                                <FormattedMessage
+                                    defaultMessage=", version {version}"
+                                    description="Put after the word image in the explanation that the chosen firmware files match, when the image's version is known" // eslint-disable-line @stylistic/max-len
+                                    id="gui.connection.filesReady.version"
+                                    values={{version: props.version}}
+                                />
+                            ) : ''
+                        }}
                     />
                 ) : (
                     <FormattedMessage

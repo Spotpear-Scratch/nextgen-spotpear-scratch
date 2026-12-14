@@ -73,7 +73,7 @@ describe('firmwareNoteCleared', () => {
 describe('uploadBlockedReason', () => {
     const vmWith = (reasons, wiring) => ({
         runtime: {capabilities: {uploadBlock: () => ({blocked: reasons.length > 0, reasons, opcodes: []})}},
-        wiringBlockers: () => wiring
+        wiringBlockingFindings: () => wiring.map(message => ({message, level: 'error'}))
     });
 
     test('nothing in the way: the upload may start', () => {

@@ -175,7 +175,7 @@ export function computePinPlan(
     }
     const count = engineOf(protocol)?.count
     if (count !== undefined && n > count) {
-      for (const block of list) problem(block.id, `this board has ${label(protocol, `1..${count}`)}`)
+      for (const block of list) problem(block.id, `this board only has ${label(protocol, `1..${count}`)}`)
     }
     for (const block of list) {
       const m = metaOf(block)
@@ -286,7 +286,7 @@ export function computePinPlan(
       const others = list.filter((c) => c.owner !== claim.owner).map((c) => c.owner)
       if (!others.length || !claim.blockId) continue
       if (!claim.exclusive && !exclusive.some((c) => c.owner !== claim.owner)) continue
-      problem(claim.blockId, `${name} is the ${[...new Set(others)].join(' and the ')}`)
+      problem(claim.blockId, `${name} is also used by ${[...new Set(others)].join(' and ')}`)
     }
   }
   for (const block of blocks) issues[block.id] ??= []

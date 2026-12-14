@@ -5,6 +5,7 @@
  * `CAPABILITY_CHECKING` or a disconnect arrive, and launches the actions (refresh, reflash).
  */
 import {useEffect, useState} from 'react';
+import {translateText, translateVerdicts} from './spotpear-l10n';
 import {pinPlanReasons} from './spotpear-pin-plan';
 
 // PROJECT_CHANGED covers blocks added to or removed from the program (the upload gate depends on them).
@@ -70,14 +71,19 @@ const refreshCapabilities = vm => {
 /**
  * Why an upload cannot start right now, for the Upload button's tooltip and the alert.
  * @param {object} vm - the VM
+ * @param {string} [locale] - the app's language; the reasons are said in it where the language pack has them
  * @returns {?string} the reasons, one per line, or null when the upload may proceed
  */
-const uploadBlockedReason = vm => {
+const uploadBlockedReason = (vm, locale = 'en') => {
     const {uploadBlock} = capabilityState(vm);
     // The pin plan (a pin owned by two engines, an engine nobody enabled) blocks the upload like a missing call.
     // So does a wiring diagram with a finding of level error (a part without power, two parts at one address).
-    const wiring = vm && typeof vm.wiringBlockers === 'function' ? vm.wiringBlockers() : [];
-    const reasons = uploadBlock.reasons.concat(pinPlanReasons(), wiring.map(text => `Wiring: ${text}`));
+    const findings = vm && typeof vm.wiringBlockingFindings === 'function' ? vm.wiringBlockingFindings() : [];
+    const wiring = translateVerdicts(findings, locale)
+        .map(finding => translateText(`Wiring: ${finding.message}`, locale));
+    const reasons = uploadBlock.reasons.concat(pinPlanReasons())
+        .map(text => translateText(text, locale))
+        .concat(wiring);
     return reasons.length ? reasons.join('\n') : null;
 };
 
@@ -100,19 +106,23 @@ const detailFor = compatibility => {
 /**
  * The banner text and button per connect-policy state (docs section 3).
  * @param {?object} compatibility - the connect-policy result
+ * @param {string} [locale] - the app's language; the texts are said in it where the language pack has them
  * @returns {?object} `{state, level, message, detail, action, actionLabel, uploadBlocked}`, or null for nothing
  */
-const bannerFor = compatibility => {
+const bannerFor = (compatibility, locale = 'en') => {
     if (!compatibility) return null;
     const {state} = compatibility;
     if (state === 'compatible' && !compatibility.updateAvailable) return null;
     return {
         state,
         level: state === 'compatible' ? 'info' : (state === 'older' ? 'warn' : 'error'),
-        message: compatibility.reason,
-        detail: detailFor(compatibility),
+        message: translateText(compatibility.reason, locale),
+        detail: translateText(detailFor(compatibility), locale),
         action: compatibility.action,
-        actionLabel: compatibility.actionLabel || (compatibility.action === 'reflash' ? 'Reflash' : 'Update'),
+        actionLabel: translateText(
+            compatibility.actionLabel || (compatibility.action === 'reflash' ? 'Reflash' : 'Update'),
+            locale
+        ),
         uploadBlocked: Boolean(compatibility.uploadBlocked)
     };
 };

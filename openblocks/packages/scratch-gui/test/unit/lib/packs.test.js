@@ -103,7 +103,7 @@ describe('catalogue', () => {
         expect(staticCapability({requires: {api: '>=2.0'}}, board).state).toBe('missing');
         expect(staticCapability({requires: {features: ['spi']}}, board)).toEqual({
             state: 'unknown',
-            reasons: ['needs spi, which the board does not declare']
+            reasons: ['needs spi, which the board does not have']
         });
         expect(staticCapability({requires: {api: '>=1.0'}}, null).state).toBe('unknown');
         expect(staticCapability({}, null)).toEqual({state: 'ok', reasons: []});

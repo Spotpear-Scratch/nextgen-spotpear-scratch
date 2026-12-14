@@ -427,6 +427,14 @@ describe('the merge with a probe, tooltips and the upload gate', () => {
     expect(boardTip).toBe(
       `✓ Works on this board\nFrom board SpotPear C3-1.44 (firmware ${c3.manifest.firmware.version})\nCalls (board API ${c3.manifest.firmware.apiVersion}):\n  ✓ set_pin()\nReady to use.`,
     )
+    // In another language each line is said, and the marks, names, versions and calls stay.
+    const said = blockTooltip(report, 'spotpear_pin_setDigitalOutput', (text) => `«${text}»`)
+    expect(said).toBe(
+      `✓ «Works on this board»\n«From board SpotPear C3-1.44 (firmware ${c3.manifest.firmware.version})»\n«Calls (board API ${c3.manifest.firmware.apiVersion}):»\n  ✓ set_pin()\n«Ready to use.»`,
+    )
+    const packTip = blockTooltip(report, 'spotpear_sensors_temperature', (text) => `«${text}»`)
+    expect(packTip).toContain('  ✓ «BMP280 found at 0x76 on I2C bus 0 (id 0x58)»')
+    expect(packTip).toContain('«From pack «Sensors» 1.2.0»\n  https://packs.test/sensors/pack.json')
     const nope = blockTooltip(report, 'spotpear_sensors_nope')
     expect(nope).toContain('✗ Cannot run on this board')
     expect(nope).toContain('  ✗ no_such_function() — missing:')

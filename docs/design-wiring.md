@@ -306,11 +306,30 @@ is built; `docs/TODO.md` section G says what is done.
 
     As built.
 
-    - **The editor's own text.** `src/lib/spotpear-l10n/locales/<locale>.json` in the GUI holds
-      one file per language (`de`, `es`, `ja`, `ko`, `zh-cn`, `zh-tw`). `messages` is laid over
-      upstream's messages for that language in the locales reducer, so react-intl finds SpotPear's
-      texts where it finds Scratch's and the tab follows the language menu with no code of its
-      own. A message a file lacks stays English.
+    - **Language packs.** Each language of the app is one file,
+      `packages/scratch-gui/src/lib/spotpear-l10n/locales/<locale>.json` (`de`, `es`, `ja`, `ko`,
+      `zh-cn`, `zh-tw`), with everything SpotPear itself says in that language, in four sections:
+      `messages` (interface messages by id; laid over upstream's messages for that language in the
+      locales reducer, so react-intl finds SpotPear's texts where it finds Scratch's), `findings`
+      (the checker's sentences), `sentences` (sentences with values that the VM and the pin plan
+      make: an upload refused, a pin claimed twice, the connect banner) and `texts` (texts said as
+      they are: the words of the bundled boards' and packs' blocks, their categories and menus,
+      pack names and descriptions, pin notes). The last three are keyed by the English text, which
+      the code goes on writing: where a text is shown, it is looked up (`makeTranslator` in
+      `@spotpear/boards`: an exact text, else the sentence whose fixed words fit, its values
+      translated in their turn). The VM gets the pack with the locale (`vm.setTextPack`) and
+      says the board's blocks and menus with it. The app's language is the one of Settings >
+      Language; nothing else chooses it. A variant without a file of its own reads its
+      language's ("Español Latinoamericano", `es-419`, reads `es`; `ja-Hira` reads `ja`, kanji
+      included). A text a file lacks stays English.
+    - **The English reference.** `locales/en.json` lists every text a pack translates, gathered
+      from where the texts are made (the messages read out of the source as the build reads them
+      and compared with upstream's, the checker's sentences, the bundled boards and packs) plus
+      the list of VM and pin-plan sentences kept by hand in `english.json`. It is written by
+      `npm run spotpear:l10n` and not loaded by the app. A new language is a copy of it with the
+      values translated, added to `spotpear-l10n/index.js`. The Language menu offers every
+      language Scratch has; in one without a pack SpotPear's texts are English among Scratch's
+      translated ones.
     - **Checker reasons are translated by their English sentence, not by code** (a change to
       decisions 15 and 37): `SIGNAL-CLASH` has two sentences and the matrix rules of a rule set
       share codes, so the code does not name the sentence. Every finding now carries `template`
@@ -332,16 +351,37 @@ is built; `docs/TODO.md` section G says what is done.
       Chinese, `GND` in Japanese and Korean, "Masse (GND)" and "tierra (GND)"; "board" is 开发板 /
       開發板, ボード, 보드, "Board", "placa"; Korean writes both particle forms after a name it
       cannot know (`{a}은(는)`); Spanish keeps the decimal point (3.3 V), German uses the comma.
-    - **Still English:** the reasons an upload is refused (they are made in the VM, the wiring
-      ones included), the pin plan's messages, pin notes, pin names and pin types (`power-out` in
-      the hover card) of `part.yaml`, signal
-      roles and capabilities inside a sentence (`uart.tx`, `pwm`), finding codes, and SpotPear's
-      texts outside the Wiring tab (block names, board library, upload dialogue), which have no
-      language files yet. The overlay takes them when they are written.
-    - **Tests.** A GUI test reads the wiring messages out of the source the way the build does
-      and fails for a language that lacks one, cannot be formatted, drops a value or asks for one
-      the English text does not have; the same for every checker sentence. A boards test fails
-      for a bundled part or group without a name in each language.
+    - **Hat blocks and hover texts.** A board's hat blocks are defined on scratch-blocks by the
+      GUI, not through the VM's categories, so they are worded when a block is made:
+      `toScratchBlockDefinitions(blocks, {say})` says the hat's text and the menu items that are
+      words (`hatTexts` lists them for the reference). The hover text of a block's ✓ / ? / ✗
+      badge (`blockTooltip(report, opcode, say)`) and of a category's badge is said line by line,
+      as are the reasons on the badges of the pack and board libraries; marks, names, versions,
+      calls and addresses stay.
+    - **English that was corrected on the way** (the translators reported it): a pin used twice
+      read "IO6 is the a Pins block" and now reads "IO6 is also used by a Pins block"; "this
+      board has UART #1..2" now reads "this board only has UART #1..2"; the version in "They
+      match the manifest of this editor's ... image, version X" was an English fragment put into
+      the message and is a message of its own (`gui.connection.filesReady.version`).
+    - **Still English:** pin names, signal roles and capabilities inside a sentence (`uart.tx`,
+      `pwm`), finding codes, the names of blocks by opcode in "The program uses 2 blocks that
+      cannot run on this board: ..." and in a category's hover text, the detail after a call
+      that is not in the board API, the reason on a pack that a project names but nobody has,
+      three values put into connect-dialog messages (the browser names "Chrome, Edge or Opera"
+      and "Chrome on Android", the word "board" when the product is unknown), errors a board or
+      a browser reports (shown as received), names and texts of parts and packs that come from a
+      site (a part brings its own `i18n`; a pack from a site has none), and the generated
+      Python. Reported by the translators and left as they are: the typos "Choose an Device",
+      "Manufactor" and "Buadrate" in messages that come with OpenBlock, "Added {count} packs"
+      for one pack, a menu of words in front of "%" in "set volume to [VOLUME] %", and
+      "enable {engine}" advice for a buzzer, whose block has no such word.
+    - **Tests.** A GUI test builds the English reference from the source and fails when
+      `en.json` is out of date; for every language it fails for a text of any section that is
+      missing, is not in the reference, cannot be formatted, drops a value or a block argument,
+      or asks for one the English text does not have. It also runs the pin plan, the connect
+      policy, the menus and the badge hover texts of every bundled board and pack through cases
+      that make their sentences and fails when one is not in the reference. A boards test fails for a bundled part or group without a name in
+      each language.
     - **Export.** "Save as picture" on the toolbar offers "PNG picture" and "SVG drawing". The
       picture is the drawing as on the canvas (grid, remove buttons, bend handles and a wire in
       the making left out), a title ("Wiring of SpotPear C3-1.44") and below it two lists: the

@@ -185,12 +185,13 @@ const originalTooltips = new WeakMap();
  * Show a block's plan problems as its tooltip, or restore its own tooltip when it has none.
  * @param {object} block - a Blockly block
  * @param {Array<string>} issues - its problems
+ * @param {function(string): string} say - a text in the app's language (the VM's language pack)
  */
-const applyIssueTooltip = (block, issues) => {
+const applyIssueTooltip = (block, issues, say) => {
     if (typeof block.setTooltip !== 'function') return;
     if (issues.length) {
         if (!originalTooltips.has(block)) originalTooltips.set(block, block.tooltip);
-        block.setTooltip(`✗ Cannot upload:\n${issues.join('\n')}`);
+        block.setTooltip(`${say('✗ Cannot upload:')}\n${issues.map(say).join('\n')}`);
     } else if (originalTooltips.has(block)) {
         block.setTooltip(originalTooltips.get(block));
         originalTooltips.delete(block);
@@ -213,7 +214,8 @@ const installPinPlan = (ScratchBlocks, workspace, vm, onPlan) => {
         scheduled = null;
         const plan = computeWorkspacePlan(workspace, vm);
         if (plan) {
-            workspace.getAllBlocks(false).forEach(block => applyIssueTooltip(block, pinPlanIssues(block.id)));
+            const say = vm.runtime.sayText || (text => text);
+            workspace.getAllBlocks(false).forEach(block => applyIssueTooltip(block, pinPlanIssues(block.id), say));
         }
         onPlan(plan);
     };

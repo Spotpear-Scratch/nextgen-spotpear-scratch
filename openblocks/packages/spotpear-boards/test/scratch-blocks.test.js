@@ -3,6 +3,8 @@ import {
   BADGE_FIELD,
   badgeStateOf,
   getBundledBoard,
+  hatTexts,
+  makeTranslator,
   toHatToolboxXml,
   toScratchBlockDefinitions,
 } from '../src/index.ts'
@@ -68,6 +70,23 @@ describe('toScratchBlockDefinitions', () => {
       'SPOTPEAR_REQ_i2c',
       'SPOTPEAR_REQ_onewire',
     ])
+  })
+
+  test('with a language the hats are worded in it: their text and the menu items that are words', () => {
+    const say = makeTranslator({
+      texts: { 'when button [KEY_OPTION]': 'wenn Knopf [KEY_OPTION]', 'long press': 'langes Drücken' },
+    })
+    const box = getBundledBoard('spotpear-s3-lcd-128-box')
+    expect(hatTexts(box.blocks)).toEqual(expect.arrayContaining(['when button [KEY_OPTION]', 'long press', 'click']))
+    const button = toScratchBlockDefinitions(box.blocks, { badge: false, say }).find(
+      (d) => d.type === 'event_whenspotpears3boxbuttonpressed',
+    )
+    expect(button.json.message0).toBe('wenn Knopf %1')
+    // "click" is not in this pack and stays; the values the program reads are never translated
+    const items = button.json.args0[0].options
+    expect(items.map(([text]) => text)).toEqual(expect.arrayContaining(['langes Drücken', 'click']))
+    const english = toScratchBlockDefinitions(box.blocks, { badge: false }).find((d) => d.type === button.type)
+    expect(items.map(([, value]) => value)).toEqual(english.json.args0[0].options.map(([, value]) => value))
   })
 
   test('example-blink needs only its hats', () => {

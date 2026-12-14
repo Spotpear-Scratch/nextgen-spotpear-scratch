@@ -537,6 +537,11 @@ class ExtensionManager {
         const editingTargetID = editingTarget ? editingTarget.id : null;
         const extensionMessageContext = this.runtime.makeMessageContextForTarget(editingTarget);
 
+        // OpenBlock / SpotPear: a board's menus are written in English and said in the app's language here
+        // ("none", "Servo 1 (not on the diagram)"); pin and part names have no translation and stay.
+        const say = extensionObject === this.loadedDeviceObject() && this.runtime.sayText ?
+            this.runtime.sayText : (text => text);
+
         // TODO: Fix this to use dispatch.call when extensions are running in workers.
         const menuFunc = extensionObject[menuItemFunctionName];
         const menuItems = menuFunc.call(extensionObject, editingTargetID).map(
@@ -545,7 +550,7 @@ class ExtensionManager {
                 switch (typeof item) {
                 case 'object':
                     return [
-                        maybeFormatMessage(item.text, extensionMessageContext),
+                        say(maybeFormatMessage(item.text, extensionMessageContext)),
                         item.value
                     ];
                 case 'string':

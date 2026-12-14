@@ -57,6 +57,7 @@
     "i18n:src": "rimraf ./translations/messages/src && babel src > tmp.js && rimraf tmp.js && build-i18n-src ./translations/messages/src ./translations/",
     "prepare": "node scripts/prepare.mjs",
     "prepublishOnly": "echo \"Please publish through CI only.\" && exit 1",
+    "spotpear:l10n": "node scripts/spotpear-l10n.js",
     "start": "webpack serve",
     "start:https": "webpack serve --server-type https",
     "test": "npm run test:lint && npm run test:unit && npm run test:integration && npm run test:playwright",

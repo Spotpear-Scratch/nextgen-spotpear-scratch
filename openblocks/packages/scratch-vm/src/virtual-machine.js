@@ -851,6 +851,24 @@ class VirtualMachine extends EventEmitter {
     }
 
     /**
+     * OpenBlock / SpotPear: the findings behind `wiringBlockers`, for a caller that says them in another language.
+     * @returns {Array.<object>} the checker's findings of level `refuse` and `error`
+     */
+    wiringBlockingFindings () {
+        const board = this.runtime.capabilities.board();
+        return require('./devices/wiring').wiringBlockingFindings(this.runtime, board ? board.id : null);
+    }
+
+    /**
+     * OpenBlock / SpotPear: the language pack for the texts the VM makes itself: the words of a board's blocks,
+     * its categories and menus. Set it before `setLocale`, which builds the blocks again.
+     * @param {?{texts: object, sentences: object}} pack - English text -> translation, or null for English
+     */
+    setTextPack (pack) {
+        this.runtime.sayText = require('@spotpear/boards').makeTranslator(pack);
+    }
+
+    /**
      * OpenBlock / SpotPear: how many blocks of the project name a placed part in a pin menu.
      * @param {string} instance - the part's id on the diagram
      * @returns {number} the number of blocks

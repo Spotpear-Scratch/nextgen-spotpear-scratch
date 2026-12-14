@@ -18,9 +18,11 @@ let fieldRegistered = false;
  * live workspace.
  * @param {object} ScratchBlocks - scratch-blocks module (Blockly core re-exported)
  * @param {Array<{type: string, json: object}>} definitions - what to define
+ * @param {function(string, object): object} [jsonOf] - gives the definition a block is made from, by its type and
+ *     its English definition, each time one is made
  * @returns {Array<string>} the block types defined by this call
  */
-const defineScratchBlockDefinitions = (ScratchBlocks, definitions) => {
+const defineScratchBlockDefinitions = (ScratchBlocks, definitions, jsonOf = (type, json) => json) => {
     if (!fieldRegistered) {
         // scratch-blocks' own `field_matrix` is fixed at 5x5; the parameterised field drives matrix16x16.
         registerFieldMatrixNxN(ScratchBlocks);
@@ -32,7 +34,7 @@ const defineScratchBlockDefinitions = (ScratchBlocks, definitions) => {
         definedTypes.add(type);
         ScratchBlocks.Blocks[type] = {
             init () {
-                this.jsonInit(json);
+                this.jsonInit(jsonOf(type, json));
             }
         };
         defined.push(type);
@@ -41,13 +43,25 @@ const defineScratchBlockDefinitions = (ScratchBlocks, definitions) => {
 };
 
 /**
- * Define a board's hats and shadows on a ScratchBlocks instance.
+ * Define a board's hats and shadows on a ScratchBlocks instance. A hat is worded when it is made, in the language
+ * the VM has then (`vm.setTextPack`), so the palette and the workspace follow a change of language.
  * @param {object} ScratchBlocks - scratch-blocks module
  * @param {object} blocks - the board's block catalogue
+ * @param {object} [vm] - the VM, for the language
  * @returns {Array<string>} the block types defined by this call
  */
-const defineBoardScratchBlocks = (ScratchBlocks, blocks) =>
-    defineScratchBlockDefinitions(ScratchBlocks, toScratchBlockDefinitions(blocks));
+const defineBoardScratchBlocks = (ScratchBlocks, blocks, vm) => {
+    const worded = new WeakMap(); // a language's translator -> the definitions in that language, by type
+    const jsonOf = (type, json) => {
+        const say = vm && vm.runtime.sayText;
+        if (!say) return json;
+        if (!worded.has(say)) {
+            worded.set(say, new Map(toScratchBlockDefinitions(blocks, {say}).map(made => [made.type, made.json])));
+        }
+        return worded.get(say).get(type) || json;
+    };
+    return defineScratchBlockDefinitions(ScratchBlocks, toScratchBlockDefinitions(blocks), jsonOf);
+};
 
 /**
  * Define the blocks of every board the VM knows (bundled boards at startup, cached and URL-added boards as they
@@ -59,7 +73,7 @@ const defineBoardScratchBlocks = (ScratchBlocks, blocks) =>
 const defineRegisteredBoardsScratchBlocks = (ScratchBlocks, vm) => {
     const defined = [];
     vm.runtime.boards.list().forEach(board => {
-        defined.push(...defineBoardScratchBlocks(ScratchBlocks, board.blocks));
+        defined.push(...defineBoardScratchBlocks(ScratchBlocks, board.blocks, vm));
     });
     return defined;
 };
@@ -74,11 +88,11 @@ const defineRegisteredBoardsScratchBlocks = (ScratchBlocks, vm) => {
 const defineDeviceScratchBlocks = (ScratchBlocks, vm, deviceId) => {
     const board = vm.runtime.boards.get(vm.runtime.analysisRealDeviceId(deviceId));
     if (!board) return [];
-    const defined = defineBoardScratchBlocks(ScratchBlocks, board.blocks);
+    const defined = defineBoardScratchBlocks(ScratchBlocks, board.blocks, vm);
     // The block packs registered for the board (hats and shadows of theirs), see lib/packs.
     if (vm.runtime.packs) {
         vm.runtime.packs.forBoard(board.id).forEach(entry => {
-            defined.push(...defineBoardScratchBlocks(ScratchBlocks, entry.blocks));
+            defined.push(...defineBoardScratchBlocks(ScratchBlocks, entry.blocks, vm));
         });
     }
     return defined;

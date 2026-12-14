@@ -55,6 +55,7 @@ import {setBaudrate} from '../reducers/hardware-console';
 import {workspaceToCode as generateCode} from '../lib/code-generator';
 import {defineDeviceScratchBlocks} from '../lib/boards/scratch-blocks';
 import {findDeviceEntry} from '../lib/boards/catalogue';
+import {textPackFor} from '../lib/spotpear-l10n'; // OpenBlock / SpotPear
 import {updateMetrics} from '../reducers/workspace-metrics';
 import {isTimeTravel2020} from '../reducers/time-travel';
 
@@ -352,6 +353,8 @@ class Blocks extends React.Component {
     }
     setLocale () {
         this.ScratchBlocks.ScratchMsgs.setLocale(this.props.locale);
+        // OpenBlock / SpotPear: the words of the board's blocks come from the language pack
+        this.props.vm.setTextPack(textPackFor(this.props.locale));
         this.props.vm.setLocale(this.props.locale, this.props.messages)
             .then(() => {
                 this.workspace.getFlyout().setRecyclingEnabled(false);

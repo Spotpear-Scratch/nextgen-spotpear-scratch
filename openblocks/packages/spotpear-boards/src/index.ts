@@ -207,4 +207,13 @@ export {
   upgradeSprite,
 } from './upgrades'
 export type { AppliedStep, UpgradeBoard, UpgradeFile, UpgradeReport, UpgradeRule, UpgradeStep } from './upgrades'
+export {
+  deviceInfoTexts,
+  hasWords,
+  hatTexts,
+  makeTranslator,
+  sameArguments,
+  translateDeviceInfo,
+  type TextPack,
+} from './l10n'
 export * from './wiring/index'

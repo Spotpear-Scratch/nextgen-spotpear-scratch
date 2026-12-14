@@ -185,12 +185,13 @@ class CapabilityChecker {
     }
 
     /**
-     * The tooltip of a block, computed from the last report (a lookup, run on hover).
+     * The tooltip of a block, computed from the last report (a lookup, run on hover), in the app's language.
      * @param {string} opcode - the full opcode
      * @returns {string} the text, or a short note when the block is not in the report
      */
     tooltipFor (opcode) {
-        return blockTooltip(this.report, opcode) || 'Not checked yet: select a board.';
+        const say = this.runtime.sayText || (text => text);
+        return blockTooltip(this.report, opcode, say) || say('Not checked yet: select a board.');
     }
 
     /**

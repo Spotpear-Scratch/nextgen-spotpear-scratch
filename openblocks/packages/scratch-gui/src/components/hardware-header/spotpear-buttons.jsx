@@ -5,7 +5,7 @@ import {connect} from 'react-redux';
 import {defineMessages, FormattedMessage, injectIntl} from 'react-intl';
 
 import intlShape from '../../lib/intlShape.js';
-import {refreshCapabilities, useCapabilities} from '../../lib/spotpear-capabilities';
+import {refreshCapabilities, uploadBlockedReason, useCapabilities} from '../../lib/spotpear-capabilities';
 import {canReachBoards} from '../../lib/spotpear-browser';
 
 import {openFileManager} from '../../reducers/modals';
@@ -67,7 +67,7 @@ const UploadButtonBase = ({intl, noBrowser, onClick, peripheralName, vm}) => {
     const hardBlocked = offline || Boolean(compatibility && compatibility.uploadBlocked);
     const offlineMessage = noBrowser ? messages.noBrowser : messages.offline;
     const title = offline ? intl.formatMessage(offlineMessage) :
-        (uploadBlock.blocked ? uploadBlock.reasons.join('\n') : '');
+        (uploadBlockedReason(vm, intl.locale) || '');
     return (
         <button
             className={classNames(styles.uploadButton, {[styles.uploadButtonBlocked]: uploadBlock.blocked})}

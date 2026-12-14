@@ -61,6 +61,21 @@ const wiringCode = function (runtime, boardId) {
 };
 
 /**
+ * The findings that stop an upload, as the checker made them (with the sentence and its values, so they can be
+ * said in another language).
+ * @param {Runtime} runtime - the runtime
+ * @param {?string} boardId - the id of the board the project uses
+ * @returns {Array.<object>} the findings of level `refuse` and `error` (empty when nothing stops it)
+ */
+const wiringBlockingFindings = function (runtime, boardId) {
+    const diagram = runtime.wiring;
+    if (!diagram) return [];
+    const reading = readingOf(diagram);
+    if (reading.board !== boardId) return [];
+    return reading.verdicts.filter(verdict => verdict.level === 'refuse' || verdict.level === 'error');
+};
+
+/**
  * Why the wiring stops an upload: the findings of level `refuse` and `error` (a part without power, two parts
  * at one I2C address), one sentence each.
  * @param {Runtime} runtime - the runtime
@@ -68,13 +83,7 @@ const wiringCode = function (runtime, boardId) {
  * @returns {Array.<string>} the messages (empty when nothing stops it)
  */
 const wiringBlockers = function (runtime, boardId) {
-    const diagram = runtime.wiring;
-    if (!diagram) return [];
-    const reading = readingOf(diagram);
-    if (reading.board !== boardId) return [];
-    return reading.verdicts
-        .filter(verdict => verdict.level === 'refuse' || verdict.level === 'error')
-        .map(verdict => verdict.message);
+    return wiringBlockingFindings(runtime, boardId).map(verdict => verdict.message);
 };
 
 /**
@@ -165,5 +174,12 @@ const recordedWiring = function (projectJSON) {
 };
 
 module.exports = {
-    missingPartItems, partNames, partReferenceFields, recordedWiring, serializeWiring, wiringBlockers, wiringCode
+    missingPartItems,
+    partNames,
+    partReferenceFields,
+    recordedWiring,
+    serializeWiring,
+    wiringBlockers,
+    wiringBlockingFindings,
+    wiringCode
 };
