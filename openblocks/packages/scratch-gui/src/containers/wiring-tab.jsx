@@ -4,14 +4,16 @@
  * are handed to the VM, which saves them with the project (`spotpear.wiring`).
  */
 import PropTypes from 'prop-types';
-import React, {useEffect, useMemo} from 'react';
+import React, {useCallback, useEffect, useMemo} from 'react';
 import {connect} from 'react-redux';
 import VM from '@scratch/scratch-vm';
-import {bundledRules, loadBundledParts} from '@spotpear/boards';
+import {bundledRules, loadBundledIndex, loadBundledParts} from '@spotpear/boards';
 
 import WiringTabComponent from '../components/wiring-tab/wiring-tab.jsx';
 import errorBoundaryHOC from '../lib/error-boundary-hoc.jsx';
 import {diagramToSave, ensureBoard} from '../lib/wiring/diagram';
+import {CATALOGUES_KEY, buildLibrary, syncDefinitions} from '../lib/wiring/library';
+import {usePreference} from '../lib/wiring/preferences';
 import {openDeviceLibrary} from '../reducers/modals';
 import {changeWiring, redoWiring, settleWiring, undoWiring} from '../reducers/wiring';
 
@@ -29,7 +31,15 @@ const WiringTab = props => {
         source,
         vm
     } = props;
-    const catalogue = useMemo(() => loadBundledParts(), []);
+    // The parts that come with the editor, those of the catalogues the person added and those the project carries.
+    const [catalogues, setCatalogues] = usePreference(CATALOGUES_KEY, []);
+    const library = useMemo(
+        () => buildLibrary(loadBundledParts(), loadBundledIndex(), catalogues, diagram.definitions),
+        [catalogues, diagram.definitions]
+    );
+    const {catalogue, sources} = library;
+    // A placed part that is not bundled is saved with the project, so the project opens without its site.
+    const handleChange = useCallback(next => onChange(syncDefinitions(next, sources)), [onChange, sources]);
     const board = deviceId ? vm.runtime.boards.get(vm.runtime.analysisRealDeviceId(deviceId)) : null;
     const boardPartId = board && catalogue[board.id] ? board.id : null;
 
@@ -62,9 +72,12 @@ const WiringTab = props => {
             canRedo={future.length > 0}
             canUndo={past.length > 0}
             catalogue={catalogue}
+            catalogues={catalogues}
             diagram={diagram}
+            library={library}
             rules={rules}
-            onChange={onChange}
+            onChange={handleChange}
+            onChangeCatalogues={setCatalogues}
             onChooseBoard={onChooseBoard}
             onRedo={onRedo}
             onUndo={onUndo}
@@ -75,6 +88,7 @@ const WiringTab = props => {
 WiringTab.propTypes = {
     deviceId: PropTypes.string,
     diagram: PropTypes.shape({
+        definitions: PropTypes.objectOf(PropTypes.object),
         parts: PropTypes.arrayOf(PropTypes.object),
         wires: PropTypes.arrayOf(PropTypes.object)
     }).isRequired,

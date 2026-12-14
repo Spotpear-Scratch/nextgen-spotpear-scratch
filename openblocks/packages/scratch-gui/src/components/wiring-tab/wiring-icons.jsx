@@ -15,6 +15,7 @@ const PATHS = {
     zoomOut: 'M9 4a5 5 0 1 0 0 10A5 5 0 0 0 9 4zM13 13l4 4M7 9h4',
     fit: 'M4 8V4h4M12 4h4v4M16 12v4h-4M8 16H4v-4',
     close: 'M5 5l10 10M15 5 5 15',
+    check: 'M4.5 10.5l3.5 3.5 7.5-8',
     chevron: 'M5 8l5 5 5-5'
 };
 

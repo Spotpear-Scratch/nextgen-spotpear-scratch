@@ -37,6 +37,7 @@ import {
     wireColorFor
 } from '../../lib/wiring/diagram';
 import PartCatalogue from './part-catalogue.jsx';
+import WiringLibrary from './wiring-library.jsx';
 import WiringCanvas from './wiring-canvas.jsx';
 import WiringIcon from './wiring-icons.jsx';
 import WiringProblems from './wiring-problems.jsx';
@@ -96,8 +97,11 @@ const WiringTab = props => {
         canRedo,
         canUndo,
         catalogue,
+        catalogues,
         diagram,
+        library,
         onChange,
+        onChangeCatalogues,
         onChooseBoard,
         onRedo,
         onUndo,
@@ -108,6 +112,7 @@ const WiringTab = props => {
     const [highlight, setHighlight] = useState([]);
     const [toast, setToast] = useState(null);
     const [partDrag, setPartDrag] = useState(null);
+    const [libraryOpen, setLibraryOpen] = useState(false);
 
     const nets = useMemo(() => buildNets(diagram, catalogue), [diagram, catalogue]);
     const verdicts = useMemo(() => checkDiagram(diagram, catalogue, rules), [diagram, catalogue, rules]);
@@ -272,8 +277,18 @@ const WiringTab = props => {
             <PartCatalogue
                 bin={partDrag}
                 catalogue={catalogue}
+                categories={library.categories}
                 onAdd={handleAdd}
+                onOpenLibrary={() => setLibraryOpen(true)}
             />
+            {libraryOpen ? (
+                <WiringLibrary
+                    catalogues={catalogues}
+                    library={library}
+                    onChangeCatalogues={onChangeCatalogues}
+                    onClose={() => setLibraryOpen(false)}
+                />
+            ) : null}
             <div className={styles.middle}>
                 <div className={styles.canvasArea}>
                     <WiringCanvas
@@ -362,6 +377,12 @@ WiringTab.propTypes = {
     canRedo: PropTypes.bool,
     canUndo: PropTypes.bool,
     catalogue: PropTypes.objectOf(PropTypes.object).isRequired,
+    catalogues: PropTypes.arrayOf(PropTypes.object).isRequired,
+    library: PropTypes.shape({
+        categories: PropTypes.objectOf(PropTypes.string),
+        collections: PropTypes.arrayOf(PropTypes.object)
+    }).isRequired,
+    onChangeCatalogues: PropTypes.func.isRequired,
     diagram: PropTypes.shape({
         parts: PropTypes.arrayOf(PropTypes.object),
         wires: PropTypes.arrayOf(PropTypes.object)

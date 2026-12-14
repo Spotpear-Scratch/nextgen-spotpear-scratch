@@ -134,15 +134,164 @@ $wiring-pane-width: 15rem;
     }
 }
 
-.restore-link {
-    margin: $space 0;
-    padding: 0;
-    border: 0;
-    background: transparent;
+.catalogue-footer {
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    gap: 0.25rem;
+    padding-top: $space;
+    border-top: 1px solid $ui-black-transparent;
+    text-align: center;
+}
+
+.add-parts {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    width: 100%;
+    padding: 0.45rem;
+    border: 1px dashed $motion-primary;
+    border-radius: $form-radius;
+    background: $ui-white;
     color: $motion-primary;
     font: inherit;
-    text-decoration: underline;
+    font-weight: bold;
     cursor: pointer;
+}
+
+.add-parts:hover {
+    background: hsla(215, 100%, 95%, 1);
+}
+
+/* The parts library */
+
+.library-modal {
+    width: 52rem;
+    max-width: calc(100vw - 2rem);
+}
+
+.library-body {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    max-height: calc(100vh - 8rem);
+    padding: 1.25rem;
+    overflow-y: auto;
+    background: $ui-white;
+    color: $text-primary;
+    font-size: 0.8rem;
+}
+
+.library-address {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding: 0.75rem;
+    border-radius: $space;
+    background: $ui-secondary;
+}
+
+.library-address-row {
+    display: flex;
+    gap: $space;
+}
+
+.library-status {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.library-status-failed {
+    color: $wiring-refuse;
+}
+
+.library-section {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+}
+
+.library-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: $space;
+    padding-bottom: 0.3rem;
+    border-bottom: 1px solid $ui-black-transparent;
+}
+
+.library-heading {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.library-name {
+    margin: 0;
+    font-size: 0.95rem;
+}
+
+.library-problems {
+    color: $text-primary-transparent;
+    overflow-wrap: anywhere;
+}
+
+.library-problems summary {
+    cursor: pointer;
+}
+
+.library-groups,
+.library-parts {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+    gap: $space;
+}
+
+/* A part needs room for its name and a line of description beside the button. */
+.library-parts {
+    grid-template-columns: repeat(auto-fill, minmax(21rem, 1fr));
+}
+
+.library-group {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.2rem;
+    padding: 0.6rem;
+    border: 1px solid $ui-black-transparent;
+    border-radius: $space;
+    background: hsla(215, 100%, 97%, 1);
+}
+
+.library-part {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.45rem;
+    border: 1px solid $ui-black-transparent;
+    border-radius: $space;
+}
+
+.library-part-listed {
+    border-color: $motion-primary;
+}
+
+.library-part .catalogue-text {
+    flex-grow: 1;
+}
+
+.library-part .pane-button {
+    flex-shrink: 0;
+}
+
+.library-footer {
+    display: flex;
+    justify-content: flex-end;
 }
 
 .context-menu {

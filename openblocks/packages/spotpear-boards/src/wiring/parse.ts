@@ -35,6 +35,7 @@ import {
   type PartOutline,
   type PartParam,
   type PartPin,
+  type PartSource,
   type PinType,
   type RuleSet,
   type SignalRule,
@@ -696,7 +697,8 @@ export function assertRules(input: unknown, what = 'rule set'): RuleSet {
   return result.value
 }
 
-const DIAGRAM_KEYS = ['version', 'parts', 'wires']
+const DIAGRAM_KEYS = ['version', 'parts', 'wires', 'definitions']
+const DEFINITION_KEYS = ['yaml', 'art', 'source']
 const DIAGRAM_PART_KEYS = ['id', 'part', 'version', 'name', 'x', 'y', 'rotation', 'flip', 'config']
 const WIRE_KEYS = ['id', 'from', 'to', 'color', 'via']
 const WIRE_END = /^[A-Za-z0-9_-]+:[A-Za-z0-9_+\-.]+$/
@@ -771,6 +773,23 @@ export function validateDiagram(input: unknown): ValidationResult<Diagram> {
     }
     diagram.wires.push(wire)
   })
+  // The text of the parts' files is kept as it is; what it says is checked when the part is used.
+  const definitions = c.object('wiring.definitions', d.definitions, false)
+  for (const [partId, raw] of Object.entries(definitions ?? {})) {
+    const path = `wiring.definitions.${partId}`
+    if (!KEBAB_ID.test(partId)) c.fail(path, 'expected a part id')
+    const def = c.object(path, raw)
+    if (!def) continue
+    c.onlyKeys(path, def, DEFINITION_KEYS)
+    const yaml = c.string(`${path}.yaml`, def.yaml)
+    const art = c.string(`${path}.art`, def.art, false)
+    const source = c.string(`${path}.source`, def.source, false, /^https?:\/\//, 'expected a web address')
+    if (yaml === null) continue
+    const entry: PartSource = { yaml }
+    if (art !== null) entry.art = art
+    if (source !== null) entry.source = source
+    diagram.definitions = { ...diagram.definitions, [partId]: entry }
+  }
   return c.result(diagram)
 }
 

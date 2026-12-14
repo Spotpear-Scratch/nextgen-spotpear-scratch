@@ -1,0 +1,20 @@
+# The parts bundled with the editor, as a catalogue. A site that offers its own parts serves a file like this
+# (docs/design-wiring.md, decision 34) and lists every part with the path of its part.yaml; here the parts
+# are the folders beside this file, so only the groups are written down.
+catalogue: 1
+id: spotpear
+name: SpotPear parts
+description: The parts that come with the editor.
+groups:
+  - id: starter
+    name: Starter kit
+    description: What the first circuits need.
+    parts: [led, resistor, push-button, buzzer, breadboard, junction]
+  - id: sensors
+    name: Sensors
+    description: Temperature, pressure and humidity.
+    parts: [bmp280-aht20, ds18b20]
+  - id: modules
+    name: Ready-made modules
+    description: Parts with their resistors already on the board.
+    parts: [led-module, button-module, neopixel, servo]

@@ -168,6 +168,36 @@ is built; `docs/TODO.md` section G says what is done.
     URL, so it opens without the site. A catalogue from elsewhere is data only and cannot lower
     the three protections (decision 6).
 
+    As built. A site serves an `index.yaml` and, below it, one folder per part:
+
+    ```yaml
+    catalogue: 1
+    id: acme-parts                 # lower-case id
+    name: Acme robot parts
+    description: Parts for the rover kit.          # optional
+    categories: { robots: Robots }                 # optional: names of its own categories
+    groups:                                        # optional: sets added in one go
+      - { id: kit, name: Robot kit, description: Everything for the rover., parts: [acme-motor] }
+    parts:                                         # at most 200
+      - { id: acme-motor, path: parts/acme-motor/part.yaml }   # path below the index
+    ```
+
+    A part's `art` is fetched from beside its `part.yaml`. The site must allow the request
+    (CORS); nothing about the person is sent (no cookies, no referrer). Limits: 64 KiB per
+    `part.yaml`, 128 KiB per picture. What is refused, part by part, with the reason shown in the
+    library: an invalid `part.yaml`; `kind: board`; an id a bundled part has (the bundled part
+    is used, and its files are not even fetched); a picture with script, style, links, images
+    or references outside itself. A catalogue brings no rule sets, and a part's `profiles` can
+    only name bundled ones.
+
+    The catalogues a person added are kept in the browser with their files (preference
+    `catalogues`), so they work offline; "Fetch again" updates one. The parts list shows every
+    known part that was not taken off it (preference `hidden`); the library puts parts back,
+    singly or by group. A project carries `definitions` (the text of `part.yaml` and of the
+    picture, and the index address) for exactly the non-bundled parts it has placed; on opening,
+    those are used as saved, before what a catalogue offers today, and appear in the library as
+    "Saved in this project" when no added catalogue has them.
+
 ### The Code tab (stage 6)
 
 35. **Pin functions:** a board pin can be given a function before it is wired (I2C SDA, PWM...);

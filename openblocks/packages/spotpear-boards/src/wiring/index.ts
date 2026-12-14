@@ -1,6 +1,13 @@
 /** The wiring model, its files and the electrical checker (docs/design-wiring.md). */
 export { pinFunctions, resolveBindings, signalName } from './bindings'
-export { bundledRules, DEFAULT_RULES, loadBundledParts, loadBundledRuleSets, withManifestPins } from './catalogue'
+export {
+  bundledRules,
+  DEFAULT_RULES,
+  loadBundledIndex,
+  loadBundledParts,
+  loadBundledRuleSets,
+  withManifestPins,
+} from './catalogue'
 export {
   checkConnection,
   checkDiagram,
@@ -19,6 +26,16 @@ export {
   type PartLayout,
   type PinPlace,
 } from './geometry'
+export {
+  assertCatalogueIndex,
+  CATALOGUE_LIMITS,
+  CATALOGUE_VERSION,
+  partFromSource,
+  validateArt,
+  validateCatalogueIndex,
+  type CatalogueGroup,
+  type CatalogueIndex,
+} from './library'
 export { buildNets, splitRef, type NetPin, type Nets } from './nets'
 export { bestUnit, formatParam, paramValue, resolvePart } from './params'
 export { placedLayout, ROUTE_STEP, routeDiagram, type RouteOptions, type WireRoute } from './route'
@@ -63,6 +80,7 @@ export {
   type ParamFact,
   type ParamType,
   type PartControl,
+  type PartSource,
   type PartDefinition,
   type PartHeader,
   type PartI2c,

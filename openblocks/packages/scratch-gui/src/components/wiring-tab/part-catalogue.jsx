@@ -1,8 +1,8 @@
 /**
  * OpenBlock / SpotPear: the Wiring tab's parts list: everything the catalogue offers besides boards, in folding
  * categories. A part is placed by dragging it onto the canvas or by clicking it; the round X on a card takes
- * the part off the list (it stays in the catalogue and can be brought back). While a placed part is dragged,
- * the list is the bin: dropping the part on it deletes it.
+ * the part off the list, and the "+" under the list opens the library, where it can be put back and further
+ * parts are found. While a placed part is dragged, the list is the bin: dropping the part on it deletes it.
  */
 /* eslint-disable react/jsx-no-bind -- function components: the handlers close over hook state */
 import classNames from 'classnames';
@@ -11,7 +11,8 @@ import React, {useMemo, useState} from 'react';
 import {defineMessages, useIntl} from 'react-intl';
 
 import {layoutOf} from '../../lib/wiring/diagram';
-import {readPreference, writePreference} from '../../lib/wiring/preferences';
+import {HIDDEN_KEY} from '../../lib/wiring/library';
+import {readPreference, usePreference, writePreference} from '../../lib/wiring/preferences';
 import {PartBody, PartPads} from './part-shape.jsx';
 import {BIN_ATTRIBUTE, PART_MIME} from './wiring-canvas.jsx';
 import WiringIcon from './wiring-icons.jsx';
@@ -44,16 +45,25 @@ const messages = defineMessages({
         defaultMessage: 'Remove from list',
         description: 'Context menu item on a part in the parts list'
     },
-    restore: {
-        id: 'gui.wiring.catalogueRestore',
-        defaultMessage: '{count, plural, one {Show # removed part} other {Show # removed parts}}',
-        description: 'Link under the parts list that brings back the parts taken off it'
+    library: {
+        id: 'gui.wiring.catalogueLibrary',
+        defaultMessage: 'Add parts',
+        description: 'Button under the parts list that opens the parts library'
+    },
+    libraryHidden: {
+        id: 'gui.wiring.catalogueLibraryHidden',
+        defaultMessage: '{count, plural, one {# part is off the list} other {# parts are off the list}}',
+        description: 'Note under the parts list: how many parts were taken off it and wait in the library'
     },
     bin: {
         id: 'gui.wiring.catalogueBin',
         defaultMessage: 'Drop here to delete',
         description: 'Shown over the parts list while a placed part is dragged'
-    },
+    }
+});
+
+/** The names of the standard categories; a catalogue from elsewhere may bring categories of its own. */
+const CATEGORY_MESSAGES = defineMessages({
     basics: {id: 'gui.wiring.category.basics', defaultMessage: 'Basics', description: 'Part category'},
     power: {id: 'gui.wiring.category.power', defaultMessage: 'Power supply', description: 'Part category'},
     sensors: {id: 'gui.wiring.category.sensors', defaultMessage: 'Sensors', description: 'Part category'},
@@ -101,11 +111,11 @@ Thumbnail.propTypes = {
     part: PropTypes.shape({id: PropTypes.string}).isRequired
 };
 
-const PartCatalogue = ({bin, catalogue, onAdd}) => {
+const PartCatalogue = ({bin, catalogue, categories, onAdd, onOpenLibrary}) => {
     const intl = useIntl();
     const [query, setQuery] = useState('');
     const [folded, setFolded] = useState(() => readPreference('folded', []));
-    const [hidden, setHidden] = useState(() => readPreference('hidden', []));
+    const [hidden, setHidden] = usePreference(HIDDEN_KEY, []);
     const [menu, setMenu] = useState(null);
     const wanted = query.trim().toLowerCase();
 
@@ -115,11 +125,11 @@ const PartCatalogue = ({bin, catalogue, onAdd}) => {
             .filter(part => !wanted ||
                 `${part.name} ${part.description || ''} ${part.id}`.toLowerCase().includes(wanted))
             .sort((a, b) => a.name.localeCompare(b.name));
-        const categories = [...new Set(parts.map(part => part.category || 'other'))].sort((a, b) => {
+        const used = [...new Set(parts.map(part => part.category || 'other'))].sort((a, b) => {
             const rank = id => (CATEGORY_ORDER.includes(id) ? CATEGORY_ORDER.indexOf(id) : CATEGORY_ORDER.length);
             return rank(a) - rank(b) || a.localeCompare(b);
         });
-        return categories.map(id => ({id, parts: parts.filter(part => (part.category || 'other') === id)}));
+        return used.map(id => ({id, parts: parts.filter(part => (part.category || 'other') === id)}));
     }, [catalogue, hidden, wanted]);
     const hiddenCount = hidden.filter(id => catalogue[id]).length;
 
@@ -130,7 +140,6 @@ const PartCatalogue = ({bin, catalogue, onAdd}) => {
     };
     const hide = ids => {
         setHidden(ids);
-        writePreference('hidden', ids);
         setMenu(null);
     };
 
@@ -170,7 +179,9 @@ const PartCatalogue = ({bin, catalogue, onAdd}) => {
                                     />
                                 </span>
                                 <span className={styles.categoryName}>
-                                    {messages[group.id] ? intl.formatMessage(messages[group.id]) : group.id}
+                                    {CATEGORY_MESSAGES[group.id] ?
+                                        intl.formatMessage(CATEGORY_MESSAGES[group.id]) :
+                                        categories[group.id] || group.id}
                                 </span>
                                 <span className={styles.categoryCount}>{group.parts.length}</span>
                             </button>
@@ -235,14 +246,23 @@ const PartCatalogue = ({bin, catalogue, onAdd}) => {
                         </section>
                     );
                 })}
+            </div>
+            <div className={styles.catalogueFooter}>
+                <button
+                    type="button"
+                    className={styles.addParts}
+                    onClick={onOpenLibrary}
+                >
+                    <WiringIcon
+                        name="plus"
+                        size={16}
+                    />
+                    {intl.formatMessage(messages.library)}
+                </button>
                 {hiddenCount ? (
-                    <button
-                        type="button"
-                        className={styles.restoreLink}
-                        onClick={() => hide([])}
-                    >
-                        {intl.formatMessage(messages.restore, {count: hiddenCount})}
-                    </button>
+                    <span className={styles.muted}>
+                        {intl.formatMessage(messages.libraryHidden, {count: hiddenCount})}
+                    </span>
                 ) : null}
             </div>
             {bin ? (
@@ -261,7 +281,13 @@ const PartCatalogue = ({bin, catalogue, onAdd}) => {
 PartCatalogue.propTypes = {
     bin: PropTypes.oneOf(['dragging', 'over']),
     catalogue: PropTypes.objectOf(PropTypes.object).isRequired,
-    onAdd: PropTypes.func.isRequired
+    categories: PropTypes.objectOf(PropTypes.string),
+    onAdd: PropTypes.func.isRequired,
+    onOpenLibrary: PropTypes.func.isRequired
 };
 
-export default PartCatalogue;
+PartCatalogue.defaultProps = {
+    categories: {}
+};
+
+export {PartCatalogue as default, CATEGORY_MESSAGES, Thumbnail};

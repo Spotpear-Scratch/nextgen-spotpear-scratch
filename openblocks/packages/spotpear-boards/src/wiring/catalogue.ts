@@ -7,6 +7,7 @@ import { loadBundledBoards } from '../bundled'
 import { folderOf } from '../bundled-files'
 import type { BoardManifest } from '../types'
 import { mergeRuleSets } from './check'
+import { assertCatalogueIndex, type CatalogueIndex } from './library'
 import { assertPart, assertRules, parseYaml } from './parse'
 import type { Catalogue, PartDefinition, RuleSet } from './types'
 
@@ -21,6 +22,11 @@ const boardPartFiles = import.meta.glob<string>('../../boards/*/part.yaml', {
   import: 'default',
 })
 const artFiles = import.meta.glob<string>(['../../parts/*/*.svg', '../../boards/*/art.svg'], {
+  eager: true,
+  query: '?raw',
+  import: 'default',
+})
+const indexFiles = import.meta.glob<string>('../../parts/index.yaml', {
   eager: true,
   query: '?raw',
   import: 'default',
@@ -94,6 +100,34 @@ export function loadBundledParts(): Catalogue {
   }
   parts = out
   return out
+}
+
+let index: CatalogueIndex | null = null
+
+/**
+ * The bundled parts as a catalogue: its name and its groups (`parts/index.yaml`), with every bundled part that
+ * is not a board listed.
+ * @returns the catalogue's name, groups and parts
+ * @throws {Error} when the file is invalid or a group names a part that is not bundled
+ */
+export function loadBundledIndex(): CatalogueIndex {
+  if (index) return index
+  const text = Object.values(indexFiles).at(0)
+  if (text === undefined) throw new Error('parts/index.yaml is missing')
+  const read = assertCatalogueIndex(parseYaml(text, 'parts/index.yaml'), 'parts/index.yaml')
+  const bundled = loadBundledParts()
+  for (const group of read.groups) {
+    for (const id of group.parts) {
+      if (bundled[id] === undefined || bundled[id].kind === 'board') {
+        throw new Error(`parts/index.yaml: group "${group.id}" names "${id}", which is not a bundled part`)
+      }
+    }
+  }
+  read.parts = Object.values(bundled)
+    .filter((part): part is PartDefinition => part !== undefined && part.kind !== 'board')
+    .map((part) => ({ id: part.id, path: `${part.id}/part.yaml` }))
+  index = read
+  return read
 }
 
 /**

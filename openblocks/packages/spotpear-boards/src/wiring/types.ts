@@ -302,10 +302,25 @@ export interface DiagramWire {
   via?: [number, number][]
 }
 
+/** The files of a part that does not come with the editor, as text. */
+export interface PartSource {
+  /** The text of its `part.yaml`. */
+  yaml: string
+  /** The text of the picture `art` names. */
+  art?: string
+  /** Where the part was fetched from. */
+  source?: string
+}
+
 export interface Diagram {
   version: typeof DIAGRAM_VERSION
   parts: DiagramPart[]
   wires: DiagramWire[]
+  /**
+   * The definitions of the placed parts that do not come with the editor, by part id, so the project opens
+   * without the site they came from.
+   */
+  definitions?: Record<string, PartSource>
 }
 
 /** A pin of a placed part. */
