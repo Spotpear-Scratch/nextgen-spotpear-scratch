@@ -31,8 +31,8 @@ const messages = defineMessages({
     },
     layoutUnverified: {
         id: 'gui.wiring.layoutUnverified',
-        defaultMessage: 'The order of the pads has not been checked against the real board yet. Go by the labels.',
-        description: 'Warning on a board whose drawn pad positions may differ from the hardware'
+        defaultMessage: 'Pad positions not verified. Check the board before soldering.',
+        description: 'Note in the Wiring tab for a board whose drawing was not checked against the hardware'
     },
     wire: {id: 'gui.wiring.wireTitle', defaultMessage: 'Wire', description: 'Heading when a wire is selected'},
     wireColor: {id: 'gui.wiring.wireColor', defaultMessage: 'Colour', description: 'Label of the wire colours'},

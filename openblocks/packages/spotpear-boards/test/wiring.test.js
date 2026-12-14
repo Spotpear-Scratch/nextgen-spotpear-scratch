@@ -6,16 +6,21 @@ import { describe, expect, test } from 'vitest'
 import {
   assertPart,
   assertRules,
+  bestUnit,
   buildNets,
   bundledRules,
   checkConnection,
   checkDiagram,
   connectionTargets,
+  formatParam,
+  insideOutline,
   layoutPart,
   loadBundledParts,
   mergeRuleSets,
+  paramValue,
   parseYaml,
   resolveBindings,
+  resolvePart,
   rotateLayout,
   validateDiagram,
   validatePart,
@@ -148,16 +153,198 @@ describe('pin geometry', () => {
   test('pins sit one pitch apart along their side', () => {
     const layout = layoutPart(BOARD)
     expect(layout.height).toBe(7)
-    expect(layout.pins['3V3']).toEqual({ x: 0, y: 1, side: 'left' })
-    expect(layout.pins.GND2).toEqual({ x: 0, y: 4, side: 'left' })
-    expect(layout.pins.IO1).toEqual({ x: layout.width, y: 1, side: 'right' })
+    expect(layout.outline).toEqual({ shape: 'rect' })
+    expect(layout.pins['3V3']).toEqual({ x: 0, y: 1, side: 'left', nx: -1, ny: 0, room: 1 })
+    expect(layout.pins.GND2).toMatchObject({ x: 0, y: 4, side: 'left' })
+    expect(layout.pins.IO1).toMatchObject({ x: layout.width, y: 1, side: 'right', nx: 1, ny: 0 })
   })
   test('a quarter turn clockwise moves the left side to the top', () => {
     const layout = layoutPart(BOARD)
     const turned = rotateLayout(layout, 90)
     expect([turned.width, turned.height]).toEqual([layout.height, layout.width])
-    expect(turned.pins['3V3']).toEqual({ x: layout.height - 1, y: 0, side: 'top' })
+    expect(turned.pins['3V3']).toEqual({ x: layout.height - 1, y: 0, side: 'top', nx: 0, ny: -1, room: 1 })
     expect(rotateLayout(layout, 360)).toEqual(layout)
+  })
+  test('a rectangle of a given size: rows spaced by "step", moved inwards by "inset"', () => {
+    const layout = layoutPart(
+      part(`
+part: 1
+id: wide
+name: Wide
+kind: module
+outline: { shape: rect, width: 12, height: 6 }
+headers:
+  - { id: T, side: top, offset: 1, step: 2, inset: 1, pins: [A, B, C] }
+  - { id: B1, side: bottom, offset: 2, pins: [D] }
+  - { id: B2, side: bottom, offset: 3, pins: [E] }
+pins: { A: { type: in }, B: { type: in }, C: { type: in }, D: { type: ground }, E: { type: ground } }
+`),
+    )
+    expect([layout.width, layout.height]).toEqual([12, 6])
+    expect(layout.pins.A).toEqual({ x: 2, y: 1, side: 'top', nx: 0, ny: -1, room: 2 })
+    expect(layout.pins.C).toMatchObject({ x: 6, y: 1 })
+    expect(layout.pins.D).toMatchObject({ x: 3, y: 6, side: 'bottom' })
+    expect(layout.pins.E).toMatchObject({ x: 7, y: 6 })
+  })
+  test('a circle: pads spread along an arc, each facing away from the centre', () => {
+    const round = part(`
+part: 1
+id: round
+name: Round
+kind: module
+outline: { shape: circle, diameter: 10 }
+headers:
+  - { id: rim, arc: { from: 270, to: 90 }, pins: [W, N, E] }
+  - { id: row, at: [4, 8], exit: down, pins: [S1, S2] }
+pins: { W: { type: in }, N: { type: in }, E: { type: in }, S1: { type: ground }, S2: { type: ground } }
+`)
+    const layout = layoutPart(round)
+    expect(layout.outline).toEqual({ shape: 'circle', cx: 5, cy: 5, r: 5 })
+    expect(layout.pins.W).toMatchObject({ x: 0, y: 5, side: 'left', nx: -1, ny: 0 })
+    expect(layout.pins.N).toMatchObject({ x: 5, y: 0, side: 'top', nx: 0, ny: -1 })
+    expect(layout.pins.E).toMatchObject({ x: 10, y: 5, side: 'right', nx: 1, ny: 0 })
+    expect(layout.pins.S2).toEqual({ x: 5, y: 8, side: 'bottom', nx: 0, ny: 1, room: 1 })
+    const turned = rotateLayout(layout, 90)
+    expect(turned.pins.N).toMatchObject({ x: 10, y: 5, side: 'right', nx: 1, ny: 0 })
+    expect(insideOutline(layout, 5, 5)).toBe(true)
+    expect(insideOutline(layout, 0.5, 0.5)).toBe(false)
+    expect(insideOutline(layout, 0.5, 0.5, 3)).toBe(true)
+  })
+  test('a polygon: a row is centred on its edge and faces outwards, whichever way the corners run', () => {
+    const shape = (points) =>
+      part(`
+part: 1
+id: poly
+name: Poly
+kind: module
+outline: { shape: polygon, points: ${points} }
+headers:
+  - { id: slope, edge: ${points.startsWith('[[0, 0]') ? 1 : 2}, pins: [A, B] }
+  - { id: base, edge: ${points.startsWith('[[0, 0]') ? 2 : 1}, offset: 0, pins: [C] }
+pins: { A: { type: in }, B: { type: in }, C: { type: ground } }
+`)
+    // A right triangle with its right angle at the top left; the slope runs from (8, 0) down to (0, 6).
+    const clockwise = layoutPart(shape('[[0, 0], [8, 0], [0, 6]]'))
+    expect([clockwise.width, clockwise.height]).toEqual([8, 6])
+    expect(clockwise.pins.A).toMatchObject({ x: 4.4, y: 2.7, nx: 0.6, ny: 0.8, side: 'bottom' })
+    expect(clockwise.pins.B).toMatchObject({ x: 3.6, y: 3.3 })
+    expect(clockwise.pins.C).toMatchObject({ x: 0, y: 5, nx: -1, ny: 0, side: 'left' })
+    const counter = layoutPart(shape('[[8, 0], [0, 0], [0, 6]]'))
+    expect(counter.pins.A).toMatchObject({ nx: 0.6, ny: 0.8 })
+    expect(counter.pins.C).toMatchObject({ x: 0, y: 1, nx: -1, ny: 0 })
+    expect(insideOutline(clockwise, 1, 1)).toBe(true)
+    expect(insideOutline(clockwise, 7, 5)).toBe(false)
+  })
+  test('a way of placing pads that does not fit the outline is an error', () => {
+    const errors = (yaml) =>
+      validatePart(parseYaml(yaml, 't'))
+        .errors.map((e) => e.message)
+        .join('\n')
+    const head = 'part: 1\nid: x\nname: X\nkind: module\npins: { A: { type: in } }\n'
+    expect(errors(`${head}headers: [{ id: h, arc: { from: 0, to: 90 }, pins: [A] }]`)).toMatch(
+      /"arc" places pads on a circle outline; this one is a rect/,
+    )
+    expect(
+      errors(`${head}outline: { shape: circle, diameter: 8 }\nheaders: [{ id: h, side: left, pins: [A] }]`),
+    ).toMatch(/"side" places pads on a rect outline/)
+    expect(errors(`${head}headers: [{ id: h, pins: [A] }]`)).toMatch(/exactly one of "side", "edge", "arc" or "at"/)
+    expect(
+      errors(
+        `${head}outline: { shape: polygon, points: [[0, 0], [4, 0]] }\nheaders: [{ id: h, at: [1, 1], pins: [A] }]`,
+      ),
+    ).toMatch(/at least three corners/)
+  })
+  test('controls are placed and turn with the part', () => {
+    const keyed = part(`
+part: 1
+id: keyed
+name: Keyed
+kind: board
+outline: { shape: rect, width: 8, height: 4 }
+headers: [{ id: h, side: left, pins: [A] }]
+pins: { A: { type: io } }
+controls:
+  K1: { kind: button, at: [2, 1], gpio: 8, note: User button. }
+`)
+    expect(keyed.controls.K1).toEqual({
+      id: 'K1',
+      kind: 'button',
+      label: 'K1',
+      at: [2, 1],
+      gpio: 8,
+      note: 'User button.',
+    })
+    expect(layoutPart(keyed).controls.K1).toEqual({ x: 2, y: 1 })
+    expect(rotateLayout(layoutPart(keyed), 90).controls.K1).toEqual({ x: 3, y: 2 })
+  })
+})
+
+describe('parameters', () => {
+  const SUPPLY = part(`
+part: 1
+id: supply
+name: Supply
+kind: module
+params:
+  voltage: { type: number, label: Voltage, default: 5, min: 0, max: 24, units: { V: 1 }, presets: [3.3, 5] }
+  polarised: { type: boolean, label: Polarised, default: false }
+  colour: { type: choice, label: Colour, default: red, options: [red, green] }
+headers: [{ id: h, side: right, pins: [OUT, GND] }]
+pins:
+  OUT: { type: power-out, volts: $voltage }
+  GND: { type: ground }
+`)
+  test('a pin fact that names a parameter takes its default', () => {
+    expect(SUPPLY.pins.OUT).toMatchObject({ volts: 5, from: { volts: 'voltage' } })
+    expect(SUPPLY.params.voltage).toEqual({
+      id: 'voltage',
+      type: 'number',
+      label: 'Voltage',
+      default: 5,
+      min: 0,
+      max: 24,
+      units: { V: 1 },
+      presets: [3.3, 5],
+    })
+  })
+  test('a placed part is checked with its own values', () => {
+    expect(resolvePart(SUPPLY, { voltage: 3.3 }).pins.OUT.volts).toBe(3.3)
+    expect(resolvePart(SUPPLY, { voltage: 99 }).pins.OUT.volts).toBe(24)
+    expect(resolvePart(SUPPLY, { voltage: 'high' })).toBe(SUPPLY)
+    expect(resolvePart(SUPPLY)).toBe(SUPPLY)
+    const diagram = (voltage) => ({
+      version: 1,
+      parts: [
+        { id: 'psu', part: 'supply', name: 'Supply', x: 0, y: 0, config: { voltage } },
+        { id: 'uart', part: 'uart-module', name: 'UART', x: 9, y: 0 },
+      ],
+      wires: [],
+    })
+    const catalogue = { supply: SUPPLY, 'uart-module': UART }
+    const wire = { from: 'psu:OUT', to: 'uart:VCC' }
+    expect(checkConnection(diagram(5), catalogue, bundledRules(), wire).allowed).toBe(true)
+    const hot = checkConnection(diagram(12), catalogue, bundledRules(), wire)
+    expect(hot.allowed).toBe(false)
+    expect(hot.verdicts[0].code).toBe('OVER-VOLTAGE')
+  })
+  test('values read in the unit that suits them', () => {
+    const ohms = { id: 'r', type: 'number', label: 'R', default: 220, units: { Ω: 1, kΩ: 1000, MΩ: 1000000 } }
+    expect(formatParam(ohms, 220)).toBe('220 Ω')
+    expect(formatParam(ohms, 4700)).toBe('4.7 kΩ')
+    expect(formatParam(ohms, 2200000)).toBe('2.2 MΩ')
+    expect(bestUnit(0.5, ohms.units)).toEqual({ unit: 'Ω', value: 0.5 })
+    expect(paramValue(SUPPLY.params.colour, { colour: 'blue' })).toBe('red')
+    expect(paramValue(SUPPLY.params.polarised, { polarised: true })).toBe(true)
+  })
+  test('a fact that names no number parameter is an error', () => {
+    const result = validatePart(
+      parseYaml(
+        'part: 1\nid: x\nname: X\nkind: module\nheaders: [{ id: h, side: left, pins: [A] }]\n' +
+          'pins: { A: { type: power-out, volts: $nothing } }',
+        't',
+      ),
+    )
+    expect(result.errors.map((e) => e.message).join('\n')).toMatch(/"\$nothing" names no number in params/)
   })
 })
 

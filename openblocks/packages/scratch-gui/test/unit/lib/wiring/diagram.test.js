@@ -117,14 +117,17 @@ describe('wires', () => {
     test('a pad is found where the layout puts it; a missing part or pin has no place', () => {
         const diagram = withBoard();
         const place = layoutOf(catalogue[C3]).pins.IO6;
-        expect(pinPlace(diagram, catalogue, 'board:IO6')).toEqual({x: 4 + place.x, y: 3 + place.y, side: place.side});
+        expect(pinPlace(diagram, catalogue, 'board:IO6')).toEqual(
+            Object.assign({}, place, {x: 4 + place.x, y: 3 + place.y})
+        );
+        expect([place.nx, place.ny]).toEqual([0, -1]);
         expect(pinPlace(diagram, catalogue, 'board:NOPE')).toBeNull();
         expect(pinPlace(diagram, catalogue, 'ghost:IO6')).toBeNull();
     });
-    test('a wire leaves each pad straight out of its side', () => {
-        expect(wirePath({x: 10, y: 2, side: 'right'}, {x: 20, y: 6, side: 'left'}))
+    test('a wire leaves each pad straight out of its part', () => {
+        expect(wirePath({x: 10, y: 2, nx: 1, ny: 0}, {x: 20, y: 6, nx: -1, ny: 0}))
             .toBe('M10 2 C14.31 2 15.69 6 20 6');
-        expect(wirePath({x: 0, y: 0, side: 'top'}, {x: 3, y: 0})).toBe('M0 0 C0 -1.5 3 0 3 0');
+        expect(wirePath({x: 0, y: 0, nx: 0, ny: -1}, {x: 3, y: 0})).toBe('M0 0 C0 -1.5 3 0 3 0');
     });
 });
 

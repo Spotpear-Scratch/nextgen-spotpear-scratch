@@ -45,7 +45,8 @@ const layoutOf = (part, rotation = 0) => {
  * @param {object} diagram - the diagram
  * @param {object} catalogue - part definitions by id
  * @param {string} ref - `<instance>:<pin>`
- * @returns {?{x: number, y: number, side: string}} the place, or null when the part or pin is not there
+ * @returns {?{x: number, y: number, side: string, nx: number, ny: number}} the place and the direction a wire
+ *   leaves it in, or null when the part or pin is not there
  */
 const pinPlace = (diagram, catalogue, ref) => {
     const split = ref.indexOf(':');
@@ -53,7 +54,7 @@ const pinPlace = (diagram, catalogue, ref) => {
     const part = instance && catalogue[instance.part];
     if (!part) return null;
     const place = layoutOf(part, instance.rotation).pins[ref.slice(split + 1)];
-    return place ? {x: instance.x + place.x, y: instance.y + place.y, side: place.side} : null;
+    return place ? Object.assign({}, place, {x: instance.x + place.x, y: instance.y + place.y}) : null;
 };
 
 /**

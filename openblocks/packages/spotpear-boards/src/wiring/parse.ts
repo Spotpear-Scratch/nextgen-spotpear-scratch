@@ -9,9 +9,14 @@ import type { ValidationResult } from '../types'
 import { BoardValidationError, Checker, isObject, KEBAB_ID, type JsonObject } from '../validation'
 import {
   CHECKS,
+  CONTROL_KINDS,
   DIAGRAM_VERSION,
+  DIRECTIONS,
   HEADER_SIDES,
   LEVELS,
+  OUTLINE_SHAPES,
+  PARAM_FACTS,
+  PARAM_TYPES,
   PART_KINDS,
   PART_VERSION,
   PIN_TYPES,
@@ -22,8 +27,11 @@ import {
   type DiagramWire,
   type Level,
   type MatrixRule,
+  type PartControl,
   type PartDefinition,
   type PartHeader,
+  type PartOutline,
+  type PartParam,
   type PartPin,
   type PinType,
   type RuleSet,
@@ -80,8 +88,11 @@ const PART_KEYS = [
   'pack',
   'onboard',
   'i2c',
+  'outline',
   'headers',
   'pins',
+  'params',
+  'controls',
   'internal',
   'profiles',
   'layoutVerified',
@@ -89,6 +100,7 @@ const PART_KEYS = [
 ]
 const PIN_KEYS = [
   'label',
+  'silk',
   'type',
   'volts',
   'tolerates',
@@ -102,7 +114,12 @@ const PIN_KEYS = [
   'mustConnect',
   'note',
 ]
-const HEADER_KEYS = ['id', 'side', 'pins', 'offset']
+const HEADER_KEYS = ['id', 'pins', 'side', 'edge', 'arc', 'at', 'direction', 'exit', 'offset', 'step', 'inset']
+const OUTLINE_KEYS = ['shape', 'width', 'height', 'diameter', 'points']
+const PARAM_KEYS = ['type', 'label', 'default', 'min', 'max', 'units', 'presets', 'options']
+const CONTROL_KEYS = ['kind', 'label', 'at', 'gpio', 'note']
+/** Parameter and control ids: also what a pin fact writes after the dollar sign. */
+const PARAM_ID = /^[a-z][A-Za-z0-9]*$/
 const I2C_KEYS = ['addresses', 'fixed']
 
 /**
@@ -138,7 +155,30 @@ function names(c: Checker, path: string, value: unknown): string[] | undefined {
   return list
 }
 
-function checkPin(c: Checker, path: string, id: string, raw: unknown, defaults: JsonObject): PartPin | null {
+/**
+ * A point `[x, y]` in pin pitches.
+ * @param c - collects the problems
+ * @param path - where the point is in the document
+ * @param value - what the document has there
+ * @returns the point, or null when it is none
+ */
+function point(c: Checker, path: string, value: unknown): [number, number] | null {
+  if (Array.isArray(value) && value.length === 2) {
+    const [x, y] = value as unknown[]
+    if (typeof x === 'number' && typeof y === 'number' && Number.isFinite(x) && Number.isFinite(y)) return [x, y]
+  }
+  c.fail(path, 'expected [x, y] in pin pitches')
+  return null
+}
+
+function checkPin(
+  c: Checker,
+  path: string,
+  id: string,
+  raw: unknown,
+  defaults: JsonObject,
+  params: Record<string, PartParam>,
+): PartPin | null {
   const own = c.object(path, raw)
   if (!own) return null
   c.onlyKeys(path, own, PIN_KEYS)
@@ -148,6 +188,21 @@ function checkPin(c: Checker, path: string, id: string, raw: unknown, defaults: 
   const base = isObject(defaults[type]) ? defaults[type] : {}
   const p: JsonObject = { ...base, ...own }
   const pin: PartPin = { id, label: c.string(`${path}.label`, p.label, false) ?? id, type }
+  // `volts: $voltage`: the fact comes from a parameter of the placed part; here it takes the default.
+  for (const fact of PARAM_FACTS) {
+    const value = p[fact]
+    if (typeof value !== 'string' || !value.startsWith('$')) continue
+    const param = Object.hasOwn(params, value.slice(1)) ? params[value.slice(1)] : null
+    if (param?.type === 'number' && typeof param.default === 'number') {
+      pin.from = { ...pin.from, [fact]: param.id }
+      p[fact] = param.default
+    } else {
+      c.fail(`${path}.${fact}`, `"${value}" names no number in params`)
+      delete p[fact]
+    }
+  }
+  const silk = c.string(`${path}.silk`, p.silk, false)
+  if (silk !== null) pin.silk = silk
   const volts = c.number(`${path}.volts`, p.volts, false, { min: 0 })
   if (volts !== null) pin.volts = volts
   const tolerates = c.number(`${path}.tolerates`, p.tolerates, false, { min: 0 })
@@ -182,18 +237,167 @@ function checkPin(c: Checker, path: string, id: string, raw: unknown, defaults: 
   return pin
 }
 
-function checkHeader(c: Checker, path: string, raw: unknown): PartHeader | null {
+/** Which outline each way of placing a row needs; `at` works on all of them. */
+const PLACEMENT_SHAPE = { side: 'rect', edge: 'polygon', arc: 'circle' } as const
+
+function checkHeader(c: Checker, path: string, raw: unknown, outline: PartOutline | null): PartHeader | null {
   const h = c.object(path, raw)
   if (!h) return null
   c.onlyKeys(path, h, HEADER_KEYS)
   const id = c.string(`${path}.id`, h.id, true, PIN_ID, 'expected a header id (letters, digits, _ + - .)')
-  const side = c.oneOf(`${path}.side`, h.side, HEADER_SIDES)
   const pins = pinIdList(c, `${path}.pins`, h.pins, true)
-  const offset = c.number(`${path}.offset`, h.offset, false, { integer: true, min: 0 })
-  if (id === null || side === null || pins === null) return null
-  const header: PartHeader = { id, side, pins }
+  const placements = (['side', 'edge', 'arc', 'at'] as const).filter((key) => h[key] !== undefined)
+  if (placements.length !== 1) {
+    c.fail(path, 'say where the row sits with exactly one of "side", "edge", "arc" or "at"')
+    return null
+  }
+  const [placement] = placements
+  const shape = outline?.shape ?? 'rect'
+  if (placement !== 'at' && PLACEMENT_SHAPE[placement] !== shape) {
+    c.fail(
+      `${path}.${placement}`,
+      `"${placement}" places pads on a ${PLACEMENT_SHAPE[placement]} outline; this one is a ${shape}`,
+    )
+    return null
+  }
+  if (id === null || pins === null) return null
+  const header: PartHeader = { id, pins }
+  if (placement === 'side') {
+    const side = c.oneOf(`${path}.side`, h.side, HEADER_SIDES)
+    if (!side) return null
+    header.side = side
+  } else if (placement === 'edge') {
+    const edges = outline?.points?.length ?? 0
+    const edge = c.number(`${path}.edge`, h.edge, true, { integer: true, min: 0 })
+    if (edge === null) return null
+    if (edge >= edges) {
+      c.fail(`${path}.edge`, `the outline has edges 0 to ${edges - 1}`)
+      return null
+    }
+    header.edge = edge
+  } else if (placement === 'arc') {
+    const arc = c.object(`${path}.arc`, h.arc)
+    if (!arc) return null
+    c.onlyKeys(`${path}.arc`, arc, ['from', 'to'])
+    const from = c.number(`${path}.arc.from`, arc.from, true, { min: 0 })
+    const to = c.number(`${path}.arc.to`, arc.to, true, { min: 0 })
+    if (from === null || to === null) return null
+    if (from > 360 || to > 360) {
+      c.fail(`${path}.arc`, 'expected degrees from 0 to 360, clockwise from the top')
+      return null
+    }
+    header.arc = { from, to }
+  } else {
+    const at = point(c, `${path}.at`, h.at)
+    if (!at) return null
+    header.at = at
+  }
+  for (const key of ['direction', 'exit'] as const) {
+    if (h[key] === undefined) continue
+    if (placement !== 'at') c.fail(`${path}.${key}`, `"${key}" goes with "at"`)
+    const direction = c.oneOf(`${path}.${key}`, h[key], DIRECTIONS)
+    if (direction) header[key] = direction
+  }
+  if (h.offset !== undefined && placement !== 'side' && placement !== 'edge') {
+    c.fail(`${path}.offset`, '"offset" goes with "side" or "edge"')
+  }
+  if (h.inset !== undefined && placement === 'at') c.fail(`${path}.inset`, '"inset" does not go with "at"')
+  const offset = c.number(`${path}.offset`, h.offset, false, { min: 0 })
   if (offset !== null) header.offset = offset
+  const step = c.number(`${path}.step`, h.step, false, { min: 0.5 })
+  if (step !== null) header.step = step
+  const inset = c.number(`${path}.inset`, h.inset, false, { min: 0 })
+  if (inset !== null) header.inset = inset
   return header
+}
+
+function checkOutline(c: Checker, raw: unknown): PartOutline | null {
+  const o = c.object('part.outline', raw)
+  if (!o) return null
+  c.onlyKeys('part.outline', o, OUTLINE_KEYS)
+  const shape = c.oneOf('part.outline.shape', o.shape, OUTLINE_SHAPES)
+  if (!shape) return null
+  const outline: PartOutline = { shape }
+  const allowed = { rect: ['width', 'height'], circle: ['diameter'], polygon: ['points'] }[shape]
+  for (const key of OUTLINE_KEYS.slice(1)) {
+    if (o[key] !== undefined && !allowed.includes(key)) c.fail(`part.outline.${key}`, `a ${shape} has no "${key}"`)
+  }
+  if (shape === 'rect') {
+    const width = c.number('part.outline.width', o.width, false, { min: 1 })
+    const height = c.number('part.outline.height', o.height, false, { min: 1 })
+    if (width !== null) outline.width = width
+    if (height !== null) outline.height = height
+  } else if (shape === 'circle') {
+    const diameter = c.number('part.outline.diameter', o.diameter, true, { min: 1 })
+    if (diameter === null) return null
+    outline.diameter = diameter
+  } else {
+    const list = c.array('part.outline.points', o.points, true, true)
+    if (!list) return null
+    const points = list.map((raw2, i) => point(c, `part.outline.points[${i}]`, raw2))
+    if (points.some((p) => p === null)) return null
+    if (points.length < 3) {
+      c.fail('part.outline.points', 'a polygon has at least three corners')
+      return null
+    }
+    outline.points = points.filter((p) => p !== null)
+  }
+  return outline
+}
+
+function checkParam(c: Checker, path: string, id: string, raw: unknown): PartParam | null {
+  const p = c.object(path, raw)
+  if (!p) return null
+  c.onlyKeys(path, p, PARAM_KEYS)
+  const type = c.oneOf(`${path}.type`, p.type, PARAM_TYPES)
+  const label = c.string(`${path}.label`, p.label)
+  if (!type || label === null) return null
+  if (type === 'boolean') {
+    const value = c.boolean(`${path}.default`, p.default)
+    return value === null ? null : { id, type, label, default: value }
+  }
+  if (type === 'choice') {
+    const options = c.stringArray(`${path}.options`, p.options, true)
+    const value = c.string(`${path}.default`, p.default)
+    if (!options || value === null) return null
+    if (!options.includes(value)) c.fail(`${path}.default`, 'expected one of the options')
+    return { id, type, label, default: value, options }
+  }
+  const value = c.number(`${path}.default`, p.default)
+  if (value === null) return null
+  const param: PartParam = { id, type, label, default: value }
+  const min = c.number(`${path}.min`, p.min, false)
+  const max = c.number(`${path}.max`, p.max, false)
+  if (min !== null) param.min = min
+  if (max !== null) param.max = max
+  if (min !== null && max !== null && min > max) c.fail(`${path}.min`, 'the minimum is above the maximum')
+  const units = c.object(`${path}.units`, p.units, false)
+  if (units) {
+    const ok = Object.keys(units).length > 0 && Object.values(units).every((n) => typeof n === 'number' && n > 0)
+    if (ok) param.units = units as Record<string, number>
+    else c.fail(`${path}.units`, 'expected unit names with how many base units each is, such as { Ω: 1, kΩ: 1000 }')
+  }
+  if (p.presets !== undefined) {
+    const presets = c.array(`${path}.presets`, p.presets, true, true)
+    if (presets?.every((n) => typeof n === 'number')) param.presets = presets
+    else if (presets) c.fail(`${path}.presets`, 'expected numbers')
+  }
+  return param
+}
+
+function checkControl(c: Checker, path: string, id: string, raw: unknown): PartControl | null {
+  const k = c.object(path, raw)
+  if (!k) return null
+  c.onlyKeys(path, k, CONTROL_KEYS)
+  const kind = c.oneOf(`${path}.kind`, k.kind, CONTROL_KINDS)
+  const at = point(c, `${path}.at`, k.at)
+  if (!kind || !at) return null
+  const control: PartControl = { id, kind, label: c.string(`${path}.label`, k.label, false) ?? id, at }
+  const gpio = c.number(`${path}.gpio`, k.gpio, false, { integer: true, min: 0 })
+  if (gpio !== null) control.gpio = gpio
+  const note = c.string(`${path}.note`, k.note, false)
+  if (note !== null) control.note = note
+  return control
 }
 
 /**
@@ -250,6 +454,31 @@ export function validatePart(input: unknown): ValidationResult<PartDefinition> {
     if (addresses && fixed) part.i2c = fixed.length ? { addresses, fixed } : { addresses }
   }
 
+  const params: Record<string, PartParam> = {}
+  for (const [paramId, raw] of Object.entries(c.object('part.params', p.params, false) ?? {})) {
+    if (!PARAM_ID.test(paramId)) {
+      c.fail(`part.params.${paramId}`, 'parameter ids are camelCase letters and digits')
+      continue
+    }
+    const param = checkParam(c, `part.params.${paramId}`, paramId, raw)
+    if (param) params[paramId] = param
+  }
+  if (Object.keys(params).length) part.params = params
+
+  const outline = p.outline === undefined ? null : checkOutline(c, p.outline)
+  if (outline) part.outline = outline
+
+  const controls: Record<string, PartControl> = {}
+  for (const [controlId, raw] of Object.entries(c.object('part.controls', p.controls, false) ?? {})) {
+    if (!PIN_ID.test(controlId)) {
+      c.fail(`part.controls.${controlId}`, 'control ids use letters, digits, _ + - . only')
+      continue
+    }
+    const control = checkControl(c, `part.controls.${controlId}`, controlId, raw)
+    if (control) controls[controlId] = control
+  }
+  if (Object.keys(controls).length) part.controls = controls
+
   const defaults = c.object('part.pinDefaults', p.pinDefaults, false) ?? {}
   for (const key of Object.keys(defaults)) {
     if (!(PIN_TYPES as readonly string[]).includes(key)) {
@@ -263,7 +492,7 @@ export function validatePart(input: unknown): ValidationResult<PartDefinition> {
         c.fail(`part.pins.${pinId}`, 'pin ids use letters, digits, _ + - . only')
         continue
       }
-      const pin = checkPin(c, `part.pins.${pinId}`, pinId, raw, defaults)
+      const pin = checkPin(c, `part.pins.${pinId}`, pinId, raw, defaults, params)
       if (pin) part.pins[pinId] = pin
     }
     if (Object.keys(pins).length === 0) c.fail('part.pins', 'must not be empty')
@@ -272,7 +501,7 @@ export function validatePart(input: unknown): ValidationResult<PartDefinition> {
   const placed = new Set<string>()
   const headerIds = new Set<string>()
   c.array('part.headers', p.headers, true, true)?.forEach((raw, i) => {
-    const header = checkHeader(c, `part.headers[${i}]`, raw)
+    const header = checkHeader(c, `part.headers[${i}]`, raw, outline)
     if (!header) return
     if (headerIds.has(header.id)) c.fail(`part.headers[${i}].id`, `duplicate header id "${header.id}"`)
     headerIds.add(header.id)

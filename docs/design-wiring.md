@@ -63,23 +63,126 @@ the ESP32-DevKitC-32E board and a graphical catalogue editor are later work. Dec
 15. **Checker messages are English** for now. Each carries its code and the values it was built
     from, so translations can be added by code without changing the engine.
 
-## Open, needs the user
+## Second pass (agreed 2026-12-14, built in stages)
 
-16. **Pad order of the two boards is not verified.** `spotpear-c3-minitv-144` and
-    `spotpear-s3-lcd-128-box` carry `layoutVerified: false`; the tab says "go by the labels". The
-    C3's row order (IO1, IO6, IO7, IO20, IO21, GND) and the silk names "3V3"/"5V" come from a
-    third-party photo; the BOX's pad positions are unknown. Needs a look at the hardware.
-17. **How the diagram drives the Code tab** (not built). Proposal: (a) a project with a diagram
-    takes pin menus from it, listing parts by name ("Servo 1") instead of pads; (b) I2C and UART
-    engines are enabled from the buses the wiring implies, so "enable I2C" blocks are not needed;
-    (c) placing a part loads its block pack, removing the last one offers to remove the pack; (d)
-    findings of level `error` block upload, like pin-plan conflicts do today. A project without a
-    diagram behaves as today.
+The user reviewed the first build against the wiring editor in the Codex checkout
+(`docs/design-wiring-editor.md` there) and asked for the following. Stage numbers say where each
+is built; `docs/TODO.md` section G says what is done.
+
+### Parts and their files (stage 1)
+
+20. **A part has an outline:** `rect` (default, sized from its pads or given), `circle`
+    (`diameter`) or `polygon` (`points`). Boards are not all rectangles: the S3 BOX is round.
+    The electrical checker and the saved diagram do not know about shape.
+21. **Pads are placed four ways,** one per header: `side` (an edge of a rectangle), `edge` (the
+    n-th edge of a polygon), `arc` (between two angles of a circle, clockwise from the top) or
+    `at` (explicit coordinates, for pads inside the body). `step` spaces the pads (default one
+    pitch), `inset` moves a row inwards from the edge. Every pad has an outward direction; a pad
+    that is off the grid or inside the body leaves by a straight stub to the first free grid
+    point, where routing starts. Rotation stays in quarter turns.
+22. **Parameters.** `params` in `part.yaml` declares values the user sets per placed part (a
+    resistor's ohms, a supply's volts): `number` (with `units`, `presets`, `min`, `max`),
+    `choice` or `boolean`. A pin fact may name one (`volts: $voltage`). Values are saved in the
+    instance's `config` in the base unit. The details pane draws the inputs from the declaration,
+    so a part from elsewhere needs no code.
+23. **Controls.** `controls` lists what is on a part but cannot be wired (the MiniTV's K1, K2,
+    RESET and BOOT keys) with a place, and a GPIO number where there is one. They are drawn and
+    named; no wire starts there.
+24. **MiniTV layout, confirmed by the user from the board** (screen side, IO row on top; `o` a
+    pad, `(M)` a mounting hole). The photo is not kept; this drawing is the record.
+
+    ```
+    +-------------------------------------------------+
+    | (M)            o   o   o   o   o    o       (M) |
+    |      K1  [IO|  1   6   7  20  21 ] GND  K2      |
+    |                                                 |
+    | +-----------------------------------+ +-----+   |
+    | |          1.44 inch screen         | | flex|   |
+    | +-----------------------------------+ +-----+   |
+    |                                                 |
+    |     RESET    3V3              5V      BOOT      |
+    | (M)           o    [ USB ]    o             (M) |
+    +-------------------------------------------------+
+    ```
+
+    K1 is GPIO 8 and K2 GPIO 10 (firmware `spotpear.py`). BOOT is GPIO 9, the ESP32-C3's
+    download pin; not checked on this board's schematic. Two small oval parts beside the 3V3 and
+    5V pads were not identified and are left out.
+25. **S3 BOX:** the pads are those of the vendor schematic (P7 GND, P8 3.3 V, P9 GP3, P10 U0RXD,
+    P11 U0TXD, P12 VCC_IN, P13 GP0, P14 GP41, header P5 V_BAT / GP40 / GP39 / GND). Nobody has
+    opened one, so where they sit is unknown. It is drawn as a round board with the single pads
+    on an arc in an order chosen for reading (power, pins, console) and P5 as a row, and stays
+    `layoutVerified: false`: the tab says "Pad positions not verified. Check the board before
+    soldering."
+
+### The canvas (stage 2)
+
+26. Wires about half as thick; a pad under the pointer grows, and its whole net lights up; a
+    label menu chooses printed name, GPIO number or function; categories fold, with a count.
+27. **Removing:** an (X) on a catalogue card and on a placed part when the pointer is near; the
+    same in a right-click menu, which a long press opens on a touch screen (Remove, Rotate, Flip,
+    Duplicate; Add junction on a wire). A placed part dragged back onto the parts list is
+    deleted, as blocks are in the Code tab. A built-in catalogue card is hidden, not deleted, and
+    comes back through "+".
+
+### New parts and artwork (stage 3)
+
+28. **Parts:** resistor (ohm, kilohm, megohm), capacitor (pF, nF, uF, optionally polarised), power
+    supply (3.3 V, 5 V or a value typed in), junction dot, bare LED, push button, potentiometer,
+    breadboard with rows. A resistor's two ends are different nets, so a supply through a
+    resistor to ground is no short; a resistor from a signal to a supply counts as its pull-up.
+29. **Artwork is abstract,** in the manner of the Codex editor: a rounded card in the category's
+    colour, a simple glyph, pads and labels drawn by the editor on top. A part's picture is an
+    SVG file in its folder (`art.svg`), so a part from elsewhere brings its own; it is drawn as
+    an image, never inlined, so it cannot run script. Drawings are not to scale.
+30. **Categories** have fixed ids: basics, power, sensors, motors, sound, lights, displays, input,
+    communication, prototyping, controllers. A catalogue from elsewhere may define its own.
+
+### Routing (stage 4)
+
+31. **Our own router, after libavoid's method but not its code** (libavoid is LGPL, this package
+    Apache-2.0; the method is published: Wybrow, Marriott, Stuckey, "Orthogonal Connector
+    Routing", 2009). Three steps: search a path per wire on the pin-pitch grid around the part
+    outlines, with a cost per bend and per crossing; order the wires that share a corridor; nudge
+    them into parallel lanes. The search is repeated with a rising price for crossings
+    (negotiated congestion, as FPGA routers do), so wires give way to each other. A crossing that
+    cannot be avoided is drawn as a hop.
+32. **Curved or angled** is one setting for the user (Settings > Wiring), not per wire: the same
+    route with square or smooth corners. A segment dragged by hand is pinned.
+33. **Junctions** are one-pin parts: placed from Basics, made by "Add junction here" on a wire or
+    by dropping a wire end on a wire; removing one that has exactly two wires joins them again.
+
+### The "+" library (stage 5)
+
+34. The parts list shows the project's palette; "+" opens a library of groups and single parts,
+    and takes a URL to an `index.yaml` listing the parts, groups and categories of a site (the
+    pattern the pack library uses). Definitions a project uses are saved in it with their source
+    URL, so it opens without the site. A catalogue from elsewhere is data only and cannot lower
+    the three protections (decision 6).
+
+### The Code tab (stage 6)
+
+35. **Pin functions:** a board pin can be given a function before it is wired (I2C SDA, PWM...);
+    the choices come from the manifest's capabilities. It is a reservation: the checker treats
+    the pin so, and the Code tab offers it only to blocks that fit.
+36. **Decision 17, agreed with one change.** (a) Blocks name the part ("Servo 1"), so moving its
+    wire changes the generated code without touching the blocks. (b) I2C and UART are enabled
+    from the buses the wiring implies. (c) Placing a part loads its pack. Removing a part that
+    blocks still use asks first ("Code blocks still use Servo 1. Remove it anyway?"); those
+    blocks then fall back to the plain pin. The pack stays while any block uses it, and is
+    removed without asking when none does and the wiring had loaded it. (d) Findings of level
+    `error` block upload.
+
+### Languages and export (stage 7)
+
+37. **Seven languages:** English, Simplified and Traditional Chinese, Japanese, Spanish, Korean,
+    German; all but English machine-drafted and marked for review. SpotPear's own strings get
+    language files merged over upstream Scratch's (which has none of them); checker reasons are
+    translated by code; names in `part.yaml` may be given per language.
+38. The diagram can be exported as an image with a parts list.
+
+## Open
+
 18. **Regulator current ratings** of the boards' 3V3 pads are unknown, so `RAIL-CURRENT` cannot
     fire on them yet.
-
-## Not modelled yet
-
-19. Pull-up voltage on open-drain lines (a DS18B20 data line pulled up to 5 V), resistors and
-    other two-pin passives beyond breadboard rails, wire routing around bodies, parts restricted
-    to the boards their pack supports.
+19. Pull-up voltage on open-drain lines (a DS18B20 data line pulled up to 5 V) is not modelled.

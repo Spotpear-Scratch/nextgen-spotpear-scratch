@@ -38,6 +38,31 @@ describe('bundled parts', () => {
     expect(c3.pins.IO21.note).toMatch(/ROM bootloader/)
     expect(c3.pins['3V3']).toEqual({ id: '3V3', label: '3V3', type: 'power-out', volts: 3.3 })
   })
+  test('the MiniTV is laid out as the board is: the IO row on top, the power pads below, four keys', () => {
+    const c3 = parts['spotpear-c3-minitv-144']
+    expect(c3.layoutVerified).toBe(true)
+    const layout = layoutPart(c3)
+    expect([layout.width, layout.height]).toEqual([18, 13])
+    const top = ['IO1', 'IO6', 'IO7', 'IO20', 'IO21', 'GND']
+    expect(top.map((id) => layout.pins[id].x)).toEqual([4, 6, 8, 10, 12, 14])
+    for (const id of top) expect(layout.pins[id]).toMatchObject({ y: 1, side: 'top' })
+    expect(layout.pins['3V3']).toMatchObject({ x: 6, y: 12, side: 'bottom' })
+    expect(layout.pins['5V']).toMatchObject({ x: 12, y: 12, side: 'bottom' })
+    expect(top.slice(0, 5).map((id) => c3.pins[id].silk)).toEqual(['1', '6', '7', '20', '21'])
+    expect(c3.pins.IO6.label).toBe('IO6')
+    expect(Object.keys(c3.controls)).toEqual(['K1', 'K2', 'RESET', 'BOOT'])
+    expect(c3.controls.K1.gpio).toBe(8)
+    expect(c3.controls.K2.gpio).toBe(10)
+  })
+  test('the S3 BOX is round, every pad inside its rim, and says its pad positions are not verified', () => {
+    const box = parts['spotpear-s3-lcd-128-box']
+    expect(box.layoutVerified).toBe(false)
+    const layout = layoutPart(box)
+    expect(layout.outline).toEqual({ shape: 'circle', cx: 8, cy: 8, r: 8 })
+    for (const [id, pin] of Object.entries(layout.pins)) {
+      expect(Math.hypot(pin.x - 8, pin.y - 8), id).toBeLessThanOrEqual(7.001)
+    }
+  })
   test('every board pin of a manifest is a pad of the board part', () => {
     for (const board of loadBundledBoards()) {
       const part = parts[board.id]

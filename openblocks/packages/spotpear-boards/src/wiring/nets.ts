@@ -2,12 +2,14 @@
  * Electrical nets of a diagram: pins joined by wires, and pins a part joins inside itself (several GND pads, a
  * breadboard rail), are one node. Checks run on nets, so a short through an intermediate part is still a short.
  */
+import { resolvePart } from './params'
 import type { Catalogue, Diagram, DiagramPart, Net, PartDefinition, PartPin } from './types'
 
 /** A pin of a placed part with everything the checks read. */
 export interface NetPin {
   ref: string
   instance: DiagramPart
+  /** The part with this instance's parameters filled in. */
   part: PartDefinition
   pin: PartPin
   /** Index of the pin's internal group in its part, or -1. */
@@ -99,11 +101,12 @@ export function buildNets(diagram: Diagram, catalogue: Catalogue): Nets {
   }
 
   for (const instance of diagram.parts) {
-    const part = catalogue[instance.part]
-    if (!part) {
+    const definition = catalogue[instance.part]
+    if (!definition) {
       missingParts.push(instance)
       continue
     }
+    const part = resolvePart(definition, instance.config)
     for (const pin of Object.values(part.pins)) {
       const ref = `${instance.id}:${pin.id}`
       const group = (part.internal ?? []).findIndex((g) => g.includes(pin.id))

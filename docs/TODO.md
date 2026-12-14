@@ -164,12 +164,19 @@ hardware or GitHub, **done** = accepted. "Closes when" is the acceptance test.
 |---|---|---|---|
 | 126 | Wiring engine in `@spotpear/boards`: `part.yaml`, rule sets, nets, checks, bindings | built 2026-12-14 (37 wiring tests) | The user has reviewed the rule set (`rules/electrical.yaml`) and the first eight parts |
 | 127 | Wiring tab in the editor: parts list, canvas, refusal toast, details, problems, undo/redo, saved as `spotpear.wiring` | built 2026-12-14 (tried in headless Chrome on the C3 board) | The user has tried it at http://localhost:8602 and the look is accepted |
-| 128 | Pad order and silk names of the C3 MiniTV and the S3 BOX (`layoutVerified: false`) | open: needs the hardware in hand | Both `part.yaml` files match the boards and the flag is removed |
-| 129 | The diagram drives the Code tab: pin menus by part name, engines from the implied buses, packs loaded for placed parts, `error` findings block upload (decision 17) | open: needs the user's yes to decision 17 | A servo wired to IO6 runs from a program that never names IO6 |
+| 128 | Pad order and silk names of the C3 MiniTV and the S3 BOX (`layoutVerified: false`) | MiniTV done 2026-12-14: laid out from the board as the user confirmed it (`docs/design-wiring.md` decision 24), `layoutVerified: true`. S3 BOX open: round board, pads on an arc in a chosen order until someone opens one (decision 25) | Both `part.yaml` files match the boards and the flag is removed |
+| 129 | The diagram drives the Code tab: pin menus by part name, engines from the implied buses, packs loaded for placed parts, `error` findings block upload (decision 17) | open: agreed 2026-12-14 with one change (decision 36), stage 6 of the second pass | A servo wired to IO6 runs from a program that never names IO6 |
 | 130 | JSON Schemas for `part.yaml`, rule sets and the diagram (`schema/`), package README section | open | A new part can be written with editor completion from the schema |
 | 131 | Canvas depth: wires routed around bodies, bend points, multi-select, copy/paste, touch gestures, translated checker messages | open | Each item accepted on its own |
 | 132 | ESP32-DevKitC-32E board (manifest, firmware, `part.yaml` with both 19-pin headers and the six flash pins tagged) | open: future work by the user's decision of 2026-12-14 | The board is in the library and on the Wiring tab |
 | 133 | Graphical catalogue editor for `part.yaml` | open: future work | A part is drawn and saved without writing YAML |
+| 134 | Second pass, stage 1: part outlines (rect, circle, polygon), pad placement (`side`, `edge`, `arc`, `at`, `step`, `inset`), `params`, `controls`, printed names (`silk`); MiniTV corrected, S3 BOX round (decisions 20-25) | built 2026-12-14 (48 wiring tests; both boards wired in headless Chrome) | The user accepts the two boards as drawn |
+| 135 | Stage 2: thinner wires, pad hover and net highlight, label menu, folding categories, (X) and right-click / long-press menus, drag to bin, duplicate, flip (decisions 26-27) | open | Each tried by the user |
+| 136 | Stage 3: resistor, capacitor, power supply, junction, bare LED, push button, potentiometer, breadboard with rows; `art.svg` per part in the abstract style; category ids (decisions 28-30) | open | The parts place, check and read as what they are |
+| 137 | Stage 4: the router (grid search with a rising price for crossings, lanes, hops), Curved / Angled in Settings, pinned segments, junction on a wire (decisions 31-33) | open | A ten-wire diagram with no wire over a body and no avoidable crossing |
+| 138 | Stage 5: "+" library, `index.yaml` from a URL, definitions saved in the project (decision 34) | open | A catalogue served from another site is added, used, saved and reopened offline |
+| 139 | Stage 6: pin functions and the Code tab (decisions 35-36; row 129) | open | See row 129 |
+| 140 | Stage 7: seven languages for SpotPear's own text, export as image with a parts list (decisions 37-38) | open | The tab reads in each language; the export opens in an image viewer |
 
 ## E. Enhancements worth adding (investigated 2026-09-07)
 

@@ -34,11 +34,30 @@ export type Level = (typeof LEVELS)[number]
 export const HEADER_SIDES = ['left', 'right', 'top', 'bottom'] as const
 export type HeaderSide = (typeof HEADER_SIDES)[number]
 
+export const OUTLINE_SHAPES = ['rect', 'circle', 'polygon'] as const
+export type OutlineShape = (typeof OUTLINE_SHAPES)[number]
+
+/** Which way a row of pads runs, or a wire leaves a pad. */
+export const DIRECTIONS = ['right', 'down', 'left', 'up'] as const
+export type Direction = (typeof DIRECTIONS)[number]
+
+export const PARAM_TYPES = ['number', 'choice', 'boolean'] as const
+export type ParamType = (typeof PARAM_TYPES)[number]
+
+export const CONTROL_KINDS = ['button', 'switch', 'led', 'knob'] as const
+export type ControlKind = (typeof CONTROL_KINDS)[number]
+
+/** The pin facts a parameter may set (`volts: $voltage`). */
+export const PARAM_FACTS = ['volts', 'tolerates', 'current'] as const
+export type ParamFact = (typeof PARAM_FACTS)[number]
+
 export interface PartPin {
   /** The key in `pins`: what a wire names (`board:IO6`). */
   id: string
-  /** The text printed on the part (silk screen); the id when not given. */
+  /** The pin's name in sentences and lists; the id when not given. */
   label: string
+  /** The text printed beside the pad, when it is not the name (the MiniTV prints "1" for IO1). */
+  silk?: string
   type: PinType
   /** The level the pin supplies or drives, in volts (`power-out`, `out`, `io`). */
   volts?: number
@@ -61,16 +80,77 @@ export interface PartPin {
   /** The part does not work with this pin left open. */
   mustConnect?: boolean
   note?: string
+  /** Facts taken from a parameter of the placed part: fact -> parameter id (`resolvePart` fills them in). */
+  from?: Partial<Record<ParamFact, string>>
 }
 
-/** A row of pins in physical order; positions are computed from the side and the order. */
+/**
+ * A row of pins in physical order. Where it sits is said one of four ways: `side` (an edge of a rectangle),
+ * `edge` (an edge of a polygon), `arc` (part of a circle's rim) or `at` (explicit coordinates).
+ */
 export interface PartHeader {
   id: string
-  side: HeaderSide
   /** Pin ids from the first to the last pad (top to bottom on `left`/`right`, left to right on `top`/`bottom`). */
   pins: string[]
-  /** Pads to skip before the first pin, in pin pitches. */
+  /** The edge of a rectangular body the row sits on. */
+  side?: HeaderSide
+  /** The edge of a polygon the row sits on: 0 is the edge from the first point to the second. */
+  edge?: number
+  /** Degrees clockwise from the top of a circular body: the pads are spread evenly from `from` to `to`. */
+  arc?: { from: number; to: number }
+  /** The first pad's place, in pin pitches from the top left corner of the outline's box. */
+  at?: [number, number]
+  /** `at`: which way the row runs from the first pad (default `right`). */
+  direction?: Direction
+  /** `at`: which way wires leave the pads (default: away from the middle of the body). */
+  exit?: Direction
+  /** `side`, `edge`: pitches to skip before the first pad. An `edge` row without it is centred on the edge. */
   offset?: number
+  /** The distance between two pads, in pin pitches (default 1). */
+  step?: number
+  /** `side`, `edge`, `arc`: how far inside the outline the pads sit, in pin pitches (default 0: on the edge). */
+  inset?: number
+}
+
+/** The shape of a part's body. Sizes are in pin pitches. */
+export interface PartOutline {
+  shape: OutlineShape
+  /** `rect`: the body's size; computed from the pads when absent. */
+  width?: number
+  height?: number
+  /** `circle`. */
+  diameter?: number
+  /** `polygon`: the corners in order, at least three. */
+  points?: [number, number][]
+}
+
+/** A value the user sets on a placed part (a resistor's ohms, a supply's volts). */
+export interface PartParam {
+  id: string
+  type: ParamType
+  label: string
+  default: number | string | boolean
+  /** `number`: the allowed range, in the base unit. */
+  min?: number
+  max?: number
+  /** `number`: unit name -> how many base units it is (`{Ω: 1, kΩ: 1000}`); the first is the base unit. */
+  units?: Record<string, number>
+  /** `number`: values offered as buttons beside the input (a supply's 3.3 and 5). */
+  presets?: number[]
+  /** `choice`: the values to choose from. */
+  options?: string[]
+}
+
+/** Something on a part that is not wired: a key, a lamp. Drawn and named, so the board is recognised. */
+export interface PartControl {
+  id: string
+  kind: ControlKind
+  label: string
+  /** Its place, in pin pitches from the top left corner of the outline's box. */
+  at: [number, number]
+  /** The processor pin it is wired to on the board, where there is one. */
+  gpio?: number
+  note?: string
 }
 
 export interface PartI2c {
@@ -96,8 +176,14 @@ export interface PartDefinition {
   /** What a module carries besides the chip (`i2c-pullups`, `regulator`, `level-shifter`, `resistor`). */
   onboard?: string[]
   i2c?: PartI2c
+  /** The body's shape; a rectangle sized from the pads when absent. */
+  outline?: PartOutline
   headers: PartHeader[]
   pins: Record<string, PartPin>
+  /** Values set per placed part, by id. */
+  params?: Record<string, PartParam>
+  /** Keys and lamps on the part, by id. */
+  controls?: Record<string, PartControl>
   /** Groups of pin ids joined inside the part (several GND pads, a breadboard rail). */
   internal?: string[][]
   /** Rule-set ids the part asks for besides the catalogue default. */

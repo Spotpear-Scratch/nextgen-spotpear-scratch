@@ -1,29 +1,50 @@
 # The MiniTV as a wiring part. GPIO numbers, firmware pin ids and capabilities of the IO pads come from
-# manifest.json (pins of the same name); this file adds the electrical facts and the pads.
+# manifest.json (pins of the same name); this file adds the electrical facts, the pads and the keys.
 #
-# Pads: the vendor schematic (ESP32-C3-1.44inch.pdf) has eight single pads, P111..P119: IO1, IO6, IO7, IO21,
-# IO20, VCC3.3 (the regulator's output), GND and USB VCC (the USB socket's supply, live only with USB plugged
-# in). The order of the six-pad row and the silk names 3V3 and 5V are read from a photo of the board, not checked
-# on the hardware: `layoutVerified` stays false until someone does.
+# Layout confirmed by the user from the board (2026-12-14), seen from the screen side with the IO row on top
+# (`o` a pad, `(M)` a mounting hole). The silk prints "IO" once, in a box, and then only the numbers.
+#
+#   +-------------------------------------------------+
+#   | (M)            o   o   o   o   o    o       (M) |
+#   |      K1  [IO|  1   6   7  20  21 ] GND  K2      |
+#   | +-----------------------------------+ +-----+   |
+#   | |          1.44 inch screen         | | flex|   |
+#   | +-----------------------------------+ +-----+   |
+#   |     RESET    3V3              5V      BOOT      |
+#   | (M)           o    [ USB ]    o             (M) |
+#   +-------------------------------------------------+
+#
+# The eight pads are the single pads P111..P119 of the vendor schematic (ESP32-C3-1.44inch.pdf). The drawing is
+# not to scale: the pads are two pitches apart so their names fit.
 part: 1
 id: spotpear-c3-minitv-144
 name: SpotPear C3-1.44
 kind: board
 category: controllers
-layoutVerified: false
+layoutVerified: true
+outline: { shape: rect, width: 18, height: 13 }
 pinDefaults:
   # ESP32-C3 pins work at 3.3 V and are not 5 V tolerant (3.6 V absolute maximum).
   io: { volts: 3.3, tolerates: 3.6 }
 headers:
-  - { id: row, side: right, pins: [IO1, IO6, IO7, IO20, IO21, GND] }
-  - { id: power, side: left, pins: [3V3, 5V] }
+  - { id: io, side: top, offset: 3, step: 2, inset: 1, pins: [IO1, IO6, IO7, IO20, IO21, GND] }
+  # `step` only says how much room the name has: a single pad with a flat label.
+  - { id: v33, side: bottom, offset: 5, step: 2, inset: 1, pins: [3V3] }
+  - { id: v5, side: bottom, offset: 5, step: 2, inset: 1, pins: [5V] }
 pins:
-  IO1: { type: io }
-  IO6: { type: io }
-  IO7: { type: io }
-  IO20: { type: io, tags: [console] }
-  IO21: { type: io, tags: [console] }
+  IO1: { type: io, silk: '1' }
+  IO6: { type: io, silk: '6' }
+  IO7: { type: io, silk: '7' }
+  IO20: { type: io, silk: '20', tags: [console] }
+  IO21: { type: io, silk: '21', tags: [console] }
   GND: { type: ground }
   # The regulator's current rating is not on the schematic, so no `current` is stated.
   3V3: { type: power-out, volts: 3.3 }
   5V: { type: power-out, volts: 5, note: 'USB power: live only while USB is plugged in.' }
+controls:
+  # K1 and K2 are GPIO 8 and 10 in the firmware (spotpear.py). BOOT is GPIO 9, the ESP32-C3's download pin; not
+  # checked on this board's schematic.
+  K1: { kind: button, at: [1.6, 2.2], gpio: 8, note: 'User button.' }
+  K2: { kind: button, at: [16.4, 2.2], gpio: 10, note: 'User button.' }
+  RESET: { kind: button, at: [2.6, 11], note: 'Restarts the board.' }
+  BOOT: { kind: button, at: [15.4, 11], gpio: 9, note: 'Held while the board starts: firmware download mode.' }

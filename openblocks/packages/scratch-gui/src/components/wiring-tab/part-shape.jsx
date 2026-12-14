@@ -1,6 +1,7 @@
 /**
- * OpenBlock / SpotPear: a part as the Wiring tab draws it, from its layout alone (no artwork): a body with the
- * name above it, and one pad per pin on the body's edge with the label printed beside it. Drawn in pin pitches.
+ * OpenBlock / SpotPear: a part as the Wiring tab draws it, from its layout alone (no artwork): a body (a
+ * rectangle, a circle or a polygon) with the name above it, its keys, and one pad per pin with the label printed
+ * beside it. Drawn in pin pitches.
  * The body and the pads are separate layers so wires can run between them: over bodies, under pads and labels
  * (a label has an outline in the colour behind it, so it stays readable on top of a wire).
  */
@@ -48,44 +49,143 @@ const describePin = pin => {
     return lines.join('\n');
 };
 
-const labelProps = (place, layout) => {
-    switch (place.side) {
-    case 'left':
-        return {x: LABEL_INSET, y: place.y, textAnchor: 'start'};
-    case 'right':
-        return {x: layout.width - LABEL_INSET, y: place.y, textAnchor: 'end'};
-    case 'top':
-        return {transform: `translate(${place.x} ${LABEL_INSET}) rotate(-90)`, textAnchor: 'end'};
-    default:
-        return {transform: `translate(${place.x} ${layout.height - LABEL_INSET}) rotate(-90)`, textAnchor: 'start'};
+/** How far inside its pad a label sits: beside it, or a line below it when the text lies flat under the pad. */
+const LABEL_BELOW = 0.95;
+/** A row whose pads are this far apart has room for flat labels under them. */
+const FLAT_ROOM = 2;
+
+/**
+ * Where a pad's label goes: inside the body, on the far side of the pad from where its wire leaves.
+ * @param {{x: number, y: number, nx: number, ny: number, room: number}} place - the pad's place
+ * @returns {object} SVG text attributes
+ */
+const labelProps = place => {
+    const {x, y, nx, ny, room} = place;
+    if (Math.abs(nx) > 0.92) return {x: x - (nx * LABEL_INSET), y, textAnchor: nx > 0 ? 'end' : 'start'};
+    if (Math.abs(ny) > 0.92) {
+        if (room >= FLAT_ROOM) return {x, y: y - (ny * LABEL_BELOW), textAnchor: 'middle'};
+        // A tight row: the labels stand on end.
+        return {
+            transform: `translate(${x} ${y - (ny * LABEL_INSET)}) rotate(-90)`,
+            textAnchor: ny > 0 ? 'start' : 'end'
+        };
     }
+    // A pad on a curve or a slope: towards the middle of the body, read from the side it is on.
+    return {
+        x: x - (nx * LABEL_BELOW),
+        y: y - (ny * LABEL_BELOW),
+        textAnchor: nx > 0.3 ? 'end' : (nx < -0.3 ? 'start' : 'middle')
+    };
+};
+
+/**
+ * A body's outline as an SVG element.
+ * @param {object} layout - the part's layout
+ * @param {number} grow - how far outside the outline to draw, in pin pitches
+ * @param {object} props - SVG attributes
+ * @returns {React.ReactElement} a rect, circle or polygon
+ */
+const outlineShape = (layout, grow, props) => {
+    const {outline, width, height} = layout;
+    if (outline.shape === 'circle') {
+        return (
+            <circle
+                cx={outline.cx}
+                cy={outline.cy}
+                r={outline.r + grow}
+                {...props}
+            />
+        );
+    }
+    if (outline.shape === 'polygon') {
+        // The stroke carries the growth, so the corners stay where the part says they are.
+        return (
+            <polygon
+                points={outline.points.map(point => point.join(',')).join(' ')}
+                strokeLinejoin="round"
+                {...props}
+            />
+        );
+    }
+    return (
+        <rect
+            x={-grow}
+            y={-grow}
+            width={width + (2 * grow)}
+            height={height + (2 * grow)}
+            rx={0.4 + grow}
+            {...props}
+        />
+    );
 };
 
 const bodyColor = part => BODY_COLORS[part.category] || DEFAULT_BODY;
 
+/**
+ * A polygon cannot be grown by a number the way a rectangle can: it is scaled about the middle of its box.
+ * @param {object} layout - the part's layout
+ * @returns {string} an SVG transform that makes the outline stand 0.3 pitches off the body
+ */
+const selectionGrowth = layout => {
+    const {width, height} = layout;
+    const scaleX = (width + 0.6) / width;
+    const scaleY = (height + 0.6) / height;
+    return `translate(${(width / 2) * (1 - scaleX)} ${(height / 2) * (1 - scaleY)}) scale(${scaleX} ${scaleY})`;
+};
+
+/**
+ * What a key's tooltip says.
+ * @param {object} control - the control's definition
+ * @returns {string} one line per fact
+ */
+const describeControl = control => {
+    const lines = [control.label];
+    if (typeof control.gpio === 'number') lines.push(`GPIO ${control.gpio}`);
+    if (control.note) lines.push(control.note);
+    return lines.join('\n');
+};
+
+const CONTROL_SIZE = 0.9;
+
 const PartBody = ({part, layout, selected}) => (
     <g>
-        {selected ? (
-            <rect
-                x={-0.3}
-                y={-0.3}
-                width={layout.width + 0.6}
-                height={layout.height + 0.6}
-                rx={0.6}
-                fill="none"
-                stroke={STATE_COLORS.source}
-                strokeWidth={0.14}
-                strokeDasharray="0.4 0.25"
-            />
-        ) : null}
-        <rect
-            width={layout.width}
-            height={layout.height}
-            rx={0.4}
-            fill={bodyColor(part)}
-            stroke="rgba(0, 0, 0, 0.35)"
-            strokeWidth={0.06}
-        />
+        {selected ? outlineShape(layout, 0.3, {
+            fill: 'none',
+            stroke: STATE_COLORS.source,
+            strokeWidth: 0.14,
+            strokeDasharray: '0.4 0.25',
+            transform: layout.outline.shape === 'polygon' ? selectionGrowth(layout) : null
+        }) : null}
+        {outlineShape(layout, 0, {
+            fill: bodyColor(part),
+            stroke: 'rgba(0, 0, 0, 0.35)',
+            strokeWidth: 0.06
+        })}
+        {Object.keys(layout.controls).map(id => {
+            const control = part.controls[id];
+            const {x, y} = layout.controls[id];
+            return (
+                <g key={id}>
+                    <rect
+                        x={x - (CONTROL_SIZE / 2)}
+                        y={y - (CONTROL_SIZE / 2)}
+                        width={CONTROL_SIZE}
+                        height={CONTROL_SIZE}
+                        rx={control.kind === 'button' ? 0.18 : CONTROL_SIZE / 2}
+                        fill="rgba(0, 0, 0, 0.35)"
+                        stroke="rgba(255, 255, 255, 0.55)"
+                        strokeWidth={0.06}
+                    />
+                    <circle
+                        cx={x}
+                        cy={y}
+                        r={0.2}
+                        fill="rgba(255, 255, 255, 0.75)"
+                    />
+                    <title>{describeControl(control)}</title>
+                </g>
+            );
+        })}
     </g>
 );
 
@@ -93,11 +193,14 @@ PartBody.propTypes = {
     layout: PropTypes.shape({
         width: PropTypes.number,
         height: PropTypes.number,
-        pins: PropTypes.objectOf(PropTypes.object)
+        outline: PropTypes.shape({shape: PropTypes.string}),
+        pins: PropTypes.objectOf(PropTypes.object),
+        controls: PropTypes.objectOf(PropTypes.object)
     }).isRequired,
     part: PropTypes.shape({
         category: PropTypes.string,
-        pins: PropTypes.objectOf(PropTypes.object)
+        pins: PropTypes.objectOf(PropTypes.object),
+        controls: PropTypes.objectOf(PropTypes.object)
     }).isRequired,
     selected: PropTypes.bool
 };
@@ -135,9 +238,22 @@ const PartPads = ({part, layout, instanceId, name, showLabels, states}) => (
                 strokeLinejoin="round"
                 paintOrder="stroke"
                 pointerEvents="none"
-                {...labelProps(layout.pins[id], layout)}
+                {...labelProps(layout.pins[id])}
             >
-                {part.pins[id].label}
+                {part.pins[id].silk || part.pins[id].label}
+            </text>
+        )) : null}
+        {showLabels ? Object.keys(layout.controls).map(id => (
+            <text
+                key={`control-${id}`}
+                x={layout.controls[id].x}
+                y={layout.controls[id].y + 1.05}
+                textAnchor="middle"
+                fontSize={LABEL_SIZE * 0.9}
+                fill="rgba(255, 255, 255, 0.85)"
+                pointerEvents="none"
+            >
+                {part.controls[id].label}
             </text>
         )) : null}
         {Object.keys(layout.pins).map(id => {
