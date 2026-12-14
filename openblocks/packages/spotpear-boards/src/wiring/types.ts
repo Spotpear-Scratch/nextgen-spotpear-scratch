@@ -272,6 +272,7 @@ export const CHECKS = [
   'signal-clash',
   'reversed-polarity',
   'series-resistor',
+  'pullup-voltage',
 ] as const
 export type CheckName = (typeof CHECKS)[number]
 

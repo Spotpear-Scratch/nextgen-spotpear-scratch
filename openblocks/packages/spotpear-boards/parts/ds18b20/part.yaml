@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
 # A DS18B20 temperature sensor on a module board, which carries the pull-up resistor the data line needs.
 # DS18B20 figures: 3.0 to 5.5 V supply, about 1.5 mA while converting.
 part: 1

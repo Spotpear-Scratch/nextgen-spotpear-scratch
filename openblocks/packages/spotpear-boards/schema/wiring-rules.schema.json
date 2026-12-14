@@ -1,0 +1,173 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://spotpear-scratch.github.io/schema/wiring-rules-v1.json",
+  "title": "SpotPear wiring rule set",
+  "description": "A rule set (rules/<id>.yaml): which joins of a wiring diagram are a problem, how severe and what to say. Parts state facts; the checker derives the findings from them and from these tables. Three protections are built into the checker and no rule set changes them: a supply joined to ground, a supply joined to another supply, and a voltage above what a pin tolerates. Documentation of the shape checked by validateRules() in @spotpear/boards.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["rules", "id"],
+  "properties": {
+    "rules": {
+      "const": 1,
+      "description": "The format's version. Always 1."
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "description": "kebab-case. A bundled rule set's id is its file's name; a part asks for one with \"profiles\"."
+    },
+    "matrix": {
+      "type": "array",
+      "description": "Pin type against pin type. A pair that is not listed is fine; the order of \"a\" and \"b\" does not matter; a later rule for the same pair replaces an earlier one.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["a", "b", "level", "code", "message"],
+        "properties": {
+          "a": {
+            "$ref": "#/$defs/pinType",
+            "description": "One pin's type: {a} in the message."
+          },
+          "b": {
+            "$ref": "#/$defs/pinType",
+            "description": "The other pin's type: {b} in the message."
+          },
+          "level": { "$ref": "#/$defs/level" },
+          "code": { "$ref": "#/$defs/code" },
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The English sentence. {a} and {b} name the two pins; {a.part}, {a.volts}, {a.role} and {a.note} (and the same for b) read their facts."
+          }
+        }
+      }
+    },
+    "signals": {
+      "type": "object",
+      "description": "The signal roles of module pins (a pin's \"role\"), by role (i2c.sda, uart.tx).",
+      "propertyNames": { "$ref": "#/$defs/name" },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "joins": {
+            "type": "array",
+            "items": { "$ref": "#/$defs/name" },
+            "description": "The other roles this one may share a wire with (uart.tx joins uart.rx)."
+          },
+          "shared": {
+            "type": "boolean",
+            "description": "false: only one pin with this role may be on a wire (two TX pins would fight). Several may share a wire when absent."
+          },
+          "needs": {
+            "$ref": "#/$defs/name",
+            "description": "The capability a board pin must have to carry the signal (i2c, pwm, adc): one of the pin's \"caps\"."
+          },
+          "hint": {
+            "type": "string",
+            "description": "A sentence added to a refusal (\"TX goes to the other part's RX.\")."
+          }
+        }
+      }
+    },
+    "checks": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The levels of the checks the checker implements. A check left out keeps its built-in level; off disables it.",
+      "properties": {
+        "voltage": {
+          "$ref": "#/$defs/checkLevel",
+          "description": "A pin puts more volts on a wire than another pin tolerates. A protection: it stays at refuse whatever is written here."
+        },
+        "undervoltage": {
+          "$ref": "#/$defs/checkLevel",
+          "description": "A supply gives less than a power-in pin needs. Built-in level: warning."
+        },
+        "rail-current": {
+          "$ref": "#/$defs/checkLevel",
+          "description": "The parts on a supply pin can draw more current than it supplies. Built-in level: warning."
+        },
+        "unpowered-part": {
+          "$ref": "#/$defs/checkLevel",
+          "description": "A module's power-in pin reaches no supply, or its ground pin no other ground. Built-in level: error."
+        },
+        "must-connect": {
+          "$ref": "#/$defs/checkLevel",
+          "description": "A pin marked mustConnect is left open. Built-in level: error."
+        },
+        "i2c-address-clash": {
+          "$ref": "#/$defs/checkLevel",
+          "description": "Two parts on one I2C bus use the same address. Built-in level: error."
+        },
+        "i2c-pullup": {
+          "$ref": "#/$defs/checkLevel",
+          "description": "No part on an I2C bus says it has pull-up resistors. Built-in level: info."
+        },
+        "reserved-pin": {
+          "$ref": "#/$defs/checkLevel",
+          "description": "A board pin kept for one use (the diagram's \"functions\") is wired to a signal that needs another. Built-in level: warning."
+        },
+        "capability": {
+          "$ref": "#/$defs/checkLevel",
+          "description": "A board pin lacks the capability a signal needs, or an input-only pin is asked to drive. Built-in level: refuse."
+        },
+        "signal-clash": {
+          "$ref": "#/$defs/checkLevel",
+          "description": "Two signal roles that may not share a wire are joined. Built-in level: refuse."
+        },
+        "reversed-polarity": {
+          "$ref": "#/$defs/checkLevel",
+          "description": "A polarised part is the wrong way round. Built-in level: warning."
+        },
+        "series-resistor": {
+          "$ref": "#/$defs/checkLevel",
+          "description": "A part that needs a resistor in its line (an LED) is wired straight from a supply or a pin to ground. Built-in level: warning."
+        },
+        "pullup-voltage": {
+          "$ref": "#/$defs/checkLevel",
+          "description": "A pull-up (a resistor to a supply, or a module that carries its pull-up) holds a wire at more volts than a pin on it tolerates. Built-in level: warning."
+        }
+      }
+    },
+    "tags": {
+      "type": "object",
+      "description": "What a wire from a tagged pin to another part says, by tag (a pin's \"tags\": strapping, console, flash).",
+      "propertyNames": { "$ref": "#/$defs/name" },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["level", "code", "message"],
+        "properties": {
+          "level": { "$ref": "#/$defs/level" },
+          "code": { "$ref": "#/$defs/code" },
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The English sentence. {a} names the tagged pin; {a.part}, {a.volts}, {a.role} and {a.note} read its facts."
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:[.-][a-z0-9]+)*$"
+    },
+    "pinType": {
+      "enum": ["power-out", "power-in", "ground", "out", "in", "io", "open-drain", "analog", "passive", "nc"]
+    },
+    "level": {
+      "enum": ["refuse", "error", "warning", "info"],
+      "description": "refuse: the wire is rejected as it is drawn. error: the wire is drawn but the finding blocks an upload. warning and info are shown and block nothing."
+    },
+    "checkLevel": {
+      "enum": ["refuse", "error", "warning", "info", "off"]
+    },
+    "code": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9-]*$",
+      "description": "The finding's stable code, upper case (TWO-DRIVERS)."
+    }
+  }
+}

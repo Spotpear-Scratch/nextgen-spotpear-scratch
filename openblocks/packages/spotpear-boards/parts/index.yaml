@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=../schema/catalogue-index.schema.json
 # The parts bundled with the editor, as a catalogue. A site that offers its own parts serves a file like this
 # (docs/design-wiring.md, decision 34) and lists every part with the path of its part.yaml; here the parts
 # are the folders beside this file, so only the groups are written down.

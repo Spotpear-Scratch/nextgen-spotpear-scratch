@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
 # The S3 BOX as a wiring part. GPIO numbers, firmware pin ids and capabilities of the IO pads come from
 # manifest.json (pins of the same name); this file adds the electrical facts and the pads.
 #

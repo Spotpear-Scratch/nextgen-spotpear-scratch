@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
 # A potentiometer as a voltage divider: the wiper gives a voltage between its two ends.
 part: 1
 id: potentiometer

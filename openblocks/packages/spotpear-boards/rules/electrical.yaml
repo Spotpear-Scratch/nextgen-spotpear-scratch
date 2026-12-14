@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=../schema/wiring-rules.schema.json
 # The rule set every wiring diagram is checked with (docs/design-wiring.md).
 #
 # Parts state facts (pin types, voltages, signal roles); these tables say which joins are a problem and how to
@@ -93,6 +94,9 @@ checks:
   reserved-pin: warning
   capability: refuse
   signal-clash: refuse
+  reversed-polarity: warning
+  series-resistor: warning
+  pullup-voltage: warning
 
 # Tags a part puts on a pin, and what wiring such a pin says.
 tags:

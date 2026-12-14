@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
 # A passive piezo buzzer: it sounds at the frequency of the signal it is given.
 part: 1
 id: buzzer

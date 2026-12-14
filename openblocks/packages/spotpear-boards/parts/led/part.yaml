@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
 # A bare LED: it needs a resistor in its line, and it only lights one way round.
 part: 1
 id: led

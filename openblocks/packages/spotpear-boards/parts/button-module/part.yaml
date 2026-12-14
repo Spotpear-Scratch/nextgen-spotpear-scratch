@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
 # A push button that joins its output to ground while pressed. Read it with the pin's pull-up switched on.
 part: 1
 id: button-module

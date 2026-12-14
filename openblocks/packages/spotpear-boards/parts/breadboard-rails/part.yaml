@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
 # The two power rails of a breadboard: every hole of a rail is the same wire.
 part: 1
 id: breadboard-rails

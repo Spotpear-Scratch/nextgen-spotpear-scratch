@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
 # A supply besides the board's own: a bench supply, a battery pack, a USB power bank.
 part: 1
 id: power-supply

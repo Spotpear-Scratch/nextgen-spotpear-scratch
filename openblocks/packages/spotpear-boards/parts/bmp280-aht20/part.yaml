@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
 # The common BMP280 + AHT20 environment module: two sensors on one I2C bus, with pull-ups on the board.
 # BMP280: 1.71 to 3.6 V, address 0x76 or 0x77 (a solder bridge). AHT20: 2.0 to 5.5 V, address 0x38.
 # The module has no regulator, so the BMP280's 3.6 V limit applies to every pin.

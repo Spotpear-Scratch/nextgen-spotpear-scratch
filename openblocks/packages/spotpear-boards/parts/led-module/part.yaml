@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
 # An LED on a module board with its series resistor: the signal pin lights it.
 part: 1
 id: led-module

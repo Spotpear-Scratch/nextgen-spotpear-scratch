@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
 # A mini breadboard (170 holes): the five holes of a column half are one wire; the two halves are not joined
 # across the middle groove. Column 1 is on the left, rows a to e above the groove and f to j below it.
 part: 1

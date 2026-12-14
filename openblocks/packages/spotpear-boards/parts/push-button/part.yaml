@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
 # A bare push button: its two ends are joined while it is pressed.
 part: 1
 id: push-button

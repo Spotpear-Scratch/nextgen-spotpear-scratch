@@ -384,6 +384,39 @@ pins:
     ])
     expect(checkDiagram(pulled, catalogue, RULES).map((v) => v.code)).not.toContain('I2C-PULLUP')
   })
+  test('a line pulled up to 5 V is told when a pin on it tolerates less', () => {
+    const pull = (d) => checkDiagram(d, CATALOGUE, RULES).filter((v) => v.code === 'PULLUP-VOLTAGE')
+    const sensor = (supply) =>
+      diagram({ b: 'test-board', t: 'ds18b20' }, [
+        [`b:${supply}`, 't:VCC'],
+        ['b:GND', 't:GND'],
+        ['b:IO1', 't:DQ'],
+      ])
+    // The module carries the pull-up, so the line rests at the module's supply.
+    const found = pull(sensor('5V'))
+    expect(found).toHaveLength(1)
+    expect(found[0]).toMatchObject({ level: 'warning', pins: ['t:DQ', 'b:IO1'] })
+    expect(found[0].message).toBe(
+      't pulls this wire up to 5 V, but b IO1 only tolerates 3.6 V. Feed t from a supply of 3.6 V or less.',
+    )
+    expect(pull(sensor('3V3'))).toEqual([])
+    // A resistor from the line to a supply does the same; from 3.3 V it is fine.
+    const resistor = (supply) =>
+      diagram({ b: 'test-board', r: 'resistor' }, [
+        ['b:IO2', 'r:A'],
+        ['r:B', `b:${supply}`],
+      ])
+    expect(pull(resistor('5V')).map((v) => v.pins)).toEqual([['r:A', 'b:IO2']])
+    expect(pull(resistor('3V3'))).toEqual([])
+    // With a second resistor to ground the two divide the voltage: nothing is said.
+    const divider = resistor('5V')
+    divider.parts.push({ id: 'r2', part: 'resistor', name: 'r2', x: 30, y: 0 })
+    divider.wires.push({ id: 'd1', from: 'b:IO2', to: 'r2:A' }, { id: 'd2', from: 'r2:B', to: 'b:GND' })
+    expect(pull(divider)).toEqual([])
+    // A rule set may switch the check off.
+    const off = mergeRuleSets([RULES, assertRules({ rules: 1, id: 'quiet', checks: { 'pullup-voltage': 'off' } })])
+    expect(checkDiagram(sensor('5V'), CATALOGUE, off).map((v) => v.code)).not.toContain('PULLUP-VOLTAGE')
+  })
   test('a supply set to 12 V is refused on a 3.3 V pin; a junction joins what is wired to it', () => {
     const d = diagram({ b: 'test-board', psu: 'power-supply', j: 'junction', s: 'servo' }, [['psu:V+', 'j:J']])
     d.parts[1].config = { voltage: 12 }

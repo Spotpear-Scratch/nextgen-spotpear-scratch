@@ -41,6 +41,7 @@ const CHECK_LEVELS: Record<CheckName, Level> = {
   'signal-clash': 'refuse',
   'reversed-polarity': 'warning',
   'series-resistor': 'warning',
+  'pullup-voltage': 'warning',
 }
 
 /** Protections no rule set can lower or switch off: a downloaded catalogue must not be able to allow a short. */
@@ -143,6 +144,8 @@ const SENTENCES = {
     '{a.part} and {b.part} both use address {address} on this I2C bus. Change one address or use another bus.',
   noPullup:
     'No part on this I2C bus says it has pull-up resistors. If the parts are not found, add 4.7 kΩ pull-ups on SDA and SCL.',
+  pullupVoltage:
+    '{a.part} pulls this wire up to {volts} V, but {b} only tolerates {b.limit} V. Feed {a.part} from a supply of {b.limit} V or less.',
   reversed: '{part} is the wrong way round: {plus} is on ground and {minus} is on {source}. Turn it round.',
   noSeriesResistor:
     '{part} is wired straight from {source} to ground. Without a resistor in its line it takes too much current: put a resistor (220 Ω to 1 kΩ) between them.',
@@ -516,6 +519,61 @@ function checkWhole(diagram: Diagram, ctx: Context): Verdict[] {
     )
     if (pullupLevel && !pulledUp) {
       out.push(verdict('I2C-PULLUP', pullupLevel, SENTENCES.noPullup, sdaPins, {}))
+    }
+  }
+
+  // A pulled-up line rests at the voltage its pull-up is fed from: a resistor to a supply, or a module that
+  // carries the resistor and is powered from that supply.
+  const pullLevel = levelOf(rules, 'pullup-voltage')
+  const supplyAt = (ref: string): NetPin | undefined =>
+    membersOf(nets, netAt(nets, ref))
+      .filter((m) => m.pin.type === 'power-out' && m.pin.volts !== undefined)
+      .sort((a, b) => (b.pin.volts ?? 0) - (a.pin.volts ?? 0))
+      .at(0)
+  const farEnds = (p: NetPin): string[] =>
+    Object.keys(p.part.pins)
+      .filter((id) => id !== p.pin.id)
+      .map((id) => `${p.instance.id}:${id}`)
+  const pullsUp = (p: NetPin): NetPin | undefined => {
+    if (p.part.element === 'resistor')
+      return farEnds(p)
+        .map(supplyAt)
+        .find((supply) => supply !== undefined)
+    const onboard = p.part.onboard ?? []
+    const pulled =
+      (onboard.includes('pullup') && p.pin.type === 'open-drain') ||
+      (onboard.includes('i2c-pullups') && (p.pin.role === 'i2c.sda' || p.pin.role === 'i2c.scl'))
+    if (!pulled) return undefined
+    return farEnds(p)
+      .filter((ref) => nets.pins.get(ref)?.pin.type === 'power-in')
+      .map(supplyAt)
+      .find((supply) => supply !== undefined)
+  }
+  const POWER_TYPES: readonly PinType[] = ['power-in', 'power-out', 'ground']
+  for (const p of nets.pins.values()) {
+    const supply = pullLevel ? pullsUp(p) : undefined
+    if (!pullLevel || !supply) continue
+    const members = membersOf(nets, netOf(p))
+    // A second resistor from the line to ground makes a divider: the line rests lower than the supply.
+    const divided = members.some(
+      (m) =>
+        m !== p &&
+        m.part.element === 'resistor' &&
+        farEnds(m).some((ref) => membersOf(nets, netAt(nets, ref)).some((far) => far.pin.type === 'ground')),
+    )
+    if (divided) continue
+    for (const m of members) {
+      const limit = m.pin.tolerates
+      if (m.instance === p.instance || POWER_TYPES.includes(m.pin.type) || limit === undefined) continue
+      if ((supply.pin.volts ?? 0) <= limit) continue
+      out.push(
+        verdict('PULLUP-VOLTAGE', pullLevel, SENTENCES.pullupVoltage, [p, m], {
+          ...pinValues('a', p),
+          ...pinValues('b', m),
+          volts: String(supply.pin.volts),
+          'b.limit': String(limit),
+        }),
+      )
     }
   }
 

@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
 # A capacitor. Across a supply it smooths the voltage; its two ends are different wires.
 part: 1
 id: capacitor

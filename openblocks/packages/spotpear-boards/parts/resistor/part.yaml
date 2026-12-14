@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
 # A resistor. Its two ends are different wires: a supply through a resistor to ground is no short.
 part: 1
 id: resistor

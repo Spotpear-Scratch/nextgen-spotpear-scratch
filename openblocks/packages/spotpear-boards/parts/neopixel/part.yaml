@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
 # A WS2812B (NeoPixel) strip or ring. WS2812B figures: 3.5 to 5.3 V supply. The current depends on how many
 # pixels there are (up to about 60 mA each at full white), so none is stated here.
 part: 1
