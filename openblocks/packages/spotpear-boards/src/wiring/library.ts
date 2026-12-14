@@ -127,6 +127,10 @@ export function validateCatalogueIndex(input: unknown): ValidationResult<Catalog
     groupIds.add(groupId)
     members.forEach((member, k) => {
       if (!KEBAB_ID.test(member)) c.fail(`${path}.parts[${k}]`, 'expected a part id')
+      // An index without `parts` (the bundled one) takes its parts from elsewhere, which checks them itself.
+      else if (d.parts !== undefined && !seen.has(member)) {
+        c.fail(`${path}.parts[${k}]`, `"${member}" is not one of the parts this index lists`)
+      }
     })
     const group: CatalogueGroup = { id: groupId, name: groupName, parts: members }
     const text = c.string(`${path}.description`, g.description, false)

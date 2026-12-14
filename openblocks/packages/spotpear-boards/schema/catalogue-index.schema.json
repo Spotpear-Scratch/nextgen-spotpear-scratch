@@ -58,7 +58,7 @@
             "type": "array",
             "minItems": 1,
             "items": { "$ref": "#/$defs/id" },
-            "description": "The ids of the group's parts. They should be parts of \"parts\"; the bundled index must name bundled parts."
+            "description": "The ids of the group's parts. When the index lists \"parts\", each must be one of them; the bundled index, which lists none, must name bundled parts."
           }
         }
       }

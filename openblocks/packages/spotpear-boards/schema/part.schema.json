@@ -40,10 +40,10 @@
           "type": "string"
         },
         {
-          "type": "number"
+          "type": "integer"
         }
       ],
-      "description": "The definition's version, saved with every placed instance. A number is read as text; \"1\" when absent."
+      "description": "The definition's version, saved with every placed instance. Write it in quotes ('1.10'): YAML reads a bare 1.10 as the number 1.1. A whole number is read as text; \"1\" when absent."
     },
     "pack": {
       "type": "string",
@@ -787,7 +787,7 @@
         },
         "default": {
           "type": "number",
-          "description": "The value of a newly placed part, in the base unit."
+          "description": "The value of a newly placed part, in the base unit. Between \"min\" and \"max\"."
         },
         "min": {
           "type": "number",

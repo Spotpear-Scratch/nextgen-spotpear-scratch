@@ -444,6 +444,7 @@ describe('what both refuse', () => {
       'a category in capitals': (d) => (d.category = 'Sensors'),
       'a description that is no text': (d) => (d.description = ['a']),
       'a version that is neither text nor a number': (d) => (d.version = true),
+      'a version as a number with a fraction': (d) => (d.version = 1.1),
       'a pack id with a space': (d) => (d.pack = 'my pack'),
       'onboard as text': (d) => (d.onboard = 'i2c-pullups'),
       'a profile in capitals': (d) => (d.profiles = ['Strict']),
@@ -498,6 +499,10 @@ describe('what both refuse', () => {
       'a tag with a space': (d) => (d.pins['7'].tags = ['boot pin']),
       'mustConnect as text': (d) => (d.pins.VCC.mustConnect = 'yes'),
       'a note that is no text': (d) => (d.pins.OUT.note = { en: 'x' }),
+      'an unknown property in pinDefaults': (d) => (d.pinDefaults['open-drain'].colour = 'red'),
+      'a type in pinDefaults': (d) => (d.pinDefaults['open-drain'].type = 'io'),
+      'pinDefaults for a type that are no object': (d) => (d.pinDefaults.io = 3.3),
+      'a wrong fact for a pin type the part does not use': (d) => (d.pinDefaults.analog = { volts: 'high' }),
     }
     expect(refusals('part', PART, changes)).toEqual(everyOne(changes, BOTH))
     expect(refusedBy('part', { ...PART, pins: {}, headers: [] })).toEqual(BOTH)
@@ -610,6 +615,9 @@ describe('what both refuse', () => {
       'no presets in presets': (d) => (d.params.voltage.presets = []),
       'a preset as text': (d) => (d.params.voltage.presets = [3.3, '5']),
       'a choice without options': (d) => delete d.params.mode.options,
+      'options on a number': (d) => (d.params.voltage.options = ['3.3', '5']),
+      'a range on a choice': (d) => (d.params.mode.min = 0),
+      'units on a boolean': (d) => (d.params.inverted.units = { V: 1 }),
       'a choice with no options': (d) => (d.params.mode.options = []),
       'an option that is no text': (d) => (d.params.mode.options = ['slow', 2]),
       'a choice with a default that is no text': (d) => (d.params.mode.default = 1),
@@ -907,6 +915,8 @@ describe('where the two differ', () => {
       'a fact from a parameter that is no number': (d) => (d.pins.OUT.volts = '$mode'),
       'a fact from a parameter with a negative default': (d) => (d.params.voltage.default = -1),
       'a minimum above the maximum': (d) => (d.params.voltage.min = 24),
+      'a default below the minimum': (d) => (d.params.voltage.min = 6),
+      'a default above the maximum': (d) => (d.params.voltage.default = 12.5),
       'a default that is none of the options': (d) => (d.params.mode.default = 'medium'),
       'a supply range the wrong way round': (d) => (d.pins.VCC.needs = [5.5, 3]),
       'a group with a pin that is not in pins': (d) => d.internal.push(['GND', 'GND2']),
@@ -930,25 +940,30 @@ describe('where the two differ', () => {
     const index = {
       'one part listed twice': (d) => (d.parts[1].id = 'acme-motor'),
       'two groups with one id': (d) => d.groups.push(d.groups[0]),
+      'a group with a part the index does not list': (d) => d.groups[0].parts.push('acme-gearbox'),
     }
     expect(refusals('index', INDEX, index)).toEqual(everyOne(index, ONLY_VALIDATOR))
   })
 
-  // The validator reads `pinDefaults` only through the pins that use it, and of a parameter only the properties
-  // of its type, so it says nothing about these. The schema does: an editor should not offer `options` for a
-  // number. When the validator starts to refuse one of them, move it to "what both refuse".
-  test('the schema is stricter about pinDefaults and about properties of another parameter type', () => {
-    const ONLY_SCHEMA = { validator: false, schema: true }
-    const changes = {
-      'an unknown property in pinDefaults': (d) => (d.pinDefaults['open-drain'].colour = 'red'),
-      'a type in pinDefaults': (d) => (d.pinDefaults['open-drain'].type = 'io'),
-      'pinDefaults for a type that are no object': (d) => (d.pinDefaults.io = 3.3),
-      'a wrong fact for a pin type the part does not use': (d) => (d.pinDefaults.analog = { volts: 'high' }),
-      'options on a number': (d) => (d.params.voltage.options = ['3.3', '5']),
-      'a range on a choice': (d) => (d.params.mode.min = 0),
-      'units on a boolean': (d) => (d.params.inverted.units = { V: 1 }),
-    }
-    expect(refusals('part', PART, changes)).toEqual(everyOne(changes, ONLY_SCHEMA))
+  test('a mistake in pinDefaults is reported there, once, and not at every pin of the type', () => {
+    const doc = clone(PART)
+    doc.pinDefaults['open-drain'].tolerates = 'five'
+    const found = validatePart(doc)
+    expect(found.errors.map((e) => e.path)).toEqual(['part.pinDefaults.open-drain.tolerates'])
+  })
+
+  test('a version that YAML reads as another number has to be written in quotes', () => {
+    const text = (version) => README_MOTION.replace("version: '1.2'", `version: ${version}`)
+    const bare = validatePart(parseYaml(text('1.10'), 'part.yaml'))
+    expect(bare.errors).toEqual([{ path: 'part.version', message: expect.stringContaining('quotes') }])
+    expect(validatePart(parseYaml(text("'1.10'"), 'part.yaml')).value.version).toBe('1.10')
+    expect(validatePart(parseYaml(text('3'), 'part.yaml')).value.version).toBe('3')
+  })
+
+  test('an index that lists no parts, as the bundled one, may name the parts of its groups freely', () => {
+    const doc = clone(INDEX)
+    delete doc.parts
+    expect(refusedBy('index', doc)).toEqual({ validator: false, schema: false })
   })
 })
 

@@ -674,6 +674,7 @@ i18n:
   and it is reported while nothing is wired to it) or `passive` (resistor, breadboard, junction).
 - `category`, `description`, `version` (saved with every placed instance; `"1"` when absent) and `art` (an SVG
   file beside `part.yaml`, drawn on the body as an image) describe the part in the parts list and on the canvas.
+  A version that is not a whole number goes in quotes (`'1.10'`): YAML reads a bare `1.10` as 1.1.
 - `pack` names the block pack the part loads in the Code tab.
 - `pins` maps a pin id (letters, digits, `_ + - .`; what a wire names after the colon in `servo1:SIG`) to its
   facts. `type` is required and one of `PIN_TYPES`: `power-out`, `power-in`, `ground`, `out`, `in`, `io`,
@@ -682,7 +683,8 @@ i18n:
   a `power-out` supplies or a `power-in` draws), `role` (a module pin's signal: `i2c.sda`, `uart.tx`, `pwm.in`,
   `digital.out`), `caps` (a board pin's capabilities), `gpio`, `firmwareId`, `tags` (`strapping`, `console`),
   `mustConnect`, `label`, `silk` and `note`. A pin id that is a number is written in quotes (`"34"`).
-- `pinDefaults` gives every pin of a type the same facts (`io: { volts: 3.3, tolerates: 3.6 }`).
+- `pinDefaults` gives every pin of a type the same facts (`io: { volts: 3.3, tolerates: 3.6 }`): any fact of a
+  pin but its `type`.
 - `internal` lists groups of pins joined inside the part (`[GND, GND2]`, a breadboard column).
 - `element` (`resistor`, `capacitor`, `diode`, `switch`) and `polarity` (`plus`, `minus`, optional `when` and
   `seriesResistor`) say what a two-pin part is where a check depends on it.
@@ -716,7 +718,8 @@ sit, `offset` the pitches to skip before the first pad. `direction` is the way a
 
 **`params`.** Values the user sets on a placed part, by camelCase id. `type` is `number` (with optional `min`,
 `max`, `units` such as `{ Ω: 1, kΩ: 1000 }` and `presets`), `choice` (with `options`) or `boolean`; `label`
-and `default` are required. A pin's `volts`, `tolerates` or `current` may name a number parameter
+and `default` are required. A property of another type is refused, and so is a number's default outside
+`min` and `max`. A pin's `volts`, `tolerates` or `current` may name a number parameter
 (`volts: $voltage`, as the bundled `power-supply` does). The values are saved in the instance's `config` in
 the base unit; `resolvePart(part, config)` gives the part as the checker reads it for one instance.
 
@@ -835,7 +838,7 @@ i18n:
 ```
 
 `catalogue` (always 1), `id` and `name` are required. `categories` names the catalogue's own categories,
-`groups` are sets of parts added to the parts list in one go, `parts` lists every part with the path of its
+`groups` are sets of parts added to the parts list in one go (each a part the index lists), `parts` lists every part with the path of its
 `part.yaml` below the index (no scheme, no leading slash, no `..`), and `i18n` carries `name`, `description`,
 `categories` and `groups` by locale (`localizeIndex`). The bundled parts are a catalogue too
 (`parts/index.yaml`, `loadBundledIndex`); its `parts` are the folders beside it.

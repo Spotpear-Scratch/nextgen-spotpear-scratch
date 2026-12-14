@@ -138,6 +138,10 @@ const HEADER_KEYS = [
 ]
 const OUTLINE_KEYS = ['shape', 'width', 'height', 'diameter', 'points']
 const PARAM_KEYS = ['type', 'label', 'default', 'min', 'max', 'units', 'presets', 'options']
+/** The properties of a parameter that belong to one type only. */
+const PARAM_KEYS_OF_TYPE = { number: ['min', 'max', 'units', 'presets'], choice: ['options'], boolean: [] }
+/** What `pinDefaults.<type>` may state: any fact of a pin; the type is the key it is written under. */
+const PIN_DEFAULT_KEYS = PIN_KEYS.filter((key) => key !== 'type')
 const CONTROL_KEYS = ['kind', 'label', 'at', 'gpio', 'note']
 /** Parameter and control ids: also what a pin fact writes after the dollar sign. */
 const PARAM_ID = /^[a-z][A-Za-z0-9]*$/
@@ -378,6 +382,12 @@ function checkParam(c: Checker, path: string, id: string, raw: unknown): PartPar
   const type = c.oneOf(`${path}.type`, p.type, PARAM_TYPES)
   const label = c.string(`${path}.label`, p.label)
   if (!type || label === null) return null
+  for (const [other, keys] of Object.entries(PARAM_KEYS_OF_TYPE)) {
+    if (other === type) continue
+    for (const key of keys) {
+      if (p[key] !== undefined) c.fail(`${path}.${key}`, `a ${type} takes no "${key}" (that is for a ${other})`)
+    }
+  }
   if (type === 'boolean') {
     const value = c.boolean(`${path}.default`, p.default)
     return value === null ? null : { id, type, label, default: value }
@@ -397,6 +407,8 @@ function checkParam(c: Checker, path: string, id: string, raw: unknown): PartPar
   if (min !== null) param.min = min
   if (max !== null) param.max = max
   if (min !== null && max !== null && min > max) c.fail(`${path}.min`, 'the minimum is above the maximum')
+  else if (min !== null && value < min) c.fail(`${path}.default`, `the default is below the minimum (${min})`)
+  else if (max !== null && value > max) c.fail(`${path}.default`, `the default is above the maximum (${max})`)
   const units = c.object(`${path}.units`, p.units, false)
   if (units) {
     const ok = Object.keys(units).length > 0 && Object.values(units).every((n) => typeof n === 'number' && n > 0)
@@ -409,6 +421,20 @@ function checkParam(c: Checker, path: string, id: string, raw: unknown): PartPar
     else if (presets) c.fail(`${path}.presets`, 'expected numbers')
   }
   return param
+}
+
+/**
+ * A part's version as text. YAML reads a bare `1.10` as the number 1.1, so only a whole number is taken as
+ * written; any other version has to be in quotes.
+ * @param c - collects the problems
+ * @param value - what the document has for `version`
+ * @returns the version, `"1"` when the part states none
+ */
+function partVersion(c: Checker, value: unknown): string {
+  if (typeof value !== 'number') return c.string('part.version', value, false) ?? '1'
+  if (Number.isInteger(value)) return String(value)
+  c.fail('part.version', `write the version in quotes ('${value}'): a bare number such as 1.10 is read as 1.1`)
+  return '1'
 }
 
 function checkControl(c: Checker, path: string, id: string, raw: unknown): PartControl | null {
@@ -485,7 +511,7 @@ export function validatePart(input: unknown): ValidationResult<PartDefinition> {
     id: id ?? '',
     name: name ?? '',
     kind: kind ?? 'module',
-    version: typeof p.version === 'number' ? String(p.version) : (c.string('part.version', p.version, false) ?? '1'),
+    version: partVersion(c, p.version),
     headers: [],
     pins: {},
   }
@@ -546,11 +572,22 @@ export function validatePart(input: unknown): ValidationResult<PartDefinition> {
   }
   if (Object.keys(controls).length) part.controls = controls
 
-  const defaults = c.object('part.pinDefaults', p.pinDefaults, false) ?? {}
-  for (const key of Object.keys(defaults)) {
+  // A type's defaults are checked here as a pin of that type would be, so a mistake is reported once and where
+  // it is written, also for a type no pin of the part has. Defaults with a mistake are given to no pin.
+  const defaults: JsonObject = {}
+  for (const [key, raw] of Object.entries(c.object('part.pinDefaults', p.pinDefaults, false) ?? {})) {
+    const at = `part.pinDefaults.${key}`
     if (!(PIN_TYPES as readonly string[]).includes(key)) {
-      c.fail(`part.pinDefaults.${key}`, `expected a pin type (${PIN_TYPES.join(', ')})`)
+      c.fail(at, `expected a pin type (${PIN_TYPES.join(', ')})`)
+      continue
     }
+    const facts = c.object(at, raw)
+    if (!facts) continue
+    const before = c.errors.length
+    c.onlyKeys(at, facts, PIN_DEFAULT_KEYS)
+    const known = Object.fromEntries(Object.entries(facts).filter(([fact]) => PIN_DEFAULT_KEYS.includes(fact)))
+    checkPin(c, at, key, { ...known, type: key }, {}, params)
+    if (c.errors.length === before) defaults[key] = facts
   }
   const pins = c.object('part.pins', p.pins)
   if (pins) {
