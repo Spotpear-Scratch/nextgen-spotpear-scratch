@@ -2,7 +2,9 @@ import fs from 'fs';
 import path from 'path';
 import {loadBundledIndex, loadBundledParts, validateDiagram} from '@spotpear/boards';
 import {addPart, emptyDiagram, ensureBoard, removePart} from '../../../../src/lib/wiring/diagram';
-import {buildLibrary, fetchCatalogue, indexAddress, syncDefinitions} from '../../../../src/lib/wiring/library';
+import {
+    applyUpdate, buildLibrary, fetchCatalogue, indexAddress, partMatches, syncDefinitions
+} from '../../../../src/lib/wiring/library';
 
 const boards = path.dirname(require.resolve('@spotpear/boards/package.json'));
 const servoYaml = fs.readFileSync(path.join(boards, 'parts/servo/part.yaml'), 'utf8');
@@ -124,6 +126,73 @@ describe('buildLibrary', () => {
         const library = buildLibrary(bundled, bundledIndex, [], {'acme-motor': {yaml: 'part: 1\n'}});
         expect(library.catalogue['acme-motor']).toBeUndefined();
         expect(library.collections[1].problems[0]).toMatch(/^invalid acme-motor \(saved in the project\)/);
+    });
+});
+
+describe('a part the project carries and a catalogue has in another text', () => {
+    const saved = {yaml: motorYaml, art: servoArt, source: 'https://parts.test/kit/index.yaml'};
+    const newYaml = motorYaml.replace('name: Servo', 'name: Motor mk2').replace('part: 1\n', 'part: 1\nversion: 2\n');
+    const site = parts => ({
+        url: 'https://parts.test/kit/index.yaml',
+        id: 'acme-parts',
+        name: 'Acme parts',
+        categories: {},
+        groups: [],
+        problems: [],
+        parts
+    });
+
+    test('the project keeps its copy; the catalogue\'s is offered with both versions', () => {
+        const offered = {id: 'acme-motor', yaml: newYaml, art: servoArt, source: 'https://parts.test/kit/index.yaml'};
+        const library = buildLibrary(bundled, bundledIndex, [site([offered])], {'acme-motor': saved});
+        expect(library.catalogue['acme-motor'].name).toBe('Servo');
+        expect(library.updates).toEqual([{
+            id: 'acme-motor',
+            name: 'Motor mk2',
+            from: 'Acme parts',
+            saved: '1',
+            offered: '2',
+            source: {yaml: newYaml, art: servoArt, source: 'https://parts.test/kit/index.yaml'}
+        }]);
+        // The part stays listed as the project's own until the offer is taken.
+        expect(library.collections.map(c => [c.kind, c.parts])).toEqual([
+            ['bundled', bundledIds], ['added', []], ['project', ['acme-motor']]
+        ]);
+    });
+    test('the same text, a text that cannot be read and a part nobody placed are no offer', () => {
+        const same = {id: 'acme-motor', yaml: motorYaml, art: servoArt};
+        expect(buildLibrary(bundled, bundledIndex, [site([same])], {'acme-motor': saved}).updates).toEqual([]);
+        const broken = {id: 'acme-motor', yaml: 'part: 1\nid: acme-motor\n'};
+        expect(buildLibrary(bundled, bundledIndex, [site([broken])], {'acme-motor': saved}).updates).toEqual([]);
+        expect(buildLibrary(bundled, bundledIndex, [site([same])], null).updates).toEqual([]);
+    });
+    test('taking the offer exchanges the definition for every placed part of that kind', () => {
+        const offered = {id: 'acme-motor', yaml: newYaml, art: servoArt, source: 'https://parts.test/kit/index.yaml'};
+        const before = buildLibrary(bundled, bundledIndex, [site([offered])], {'acme-motor': saved});
+        const board = ensureBoard(emptyDiagram(), before.catalogue, 'spotpear-c3-minitv-144');
+        const placed = syncDefinitions(addPart(board, before.catalogue, 'acme-motor').diagram, before.sources);
+        const updated = applyUpdate(placed, before.updates[0]);
+        expect(updated.definitions['acme-motor']).toBe(before.updates[0].source);
+        expect(updated.parts.map(instance => instance.version)).toEqual([placed.parts[0].version, '2']);
+        expect(placed.parts[1].version).toBe('1');
+        expect(validateDiagram(JSON.parse(JSON.stringify(updated))).ok).toBe(true);
+        const after = buildLibrary(bundled, bundledIndex, [site([offered])], updated.definitions);
+        expect(after.catalogue['acme-motor'].name).toBe('Motor mk2');
+        expect(after.updates).toEqual([]);
+        expect(after.collections.map(c => [c.kind, c.parts.length])).toEqual([
+            ['bundled', bundledIds.length], ['added', 1]
+        ]);
+        expect(syncDefinitions(updated, after.sources)).toBe(updated);
+    });
+});
+
+describe('searching the library', () => {
+    test('every word typed has to be in the name, the description, the id or the category', () => {
+        expect(partMatches(bundled.servo, 'Motors', '')).toBe(true);
+        expect(partMatches(bundled.servo, 'Motors', 'SERVO')).toBe(true);
+        expect(partMatches(bundled.servo, 'Motors', 'motors serv')).toBe(true);
+        expect(partMatches(bundled.servo, 'Motors', 'servo lamp')).toBe(false);
+        expect(partMatches(bundled.ds18b20, 'Sensors', 'onewire')).toBe(true);
     });
 });
 

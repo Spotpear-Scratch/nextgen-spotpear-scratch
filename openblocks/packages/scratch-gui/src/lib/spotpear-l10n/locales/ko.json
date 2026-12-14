@@ -40,6 +40,8 @@
         "gui.wiring.exportFailed": "그림을 만들지 못했어요.",
         "gui.wiring.exportParts": "부품",
         "gui.wiring.exportPicture": "그림으로 저장하기",
+        "gui.wiring.exportPng": "PNG 그림",
+        "gui.wiring.exportSvg": "SVG 도면",
         "gui.wiring.exportTitle": "{board} 배선",
         "gui.wiring.fit": "전체 보기",
         "gui.wiring.flip": "선택한 부품 좌우 뒤집기",
@@ -64,13 +66,20 @@
         "gui.wiring.libraryGroupCount": "{count, plural, one {부품 #개} other {부품 #개}}",
         "gui.wiring.libraryGroupListed": "모두 목록에 있음",
         "gui.wiring.libraryLeftOut": "{count, plural, one {부품 #개가 제외되었어요} other {부품 #개가 제외되었어요}}",
+        "gui.wiring.libraryNoMatch": "\"{query}\"에 맞는 부품이 없습니다.",
         "gui.wiring.libraryPartAdd": "목록에 추가",
         "gui.wiring.libraryPartListed": "목록에 있음",
         "gui.wiring.libraryPartToggle": "{name}: {state}",
         "gui.wiring.libraryProject": "이 프로젝트에 저장됨",
         "gui.wiring.libraryProjectNote": "프로젝트에 들어 있던 부품이에요. 추가한 카탈로그에는 없어요.",
+        "gui.wiring.librarySearch": "부품 검색",
         "gui.wiring.libraryTitle": "부품 라이브러리",
         "gui.wiring.libraryUpdate": "다시 가져오기",
+        "gui.wiring.libraryUpdateChanged": "{name}: {catalogue}에서 새 버전 번호 없이 이 부품을 변경했습니다.",
+        "gui.wiring.libraryUpdateUse": "카탈로그의 부품 사용",
+        "gui.wiring.libraryUpdateVersions": "{name}: 이 프로젝트는 버전 {saved}, {catalogue}은(는) 버전 {offered}입니다.",
+        "gui.wiring.libraryUpdates": "이 프로젝트에 있는 부품의 다른 버전",
+        "gui.wiring.libraryUpdatesNote": "여기에서 바꾸기 전까지 프로젝트는 저장할 때의 부품을 그대로 사용합니다.",
         "gui.wiring.menuCopy": "복사",
         "gui.wiring.menuCut": "잘라내기",
         "gui.wiring.menuDuplicate": "복사",
@@ -171,6 +180,7 @@
         "TX goes to the other part's RX.": "TX는 상대 부품의 RX에 연결해요.",
         "RX goes to the other part's TX.": "RX는 상대 부품의 TX에 연결해요.",
         "SCK goes to SCK, MOSI to MOSI and MISO to MISO on every SPI part.": "모든 SPI 부품에서 SCK는 SCK에, MOSI는 MOSI에, MISO는 MISO에 연결합니다.",
-        "Every SPI part needs a CS pin of its own.": "SPI 부품마다 전용 CS 핀이 필요합니다."
+        "Every SPI part needs a CS pin of its own.": "SPI 부품마다 전용 CS 핀이 필요합니다.",
+        "{a.part} pulls this wire up to {volts} V, but {b} only tolerates {b.limit} V. Feed {a.part} from a supply of {b.limit} V or less.": "{a.part}이(가) 이 전선을 {volts} V로 끌어올리지만 {b}은(는) {b.limit} V까지만 견딥니다. {a.part}에 {b.limit} V 이하의 전원을 연결하세요."
     }
 }

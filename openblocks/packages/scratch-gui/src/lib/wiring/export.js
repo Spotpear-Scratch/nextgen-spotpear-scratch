@@ -3,7 +3,7 @@
  * is on the canvas, with a title above it and the lists of parts and connections below, as one SVG that stands
  * on its own, and that SVG drawn into a PNG.
  */
-import {formatParam, paramValue} from '@spotpear/boards';
+import {buildNets, formatParam, paramValue} from '@spotpear/boards';
 
 import {boundsOf} from './diagram';
 
@@ -55,14 +55,49 @@ const partLines = (diagram, catalogue) => {
 };
 
 /**
- * The wires of a diagram as a list to work through with the soldering iron: one line per wire, a junction
- * followed to the pins it joins.
+ * The connections of a diagram as a list to work through with the soldering iron: one line per net, naming
+ * every pin a wire ends on. A junction is not named, it only makes its wires one net; pins a part joins inside
+ * itself (a breadboard row) are one net too, so a line reads from hole to hole.
  * @param {object} diagram - the diagram
+ * @param {object} catalogue - part definitions by id
  * @param {function(string): string} nameOfPin - a pin reference as the tab names it ("Servo 1 SIG")
- * @returns {Array<string>} lines such as "Servo 1 SIG ↔ SpotPear C3-1.44 IO6"
+ * @returns {Array<string>} lines such as "Servo 1 GND ↔ LED − ↔ SpotPear C3-1.44 GND"
  */
-const connectionLines = (diagram, nameOfPin) => diagram.wires
-    .map(wire => `${nameOfPin(wire.from)} ↔ ${nameOfPin(wire.to)}`);
+const connectionLines = (diagram, catalogue, nameOfPin) => {
+    const nets = buildNets(diagram, catalogue);
+    const isJunction = ref => {
+        const pin = nets.pins.get(ref);
+        return Boolean(pin && pin.part.id === 'junction');
+    };
+    const lines = new Map();
+    for (const wire of diagram.wires) {
+        const net = nets.netOf.get(wire.from) || nets.netOf.get(wire.to);
+        // A wire whose ends name no known pin is a line of its own.
+        const key = net ? net.id : wire.id;
+        if (!lines.has(key)) lines.set(key, []);
+        const ends = lines.get(key);
+        for (const ref of [wire.from, wire.to]) {
+            if (!isJunction(ref) && !ends.includes(ref)) ends.push(ref);
+        }
+    }
+    return [...lines.values()]
+        .filter(ends => ends.length > 1)
+        .map(ends => ends.map(nameOfPin).join(' ↔ '));
+};
+
+/**
+ * A name a file can have on every system, from a title a person typed.
+ * @param {string} title - the title
+ * @returns {string} the title without what a file name may not hold, or `wiring` when nothing is left
+ */
+const fileNameFor = title => {
+    // eslint-disable-next-line no-control-regex
+    const name = String(title || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .replace(/\.+$/, '');
+    return name || 'wiring';
+};
 
 const XML_ENTITIES = {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'};
 const escapeXml = text => String(text).replace(/[&<>"]/g, c => XML_ENTITIES[c]);
@@ -237,21 +272,29 @@ const saveBlob = (blob, name) => {
 };
 
 /**
- * Saves the diagram as a PNG picture with its lists.
+ * Saves the diagram with its lists as a picture: a PNG, or the SVG it is drawn from (sharp at any size, and
+ * its texts can still be selected and searched).
  * @param {SVGSVGElement} svg - the canvas
  * @param {object} diagram - the diagram
  * @param {object} catalogue - part definitions by id
  * @param {object} texts - `{title, partsTitle, parts, connectionsTitle, connections}`
  * @param {string} fileName - the file name without its ending
+ * @param {string} [format] - `png` or `svg`
  * @returns {Promise<string>} the name of the saved file
  */
-const saveDiagramPicture = (svg, diagram, catalogue, texts, fileName) => {
+const saveDiagramPicture = (svg, diagram, catalogue, texts, fileName, format = 'png') => {
     const made = diagramSvg(svg, diagram, catalogue, texts);
     if (!made) return Promise.reject(new Error('there is nothing on the diagram'));
+    const name = `${fileName}.${format}`;
+    if (format === 'svg') {
+        const file = `<?xml version="1.0" encoding="UTF-8"?>\n${made.svg}\n`;
+        saveBlob(new Blob([file], {type: 'image/svg+xml;charset=utf-8'}), name);
+        return Promise.resolve(name);
+    }
     return svgToPng(made.svg, made.width, made.height).then(png => {
-        saveBlob(png, `${fileName}.png`);
-        return `${fileName}.png`;
+        saveBlob(png, name);
+        return name;
     });
 };
 
-export {connectionLines, diagramSvg, partLines, saveDiagramPicture, svgToPng};
+export {connectionLines, diagramSvg, fileNameFor, partLines, saveDiagramPicture, svgToPng};

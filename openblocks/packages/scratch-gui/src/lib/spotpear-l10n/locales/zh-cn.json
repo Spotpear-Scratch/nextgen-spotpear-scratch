@@ -40,6 +40,8 @@
         "gui.wiring.exportFailed": "无法生成图片。",
         "gui.wiring.exportParts": "元件",
         "gui.wiring.exportPicture": "保存为图片",
+        "gui.wiring.exportPng": "PNG 图片",
+        "gui.wiring.exportSvg": "SVG 矢量图",
         "gui.wiring.exportTitle": "{board} 的接线图",
         "gui.wiring.fit": "显示全部",
         "gui.wiring.flip": "翻转选中的元件",
@@ -64,13 +66,20 @@
         "gui.wiring.libraryGroupCount": "{count, plural, one {# 个元件} other {# 个元件}}",
         "gui.wiring.libraryGroupListed": "已全部在列表中",
         "gui.wiring.libraryLeftOut": "{count, plural, one {# 个元件没有加入} other {# 个元件没有加入}}",
+        "gui.wiring.libraryNoMatch": "没有与“{query}”匹配的元件。",
         "gui.wiring.libraryPartAdd": "添加到列表",
         "gui.wiring.libraryPartListed": "已在列表中",
         "gui.wiring.libraryPartToggle": "{name}：{state}",
         "gui.wiring.libraryProject": "保存在这个作品里",
         "gui.wiring.libraryProjectNote": "这些元件是作品自带的，不在你添加的任何目录里。",
+        "gui.wiring.librarySearch": "搜索元件",
         "gui.wiring.libraryTitle": "元件库",
         "gui.wiring.libraryUpdate": "重新获取",
+        "gui.wiring.libraryUpdateChanged": "{name}：{catalogue} 修改了这个元件，但没有给出新的版本号。",
+        "gui.wiring.libraryUpdateUse": "改用目录中的版本",
+        "gui.wiring.libraryUpdateVersions": "{name}：本项目使用版本 {saved}，{catalogue} 提供版本 {offered}。",
+        "gui.wiring.libraryUpdates": "本项目中元件的其他版本",
+        "gui.wiring.libraryUpdatesNote": "在你于此处更改之前，项目会继续使用保存时自带的那一份。",
         "gui.wiring.menuCopy": "复制",
         "gui.wiring.menuCut": "剪切",
         "gui.wiring.menuDuplicate": "复制",
@@ -171,6 +180,7 @@
         "TX goes to the other part's RX.": "TX 接另一个元件的 RX。",
         "RX goes to the other part's TX.": "RX 接另一个元件的 TX。",
         "SCK goes to SCK, MOSI to MOSI and MISO to MISO on every SPI part.": "每个 SPI 元件都是 SCK 接 SCK、MOSI 接 MOSI、MISO 接 MISO。",
-        "Every SPI part needs a CS pin of its own.": "每个 SPI 元件都需要自己的 CS 引脚。"
+        "Every SPI part needs a CS pin of its own.": "每个 SPI 元件都需要自己的 CS 引脚。",
+        "{a.part} pulls this wire up to {volts} V, but {b} only tolerates {b.limit} V. Feed {a.part} from a supply of {b.limit} V or less.": "{a.part} 把这根线上拉到 {volts} V，但 {b} 最多只能承受 {b.limit} V。请给 {a.part} 接不超过 {b.limit} V 的电源。"
     }
 }

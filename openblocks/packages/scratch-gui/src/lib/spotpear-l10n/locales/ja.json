@@ -40,6 +40,8 @@
         "gui.wiring.exportFailed": "画像を作れませんでした。",
         "gui.wiring.exportParts": "パーツ",
         "gui.wiring.exportPicture": "画像として保存",
+        "gui.wiring.exportPng": "PNG 画像",
+        "gui.wiring.exportSvg": "SVG 図面",
         "gui.wiring.exportTitle": "{board}の配線",
         "gui.wiring.fit": "全体を表示",
         "gui.wiring.flip": "選んだパーツを左右反転",
@@ -64,13 +66,20 @@
         "gui.wiring.libraryGroupCount": "{count, plural, one {#個のパーツ} other {#個のパーツ}}",
         "gui.wiring.libraryGroupListed": "すべてリストにあります",
         "gui.wiring.libraryLeftOut": "{count, plural, one {#個のパーツは追加されませんでした} other {#個のパーツは追加されませんでした}}",
+        "gui.wiring.libraryNoMatch": "「{query}」に合う部品はありません。",
         "gui.wiring.libraryPartAdd": "リストに追加",
         "gui.wiring.libraryPartListed": "リストにあります",
         "gui.wiring.libraryPartToggle": "{name}：{state}",
         "gui.wiring.libraryProject": "このプロジェクトに保存済み",
         "gui.wiring.libraryProjectNote": "これらのパーツはプロジェクトに入っていたものです。追加したどのカタログにもありません。",
+        "gui.wiring.librarySearch": "部品をさがす",
         "gui.wiring.libraryTitle": "パーツライブラリー",
         "gui.wiring.libraryUpdate": "もう一度取得",
+        "gui.wiring.libraryUpdateChanged": "{name}: {catalogue} はバージョンを変えずにこの部品を変更しました。",
+        "gui.wiring.libraryUpdateUse": "カタログのものを使う",
+        "gui.wiring.libraryUpdateVersions": "{name}: このプロジェクトはバージョン {saved}、{catalogue} はバージョン {offered} です。",
+        "gui.wiring.libraryUpdates": "このプロジェクトの部品の別バージョン",
+        "gui.wiring.libraryUpdatesNote": "ここで変更するまで、プロジェクトは保存されたときの部品をそのまま使います。",
         "gui.wiring.menuCopy": "コピー",
         "gui.wiring.menuCut": "切り取り",
         "gui.wiring.menuDuplicate": "複製",
@@ -171,6 +180,7 @@
         "TX goes to the other part's RX.": "TXは相手のパーツのRXにつなぎます。",
         "RX goes to the other part's TX.": "RXは相手のパーツのTXにつなぎます。",
         "SCK goes to SCK, MOSI to MOSI and MISO to MISO on every SPI part.": "どの SPI 部品でも、SCK は SCK に、MOSI は MOSI に、MISO は MISO につなぎます。",
-        "Every SPI part needs a CS pin of its own.": "SPI 部品には、それぞれ専用の CS ピンが必要です。"
+        "Every SPI part needs a CS pin of its own.": "SPI 部品には、それぞれ専用の CS ピンが必要です。",
+        "{a.part} pulls this wire up to {volts} V, but {b} only tolerates {b.limit} V. Feed {a.part} from a supply of {b.limit} V or less.": "{a.part} がこのワイヤーを {volts} V に引き上げますが、{b} が耐えられるのは {b.limit} V までです。{a.part} の電源を {b.limit} V 以下にしてください。"
     }
 }

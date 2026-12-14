@@ -40,6 +40,8 @@
         "gui.wiring.exportFailed": "No se pudo crear la imagen.",
         "gui.wiring.exportParts": "Componentes",
         "gui.wiring.exportPicture": "Guardar como imagen",
+        "gui.wiring.exportPng": "Imagen PNG",
+        "gui.wiring.exportSvg": "Dibujo SVG",
         "gui.wiring.exportTitle": "Cableado de {board}",
         "gui.wiring.fit": "Ver todo",
         "gui.wiring.flip": "Voltear el componente seleccionado",
@@ -64,13 +66,20 @@
         "gui.wiring.libraryGroupCount": "{count, plural, one {# componente} other {# componentes}}",
         "gui.wiring.libraryGroupListed": "Todos en la lista",
         "gui.wiring.libraryLeftOut": "{count, plural, one {Se omitió # componente} other {Se omitieron # componentes}}",
+        "gui.wiring.libraryNoMatch": "Ningún componente coincide con «{query}».",
         "gui.wiring.libraryPartAdd": "Añadir a la lista",
         "gui.wiring.libraryPartListed": "En la lista",
         "gui.wiring.libraryPartToggle": "{name}: {state}",
         "gui.wiring.libraryProject": "Guardados en este proyecto",
         "gui.wiring.libraryProjectNote": "Estos componentes venían con el proyecto. No están en ningún catálogo que hayas añadido.",
+        "gui.wiring.librarySearch": "Buscar componentes",
         "gui.wiring.libraryTitle": "Biblioteca de componentes",
         "gui.wiring.libraryUpdate": "Volver a descargar",
+        "gui.wiring.libraryUpdateChanged": "{name}: {catalogue} ha cambiado este componente sin darle una versión nueva.",
+        "gui.wiring.libraryUpdateUse": "Usar la del catálogo",
+        "gui.wiring.libraryUpdateVersions": "{name}: este proyecto tiene la versión {saved}; {catalogue} tiene la versión {offered}.",
+        "gui.wiring.libraryUpdates": "Otras versiones de componentes de este proyecto",
+        "gui.wiring.libraryUpdatesNote": "El proyecto sigue usando la copia con la que se guardó hasta que la cambies aquí.",
         "gui.wiring.menuCopy": "Copiar",
         "gui.wiring.menuCut": "Cortar",
         "gui.wiring.menuDuplicate": "Duplicar",
@@ -171,6 +180,7 @@
         "TX goes to the other part's RX.": "TX va al RX del otro componente.",
         "RX goes to the other part's TX.": "RX va al TX del otro componente.",
         "SCK goes to SCK, MOSI to MOSI and MISO to MISO on every SPI part.": "SCK va a SCK, MOSI a MOSI y MISO a MISO en cada componente SPI.",
-        "Every SPI part needs a CS pin of its own.": "Cada componente SPI necesita su propio pin CS."
+        "Every SPI part needs a CS pin of its own.": "Cada componente SPI necesita su propio pin CS.",
+        "{a.part} pulls this wire up to {volts} V, but {b} only tolerates {b.limit} V. Feed {a.part} from a supply of {b.limit} V or less.": "{a.part} eleva este cable a {volts} V, pero {b} solo tolera {b.limit} V. Alimenta {a.part} con {b.limit} V como máximo."
     }
 }

@@ -37,6 +37,7 @@ const WiringTab = props => {
         onSettle,
         onUndo,
         past,
+        projectTitle,
         source,
         vm
     } = props;
@@ -93,6 +94,7 @@ const WiringTab = props => {
             catalogues={catalogues}
             diagram={diagram}
             library={library}
+            projectTitle={projectTitle}
             rules={rules}
             onBeforeRemovePart={handleBeforeRemovePart}
             onChange={handleChange}
@@ -118,6 +120,7 @@ WiringTab.propTypes = {
     onSettle: PropTypes.func.isRequired,
     onUndo: PropTypes.func.isRequired,
     past: PropTypes.arrayOf(PropTypes.object).isRequired,
+    projectTitle: PropTypes.string,
     source: PropTypes.string.isRequired,
     vm: PropTypes.instanceOf(VM).isRequired
 };
@@ -127,6 +130,7 @@ const mapStateToProps = state => ({
     diagram: state.scratchGui.wiring.diagram,
     future: state.scratchGui.wiring.future,
     past: state.scratchGui.wiring.past,
+    projectTitle: state.scratchGui.projectTitle,
     source: state.scratchGui.wiring.source
 });
 

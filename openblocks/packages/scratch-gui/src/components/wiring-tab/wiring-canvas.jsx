@@ -188,6 +188,17 @@ const messages = defineMessages({
         defaultMessage: 'Save as picture',
         description: 'Toolbar button on the Wiring tab: saves the diagram with its parts list as an image file'
     },
+    exportPng: {
+        id: 'gui.wiring.exportPng',
+        defaultMessage: 'PNG picture',
+        description: 'Menu item under "Save as picture" on the Wiring tab: saves the diagram as a PNG image'
+    },
+    exportSvg: {
+        id: 'gui.wiring.exportSvg',
+        defaultMessage: 'SVG drawing',
+        description: 'Menu item under "Save as picture" on the Wiring tab: saves the diagram as an SVG drawing, ' +
+            'which stays sharp at any size'
+    },
     canvas: {
         id: 'gui.wiring.canvasLabel',
         defaultMessage: 'Wiring diagram',
@@ -893,6 +904,19 @@ const WiringCanvas = props => {
         </button>
     );
 
+    /** The kinds of picture, in a menu below the toolbar button. */
+    const toggleExportMenu = event => {
+        const wrap = wrapRef.current.getBoundingClientRect();
+        const button = event.currentTarget.getBoundingClientRect();
+        setMenu(open => (open && open.target && open.target.type === 'export' ? null : {
+            target: {type: 'export'},
+            grouped: false,
+            x: button.left - wrap.left,
+            y: (button.bottom - wrap.top) + 6,
+            world: null
+        }));
+    };
+
     const tool = (name, message, onClick, enabled = true, pressed = null) => (
         <button
             type="button"
@@ -1214,7 +1238,7 @@ const WiringCanvas = props => {
                     ))}
                 </select>
                 <span className={styles.toolSeparator} />
-                {tool('picture', messages.exportPicture, () => onExport(svgRef.current), diagram.parts.length > 0)}
+                {tool('picture', messages.exportPicture, toggleExportMenu, diagram.parts.length > 0)}
             </div>
             {tipPin && tipPlace ? (
                 <div
@@ -1241,6 +1265,12 @@ const WiringCanvas = props => {
                             {menuItem(messages.menuSelectAll, onSelectAll, diagram.parts.length > 0)}
                         </React.Fragment>
                     )}
+                    {menu.target && menu.target.type === 'export' ? (
+                        <React.Fragment>
+                            {menuItem(messages.exportPng, () => onExport(svgRef.current, 'png'))}
+                            {menuItem(messages.exportSvg, () => onExport(svgRef.current, 'svg'))}
+                        </React.Fragment>
+                    ) : null}
                     {menu.target && menu.target.type === 'part' ? (
                         <React.Fragment>
                             {menu.grouped ? null : menuItem(messages.menuTurn, onRotate)}

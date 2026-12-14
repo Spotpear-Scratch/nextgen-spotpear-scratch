@@ -1,5 +1,5 @@
 import {loadBundledParts} from '@spotpear/boards';
-import {connectionLines, diagramSvg, partLines} from '../../../../src/lib/wiring/export';
+import {connectionLines, diagramSvg, fileNameFor, partLines} from '../../../../src/lib/wiring/export';
 
 const catalogue = loadBundledParts();
 const part = (id, partId, name, more = {}) => Object.assign({id, part: partId, name, x: 0, y: 0, rotation: 0}, more);
@@ -29,12 +29,38 @@ describe('the parts list of a diagram', () => {
             '1 × acme-gone (Mystery)'
         ]);
     });
-    test('one line per wire, the pins named as the tab names them', () => {
-        const names = {'r1:A': 'Resistor 1 A', 'led:A': 'LED +', 'led:K': 'LED −', 'j1:J': 'Junction 1'};
-        expect(connectionLines(diagram, ref => names[ref])).toEqual([
-            'Resistor 1 A ↔ LED +',
-            'LED − ↔ Junction 1'
+    test('one line per net: a junction joins its wires into one line and is not named itself', () => {
+        const joined = Object.assign({}, diagram, {
+            wires: diagram.wires.concat([
+                {id: 'w3', from: 'j1:J', to: 'r2:A'},
+                {id: 'w4', from: 'r3:A', to: 'j1:J'},
+                {id: 'w5', from: 'gone:X', to: 'r3:B'}
+            ])
+        });
+        expect(connectionLines(joined, catalogue, ref => ref)).toEqual([
+            'r1:A ↔ led:A',
+            'led:K ↔ r2:A ↔ r3:A',
+            'gone:X ↔ r3:B'
         ]);
+        // A wire that only reaches a junction joins nothing yet.
+        expect(connectionLines(diagram, catalogue, ref => ref)).toEqual(['r1:A ↔ led:A']);
+    });
+    test('holes of a breadboard row are one net, read from hole to hole', () => {
+        const board = {
+            version: 1,
+            parts: [part('bb', 'breadboard', 'Breadboard'), part('r1', 'resistor', 'R'), part('led', 'led', 'LED')],
+            wires: [
+                {id: 'w1', from: 'r1:B', to: 'bb:a1'},
+                {id: 'w2', from: 'bb:e1', to: 'led:A'}
+            ]
+        };
+        expect(connectionLines(board, catalogue, ref => ref)).toEqual(['r1:B ↔ bb:a1 ↔ bb:e1 ↔ led:A']);
+    });
+    test('the file is named after the project, without what a file name may not hold', () => {
+        expect(fileNameFor('Wiring of My robot: arm 1/2')).toBe('Wiring of My robot arm 1 2');
+        expect(fileNameFor('  機械の手  ')).toBe('機械の手');
+        expect(fileNameFor('...')).toBe('wiring');
+        expect(fileNameFor(null)).toBe('wiring');
     });
 });
 

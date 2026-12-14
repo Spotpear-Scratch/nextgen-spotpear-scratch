@@ -40,6 +40,8 @@
         "gui.wiring.exportFailed": "無法產生圖片。",
         "gui.wiring.exportParts": "元件",
         "gui.wiring.exportPicture": "儲存為圖片",
+        "gui.wiring.exportPng": "PNG 圖片",
+        "gui.wiring.exportSvg": "SVG 向量圖",
         "gui.wiring.exportTitle": "{board} 的接線圖",
         "gui.wiring.fit": "顯示全部",
         "gui.wiring.flip": "翻轉選取的元件",
@@ -64,13 +66,20 @@
         "gui.wiring.libraryGroupCount": "{count, plural, one {# 個元件} other {# 個元件}}",
         "gui.wiring.libraryGroupListed": "已全部在清單中",
         "gui.wiring.libraryLeftOut": "{count, plural, one {# 個元件沒有加入} other {# 個元件沒有加入}}",
+        "gui.wiring.libraryNoMatch": "沒有與「{query}」相符的元件。",
         "gui.wiring.libraryPartAdd": "加入清單",
         "gui.wiring.libraryPartListed": "已在清單中",
         "gui.wiring.libraryPartToggle": "{name}：{state}",
         "gui.wiring.libraryProject": "儲存在這個專案裡",
         "gui.wiring.libraryProjectNote": "這些元件是專案自帶的，不在你新增的任何目錄裡。",
+        "gui.wiring.librarySearch": "搜尋元件",
         "gui.wiring.libraryTitle": "元件庫",
         "gui.wiring.libraryUpdate": "重新取得",
+        "gui.wiring.libraryUpdateChanged": "{name}：{catalogue} 修改了這個元件，但沒有給出新的版本號。",
+        "gui.wiring.libraryUpdateUse": "改用目錄中的版本",
+        "gui.wiring.libraryUpdateVersions": "{name}：本專案使用版本 {saved}，{catalogue} 提供版本 {offered}。",
+        "gui.wiring.libraryUpdates": "本專案中元件的其他版本",
+        "gui.wiring.libraryUpdatesNote": "在你於此處變更之前，專案會繼續使用儲存時自帶的那一份。",
         "gui.wiring.menuCopy": "複製",
         "gui.wiring.menuCut": "剪下",
         "gui.wiring.menuDuplicate": "複製",
@@ -171,6 +180,7 @@
         "TX goes to the other part's RX.": "TX 接另一個元件的 RX。",
         "RX goes to the other part's TX.": "RX 接另一個元件的 TX。",
         "SCK goes to SCK, MOSI to MOSI and MISO to MISO on every SPI part.": "每個 SPI 元件都是 SCK 接 SCK、MOSI 接 MOSI、MISO 接 MISO。",
-        "Every SPI part needs a CS pin of its own.": "每個 SPI 元件都需要自己的 CS 腳位。"
+        "Every SPI part needs a CS pin of its own.": "每個 SPI 元件都需要自己的 CS 腳位。",
+        "{a.part} pulls this wire up to {volts} V, but {b} only tolerates {b.limit} V. Feed {a.part} from a supply of {b.limit} V or less.": "{a.part} 把這條線上拉到 {volts} V，但 {b} 最多只能承受 {b.limit} V。請給 {a.part} 接不超過 {b.limit} V 的電源。"
     }
 }

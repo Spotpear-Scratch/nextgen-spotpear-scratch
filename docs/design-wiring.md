@@ -212,6 +212,16 @@ is built; `docs/TODO.md` section G says what is done.
     those are used as saved, before what a catalogue offers today, and appear in the library as
     "Saved in this project" when no added catalogue has them.
 
+    Added after stage 7. When an added catalogue has another text for a part the project
+    carries, the library says so at the top ("Motor: this project has version 1, Acme parts has
+    version 2", or that the part changed without a new version) with a button "Use the
+    catalogue's". Nothing changes until it is pressed; then the project's definition is
+    exchanged, every placed part of that kind follows, and it is one step of undo. A wire to a
+    pin the new text no longer has is reported by the checker as a wire without an end. A
+    catalogue is only compared when it is fetched: the editor does not look at sites by itself.
+    The library has a search box: every word typed has to be in a part's name, description, id
+    or category; groups and the "left out" lists are hidden while searching.
+
 ### The Code tab (stage 6)
 
 35. **Pin functions:** a board pin can be given a function before it is wired (I2C SDA, PWM...);
@@ -327,17 +337,29 @@ is built; `docs/TODO.md` section G says what is done.
       and fails for a language that lacks one, cannot be formatted, drops a value or asks for one
       the English text does not have; the same for every checker sentence. A boards test fails
       for a bundled part or group without a name in each language.
-    - **Export.** "Save as picture" on the toolbar downloads `wiring.png`: the drawing as on the
-      canvas (grid, remove buttons, bend handles and a wire in the making left out), a title
-      ("Wiring of SpotPear C3-1.44") and below it two lists, the parts ("2 × Resistor 220 Ω
-      (Resistor 1, Resistor 2)", junctions not counted) and one line per wire ("Servo 1 SIG ↔
-      SpotPear C3-1.44 IO6"). It is built as a stand-alone SVG (computed styles copied onto each
-      element, since a picture has no style sheet) and drawn into a PNG at twice the size. Texts
-      are in the app's language. Not built: a choice of SVG or PDF, a file name taken from the
-      project, and a net-by-net list (a junction appears as an end of its wires).
+    - **Export.** "Save as picture" on the toolbar offers "PNG picture" and "SVG drawing". The
+      picture is the drawing as on the canvas (grid, remove buttons, bend handles and a wire in
+      the making left out), a title ("Wiring of SpotPear C3-1.44") and below it two lists: the
+      parts ("2 × Resistor 220 Ω (Resistor 1, Resistor 2)", junctions not counted) and the
+      connections, one line per net naming every pin a wire ends on ("Servo 1 GND ↔ LED − ↔
+      SpotPear C3-1.44 GND"). A junction is not named, it only joins its wires into one line;
+      the holes of a breadboard row are one net, so a line reads from hole to hole. It is built
+      as a stand-alone SVG (computed styles copied onto each element, since a picture has no
+      style sheet); the PNG is that SVG drawn at twice the size. The file is named after the
+      project ("Wiring of My robot.png"), without the characters a file name may not hold. Texts
+      are in the app's language. Not built: PDF (the SVG prints from a browser).
 
 ## Open
 
 18. **Regulator current ratings** of the boards' 3V3 pads are unknown, so `RAIL-CURRENT` cannot
-    fire on them yet.
-19. Pull-up voltage on open-drain lines (a DS18B20 data line pulled up to 5 V) is not modelled.
+    fire on them yet. The figure is not in this repository (the vendor schematics name no
+    rating); it needs the regulator's part number read off each board. Once known it is one
+    line in the board's `part.yaml` (`3V3: { current: <mA> }`).
+19. Closed: pull-up voltage. A pulled-up line rests at the supply its pull-up is fed from: a
+    resistor from the line to a supply, or a module that says it carries the resistor
+    (`onboard: [pullup]` on its open-drain pins, `i2c-pullups` on SDA and SCL) and is powered
+    from that supply. When a pin on the line tolerates less, the checker warns
+    (`PULLUP-VOLTAGE`, check `pullup-voltage`, level warning as the resistor limits the
+    current): "DS18B20 1 pulls this wire up to 5 V, but SpotPear C3-1.44 IO6 only tolerates
+    3.6 V." A second resistor from the line to ground makes a divider and nothing is said, as
+    the checker does not compute the divided voltage.

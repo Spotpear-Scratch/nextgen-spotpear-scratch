@@ -40,6 +40,8 @@
         "gui.wiring.exportFailed": "Das Bild konnte nicht erstellt werden.",
         "gui.wiring.exportParts": "Bauteile",
         "gui.wiring.exportPicture": "Als Bild speichern",
+        "gui.wiring.exportPng": "PNG-Bild",
+        "gui.wiring.exportSvg": "SVG-Zeichnung",
         "gui.wiring.exportTitle": "Verkabelung von {board}",
         "gui.wiring.fit": "Alles zeigen",
         "gui.wiring.flip": "Gewähltes Bauteil spiegeln",
@@ -64,13 +66,20 @@
         "gui.wiring.libraryGroupCount": "{count, plural, one {# Bauteil} other {# Bauteile}}",
         "gui.wiring.libraryGroupListed": "Alle auf der Liste",
         "gui.wiring.libraryLeftOut": "{count, plural, one {# Bauteil wurde ausgelassen} other {# Bauteile wurden ausgelassen}}",
+        "gui.wiring.libraryNoMatch": "Kein Bauteil passt zu „{query}“.",
         "gui.wiring.libraryPartAdd": "Zur Liste hinzufügen",
         "gui.wiring.libraryPartListed": "Auf der Liste",
         "gui.wiring.libraryPartToggle": "{name}: {state}",
         "gui.wiring.libraryProject": "In diesem Projekt gespeichert",
         "gui.wiring.libraryProjectNote": "Diese Bauteile kamen mit dem Projekt. Sie stehen in keinem Katalog, den du hinzugefügt hast.",
+        "gui.wiring.librarySearch": "Bauteile durchsuchen",
         "gui.wiring.libraryTitle": "Bauteilbibliothek",
         "gui.wiring.libraryUpdate": "Neu laden",
+        "gui.wiring.libraryUpdateChanged": "{name}: {catalogue} hat dieses Bauteil geändert, ohne ihm eine neue Version zu geben.",
+        "gui.wiring.libraryUpdateUse": "Die des Katalogs verwenden",
+        "gui.wiring.libraryUpdateVersions": "{name}: Dieses Projekt hat Version {saved}, {catalogue} hat Version {offered}.",
+        "gui.wiring.libraryUpdates": "Andere Versionen von Bauteilen in diesem Projekt",
+        "gui.wiring.libraryUpdatesNote": "Das Projekt verwendet weiter die Fassung, mit der es gespeichert wurde, bis du es hier änderst.",
         "gui.wiring.menuCopy": "Kopieren",
         "gui.wiring.menuCut": "Ausschneiden",
         "gui.wiring.menuDuplicate": "Duplizieren",
@@ -171,6 +180,7 @@
         "TX goes to the other part's RX.": "TX gehört an RX des anderen Bauteils.",
         "RX goes to the other part's TX.": "RX gehört an TX des anderen Bauteils.",
         "SCK goes to SCK, MOSI to MOSI and MISO to MISO on every SPI part.": "SCK gehört an SCK, MOSI an MOSI und MISO an MISO – bei jedem SPI-Bauteil.",
-        "Every SPI part needs a CS pin of its own.": "Jedes SPI-Bauteil braucht einen eigenen CS-Pin."
+        "Every SPI part needs a CS pin of its own.": "Jedes SPI-Bauteil braucht einen eigenen CS-Pin.",
+        "{a.part} pulls this wire up to {volts} V, but {b} only tolerates {b.limit} V. Feed {a.part} from a supply of {b.limit} V or less.": "{a.part} zieht diese Leitung auf {volts} V hoch, aber {b} verträgt nur {b.limit} V. Versorge {a.part} mit höchstens {b.limit} V."
     }
 }

@@ -152,21 +152,43 @@ const readPart = (source, what) => {
  * @param {?object} definitions - the definitions the open project carries, by part id
  * @param {string} [locale] - the app's language: names and descriptions are given in it where a part or a
  *   catalogue has them (`i18n`)
- * @returns {{catalogue: object, sources: object, categories: object, collections: Array<object>}} the parts by
- *   id; the text of every part that is not bundled; display names of categories; and the parts by where they
- *   came from: `{id, name, description, url, kind, groups, parts, problems}` with `kind` `bundled`, `added`
- *   or `project`
+ * @returns {{catalogue: object, sources: object, categories: object, collections: Array<object>,
+ *   updates: Array<object>}} the parts by id; the text of every part that is not bundled; display names of
+ *   categories; the parts by where they came from: `{id, name, description, url, kind, groups, parts,
+ *   problems}` with `kind` `bundled`, `added` or `project`; and, for a part the project carries in another
+ *   text than a catalogue has it, what the catalogue offers: `{id, name, from, saved, offered, source}` (the
+ *   two versions, and the files to take)
  */
 const buildLibrary = (bundled, bundledIndex, catalogues, definitions, locale = 'en') => {
     const catalogue = Object.assign({}, bundled);
     const sources = {};
     const categories = {};
-    const take = (id, source, what, problems) => {
+    const updates = [];
+    const take = (id, source, what, problems, from = null) => {
         if (bundled[id]) {
             problems.push(`${id}: the part of that name that comes with the editor is used`);
             return false;
         }
-        if (catalogue[id]) return sources[id].yaml === source.yaml;
+        if (catalogue[id]) {
+            if (sources[id].yaml === source.yaml) return true;
+            // The project goes on using its own copy; the catalogue's is offered, not taken.
+            const other = from && projectParts.includes(id) && !updates.some(update => update.id === id) ?
+                readPart(source, what) : null;
+            if (other && other.part && other.part.id === id) {
+                const offer = {yaml: source.yaml};
+                if (source.art) offer.art = source.art;
+                if (source.source) offer.source = source.source;
+                updates.push({
+                    id,
+                    name: other.part.name,
+                    from,
+                    saved: catalogue[id].version,
+                    offered: other.part.version,
+                    source: offer
+                });
+            }
+            return false;
+        }
         const read = readPart(source, what);
         if (read.problem || read.part.id !== id) {
             problems.push(read.problem || `${what}: its id is "${read.part.id}"`);
@@ -182,8 +204,10 @@ const buildLibrary = (bundled, bundledIndex, catalogues, definitions, locale = '
 
     // What the project carries is used as saved, before what a site offers today.
     const projectProblems = [];
-    const projectParts = Object.keys(definitions || {})
-        .filter(id => take(id, definitions[id], `${id} (saved in the project)`, projectProblems));
+    const projectParts = [];
+    Object.keys(definitions || {}).forEach(id => {
+        if (take(id, definitions[id], `${id} (saved in the project)`, projectProblems)) projectParts.push(id);
+    });
 
     const ownIndex = localizeIndex(bundledIndex, locale);
     const collections = [{
@@ -201,7 +225,7 @@ const buildLibrary = (bundled, bundledIndex, catalogues, definitions, locale = '
         const added = localizeIndex(stored, locale);
         const problems = [...(added.problems || [])];
         const parts = added.parts
-            .filter(entry => take(entry.id, entry, `${entry.id} (${added.name})`, problems))
+            .filter(entry => take(entry.id, entry, `${entry.id} (${added.name})`, problems, added.name))
             .map(entry => entry.id);
         parts.forEach(id => offered.add(id));
         Object.assign(categories, added.categories);
@@ -231,7 +255,34 @@ const buildLibrary = (bundled, bundledIndex, catalogues, definitions, locale = '
     Object.keys(catalogue).forEach(id => {
         catalogue[id] = localizePart(catalogue[id], locale);
     });
-    return {catalogue, sources, categories, collections};
+    return {catalogue, sources, categories, collections, updates};
+};
+
+/**
+ * Makes a project use the text a catalogue offers for a part it carries. Every placed part of that kind follows:
+ * a wire to a pin the new text no longer has is left for the checker to report.
+ * @param {object} diagram - the diagram
+ * @param {{id: string, offered: string, source: object}} update - one of `buildLibrary`'s `updates`
+ * @returns {object} the diagram with the part's definition exchanged
+ */
+const applyUpdate = (diagram, update) => Object.assign({}, diagram, {
+    definitions: Object.assign({}, diagram.definitions, {[update.id]: update.source}),
+    parts: diagram.parts.map(instance => (
+        instance.part === update.id ? Object.assign({}, instance, {version: update.offered}) : instance
+    ))
+});
+
+/**
+ * Whether a part answers a search: every word typed is in its name, its description, its id or its category.
+ * @param {object} part - a part definition
+ * @param {string} categoryName - the name of its category as shown
+ * @param {string} query - what was typed
+ * @returns {boolean} true when it does, and for an empty search
+ */
+const partMatches = (part, categoryName, query) => {
+    const text = [part.name, part.description, part.id, categoryName].join(' ').toLocaleLowerCase();
+    return query.toLocaleLowerCase().split(/\s+/)
+        .every(word => text.includes(word));
 };
 
 /**
@@ -255,4 +306,6 @@ const syncDefinitions = (diagram, sources) => {
     return synced;
 };
 
-export {CATALOGUES_KEY, HIDDEN_KEY, buildLibrary, fetchCatalogue, indexAddress, syncDefinitions};
+export {
+    CATALOGUES_KEY, HIDDEN_KEY, applyUpdate, buildLibrary, fetchCatalogue, indexAddress, partMatches, syncDefinitions
+};

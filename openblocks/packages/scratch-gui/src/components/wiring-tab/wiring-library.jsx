@@ -10,7 +10,7 @@ import React, {useState} from 'react';
 import {defineMessages, useIntl} from 'react-intl';
 
 import Modal from '../../containers/modal.jsx';
-import {HIDDEN_KEY, fetchCatalogue} from '../../lib/wiring/library';
+import {HIDDEN_KEY, fetchCatalogue, partMatches} from '../../lib/wiring/library';
 import {usePreference} from '../../lib/wiring/preferences';
 import {CATEGORY_MESSAGES, Thumbnail} from './part-catalogue.jsx';
 import WiringIcon from './wiring-icons.jsx';
@@ -103,15 +103,53 @@ const messages = defineMessages({
         defaultMessage: '{name}: {state}',
         description: 'Accessibility label of the button that puts a part on the parts list or takes it off'
     },
+    search: {
+        id: 'gui.wiring.librarySearch',
+        defaultMessage: 'Search the parts',
+        description: 'Label and placeholder of the search box of the parts library'
+    },
+    noMatch: {
+        id: 'gui.wiring.libraryNoMatch',
+        defaultMessage: 'No part matches "{query}".',
+        description: 'Shown in the parts library when the search finds nothing'
+    },
+    updates: {
+        id: 'gui.wiring.libraryUpdates',
+        defaultMessage: 'Other versions of parts in this project',
+        description: 'Heading in the parts library: parts the project carries its own copy of, for which a ' +
+            'catalogue has a different description'
+    },
+    updatesNote: {
+        id: 'gui.wiring.libraryUpdatesNote',
+        defaultMessage: 'The project goes on using the copy it was saved with until you change it here.',
+        description: 'Note under the heading of the parts a catalogue has another version of'
+    },
+    updateVersions: {
+        id: 'gui.wiring.libraryUpdateVersions',
+        defaultMessage: '{name}: this project has version {saved}, {catalogue} has version {offered}.',
+        description: 'A part the project carries in one version and a parts catalogue offers in another'
+    },
+    updateChanged: {
+        id: 'gui.wiring.libraryUpdateChanged',
+        defaultMessage: '{name}: {catalogue} has changed this part without giving it a new version.',
+        description: 'A part the project carries whose description in a parts catalogue differs, with the same ' +
+            'version number'
+    },
+    updateUse: {
+        id: 'gui.wiring.libraryUpdateUse',
+        defaultMessage: 'Use the catalogue\'s',
+        description: 'Button: make the project use the version of a part that the parts catalogue has'
+    },
     close: {id: 'gui.wiring.libraryClose', defaultMessage: 'Done', description: 'Button: close the parts library'}
 });
 
-const WiringLibrary = ({catalogues, library, onChangeCatalogues, onClose}) => {
+const WiringLibrary = ({catalogues, library, onChangeCatalogues, onClose, onUpdatePart}) => {
     const intl = useIntl();
     const [hidden, setHidden] = usePreference(HIDDEN_KEY, []);
     const [address, setAddress] = useState('');
     const [status, setStatus] = useState(null);
-    const {catalogue, categories, collections} = library;
+    const [query, setQuery] = useState('');
+    const {catalogue, categories, collections, updates} = library;
 
     const show = ids => setHidden(hidden.filter(id => !ids.includes(id)));
     const toggle = id => setHidden(hidden.includes(id) ? hidden.filter(other => other !== id) : [...hidden, id]);
@@ -134,6 +172,14 @@ const WiringLibrary = ({catalogues, library, onChangeCatalogues, onClose}) => {
         if (CATEGORY_MESSAGES[id]) return intl.formatMessage(CATEGORY_MESSAGES[id]);
         return categories[id] || id;
     };
+
+    const search = query.trim();
+    const found = id => Boolean(catalogue[id]) &&
+        partMatches(catalogue[id], categoryName(catalogue[id].category || 'other'), search);
+    const shown = collections
+        .map(collection => Object.assign({}, collection, {parts: collection.parts.filter(found)}))
+        // While searching, a collection without a match is left out; its problems are not what was asked for.
+        .filter(collection => !search || collection.parts.length);
 
     return (
         <Modal
@@ -197,7 +243,58 @@ const WiringLibrary = ({catalogues, library, onChangeCatalogues, onClose}) => {
                         </p>
                     ) : null}
                 </form>
-                {collections.map(collection => (
+                <input
+                    className={styles.textInput}
+                    type="search"
+                    aria-label={intl.formatMessage(messages.search)}
+                    placeholder={intl.formatMessage(messages.search)}
+                    value={query}
+                    onChange={event => setQuery(event.target.value)}
+                />
+                {updates.length && !search ? (
+                    <section
+                        className={styles.libraryUpdates}
+                        data-testid="wiring-library-updates"
+                    >
+                        <h3 className={styles.libraryName}>{intl.formatMessage(messages.updates)}</h3>
+                        <span className={styles.muted}>{intl.formatMessage(messages.updatesNote)}</span>
+                        {updates.map(update => (
+                            <div
+                                key={update.id}
+                                className={styles.libraryUpdate}
+                            >
+                                <span>
+                                    {intl.formatMessage(
+                                        update.saved === update.offered ?
+                                            messages.updateChanged : messages.updateVersions,
+                                        {
+                                            name: update.name,
+                                            catalogue: update.from,
+                                            saved: update.saved,
+                                            offered: update.offered
+                                        }
+                                    )}
+                                </span>
+                                <button
+                                    type="button"
+                                    className={styles.paneButton}
+                                    onClick={() => onUpdatePart(update)}
+                                >
+                                    {intl.formatMessage(messages.updateUse)}
+                                </button>
+                            </div>
+                        ))}
+                    </section>
+                ) : null}
+                {search && !shown.length ? (
+                    <p
+                        className={styles.libraryStatus}
+                        role="status"
+                    >
+                        {intl.formatMessage(messages.noMatch, {query: search})}
+                    </p>
+                ) : null}
+                {shown.map(collection => (
                     <section
                         key={`${collection.kind}:${collection.url || collection.id}`}
                         className={styles.librarySection}
@@ -235,7 +332,7 @@ const WiringLibrary = ({catalogues, library, onChangeCatalogues, onClose}) => {
                                 </div>
                             ) : null}
                         </header>
-                        {collection.problems.length ? (
+                        {collection.problems.length && !search ? (
                             <details className={styles.libraryProblems}>
                                 <summary>
                                     {intl.formatMessage(messages.leftOut, {count: collection.problems.length})}
@@ -245,7 +342,7 @@ const WiringLibrary = ({catalogues, library, onChangeCatalogues, onClose}) => {
                                 </ul>
                             </details>
                         ) : null}
-                        {collection.groups.length ? (
+                        {collection.groups.length && !search ? (
                             <div className={styles.libraryGroups}>
                                 {collection.groups.map(group => {
                                     const missing = group.parts.filter(id => hidden.includes(id));
@@ -275,7 +372,7 @@ const WiringLibrary = ({catalogues, library, onChangeCatalogues, onClose}) => {
                             </div>
                         ) : null}
                         <div className={styles.libraryParts}>
-                            {collection.parts.filter(id => catalogue[id]).map(id => {
+                            {collection.parts.map(id => {
                                 const part = catalogue[id];
                                 const listed = !hidden.includes(id);
                                 const state = intl.formatMessage(listed ? messages.partListed : messages.partAdd);
@@ -340,10 +437,12 @@ WiringLibrary.propTypes = {
     library: PropTypes.shape({
         catalogue: PropTypes.objectOf(PropTypes.object),
         categories: PropTypes.objectOf(PropTypes.string),
-        collections: PropTypes.arrayOf(PropTypes.object)
+        collections: PropTypes.arrayOf(PropTypes.object),
+        updates: PropTypes.arrayOf(PropTypes.object)
     }).isRequired,
     onChangeCatalogues: PropTypes.func.isRequired,
-    onClose: PropTypes.func.isRequired
+    onClose: PropTypes.func.isRequired,
+    onUpdatePart: PropTypes.func.isRequired
 };
 
 export default WiringLibrary;

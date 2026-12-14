@@ -39,7 +39,8 @@ import {
     wireColorFor
 } from '../../lib/wiring/diagram';
 import {copyItems, pasteItems, readClipboard, writeClipboard} from '../../lib/wiring/clipboard';
-import {connectionLines, partLines, saveDiagramPicture} from '../../lib/wiring/export';
+import {connectionLines, fileNameFor, partLines, saveDiagramPicture} from '../../lib/wiring/export';
+import {applyUpdate} from '../../lib/wiring/library';
 import {translateVerdicts} from '../../lib/spotpear-l10n';
 import PartCatalogue from './part-catalogue.jsx';
 import WiringLibrary from './wiring-library.jsx';
@@ -143,6 +144,7 @@ const WiringTab = props => {
         onChooseBoard,
         onRedo,
         onUndo,
+        projectTitle,
         rules
     } = props;
     const intl = useIntl();
@@ -269,19 +271,21 @@ const WiringTab = props => {
         return true;
     };
 
-    /** The drawing as it is on the canvas, with what to collect and what to join, as a PNG file. */
-    const handleExport = svg => {
+    /** The drawing as it is on the canvas, with what to collect and what to join, as a PNG or SVG file. */
+    const handleExport = (svg, format) => {
         select(null);
         const texts = {
             title: intl.formatMessage(messages.exportTitle, {board: boardName}),
             partsTitle: intl.formatMessage(messages.exportParts),
             parts: partLines(diagram, catalogue),
             connectionsTitle: intl.formatMessage(messages.exportConnections),
-            connections: connectionLines(diagram, nameOfPin)
+            connections: connectionLines(diagram, catalogue, nameOfPin)
         };
         // Two frames later the selection's highlight has left the drawing that is copied.
         requestAnimationFrame(() => requestAnimationFrame(() => {
-            saveDiagramPicture(svg, diagram, catalogue, texts, 'wiring').catch(() => {
+            // Named after the project, so the pictures of several projects do not replace each other.
+            const name = fileNameFor(intl.formatMessage(messages.exportTitle, {board: projectTitle || boardName}));
+            saveDiagramPicture(svg, diagram, catalogue, texts, name, format).catch(() => {
                 setToast({level: 'refuse', message: intl.formatMessage(messages.exportFailed), code: null});
             });
         }));
@@ -409,6 +413,7 @@ const WiringTab = props => {
                     library={library}
                     onChangeCatalogues={onChangeCatalogues}
                     onClose={() => setLibraryOpen(false)}
+                    onUpdatePart={update => onChange(applyUpdate(diagram, update))}
                 />
             ) : null}
             <div className={styles.middle}>
@@ -522,6 +527,7 @@ WiringTab.propTypes = {
     }).isRequired,
     onBeforeRemovePart: PropTypes.func.isRequired,
     onChangeCatalogues: PropTypes.func.isRequired,
+    projectTitle: PropTypes.string,
     diagram: PropTypes.shape({
         parts: PropTypes.arrayOf(PropTypes.object),
         wires: PropTypes.arrayOf(PropTypes.object)
