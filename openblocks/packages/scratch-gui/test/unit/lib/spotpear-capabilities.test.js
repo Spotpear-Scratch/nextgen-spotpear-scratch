@@ -1,7 +1,8 @@
 /**
- * OpenBlock / SpotPear: the board banner text derived from the connect-policy result.
+ * OpenBlock / SpotPear: the board banner text derived from the connect-policy result, and why an upload is
+ * refused.
  */
-import {bannerFor, firmwareNoteCleared} from '../../../src/lib/spotpear-capabilities';
+import {bannerFor, firmwareNoteCleared, uploadBlockedReason} from '../../../src/lib/spotpear-capabilities';
 
 const compatible = overrides => Object.assign({
     state: 'compatible',
@@ -66,5 +67,22 @@ describe('firmwareNoteCleared', () => {
         expect(firmwareNoteCleared(compatible({firmwareVersion: null}))).toBe(false);
         expect(firmwareNoteCleared(compatible({expectedVersion: ''}))).toBe(false);
         expect(firmwareNoteCleared(null)).toBe(false);
+    });
+});
+
+describe('uploadBlockedReason', () => {
+    const vmWith = (reasons, wiring) => ({
+        runtime: {capabilities: {uploadBlock: () => ({blocked: reasons.length > 0, reasons, opcodes: []})}},
+        wiringBlockers: () => wiring
+    });
+
+    test('nothing in the way: the upload may start', () => {
+        expect(uploadBlockedReason(vmWith([], []))).toBeNull();
+    });
+
+    test('a wiring finding of level error stops the upload, named as coming from the wiring', () => {
+        expect(uploadBlockedReason(vmWith([], ['Servo 1 has no power.']))).toBe('Wiring: Servo 1 has no power.');
+        expect(uploadBlockedReason(vmWith(['the board lacks pwm'], ['Servo 1 has no power.'])))
+            .toBe('the board lacks pwm\nWiring: Servo 1 has no power.');
     });
 });

@@ -36,6 +36,7 @@ const CHECK_LEVELS: Record<CheckName, Level> = {
   'must-connect': 'error',
   'i2c-address-clash': 'error',
   'i2c-pullup': 'info',
+  'reserved-pin': 'warning',
   capability: 'refuse',
   'signal-clash': 'refuse',
   'reversed-polarity': 'warning',
@@ -291,6 +292,27 @@ function checkNet(net: Net, ctx: Context): Verdict[] {
             }),
           )
         }
+      }
+    }
+  }
+
+  const reservedLevel = levelOf(rules, 'reserved-pin')
+  if (reservedLevel) {
+    for (const b of members) {
+      const kept = b.part.kind === 'board' ? b.instance.functions?.[b.pin.id] : undefined
+      if (kept === undefined) continue
+      for (const m of members) {
+        const cap = m.pin.role && m.part.kind !== 'board' ? signalOf(rules, m.pin.role).needs : undefined
+        if (cap === undefined || cap === kept) continue
+        out.push(
+          verdict(
+            'PIN-KEPT',
+            reservedLevel,
+            '{b} is kept for {kept}, but {a} needs {cap}. Change what the pin is for, or pick another pin.',
+            [m, b],
+            { ...pinValues('a', m), ...pinValues('b', b), cap, kept },
+          ),
+        )
       }
     }
   }

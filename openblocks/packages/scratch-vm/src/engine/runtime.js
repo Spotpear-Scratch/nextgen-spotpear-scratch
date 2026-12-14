@@ -743,6 +743,15 @@ class Runtime extends EventEmitter {
     }
 
     /**
+     * OpenBlock / SpotPear: the project's wiring diagram is another one (edited on the Wiring tab, or brought by
+     * a project). Payload: the diagram or null.
+     * @constant {string}
+     */
+    static get WIRING_CHANGED () {
+        return 'WIRING_CHANGED';
+    }
+
+    /**
      * OpenBlock / SpotPear: a new capability report is available. Payload: the report (`@spotpear/boards`).
      * @constant {string}
      */

@@ -205,6 +205,16 @@ class ExtensionManager {
     }
 
     /**
+     * OpenBlock / SpotPear: the object of the loaded device (its `getInfo()` and menu methods).
+     * @returns {?object} the device, or null when none is loaded
+     */
+    loadedDeviceObject () {
+        const {deviceId} = this.runtime.getDevice();
+        if (!deviceId || !this._loadedDevice.has(deviceId)) return null;
+        return dispatch.services[this._loadedDevice.get(deviceId)] || null;
+    }
+
+    /**
      * Unload the current device, if any.
      */
     clearDevice () {

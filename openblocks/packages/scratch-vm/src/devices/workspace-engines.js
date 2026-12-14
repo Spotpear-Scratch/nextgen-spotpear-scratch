@@ -6,7 +6,8 @@
  * target, so the plan is computed here, without the GUI (`scratch-gui/src/lib/spotpear-pin-plan.js` walks the
  * Blockly workspace for the badges; both feed the same `computePinPlan`).
  */
-const {computePinPlan, engineItems, planMeta} = require('@spotpear/boards');
+const {computeWiredPinPlan, engineItems, planMeta} = require('@spotpear/boards');
+const {wiringCode} = require('./wiring');
 
 /**
  * The text of an argument of a VM block: its field, the first field of the shadow in its input, or null when a
@@ -69,19 +70,29 @@ const metaOf = (runtime, manifest, boardBlocks) => {
 };
 
 /**
- * The engine instances that exist for a target's blocks: the manifest's implicit and built-in ones and those
- * the enable blocks create.
+ * The pin plan of a target's blocks on the board as it is wired (`computeWiredPinPlan`, @spotpear/boards).
+ * @param {Runtime} runtime - the runtime
+ * @param {object} manifest - the board manifest
+ * @param {object} boardBlocks - the board's catalogue
+ * @param {?object} target - the target whose blocks are the workspace (null: no blocks)
+ * @returns {object} the plan, with the engines that come from the wiring (`wired`)
+ */
+const planOf = (runtime, manifest, boardBlocks, target) => {
+    const meta = metaOf(runtime, manifest, boardBlocks);
+    return computeWiredPinPlan(planBlocksOfTarget(target, meta), meta, manifest, wiringCode(runtime, manifest.id));
+};
+
+/**
+ * The engine instances that exist for a target's blocks: the manifest's implicit and built-in ones, those the
+ * enable blocks create and those of the buses the wiring implies.
  * @param {Runtime} runtime - the runtime
  * @param {object} manifest - the board manifest
  * @param {object} boardBlocks - the board's catalogue
  * @param {?object} target - the target whose blocks are the workspace (null: the manifest's only)
  * @returns {Array.<{protocol: string, n: number}>} the instances
  */
-const existingEngines = (runtime, manifest, boardBlocks, target) => {
-    const meta = metaOf(runtime, manifest, boardBlocks);
-    return computePinPlan(planBlocksOfTarget(target, meta), meta, manifest).engines
-        .map(engine => ({protocol: engine.protocol, n: engine.n}));
-};
+const existingEngines = (runtime, manifest, boardBlocks, target) =>
+    planOf(runtime, manifest, boardBlocks, target).engines.map(engine => ({protocol: engine.protocol, n: engine.n}));
 
 /**
  * The items of an `engines:<protocol>:enabled` menu for a target's blocks.
@@ -90,9 +101,16 @@ const existingEngines = (runtime, manifest, boardBlocks, target) => {
  * @param {object} boardBlocks - the board's catalogue
  * @param {string} protocol - the protocol, or `audio` for the sound outputs
  * @param {?object} target - the target whose blocks are the workspace
- * @returns {Array.<{text: string, value: string}>} the items (a placeholder when none exists)
+ * @returns {Array.<{text: string, value: string}>} the items (a placeholder when none exists); an engine that
+ * carries parts of the wiring diagram is listed with their names (`#1 (BMP280 1)`)
  */
-const enabledEngineItems = (runtime, manifest, boardBlocks, protocol, target) =>
-    engineItems(protocol, existingEngines(runtime, manifest, boardBlocks, target), manifest);
+const enabledEngineItems = (runtime, manifest, boardBlocks, protocol, target) => {
+    const plan = planOf(runtime, manifest, boardBlocks, target);
+    const existing = plan.engines.map(engine => ({protocol: engine.protocol, n: engine.n}));
+    return engineItems(protocol, existing, manifest).map(item => {
+        const wired = plan.wired.find(engine => engine.protocol === protocol && String(engine.n) === item.value);
+        return wired ? {text: `${item.text} (${wired.names.join(', ')})`, value: item.value} : item;
+    });
+};
 
 module.exports = {argumentText, planBlocksOfTarget, existingEngines, enabledEngineItems};

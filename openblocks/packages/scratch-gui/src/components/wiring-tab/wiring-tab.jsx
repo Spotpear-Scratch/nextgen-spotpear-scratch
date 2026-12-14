@@ -33,6 +33,7 @@ import {
     removeWire,
     renamePart,
     rotatePart,
+    setPinFunction,
     splitWire,
     wireColorFor
 } from '../../lib/wiring/diagram';
@@ -100,6 +101,7 @@ const WiringTab = props => {
         catalogues,
         diagram,
         library,
+        onBeforeRemovePart,
         onChange,
         onChangeCatalogues,
         onChooseBoard,
@@ -218,10 +220,16 @@ const WiringTab = props => {
         select({type: 'part', id: added.id});
     };
 
+    // The board stays; a part that blocks of the program name is only removed once the person agreed.
+    const handleRemovePart = id => {
+        const instance = id === BOARD_INSTANCE ? null : diagram.parts.find(p => p.id === id);
+        if (instance && onBeforeRemovePart(instance)) onChange(removePart(diagram, id, catalogue));
+    };
+
     const handleDelete = () => {
         if (!selection) return;
         if (selection.type === 'wire') onChange(removeWire(diagram, selection.id));
-        else if (selection.id !== BOARD_INSTANCE) onChange(removePart(diagram, selection.id, catalogue));
+        else handleRemovePart(selection.id);
     };
 
     const handleRotate = () => {
@@ -238,10 +246,6 @@ const WiringTab = props => {
         if (!copied.id) return;
         onChange(copied.diagram);
         select({type: 'part', id: copied.id});
-    };
-
-    const handleRemovePart = id => {
-        if (id !== BOARD_INSTANCE) onChange(removePart(diagram, id, catalogue));
     };
 
     const handlePointOut = verdict => {
@@ -361,6 +365,7 @@ const WiringTab = props => {
                 selection={selection}
                 onColorWire={(id, color) => onChange(colorWire(diagram, id, color))}
                 onConfigure={(id, key, value) => onChange(configurePart(diagram, id, key, value))}
+                onPinFunction={(id, pin, capability) => onChange(setPinFunction(diagram, id, pin, capability))}
                 onDelete={handleDelete}
                 onDuplicate={handleDuplicate}
                 onFlip={handleFlip}
@@ -382,6 +387,7 @@ WiringTab.propTypes = {
         categories: PropTypes.objectOf(PropTypes.string),
         collections: PropTypes.arrayOf(PropTypes.object)
     }).isRequired,
+    onBeforeRemovePart: PropTypes.func.isRequired,
     onChangeCatalogues: PropTypes.func.isRequired,
     diagram: PropTypes.shape({
         parts: PropTypes.arrayOf(PropTypes.object),

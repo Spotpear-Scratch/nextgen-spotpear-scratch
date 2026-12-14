@@ -5,6 +5,7 @@
  */
 import PropTypes from 'prop-types';
 import React, {useCallback, useEffect, useMemo} from 'react';
+import {defineMessages, useIntl} from 'react-intl';
 import {connect} from 'react-redux';
 import VM from '@scratch/scratch-vm';
 import {bundledRules, loadBundledIndex, loadBundledParts} from '@spotpear/boards';
@@ -16,6 +17,14 @@ import {CATALOGUES_KEY, buildLibrary, syncDefinitions} from '../lib/wiring/libra
 import {usePreference} from '../lib/wiring/preferences';
 import {openDeviceLibrary} from '../reducers/modals';
 import {changeWiring, redoWiring, settleWiring, undoWiring} from '../reducers/wiring';
+
+const messages = defineMessages({
+    stillUsed: {
+        id: 'gui.wiring.partStillUsed',
+        defaultMessage: 'Code blocks still use {name}. Remove it anyway?',
+        description: 'Question before a part is removed from the wiring diagram while blocks of the program name it'
+    }
+});
 
 const WiringTab = props => {
     const {
@@ -40,6 +49,15 @@ const WiringTab = props => {
     const {catalogue, sources} = library;
     // A placed part that is not bundled is saved with the project, so the project opens without its site.
     const handleChange = useCallback(next => onChange(syncDefinitions(next, sources)), [onChange, sources]);
+    const intl = useIntl();
+    // Blocks that name the part ("Servo 1") name the pin it was wired to once it is gone.
+    const handleBeforeRemovePart = useCallback(instance => {
+        if (!vm.wiringPartUses(instance.id)) return true;
+        const question = intl.formatMessage(messages.stillUsed, {name: instance.name});
+        if (!window.confirm(question)) return false; // eslint-disable-line no-alert
+        vm.releaseWiringPart(instance.id);
+        return true;
+    }, [intl, vm]);
     const board = deviceId ? vm.runtime.boards.get(vm.runtime.analysisRealDeviceId(deviceId)) : null;
     const boardPartId = board && catalogue[board.id] ? board.id : null;
 
@@ -76,6 +94,7 @@ const WiringTab = props => {
             diagram={diagram}
             library={library}
             rules={rules}
+            onBeforeRemovePart={handleBeforeRemovePart}
             onChange={handleChange}
             onChangeCatalogues={setCatalogues}
             onChooseBoard={onChooseBoard}

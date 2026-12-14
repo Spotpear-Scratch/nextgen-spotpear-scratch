@@ -139,7 +139,9 @@ const ensureBoard = (diagram, catalogue, boardPartId) => {
         return Object.assign({}, diagram, {parts: [board, ...diagram.parts]});
     }
     const renamed = catalogue[current.part] && current.name !== catalogue[current.part].name;
-    const board = Object.assign({}, current, {part: boardPartId, name: renamed ? current.name : boardPart.name});
+    // What the pins were kept for belongs to the board that leaves.
+    const {functions, ...kept} = current; // eslint-disable-line no-unused-vars
+    const board = Object.assign(kept, {part: boardPartId, name: renamed ? current.name : boardPart.name});
     const gone = ref => ref.startsWith(`${BOARD_INSTANCE}:`) && !boardPart.pins[ref.slice(BOARD_INSTANCE.length + 1)];
     return Object.assign({}, diagram, {
         parts: diagram.parts.map(p => (p === current ? board : p)),
@@ -262,6 +264,25 @@ const duplicatePart = (diagram, catalogue, id) => {
 const configurePart = (diagram, id, key, value) => withPart(diagram, id, p => ({
     config: Object.assign({}, p.config, {[key]: value})
 }));
+
+/**
+ * Keeps a board's pin for one use (I2C, PWM...), or frees it again (decision 35).
+ * @param {object} diagram - the diagram
+ * @param {string} id - the board's instance
+ * @param {string} pin - the pin's id
+ * @param {?string} capability - one of the pin's capabilities, or null for any use
+ * @returns {object} the new diagram
+ */
+const setPinFunction = (diagram, id, pin, capability) => Object.assign({}, diagram, {
+    parts: diagram.parts.map(p => {
+        if (p.id !== id) return p;
+        const {functions: before, ...rest} = p;
+        const functions = Object.assign({}, before);
+        if (capability) functions[pin] = capability;
+        else delete functions[pin];
+        return Object.keys(functions).length ? Object.assign(rest, {functions}) : rest;
+    })
+});
 
 /**
  * @param {object} diagram - the diagram
@@ -414,7 +435,7 @@ const colorWire = (diagram, id, color) => Object.assign({}, diagram, {
  * @returns {?object} the diagram to save, or null
  */
 const diagramToSave = diagram => (
-    diagram.wires.length || diagram.parts.some(p => p.id !== BOARD_INSTANCE) ? diagram : null
+    diagram.wires.length || diagram.parts.some(p => p.id !== BOARD_INSTANCE || p.functions) ? diagram : null
 );
 
 export {
@@ -428,6 +449,7 @@ export {
     boundsOf,
     colorWire,
     configurePart,
+    setPinFunction,
     diagramToSave,
     duplicatePart,
     emptyDiagram,

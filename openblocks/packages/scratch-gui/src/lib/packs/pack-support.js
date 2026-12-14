@@ -3,10 +3,12 @@
  *  - the VM's `packResolver` (how a project's recorded packs are found: bundled, then the browser store),
  *  - the hats and shadows of every pack registered from now on (`PACK_ADDED`), defined before the VM appends the
  *    pack's categories to the device so the toolbox never references an undefined block type,
- *  - the packs remembered in this browser, registered again.
+ *  - the packs remembered in this browser, registered again,
+ *  - the packs of the parts on the wiring diagram, loaded as the parts are placed (`installWiringPacks`).
  */
 import log from '../log';
 import {defineBoardScratchBlocks} from '../boards/scratch-blocks';
+import {installWiringPacks} from '../wiring/packs';
 import {registerCachedPacks, resolveRecordedPack} from './pack-loader';
 
 const installed = new WeakSet();
@@ -27,6 +29,7 @@ const installPackSupport = (ScratchBlocks, vm) => {
             log.warn(`Could not define the blocks of pack ${entry.id}`, err);
         }
     });
+    installWiringPacks(vm);
     return registerCachedPacks(vm).catch(err => {
         log.warn('Could not register the remembered packs', err);
         return [];

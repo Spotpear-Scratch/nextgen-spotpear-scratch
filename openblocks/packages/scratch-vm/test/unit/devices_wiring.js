@@ -68,3 +68,146 @@ test('a project is saved with its diagram and brings it back', async t => {
     t.equal(loaded[1], null);
     t.end();
 });
+
+// ---- The Code tab reads the diagram (docs/design-wiring.md decision 36) ----
+
+const {getBundledPack} = require('@spotpear/boards');
+const {enabledEngineItems} = require('../../src/devices/workspace-engines');
+
+const servoPack = getBundledPack('c3-header-servo');
+
+/**
+ * A VM with the C3 loaded and the servo pack registered.
+ * @returns {Promise<VirtualMachine>} the VM
+ */
+const wiredVM = async () => {
+    const vm = new VirtualMachine();
+    vm.attachStorage(makeTestStorage());
+    await vm.loadProject(readFileToBuffer(defaultProject));
+    await vm.extensionManager.loadDeviceURL('spotpear');
+    vm.addBlockPack(servoPack.pack, servoPack.blocks, {source: 'bundled'});
+    return vm;
+};
+
+/**
+ * Put a "servo to 90 degrees" block whose pin menu holds a value on the editing target.
+ * @param {VirtualMachine} vm - the VM
+ * @param {string} value - the pin menu's value
+ * @returns {object} the menu block's record
+ */
+const addServoBlock = (vm, value) => {
+    const blocks = vm.editingTarget.blocks;
+    blocks.createBlock({
+        id: 'angle',
+        opcode: 'spotpear_servo_angle',
+        parent: null,
+        next: null,
+        shadow: false,
+        topLevel: true,
+        inputs: {PIN: {name: 'PIN', block: 'menu', shadow: 'menu'}},
+        fields: {}
+    });
+    blocks.createBlock({
+        id: 'menu',
+        opcode: 'spotpear_servo_menu_pins',
+        parent: 'angle',
+        next: null,
+        shadow: true,
+        topLevel: false,
+        inputs: {},
+        fields: {pins: {name: 'pins', value}}
+    });
+    return blocks.getBlock('menu');
+};
+
+const POWERED = {
+    version: 1,
+    parts: DIAGRAM.parts,
+    wires: DIAGRAM.wires.concat([
+        {id: 'w2', from: 'board:GND', to: 'servo1:GND'},
+        {id: 'w3', from: 'board:5V', to: 'servo1:V+'}
+    ])
+};
+
+test('a pin menu of the servo pack names the placed servo; the board\'s own menus do not', async t => {
+    const vm = await wiredVM();
+    const device = vm.extensionManager.loadedDeviceObject();
+    const menuOf = (categoryId, name) => {
+        const category = device.getInfo().find(c => c.id === categoryId);
+        return device[category.menus[name].items]();
+    };
+    t.same(menuOf('servo', 'pins').map(item => item.text), ['IO1', 'IO6', 'IO7', 'IO20', 'IO21']);
+    const changes = [];
+    vm.on(Runtime.WIRING_CHANGED, diagram => changes.push(diagram));
+    vm.setWiring(POWERED);
+    t.same(changes, [POWERED]);
+    t.same(menuOf('servo', 'pins')[0], {text: 'Servo 1', value: '@servo1:SIG'});
+    t.same(menuOf('pin', 'pins').map(item => item.text), ['IO1', 'IO6', 'IO7', 'IO20', 'IO21']);
+    t.same(vm.wiringCode().packs, ['c3-header-servo']);
+    t.same(vm.wiringBlockers(), []);
+    t.end();
+});
+
+test('a wiring finding of level error stops the upload with its sentence', async t => {
+    const vm = await wiredVM();
+    vm.setWiring(DIAGRAM); // the servo has its signal wire, but no power
+    const blockers = vm.wiringBlockers();
+    t.ok(blockers.length > 0);
+    t.match(blockers[0], /Servo 1/);
+    vm.setWiring(null);
+    t.same(vm.wiringBlockers(), []);
+    t.end();
+});
+
+test('a diagram drawn for another board is not read for this one', async t => {
+    const vm = await wiredVM();
+    const other = Object.assign({}, POWERED, {
+        parts: POWERED.parts.map(p => (p.id === 'board' ? Object.assign({}, p, {part: 'spotpear-s3-lcd-128-box'}) : p))
+    });
+    vm.setWiring(other);
+    t.same(vm.wiringCode().pins, []);
+    t.same(vm.wiringBlockers(), []);
+    t.end();
+});
+
+test('removing a part: the blocks that name it are counted, then name the pin it was wired to', async t => {
+    const vm = await wiredVM();
+    vm.setWiring(POWERED);
+    const menu = addServoBlock(vm, '@servo1:SIG');
+    t.equal(vm.wiringPartUses('servo1'), 1);
+    t.equal(vm.wiringPartUses('servo2'), 0);
+    t.equal(vm.packInUse('c3-header-servo'), true);
+    t.equal(vm.releaseWiringPart('servo1'), 1);
+    t.equal(menu.fields.pins.value, '2', 'IO6 has the firmware pin id 2');
+    t.equal(vm.wiringPartUses('servo1'), 0);
+    t.equal(vm.releaseWiringPart('servo1'), 0);
+    t.end();
+});
+
+test('a part that was never wired leaves the board\'s first pin behind', async t => {
+    const vm = await wiredVM();
+    vm.setWiring(Object.assign({}, POWERED, {wires: []}));
+    const menu = addServoBlock(vm, '@servo1:SIG');
+    vm.releaseWiringPart('servo1');
+    t.equal(menu.fields.pins.value, '1');
+    t.equal(vm.packInUse('c3-header-servo'), true);
+    vm.editingTarget.blocks.deleteBlock('angle');
+    t.equal(vm.packInUse('c3-header-servo'), false);
+    t.end();
+});
+
+test('an I2C sensor wired to other pins than the default is engine #1, listed with its name', async t => {
+    const vm = await wiredVM();
+    const board = vm.runtime.capabilities.board();
+    vm.setWiring({
+        version: 1,
+        parts: [DIAGRAM.parts[0], {id: 'env1', part: 'bmp280-aht20', name: 'BMP280 1', x: 30, y: 0}],
+        wires: [
+            {id: 'w1', from: 'board:IO1', to: 'env1:SDA'},
+            {id: 'w2', from: 'board:IO20', to: 'env1:SCL'}
+        ]
+    });
+    t.same(enabledEngineItems(vm.runtime, board.manifest, board.blocks, 'i2c', vm.editingTarget),
+        [{text: '#1 (BMP280 1)', value: '1'}]);
+    t.end();
+});

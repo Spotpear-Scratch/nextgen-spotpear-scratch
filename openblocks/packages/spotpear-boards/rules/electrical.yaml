@@ -86,6 +86,7 @@ checks:
   must-connect: error
   i2c-address-clash: error
   i2c-pullup: info
+  reserved-pin: warning
   capability: refuse
   signal-clash: refuse
 

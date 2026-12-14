@@ -1,5 +1,5 @@
 const Buffer = require('buffer').Buffer;
-const {toDeviceInfo, toFirmwareDescriptor, toLibraryInfo} = require('@spotpear/boards');
+const {toDeviceInfo, toFirmwareDescriptor, toLibraryInfo, wiringMenuItems} = require('@spotpear/boards');
 
 const CommonPeripheral = require('./common/common-peripheral');
 const {packDeviceInfo} = require('./pack-registry');
@@ -8,6 +8,7 @@ const {spriteBundlesForProgram} = require('./sprites');
 const {soundsForProgram} = require('./sounds');
 const {projectSprites, projectCostumes, projectBackdrops, projectSounds} = require('./project-menus');
 const {enabledEngineItems} = require('./workspace-engines');
+const {wiringCode} = require('./wiring');
 
 /**
  * Menus that list the board's flash asset store (goal 5). A category menu becomes dynamic when its
@@ -57,21 +58,26 @@ const enabledEnginesFunctionName = protocol => `enabledEnginesMenu_${protocol.re
 
 /**
  * Which device method (if any) fills a catalogue menu when its dropdown opens: the asset store menus, the
- * project name menus, the enabled-engine menus.
+ * project name menus, the enabled-engine menus, the pin menus (which name the parts placed on the Wiring tab).
  * @param {string} name - the menu name
  * @param {?object} menu - the catalogue entry (`{items, acceptReporters, source?, dynamic?}`)
- * @returns {?{fn: string, protocol: ?string}} the method to call (and the protocol for engine menus), or null
+ * @param {?string} pack - the pack the catalogue belongs to, or null for the board's
+ * @returns {?{fn: string, protocol: ?string, pins: boolean}} the method to call (the protocol for engine menus;
+ * `pins` for a pin menu, whose method is made per category and menu from this prefix), or null
  */
-const dynamicMenuFunction = function (name, menu) {
+const dynamicMenuFunction = function (name, menu, pack = null) {
     const asset = assetMenuFunction(name, menu);
-    if (asset) return {fn: asset, protocol: null};
+    if (asset) return {fn: asset, protocol: null, pins: false};
     const source = menu && typeof menu.source === 'string' ? menu.source : '';
     if (source.startsWith('project:')) {
         const fn = PROJECT_MENU_FUNCTIONS[source.slice('project:'.length)];
-        return fn ? {fn, protocol: null} : null;
+        return fn ? {fn, protocol: null, pins: false} : null;
     }
     const enabled = /^engines:([a-z0-9-]+):enabled$/.exec(source);
-    if (enabled) return {fn: enabledEnginesFunctionName(enabled[1]), protocol: enabled[1]};
+    if (enabled) return {fn: enabledEnginesFunctionName(enabled[1]), protocol: enabled[1], pins: false};
+    if (source === 'pins' || source.startsWith('pins:')) {
+        return {fn: `wiringPinsMenu_${(pack || 'board').replace(/\W/g, '_')}`, protocol: null, pins: true};
+    }
     return null;
 };
 
@@ -228,27 +234,44 @@ const createManifestDeviceClass = function (manifest, blocks, baseUrl) {
             }
             // Capability badges and hover tooltips (devices/capabilities.js) on every block, board and pack.
             if (this.runtime.capabilities) this.runtime.capabilities.annotate(info, manifest.deviceId);
-            // Menus filled when the dropdown opens (the asset store, the project's names, the enabled engines):
-            // replace the static items with the name of the device method, for the board's categories and the
-            // packs' (each pack's categories follow the board's, in registration order).
-            const catalogues = [blocks].concat(
-                this.runtime.packs ? this.runtime.packs.forBoard(manifest.id).map(entry => entry.blocks) : []);
+            // Menus filled when the dropdown opens, for the board's categories and the packs' (each pack's
+            // categories follow the board's, in registration order).
+            const catalogues = [{blocks, pack: null}].concat(this.runtime.packs ?
+                this.runtime.packs.forBoard(manifest.id).map(entry => ({blocks: entry.blocks, pack: entry.id})) : []);
             let offset = 0;
             catalogues.forEach(catalogue => {
-                catalogue.categories.forEach((category, i) => {
-                    const target = info[offset + i];
-                    Object.keys(category.menus || {}).forEach(name => {
-                        const dynamic = dynamicMenuFunction(name, category.menus[name]);
-                        if (!dynamic || !target || !target.menus || !target.menus[name]) return;
-                        if (dynamic.protocol !== null && typeof this[dynamic.fn] !== 'function') {
-                            this[dynamic.fn] = targetId => this.enabledEnginesMenu(dynamic.protocol, targetId);
-                        }
-                        target.menus[name].items = dynamic.fn;
-                    });
-                });
-                offset += catalogue.categories.length;
+                const count = catalogue.blocks.categories.length;
+                this.installDynamicMenus(catalogue.blocks, catalogue.pack, info.slice(offset, offset + count));
+                offset += count;
             });
             return info;
+        }
+
+        /**
+         * Replace the static items of the menus that are filled when their dropdown opens (the asset store, the
+         * project's names, the enabled engines, the pins with the parts of the wiring diagram) with the name of
+         * the device method that lists them.
+         * @param {object} catalogue - a block catalogue (the board's or a pack's)
+         * @param {?string} pack - the pack's id, or null for the board's catalogue
+         * @param {Array.<object>} categories - the catalogue's category metadata (`toDeviceInfo`), in order
+         */
+        installDynamicMenus (catalogue, pack, categories) {
+            catalogue.categories.forEach((category, i) => {
+                const target = categories[i];
+                Object.keys(category.menus || {}).forEach(name => {
+                    const menu = category.menus[name];
+                    const dynamic = dynamicMenuFunction(name, menu, pack);
+                    if (!dynamic || !target || !target.menus || !target.menus[name]) return;
+                    if (dynamic.pins) {
+                        dynamic.fn = `${dynamic.fn}_${category.id}_${name}`;
+                        this[dynamic.fn] = () => wiringMenuItems(
+                            wiringCode(this.runtime, manifest.id), manifest, menu, pack);
+                    } else if (dynamic.protocol !== null && typeof this[dynamic.fn] !== 'function') {
+                        this[dynamic.fn] = targetId => this.enabledEnginesMenu(dynamic.protocol, targetId);
+                    }
+                    target.menus[name].items = dynamic.fn;
+                });
+            });
         }
 
         /**

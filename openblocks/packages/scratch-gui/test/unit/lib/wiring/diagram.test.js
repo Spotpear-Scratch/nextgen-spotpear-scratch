@@ -18,6 +18,7 @@ import {
     removeWire,
     renamePart,
     rotatePart,
+    setPinFunction,
     wireColorFor
 } from '../../../../src/lib/wiring/diagram';
 import {wirePath} from '../../../../src/lib/wiring/wire-path';
@@ -163,5 +164,21 @@ describe('diagramToSave', () => {
     test('the diagram once a part or wire was added', () => {
         const {diagram} = addPart(withBoard(), catalogue, 'led');
         expect(diagramToSave(diagram)).toBe(diagram);
+    });
+});
+
+describe('setPinFunction', () => {
+    test('keeps a board pin for one use, and frees it again', () => {
+        const kept = setPinFunction(setPinFunction(withBoard(), BOARD_INSTANCE, 'IO6', 'i2c'), BOARD_INSTANCE, 'IO7', 'i2c');
+        expect(kept.parts[0].functions).toEqual({IO6: 'i2c', IO7: 'i2c'});
+        const changed = setPinFunction(kept, BOARD_INSTANCE, 'IO6', 'pwm');
+        expect(changed.parts[0].functions).toEqual({IO6: 'pwm', IO7: 'i2c'});
+        const freed = setPinFunction(setPinFunction(changed, BOARD_INSTANCE, 'IO6', null), BOARD_INSTANCE, 'IO7', null);
+        expect(freed.parts[0]).toEqual(withBoard().parts[0]);
+    });
+    test('a board with a pin kept is worth saving; another board starts without the old one\'s choices', () => {
+        const kept = setPinFunction(withBoard(), BOARD_INSTANCE, 'IO6', 'i2c');
+        expect(diagramToSave(kept)).toBe(kept);
+        expect(ensureBoard(kept, catalogue, S3).parts[0].functions).toBeUndefined();
     });
 });

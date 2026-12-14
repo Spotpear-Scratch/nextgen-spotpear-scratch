@@ -211,6 +211,49 @@ is built; `docs/TODO.md` section G says what is done.
     removed without asking when none does and the wiring had loaded it. (d) Findings of level
     `error` block upload.
 
+    As built (`src/wiring/code.ts` in the boards package; `devices/wiring.js` in the VM;
+    `lib/wiring/packs.js` and `lib/spotpear-pin-plan.js` in the GUI):
+
+    - **Part names.** Every pin menu (`source: pins` or `pins:<capability>`) is filled when it
+      opens. A menu of ordinary blocks lists the placed parts first: in a pack's menus the parts
+      that ask for that pack ("Servo 1" in the servo blocks), in the board's menus the parts that
+      ask for none (an LED module). A part with several signal pins is listed once per pin
+      ("Driver 1 IN1"). The block stores `@<instance>:<pin>` (`@servo-1:SIG`); the pin plan and
+      the generator look up the board pin on that net when they run, so moving the wire changes
+      the program and not the block. A part that is placed but not wired generates `None` and
+      stops the upload with "Servo 1 is not wired to a pin of the board". The menus of enable
+      blocks list board pins only. I2C and UART pins of a part are never offered as a pin: the
+      bus is what the program uses.
+    - **Buses.** A part whose SDA and SCL (or TX and RX) reach board pins makes an engine. On
+      the board's default I2C pins it is the engine the board has anyway; when an enable block
+      of the program names the same pins it is that block's engine; otherwise it takes the lowest
+      free number and the generator writes its `enable_i2c(...)` or `enable_uart(...)` line as
+      if the block were there (100 kHz, 115200 baud). The "#n" menus name the parts on it:
+      "#1 (BMP280 1)". Its pins are claimed in the pin plan, so a block that uses one for
+      something else is told.
+    - **Pin functions (decision 35).** The Details pane of the board has a menu beside each IO
+      pin: "any use" or one of the pin's capabilities; it is saved with the board on the diagram
+      (`functions`). A wire says the same without being asked (a servo's signal keeps its pin
+      for PWM). A kept pin is offered by a `pins:<capability>` menu only for that capability, and
+      a pin kept for I2C, UART or SPI leaves the menus that take any pin. A wire that brings
+      another signal to a kept pin is a warning (`PIN-KEPT`, check `reserved-pin`).
+    - **Packs.** Placing a part loads its pack when the pack is bundled and made for the board;
+      it is saved with the project like any pack. When no placed part asks for it any more, it is
+      removed if the wiring had loaded it and no block uses it; this is looked at when the
+      diagram changes, not when the last block is deleted.
+    - **Removing a part** that blocks name asks "Code blocks still use Servo 1. Remove it
+      anyway?"; on yes those blocks hold the pin the part was wired to (the board's first pin
+      when it was not wired). Undo on the Wiring tab brings the part back but not the names in
+      the blocks.
+    - **Upload** is refused while the diagram has a finding of level `refuse` or `error`; the
+      sentence is shown with the other reasons, prefixed "Wiring:". A diagram drawn for another
+      board than the project's is not read at all.
+
+    Left open: a block taken from the palette still starts on IO1, the part has to be chosen
+    from its menu; SPI buses are not derived; taking a part off with undo, or exchanging the
+    board, leaves blocks that name a part which is not there (the upload is refused and says
+    so).
+
 ### Languages and export (stage 7)
 
 37. **Seven languages:** English, Simplified and Traditional Chinese, Japanese, Spanish, Korean,

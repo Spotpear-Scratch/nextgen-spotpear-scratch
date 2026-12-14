@@ -10,7 +10,7 @@ import type { Catalogue, DerivedBus, Diagram, PinBinding, RuleSet, WiringBinding
  * Resolves a diagram against the programmable board (the first placed part of kind `board`).
  * @param diagram - the placed parts and wires
  * @param catalogue - the part definitions by id
- * @returns the board, one binding per module pin that carries a signal, the buses and the packs
+ * @returns the board, one binding per pin of a part that carries a signal, the buses and the packs
  */
 export function resolveBindings(diagram: Diagram, catalogue: Catalogue): WiringBindings {
   const nets = buildNets(diagram, catalogue)
@@ -19,7 +19,7 @@ export function resolveBindings(diagram: Diagram, catalogue: Catalogue): WiringB
   const landed = new Map<string, NetPin>()
 
   for (const p of nets.pins.values()) {
-    if (p.part.kind !== 'module' || p.pin.role === undefined) continue
+    if (p.part.kind === 'board' || p.pin.role === undefined) continue
     const onBoard = membersOf(nets, netAt(nets, p.ref)).filter(
       (m) => board !== null && m.instance.id === board.id && m.pin.caps !== undefined,
     )
@@ -95,7 +95,7 @@ export function signalName(role: string, end: 'part' | 'board', rules: RuleSet):
 
 /**
  * What each pad is used for, as the wiring implies it: a part's pin by its role, a board pin by the role of the
- * part pin it is wired to.
+ * part pin it is wired to, else by the function chosen for it.
  * @param diagram - the placed parts and wires
  * @param catalogue - the part definitions by id
  * @param rules - the rule set
@@ -109,7 +109,9 @@ export function pinFunctions(diagram: Diagram, catalogue: Catalogue, rules: Rule
       out[p.ref] = signalName(p.pin.role, 'part', rules)
     } else if (p.pin.caps !== undefined) {
       const role = membersOf(nets, netAt(nets, p.ref)).find((m) => m.pin.role !== undefined)?.pin.role
+      const kept = p.instance.functions?.[p.pin.id]
       if (role !== undefined) out[p.ref] = signalName(role, 'board', rules)
+      else if (kept !== undefined) out[p.ref] = kept.toUpperCase()
     }
   }
   return out

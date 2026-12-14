@@ -565,8 +565,20 @@ $wiring-pane-width: 15rem;
 }
 
 .pin-target {
+    flex-grow: 1;
     min-width: 0;
     overflow-wrap: anywhere;
+}
+
+/* What a board pin is kept for. */
+.pin-function {
+    flex-shrink: 0;
+    max-width: 6.5rem;
+    border: 1px solid $ui-black-transparent;
+    border-radius: $form-radius;
+    background: $ui-white;
+    color: $text-primary;
+    font: inherit;
 }
 
 .bus-row {

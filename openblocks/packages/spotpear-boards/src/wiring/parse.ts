@@ -699,7 +699,7 @@ export function assertRules(input: unknown, what = 'rule set'): RuleSet {
 
 const DIAGRAM_KEYS = ['version', 'parts', 'wires', 'definitions']
 const DEFINITION_KEYS = ['yaml', 'art', 'source']
-const DIAGRAM_PART_KEYS = ['id', 'part', 'version', 'name', 'x', 'y', 'rotation', 'flip', 'config']
+const DIAGRAM_PART_KEYS = ['id', 'part', 'version', 'name', 'x', 'y', 'rotation', 'flip', 'config', 'functions']
 const WIRE_KEYS = ['id', 'from', 'to', 'color', 'via']
 const WIRE_END = /^[A-Za-z0-9_-]+:[A-Za-z0-9_+\-.]+$/
 const ROTATIONS = [0, 90, 180, 270]
@@ -749,6 +749,12 @@ export function validateDiagram(input: unknown): ValidationResult<Diagram> {
       const ok = Object.values(config).every((v) => ['number', 'string', 'boolean'].includes(typeof v))
       if (ok) part.config = config as DiagramPart['config']
       else c.fail(`${path}.config`, 'expected numbers, strings or booleans')
+    }
+    const functions = c.object(`${path}.functions`, p.functions, false)
+    if (functions) {
+      if (Object.values(functions).every((v) => typeof v === 'string' && NAME.test(v))) {
+        part.functions = functions as Record<string, string>
+      } else c.fail(`${path}.functions`, 'expected capability names such as "i2c" or "pwm"')
     }
     diagram.parts.push(part)
   })

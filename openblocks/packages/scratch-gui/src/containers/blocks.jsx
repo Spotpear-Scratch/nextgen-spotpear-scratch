@@ -436,6 +436,8 @@ class Blocks extends React.Component {
         this.props.vm.addListener('DEVICE_EXTENSION_ADDED', this.handleDeviceExtensionAdded);
         this.props.vm.addListener('DEVICE_EXTENSION_REMOVED', this.handleDeviceExtensionRemoved);
         this.props.vm.addListener('CODE_NEED_UPDATE', this.onCodeNeedUpdate);
+        // SpotPear: a block that names a part of the wiring diagram follows its wire
+        this.props.vm.addListener('WIRING_CHANGED', this.onCodeNeedUpdateDebounced);
         this.props.vm.addListener('TOOLBOX_UPLOAD_FINISH', this.handleToolboxUploadFinish);
     }
     detachVM () {
@@ -454,6 +456,7 @@ class Blocks extends React.Component {
         this.props.vm.removeListener('DEVICE_EXTENSION_ADDED', this.handleDeviceExtensionAdded);
         this.props.vm.removeListener('DEVICE_EXTENSION_REMOVED', this.handleDeviceExtensionRemoved);
         this.props.vm.removeListener('CODE_NEED_UPDATE', this.onCodeNeedUpdate);
+        this.props.vm.removeListener('WIRING_CHANGED', this.onCodeNeedUpdateDebounced);
         this.props.vm.removeListener('TOOLBOX_UPLOAD_FINISH', this.handleToolboxUploadFinish);
     }
 

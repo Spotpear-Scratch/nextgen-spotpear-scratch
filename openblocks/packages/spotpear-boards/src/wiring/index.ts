@@ -38,6 +38,19 @@ export {
 } from './library'
 export { buildNets, splitRef, type NetPin, type Nets } from './nets'
 export { bestUnit, formatParam, paramValue, resolvePart } from './params'
+export {
+  codeWiring,
+  computeWiredPinPlan,
+  diagramCatalogue,
+  parsePartReference,
+  partReference,
+  wiringMenuItems,
+  type CodeBus,
+  type CodePartPin,
+  type CodeWiring,
+  type WiredEngine,
+  type WiredPinPlan,
+} from './code'
 export { placedLayout, ROUTE_STEP, routeDiagram, type RouteOptions, type WireRoute } from './route'
 export {
   assertDiagram,

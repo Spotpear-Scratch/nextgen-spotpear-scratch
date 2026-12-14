@@ -182,6 +182,7 @@ class VirtualMachine extends EventEmitter {
         this.runtime.on(Runtime.CAPABILITY_UPDATE, report => this.emit(Runtime.CAPABILITY_UPDATE, report));
         this.runtime.on(Runtime.CAPABILITY_CHECKING, info => this.emit(Runtime.CAPABILITY_CHECKING, info));
         this.runtime.on(Runtime.WIRING_LOADED, diagram => this.emit(Runtime.WIRING_LOADED, diagram));
+        this.runtime.on(Runtime.WIRING_CHANGED, diagram => this.emit(Runtime.WIRING_CHANGED, diagram));
         this.runtime.on(Runtime.REQUIRES_FIRMWARE_UPDATE, info =>
             this.emit(Runtime.REQUIRES_FIRMWARE_UPDATE, info)
         );
@@ -622,6 +623,7 @@ class VirtualMachine extends EventEmitter {
         // OpenBlock / SpotPear: the Wiring tab's diagram comes and goes with the project
         this.runtime.wiring = require('./devices/wiring').recordedWiring(projectJSON);
         this.runtime.emit(Runtime.WIRING_LOADED, this.runtime.wiring);
+        this.runtime.emit(Runtime.WIRING_CHANGED, this.runtime.wiring);
 
         if (typeof performance !== 'undefined') {
             performance.mark('scratch-vm-deserialize-start');
@@ -782,6 +784,11 @@ class VirtualMachine extends EventEmitter {
         if (!board || !this._packAppliesTo(entry, board.id)) return;
         const {packDeviceInfo} = require('./devices/pack-registry');
         const categories = this.runtime.capabilities.annotate(packDeviceInfo(board.manifest, entry), board.deviceId);
+        // The menus filled when a dropdown opens (pins with the placed parts, enabled engines) as in `getInfo()`.
+        const loaded = this.extensionManager.loadedDeviceObject();
+        if (loaded && typeof loaded.installDynamicMenus === 'function') {
+            loaded.installDynamicMenus(entry.blocks, entry.id, categories);
+        }
         const prepared = this.extensionManager.prepareDeviceCategories(categories);
         if (prepared) this.runtime.appendDeviceCategories(prepared);
     }
@@ -802,7 +809,77 @@ class VirtualMachine extends EventEmitter {
      */
     setWiring (diagram) {
         this.runtime.wiring = diagram;
+        this.runtime.emit(Runtime.WIRING_CHANGED, diagram);
         this.runtime.emitProjectChanged();
+    }
+
+    /**
+     * OpenBlock / SpotPear: the wiring as the Code tab reads it (`codeWiring`, @spotpear/boards): the placed
+     * parts' pins by name, the buses the wires imply, the pins that are spoken for and the packs the parts ask
+     * for. Empty without a diagram or a board.
+     * @returns {object} `{pins, buses, reserved, packs}`
+     */
+    wiringCode () {
+        const board = this.runtime.capabilities.board();
+        return require('./devices/wiring').wiringCode(this.runtime, board ? board.id : null);
+    }
+
+    /**
+     * OpenBlock / SpotPear: why the wiring stops an upload (its findings of level `refuse` and `error`).
+     * @returns {Array.<string>} one sentence per finding
+     */
+    wiringBlockers () {
+        const board = this.runtime.capabilities.board();
+        return require('./devices/wiring').wiringBlockers(this.runtime, board ? board.id : null);
+    }
+
+    /**
+     * OpenBlock / SpotPear: how many blocks of the project name a placed part in a pin menu.
+     * @param {string} instance - the part's id on the diagram
+     * @returns {number} the number of blocks
+     */
+    wiringPartUses (instance) {
+        return require('./devices/wiring').partReferenceFields(this.runtime, instance).length;
+    }
+
+    /**
+     * OpenBlock / SpotPear: make the blocks that name a placed part name the pin it is wired to instead (the
+     * board's first pin when it is not wired), before the part leaves the diagram. Call it while the part is
+     * still on the diagram.
+     * @param {string} instance - the part's id on the diagram
+     * @returns {number} the number of blocks changed
+     */
+    releaseWiringPart (instance) {
+        const fields = require('./devices/wiring').partReferenceFields(this.runtime, instance);
+        if (!fields.length) return 0;
+        const board = this.runtime.capabilities.board();
+        const pins = (board && board.manifest.pins) || [];
+        const first = pins.length ? String(typeof pins[0].id === 'undefined' ? 0 : pins[0].id) : '';
+        const wired = {};
+        this.wiringCode().pins.forEach(pin => {
+            wired[pin.ref] = pin.boardPin;
+        });
+        fields.forEach(({target, field}) => {
+            field.value = wired[field.value] || first;
+            target.blocks.resetCache();
+        });
+        this.emitWorkspaceUpdate();
+        this.runtime.emitProjectChanged();
+        return fields.length;
+    }
+
+    /**
+     * OpenBlock / SpotPear: whether any block of the project comes from a pack.
+     * @param {string} id - the pack id
+     * @returns {boolean} true when a block of one of the pack's categories is in the project
+     */
+    packInUse (id) {
+        const entry = this.runtime.packs.get(id);
+        const device = this.runtime.getDevice();
+        if (!entry || !device.type) return false;
+        const prefixes = entry.categoryIds.map(categoryId => `${device.type}_${categoryId}_`);
+        return this.runtime.targets.some(target => Object.values((target.blocks && target.blocks._blocks) || {})
+            .some(block => prefixes.some(prefix => block.opcode.startsWith(prefix))));
     }
 
     /**

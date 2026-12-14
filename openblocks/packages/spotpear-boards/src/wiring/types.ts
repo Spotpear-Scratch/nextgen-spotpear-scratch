@@ -257,6 +257,7 @@ export const CHECKS = [
   'must-connect',
   'i2c-address-clash',
   'i2c-pullup',
+  'reserved-pin',
   'capability',
   'signal-clash',
   'reversed-polarity',
@@ -290,6 +291,12 @@ export interface DiagramPart {
   flip?: boolean
   /** Per-instance settings (`address` for an I2C part). */
   config?: Record<string, number | string | boolean>
+  /**
+   * A board's pins that are kept for one use: pin id -> one of the pin's capabilities (`i2c`, `pwm`). The
+   * checker warns about a wire that brings another signal, and the Code tab offers the pin only to blocks that
+   * fit.
+   */
+  functions?: Record<string, string>
 }
 
 export interface DiagramWire {

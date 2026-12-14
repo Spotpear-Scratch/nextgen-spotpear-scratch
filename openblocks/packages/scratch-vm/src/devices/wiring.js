@@ -1,10 +1,109 @@
 /**
  * OpenBlock / SpotPear: the wiring diagram a project carries (`spotpear.wiring` in project.json): the parts
- * placed on the Wiring tab and the wires between their pins. The VM only keeps and saves it; what it means is
- * worked out by `@spotpear/boards` (docs/design-wiring.md).
+ * placed on the Wiring tab and the wires between their pins. The VM keeps and saves it; what it means is worked
+ * out by `@spotpear/boards` (docs/design-wiring.md), and read here for the Code tab: the pin menus name the
+ * placed parts, and a block that names a part follows its wire (decision 36).
  */
-const {validateDiagram} = require('@spotpear/boards');
+const {
+    bundledRules, checkDiagram, codeWiring, diagramCatalogue, loadBundledParts, parsePartReference, validateDiagram
+} = require('@spotpear/boards');
 const log = require('../util/log');
+
+// A diagram is replaced, never changed in place, so what was read from one stays true for it.
+const readings = new WeakMap();
+let nothing = null;
+
+/**
+ * A diagram read once: its part definitions, the rule set in force, what the Code tab needs and the findings.
+ * @param {object} diagram - the diagram
+ * @returns {{board: ?string, code: object, verdicts: Array.<object>}} the board's part id and the readings
+ */
+const readingOf = function (diagram) {
+    let reading = readings.get(diagram);
+    if (!reading) {
+        const catalogue = diagramCatalogue(diagram, loadBundledParts());
+        const profiles = [];
+        diagram.parts.forEach(instance => {
+            const part = catalogue[instance.part];
+            (part && part.profiles ? part.profiles : []).forEach(id => {
+                if (!profiles.includes(id)) profiles.push(id);
+            });
+        });
+        const rules = bundledRules(profiles);
+        const board = diagram.parts.find(instance => catalogue[instance.part] &&
+            catalogue[instance.part].kind === 'board');
+        reading = {
+            board: board ? board.part : null,
+            code: codeWiring(diagram, catalogue, rules),
+            verdicts: checkDiagram(diagram, catalogue, rules)
+        };
+        readings.set(diagram, reading);
+    }
+    return reading;
+};
+
+/**
+ * The diagram as the Code tab reads it (`codeWiring`, @spotpear/boards): the placed parts' pins by name, the
+ * buses the wires imply, the pins that are spoken for and the packs the parts ask for. Empty without a diagram
+ * and while the diagram is drawn for another board than the one the project uses.
+ * @param {Runtime} runtime - the runtime
+ * @param {?string} boardId - the id of the board the project uses
+ * @returns {object} `{pins, buses, reserved, packs}`
+ */
+const wiringCode = function (runtime, boardId) {
+    const diagram = runtime.wiring;
+    if (diagram) {
+        const reading = readingOf(diagram);
+        if (reading.board === boardId) return reading.code;
+    }
+    if (!nothing) nothing = codeWiring(null, {}, bundledRules());
+    return nothing;
+};
+
+/**
+ * Why the wiring stops an upload: the findings of level `refuse` and `error` (a part without power, two parts
+ * at one I2C address), one sentence each.
+ * @param {Runtime} runtime - the runtime
+ * @param {?string} boardId - the id of the board the project uses
+ * @returns {Array.<string>} the messages (empty when nothing stops it)
+ */
+const wiringBlockers = function (runtime, boardId) {
+    const diagram = runtime.wiring;
+    if (!diagram) return [];
+    const reading = readingOf(diagram);
+    if (reading.board !== boardId) return [];
+    return reading.verdicts
+        .filter(verdict => verdict.level === 'refuse' || verdict.level === 'error')
+        .map(verdict => verdict.message);
+};
+
+/**
+ * Every field of a project's blocks that holds a reference to a placed part.
+ * @param {Runtime} runtime - the runtime
+ * @param {?string} instance - only references to this part, or null for all
+ * @returns {Array.<{target: object, block: object, field: object}>} the fields, with their block and target
+ */
+const partReferenceFields = function (runtime, instance) {
+    const out = [];
+    const seen = new Set();
+    runtime.targets.forEach(target => {
+        // A clone shares its sprite's blocks.
+        if (!target.blocks || seen.has(target.blocks)) return;
+        seen.add(target.blocks);
+        const blocks = target.blocks._blocks;
+        Object.keys(blocks || {}).forEach(id => {
+            const block = blocks[id];
+            Object.keys(block.fields || {}).forEach(name => {
+                const field = block.fields[name];
+                const reference = parsePartReference(typeof field.value === 'string' ? field.value : null);
+                if (reference && (instance === null || reference.instance === instance)) {
+                    out.push({target, block, field});
+                }
+            });
+        });
+    });
+    return out;
+};
 
 /**
  * The diagram to save with the project.
@@ -31,4 +130,4 @@ const recordedWiring = function (projectJSON) {
     return null;
 };
 
-module.exports = {serializeWiring, recordedWiring};
+module.exports = {serializeWiring, recordedWiring, wiringCode, wiringBlockers, partReferenceFields};

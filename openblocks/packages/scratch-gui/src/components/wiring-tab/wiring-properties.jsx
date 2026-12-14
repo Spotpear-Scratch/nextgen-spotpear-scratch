@@ -23,6 +23,22 @@ const messages = defineMessages({
         defaultMessage: 'not connected',
         description: 'Shown beside a pin that has no wire'
     },
+    anyUse: {
+        id: 'gui.wiring.pinAnyUse',
+        defaultMessage: 'any use',
+        description: 'Choice in the menu beside a board pin: the pin is not kept for one function'
+    },
+    keptFor: {
+        id: 'gui.wiring.pinKeptFor',
+        defaultMessage: 'What {pin} is kept for',
+        description: 'Accessibility label of the menu beside a board pin that keeps the pin for one function'
+    },
+    capDigital: {
+        id: 'gui.wiring.capDigital',
+        defaultMessage: 'Digital',
+        description: 'A pin function: switching on and off, reading a button'
+    },
+    capTouch: {id: 'gui.wiring.capTouch', defaultMessage: 'Touch', description: 'A pin function: touch sensing'},
     pinsInUse: {
         id: 'gui.wiring.pinsInUse',
         defaultMessage: '{used} of {total} in use',
@@ -237,6 +253,18 @@ ParamField.propTypes = {
 
 const MANY_PINS = 24;
 
+/**
+ * A pin capability as the menu names it: an abbreviation in capitals (I2C, PWM, ADC), a word translated.
+ * @param {object} intl - react-intl
+ * @param {string} capability - a capability of a board pin
+ * @returns {string} the name
+ */
+const capabilityName = (intl, capability) => {
+    if (capability === 'digital') return intl.formatMessage(messages.capDigital);
+    if (capability === 'touch') return intl.formatMessage(messages.capTouch);
+    return capability.toUpperCase();
+};
+
 const WiringProperties = props => {
     const {
         bindings,
@@ -247,6 +275,7 @@ const WiringProperties = props => {
         nameOfPin,
         onColorWire,
         onConfigure,
+        onPinFunction,
         onDelete,
         onDuplicate,
         onFlip,
@@ -361,6 +390,29 @@ const WiringProperties = props => {
                                     >
                                         {others.length ? others.join(', ') : intl.formatMessage(messages.free)}
                                     </span>
+                                    {part.kind === 'board' && part.pins[id].caps && part.pins[id].caps.length ? (
+                                        <select
+                                            aria-label={intl.formatMessage(messages.keptFor, {
+                                                pin: part.pins[id].label
+                                            })}
+                                            className={styles.pinFunction}
+                                            data-pin={id}
+                                            value={(instance.functions && instance.functions[id]) || ''}
+                                            onChange={event => onPinFunction(
+                                                instance.id, id, event.target.value || null
+                                            )}
+                                        >
+                                            <option value="">{intl.formatMessage(messages.anyUse)}</option>
+                                            {part.pins[id].caps.map(capability => (
+                                                <option
+                                                    key={capability}
+                                                    value={capability}
+                                                >
+                                                    {capabilityName(intl, capability)}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    ) : null}
                                 </li>
                             ))}
                         </ul>
@@ -478,6 +530,7 @@ WiringProperties.propTypes = {
     onColorWire: PropTypes.func.isRequired,
     onConfigure: PropTypes.func.isRequired,
     onDelete: PropTypes.func.isRequired,
+    onPinFunction: PropTypes.func.isRequired,
     onDuplicate: PropTypes.func.isRequired,
     onFlip: PropTypes.func.isRequired,
     onRename: PropTypes.func.isRequired,

@@ -9,7 +9,7 @@ import {pinPlanReasons} from './spotpear-pin-plan';
 
 // PROJECT_CHANGED covers blocks added to or removed from the program (the upload gate depends on them).
 const EVENTS = ['CAPABILITY_UPDATE', 'BOARD_COMPATIBILITY', 'CAPABILITY_CHECKING', 'PERIPHERAL_DISCONNECTED',
-    'PERIPHERAL_CONNECTED', 'PACK_ADDED', 'PACK_REMOVED', 'PROJECT_CHANGED'];
+    'PERIPHERAL_CONNECTED', 'PACK_ADDED', 'PACK_REMOVED', 'PROJECT_CHANGED', 'WIRING_CHANGED'];
 
 /**
  * A snapshot of what the VM knows.
@@ -75,7 +75,9 @@ const refreshCapabilities = vm => {
 const uploadBlockedReason = vm => {
     const {uploadBlock} = capabilityState(vm);
     // The pin plan (a pin owned by two engines, an engine nobody enabled) blocks the upload like a missing call.
-    const reasons = uploadBlock.reasons.concat(pinPlanReasons());
+    // So does a wiring diagram with a finding of level error (a part without power, two parts at one address).
+    const wiring = vm && typeof vm.wiringBlockers === 'function' ? vm.wiringBlockers() : [];
+    const reasons = uploadBlock.reasons.concat(pinPlanReasons(), wiring.map(text => `Wiring: ${text}`));
     return reasons.length ? reasons.join('\n') : null;
 };
 

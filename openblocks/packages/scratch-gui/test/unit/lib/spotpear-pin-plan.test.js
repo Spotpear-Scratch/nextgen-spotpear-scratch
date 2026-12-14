@@ -3,7 +3,10 @@
  * plan blocks, the plan of the C3 board, the badge override and the upload reasons.
  */
 import EventEmitter from 'events';
-import {BADGE_FIELD, badgeDataUrl, badgeStateOf, getBundledBoard} from '@spotpear/boards';
+import {
+    BADGE_FIELD, badgeDataUrl, badgeStateOf, bundledRules, codeWiring, getBundledBoard, getBundledPack,
+    loadBundledParts
+} from '@spotpear/boards';
 import {
     argumentText,
     computeWorkspacePlan,
@@ -12,7 +15,9 @@ import {
     pinPlanIssues,
     pinPlanReasons,
     planBlocksOf,
-    resetPinPlan
+    refreshDropdownTexts,
+    resetPinPlan,
+    wiringForGenerator
 } from '../../../src/lib/spotpear-pin-plan';
 import {updateBlockBadge} from '../../../src/lib/spotpear-badges';
 
@@ -57,12 +62,13 @@ const fakeWorkspace = blocks => {
         fire: event => listeners.forEach(fn => fn(event))
     };
 };
-const fakeVm = board => {
+const fakeVm = (board, diagram = null, packs = []) => {
     const vm = new EventEmitter();
     vm.runtime = {
         capabilities: {board: () => board},
-        packs: {forBoard: () => []}
+        packs: {forBoard: () => packs}
     };
+    vm.wiringCode = () => codeWiring(diagram, loadBundledParts(), bundledRules());
     return vm;
 };
 
@@ -111,6 +117,56 @@ describe('computeWorkspacePlan', () => {
         expect(computeWorkspacePlan(fakeWorkspace([]), fakeVm(null))).toBeNull();
         expect(pinPlanReasons()).toEqual([]);
         expect(planBlocksOf(fakeWorkspace([]), {})).toEqual([]);
+    });
+});
+
+describe('a wired project', () => {
+    const diagram = wires => ({
+        version: 1,
+        parts: [
+            {id: 'board', part: 'spotpear-c3-minitv-144', name: 'Board', x: 0, y: 0},
+            {id: 'servo-1', part: 'servo', name: 'Servo 1', x: 30, y: 0},
+            {id: 'env-1', part: 'bmp280-aht20', name: 'BMP280 1', x: 30, y: 10}
+        ],
+        wires: wires.map(([from, to], i) => ({id: `w${i}`, from, to}))
+    });
+    const packs = [getBundledPack('c3-header-servo'), getBundledPack('c3-header-bmp280-aht20')];
+    const angle = fakeBlock('a', op('servo', 'angle'), {}, {PIN: {shadow: '@servo-1:SIG'}});
+
+    test('a block that names a part claims the pin the part is wired to; the generator gets the same', () => {
+        const wired = diagram([['servo-1:SIG', 'board:IO6'], ['env-1:SDA', 'board:IO1'], ['env-1:SCL', 'board:IO20']]);
+        const vm = fakeVm(c3, wired, packs);
+        const workspace = fakeWorkspace([angle]);
+        const plan = computeWorkspacePlan(workspace, vm);
+        expect(plan.issues.a).toEqual([]);
+        expect(plan.claims).toContainEqual({pin: '2', blockId: 'a', owner: 'a Pins block', exclusive: false});
+        expect(wiringForGenerator(workspace, vm)).toEqual({
+            pins: {'@servo-1:SIG': '2'},
+            engines: [{type: op('engines', 'enableI2c'), fields: {N: '1', SDA: '1', SCL: '4'}}]
+        });
+    });
+
+    test('a part that is not wired stops the upload and is None for the generator', () => {
+        const vm = fakeVm(c3, diagram([]), packs);
+        const workspace = fakeWorkspace([angle]);
+        computeWorkspacePlan(workspace, vm);
+        expect(pinPlanReasons()).toEqual(['Servo 1 is not wired to a pin of the board: connect it on the Wiring tab']);
+        expect(wiringForGenerator(workspace, vm)).toEqual({pins: {'@servo-1:SIG': null}, engines: []});
+        expect(wiringForGenerator(workspace, fakeVm(null))).toBeNull();
+    });
+
+    test('a dropdown that holds a part is shown by the part\'s name again after the diagram changed', () => {
+        const calls = [];
+        const dropdown = value => ({
+            isOptionListDynamic: () => true,
+            getValue: () => value,
+            getOptions: useCache => calls.push(`options ${value} ${useCache}`),
+            doValueUpdate_: v => calls.push(`update ${v}`),
+            forceRerender: () => calls.push(`render ${value}`)
+        });
+        const block = {inputList: [{fieldRow: [dropdown('@servo-1:SIG'), dropdown('2'), {getValue: () => 'text'}]}]};
+        refreshDropdownTexts({getAllBlocks: () => [block]});
+        expect(calls).toEqual(['options @servo-1:SIG false', 'update @servo-1:SIG', 'render @servo-1:SIG']);
     });
 });
 
