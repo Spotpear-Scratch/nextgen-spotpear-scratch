@@ -1,0 +1,275 @@
+/**
+ * OpenBlock / SpotPear: the Wiring tab's diagram as plain data (docs/design-wiring.md): the parts placed, the
+ * wires between their pins, and the edits the tab makes to them. Every function returns a new diagram; nothing
+ * here knows about React or the VM. Positions are in pin pitches (one unit = the distance between two pads).
+ */
+import {layoutPart, rotateLayout} from '@spotpear/boards';
+
+/** The instance id of the programmable board: the board chosen in the editor, placed without being asked for. */
+const BOARD_INSTANCE = 'board';
+
+const GROUND_COLOR = '#2b2b2b';
+const POWER_COLOR = '#e0392b';
+/** Signal wires take the least used of these. */
+const SIGNAL_COLORS = ['#f5b700', '#2f7de1', '#0fa573', '#f08a24', '#8b5cf6', '#e754a8', '#8d6e63', '#f4f4f4'];
+const WIRE_COLORS = [POWER_COLOR, GROUND_COLOR, ...SIGNAL_COLORS];
+
+/** Free pitches kept between a new part and what is already placed. */
+const GAP = 4;
+
+/**
+ * @returns {object} a diagram with nothing in it
+ */
+const emptyDiagram = () => ({version: 1, parts: [], wires: []});
+
+const layouts = new WeakMap();
+
+/**
+ * The body size and pin places of a part at a rotation (cached per part definition).
+ * @param {object} part - the part definition
+ * @param {number} [rotation] - degrees clockwise
+ * @returns {{width: number, height: number, pins: object}} the layout, origin at the body's top left corner
+ */
+const layoutOf = (part, rotation = 0) => {
+    let byRotation = layouts.get(part);
+    if (!byRotation) {
+        byRotation = {};
+        layouts.set(part, byRotation);
+    }
+    if (!byRotation[rotation]) byRotation[rotation] = rotateLayout(layoutPart(part), rotation);
+    return byRotation[rotation];
+};
+
+/**
+ * Where a pin of a placed part is on the canvas.
+ * @param {object} diagram - the diagram
+ * @param {object} catalogue - part definitions by id
+ * @param {string} ref - `<instance>:<pin>`
+ * @returns {?{x: number, y: number, side: string}} the place, or null when the part or pin is not there
+ */
+const pinPlace = (diagram, catalogue, ref) => {
+    const split = ref.indexOf(':');
+    const instance = diagram.parts.find(p => p.id === ref.slice(0, split));
+    const part = instance && catalogue[instance.part];
+    if (!part) return null;
+    const place = layoutOf(part, instance.rotation).pins[ref.slice(split + 1)];
+    return place ? {x: instance.x + place.x, y: instance.y + place.y, side: place.side} : null;
+};
+
+/**
+ * The box around everything placed.
+ * @param {object} diagram - the diagram
+ * @param {object} catalogue - part definitions by id
+ * @returns {?{x: number, y: number, width: number, height: number}} the box, or null for an empty diagram
+ */
+const boundsOf = (diagram, catalogue) => {
+    const boxes = diagram.parts
+        .filter(p => catalogue[p.part])
+        .map(p => {
+            const {width, height} = layoutOf(catalogue[p.part], p.rotation);
+            return {left: p.x, top: p.y, right: p.x + width, bottom: p.y + height};
+        });
+    if (!boxes.length) return null;
+    const left = Math.min(...boxes.map(b => b.left));
+    const top = Math.min(...boxes.map(b => b.top));
+    return {
+        x: left,
+        y: top,
+        width: Math.max(...boxes.map(b => b.right)) - left,
+        height: Math.max(...boxes.map(b => b.bottom)) - top
+    };
+};
+
+/**
+ * Makes the diagram's board the one chosen in the editor: placed when missing, exchanged when another board is
+ * there (wires to pads the new board does not have are dropped).
+ * @param {object} diagram - the diagram
+ * @param {object} catalogue - part definitions by id
+ * @param {?string} boardPartId - the chosen board's part id, or null when it has no part definition
+ * @returns {object} the diagram, the same object when nothing had to change
+ */
+const ensureBoard = (diagram, catalogue, boardPartId) => {
+    const boardPart = boardPartId ? catalogue[boardPartId] : null;
+    if (!boardPart) return diagram;
+    const current = diagram.parts.find(p => p.id === BOARD_INSTANCE);
+    if (current && current.part === boardPartId) return diagram;
+    if (!current) {
+        const board = {id: BOARD_INSTANCE, part: boardPartId, name: boardPart.name, x: 4, y: 3};
+        return Object.assign({}, diagram, {parts: [board, ...diagram.parts]});
+    }
+    const renamed = catalogue[current.part] && current.name !== catalogue[current.part].name;
+    const board = Object.assign({}, current, {part: boardPartId, name: renamed ? current.name : boardPart.name});
+    const gone = ref => ref.startsWith(`${BOARD_INSTANCE}:`) && !boardPart.pins[ref.slice(BOARD_INSTANCE.length + 1)];
+    return Object.assign({}, diagram, {
+        parts: diagram.parts.map(p => (p === current ? board : p)),
+        wires: diagram.wires.filter(w => !gone(w.from) && !gone(w.to))
+    });
+};
+
+const numbered = (taken, make) => {
+    for (let n = 1; ; n++) {
+        const candidate = make(n);
+        if (!taken.has(candidate)) return candidate;
+    }
+};
+
+/**
+ * Places a part.
+ * @param {object} diagram - the diagram
+ * @param {object} catalogue - part definitions by id
+ * @param {string} partId - the part to place
+ * @param {?{x: number, y: number}} [at] - where its centre goes; beside what is already placed when omitted
+ * @returns {{diagram: object, id: string}} the new diagram and the new instance's id
+ */
+const addPart = (diagram, catalogue, partId, at = null) => {
+    const part = catalogue[partId];
+    if (!part) throw new Error(`addPart: the catalogue has no part "${partId}"`);
+    const id = numbered(new Set(diagram.parts.map(p => p.id)), n => `${partId}-${n}`);
+    const name = numbered(new Set(diagram.parts.map(p => p.name)), n => `${part.name} ${n}`);
+    const {width, height} = layoutOf(part);
+    let x;
+    let y;
+    if (at) {
+        x = Math.round(at.x - (width / 2));
+        y = Math.round(at.y - (height / 2));
+    } else {
+        const bounds = boundsOf(diagram, catalogue);
+        x = bounds ? bounds.x + bounds.width + GAP : 4;
+        y = bounds ? bounds.y : 3;
+    }
+    const instance = {id, part: partId, name, x, y};
+    if (part.version) instance.version = part.version;
+    return {diagram: Object.assign({}, diagram, {parts: [...diagram.parts, instance]}), id};
+};
+
+const withPart = (diagram, id, change) => Object.assign({}, diagram, {
+    parts: diagram.parts.map(p => (p.id === id ? Object.assign({}, p, change(p)) : p))
+});
+
+/**
+ * @param {object} diagram - the diagram
+ * @param {string} id - the instance to move
+ * @param {number} x - its new left edge
+ * @param {number} y - its new top edge
+ * @returns {object} the new diagram
+ */
+const movePart = (diagram, id, x, y) => withPart(diagram, id, () => ({x: Math.round(x), y: Math.round(y)}));
+
+/**
+ * Turns a part a quarter turn clockwise about its centre.
+ * @param {object} diagram - the diagram
+ * @param {object} catalogue - part definitions by id
+ * @param {string} id - the instance to turn
+ * @returns {object} the new diagram
+ */
+const rotatePart = (diagram, catalogue, id) => withPart(diagram, id, p => {
+    const part = catalogue[p.part];
+    if (!part) return {};
+    const rotation = ((p.rotation || 0) + 90) % 360;
+    const before = layoutOf(part, p.rotation);
+    const after = layoutOf(part, rotation);
+    // Half a pitch is dropped towards zero both ways, so four turns bring the part back where it was.
+    return {
+        rotation,
+        x: p.x + Math.trunc((before.width - after.width) / 2),
+        y: p.y + Math.trunc((before.height - after.height) / 2)
+    };
+});
+
+/**
+ * @param {object} diagram - the diagram
+ * @param {string} id - the instance to rename
+ * @param {string} name - its new name; an empty name keeps the old one
+ * @returns {object} the new diagram
+ */
+const renamePart = (diagram, id, name) => {
+    const trimmed = name.trim();
+    return trimmed ? withPart(diagram, id, () => ({name: trimmed})) : diagram;
+};
+
+/**
+ * Removes a part and its wires. The board stays: it is the editor's board, changed in the board library.
+ * @param {object} diagram - the diagram
+ * @param {string} id - the instance to remove
+ * @returns {object} the new diagram
+ */
+const removePart = (diagram, id) => {
+    if (id === BOARD_INSTANCE) return diagram;
+    const mine = ref => ref.startsWith(`${id}:`);
+    return Object.assign({}, diagram, {
+        parts: diagram.parts.filter(p => p.id !== id),
+        wires: diagram.wires.filter(w => !mine(w.from) && !mine(w.to))
+    });
+};
+
+/**
+ * The colour a new wire gets: red on a supply, black on ground, otherwise the signal colour used least so far.
+ * @param {object} diagram - the diagram
+ * @param {Array<?object>} pins - the definitions of the two pins it joins
+ * @returns {string} a CSS colour
+ */
+const wireColorFor = (diagram, pins) => {
+    const types = pins.map(pin => pin && pin.type);
+    if (types.includes('ground')) return GROUND_COLOR;
+    if (types.includes('power-out') || types.includes('power-in')) return POWER_COLOR;
+    const uses = color => diagram.wires.filter(w => w.color === color).length;
+    return SIGNAL_COLORS.reduce((best, color) => (uses(color) < uses(best) ? color : best));
+};
+
+/**
+ * @param {object} diagram - the diagram
+ * @param {string} from - `<instance>:<pin>`
+ * @param {string} to - `<instance>:<pin>`
+ * @param {string} color - a CSS colour
+ * @returns {{diagram: object, id: string}} the new diagram and the wire's id
+ */
+const addWire = (diagram, from, to, color) => {
+    const id = numbered(new Set(diagram.wires.map(w => w.id)), n => `w${n}`);
+    return {diagram: Object.assign({}, diagram, {wires: [...diagram.wires, {id, from, to, color}]}), id};
+};
+
+/**
+ * @param {object} diagram - the diagram
+ * @param {string} id - the wire to remove
+ * @returns {object} the new diagram
+ */
+const removeWire = (diagram, id) => Object.assign({}, diagram, {wires: diagram.wires.filter(w => w.id !== id)});
+
+/**
+ * @param {object} diagram - the diagram
+ * @param {string} id - the wire to recolour
+ * @param {string} color - a CSS colour
+ * @returns {object} the new diagram
+ */
+const colorWire = (diagram, id, color) => Object.assign({}, diagram, {
+    wires: diagram.wires.map(w => (w.id === id ? Object.assign({}, w, {color}) : w))
+});
+
+/**
+ * What the project file keeps: nothing while the tab was never used (only the board, no wires).
+ * @param {object} diagram - the diagram
+ * @returns {?object} the diagram to save, or null
+ */
+const diagramToSave = diagram => (
+    diagram.wires.length || diagram.parts.some(p => p.id !== BOARD_INSTANCE) ? diagram : null
+);
+
+export {
+    BOARD_INSTANCE,
+    WIRE_COLORS,
+    addPart,
+    addWire,
+    boundsOf,
+    colorWire,
+    diagramToSave,
+    emptyDiagram,
+    ensureBoard,
+    layoutOf,
+    movePart,
+    pinPlace,
+    removePart,
+    removeWire,
+    renamePart,
+    rotatePart,
+    wireColorFor
+};

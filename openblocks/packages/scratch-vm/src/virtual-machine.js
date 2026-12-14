@@ -618,6 +618,9 @@ class VirtualMachine extends EventEmitter {
     deserializeProject (projectJSON, zip) {
         // Clear the current runtime
         this.clear();
+        // OpenBlock / SpotPear: the Wiring tab's diagram comes and goes with the project
+        this.runtime.wiring = require('./devices/wiring').recordedWiring(projectJSON);
+        this.runtime.emit(Runtime.WIRING_LOADED, this.runtime.wiring);
 
         if (typeof performance !== 'undefined') {
             performance.mark('scratch-vm-deserialize-start');
@@ -790,6 +793,15 @@ class VirtualMachine extends EventEmitter {
      */
     checkCapabilities (options = {}) {
         return this.runtime.capabilities.check(options);
+    }
+
+    /**
+     * OpenBlock / SpotPear: the Wiring tab changed the project's diagram.
+     * @param {?object} diagram - the diagram (`@spotpear/boards` `Diagram`), or null for none
+     */
+    setWiring (diagram) {
+        this.runtime.wiring = diagram;
+        this.runtime.emitProjectChanged();
     }
 
     /**

@@ -57,6 +57,7 @@ const PROTECTED_MATRIX: MatrixRule[] = [
     message: '{a} and {b} are both power supplies. Joining two supplies can damage them.',
   },
 ]
+const PROTECTED_CODES: ReadonlySet<string> = new Set([...PROTECTED_MATRIX.map((rule) => rule.code), 'OVER-VOLTAGE'])
 
 const pairKey = (a: PinType, b: PinType): string => (a < b ? `${a}|${b}` : `${b}|${a}`)
 
@@ -312,8 +313,12 @@ const sorted = (verdicts: Verdict[], first: readonly string[] = []): Verdict[] =
     seen.add(k)
     return true
   })
+  // Among findings of one level a protection comes first: a short is the reason to give, not what follows from it.
+  const fundamental = (v: Verdict): number => (PROTECTED_CODES.has(v.code) ? 0 : 1)
   const touches = (v: Verdict): number => (v.pins.some((ref) => first.includes(ref)) ? 0 : 1)
-  return unique.sort((a, b) => SEVERITY[a.level] - SEVERITY[b.level] || touches(a) - touches(b))
+  return unique.sort(
+    (a, b) => SEVERITY[a.level] - SEVERITY[b.level] || fundamental(a) - fundamental(b) || touches(a) - touches(b),
+  )
 }
 
 /**

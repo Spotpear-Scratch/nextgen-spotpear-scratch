@@ -189,6 +189,18 @@ describe('checkConnection', () => {
     expect(result.allowed).toBe(false)
     expect(codes(result.verdicts)).toContain('SHORT-CIRCUIT')
   })
+  test('the short is the reason given, before what follows from it', () => {
+    const d = diagram({ b: 'test-board', rails: 'breadboard-rails', s: 'servo' }, [
+      ['b:5V', 'rails:P1'],
+      ['rails:P2', 's:V+'],
+      ['b:GND', 'rails:N1'],
+      ['rails:N2', 's:GND'],
+    ])
+    const result = connect(d, 'rails:P6', 'rails:N6')
+    expect(result.allowed).toBe(false)
+    expect(result.verdicts[0].code).toBe('SHORT-CIRCUIT')
+    expect(codes(result.verdicts)).toContain('POWER-PIN-TO-GROUND')
+  })
   test('two supplies are not joined', () => {
     expect(codes(connect(board, 'b:3V3', 'b:5V').verdicts)).toContain('SUPPLY-CLASH')
   })

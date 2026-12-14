@@ -33,6 +33,7 @@ import workspaceMetricsReducer, {workspaceMetricsInitialState} from './workspace
 // OpenBlock / SpotPear hardware device layer
 import codeReducer, {codeInitialState} from './code';
 import deviceReducer, {deviceInitialState} from './device';
+import wiringReducer, {wiringInitialState} from './wiring';
 import deviceDataReducer, {deviceDataInitialState} from './device-data';
 import hardwareConsoleReducer, {hardwareConsoleInitialState} from './hardware-console';
 import programModeReducer, {programModeInitialState} from './program-mode';
@@ -79,6 +80,7 @@ const buildInitialState = (config: GUIConfig) => ({
     // OpenBlock / SpotPear
     code: codeInitialState,
     device: deviceInitialState,
+    wiring: wiringInitialState,
     deviceData: deviceDataInitialState,
     hardwareConsole: hardwareConsoleInitialState,
     programMode: programModeInitialState
@@ -195,6 +197,7 @@ const guiReducer = combineReducers({
     // OpenBlock / SpotPear
     code: codeReducer,
     device: deviceReducer,
+    wiring: wiringReducer,
     deviceData: deviceDataReducer,
     hardwareConsole: hardwareConsoleReducer,
     programMode: programModeReducer

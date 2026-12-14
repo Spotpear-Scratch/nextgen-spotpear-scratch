@@ -412,6 +412,12 @@ class Runtime extends EventEmitter {
         this.packs = new PackRegistry();
 
         /**
+         * OpenBlock / SpotPear: the project's wiring diagram (see devices/wiring), or null when it has none.
+         * @type {?object}
+         */
+        this.wiring = null;
+
+        /**
          * OpenBlock / SpotPear: how a project's recorded pack is found (the GUI's pack store). Called with the
          * record `{id, url, hash, ...}`; resolves with `{pack, blocks, baseUrl, url, hash, icon, driver, source}`
          * or null when the pack is not available (a placeholder is registered then).
@@ -726,6 +732,14 @@ class Runtime extends EventEmitter {
      */
     static get BOARD_COMPATIBILITY () {
         return 'BOARD_COMPATIBILITY';
+    }
+
+    /**
+     * OpenBlock / SpotPear: a project brought its wiring diagram, or none. Payload: the diagram or null.
+     * @constant {string}
+     */
+    static get WIRING_LOADED () {
+        return 'WIRING_LOADED';
     }
 
     /**

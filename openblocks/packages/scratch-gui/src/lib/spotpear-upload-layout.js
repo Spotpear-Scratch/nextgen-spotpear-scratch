@@ -6,8 +6,11 @@
  * the stage and sprite pane take the hardware panel's place so the paint editor has its usual preview and
  * sprite list; the Code tab brings the hardware panel back. The Sounds tab works the same way since the boards
  * play project sounds (decision 18 of docs/design-engines-and-packs.md).
+ *
+ * The Wiring tab has its own catalogue, properties and problems panes, so it takes the whole width in both
+ * program modes: neither the stage nor the hardware panel shows beside it (docs/design-wiring.md).
  */
-import {COSTUMES_TAB_INDEX, SOUNDS_TAB_INDEX} from '../reducers/editor-tab';
+import {COSTUMES_TAB_INDEX, SOUNDS_TAB_INDEX, WIRING_TAB_INDEX} from '../reducers/editor-tab';
 
 /**
  * @param {{isRealtimeMode: boolean, activeTabIndex: number}} state - program mode and the active tab.
@@ -16,11 +19,12 @@ import {COSTUMES_TAB_INDEX, SOUNDS_TAB_INDEX} from '../reducers/editor-tab';
 const uploadLayout = ({isRealtimeMode, activeTabIndex}) => {
     const upload = isRealtimeMode === false;
     const assets = activeTabIndex === COSTUMES_TAB_INDEX || activeTabIndex === SOUNDS_TAB_INDEX;
+    const wiring = activeTabIndex === WIRING_TAB_INDEX;
     return {
         costumesTab: true,
         soundsTab: true,
-        stage: !upload || assets,
-        hardware: upload && !assets
+        stage: !wiring && (!upload || assets),
+        hardware: upload && !assets && !wiring
     };
 };
 

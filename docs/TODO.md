@@ -158,6 +158,19 @@ hardware or GitHub, **done** = accepted. "Closes when" is the acceptance test.
 | 124 | The BOX's `audio` demo stops with `OSError: ENOENT` unless a WAV was copied to `/assets/hello.wav` first (as its README says) | open (found 2026-12-13): a demo should run out of the box. Proposal: the project carries a short `hello` sound, which the editor uploads with the program, and the demo plays that. With a WAV in place the demo runs cleanly (checked 2026-12-13) | The audio demo plays on a board with an empty `/assets` |
 | 125 | The program Upload dialog still shows Scratch's log box and three dots; the user asked for the firmware install's look, named stages and one bar (bench 2026-12-14) | approved at the bench and built 2026-12-14 (bench check pending), `docs/design-connect-flow.md` (decisions 27–34: Stop, Send, Check, Restart; one bar in bytes; a size check before the rename; the log folded away); mock-up `docs/private/mockups/mock-upload.png` | An upload shows the four stages and the bar, and a failure names its stage |
 
+## G. Wiring tab (decided 2026-12-14, `docs/design-wiring.md`; local branch `feat/wiring-tab`, not pushed)
+
+| # | Task | Status | Closes when |
+|---|---|---|---|
+| 126 | Wiring engine in `@spotpear/boards`: `part.yaml`, rule sets, nets, checks, bindings | built 2026-12-14 (37 wiring tests) | The user has reviewed the rule set (`rules/electrical.yaml`) and the first eight parts |
+| 127 | Wiring tab in the editor: parts list, canvas, refusal toast, details, problems, undo/redo, saved as `spotpear.wiring` | built 2026-12-14 (tried in headless Chrome on the C3 board) | The user has tried it at http://localhost:8602 and the look is accepted |
+| 128 | Pad order and silk names of the C3 MiniTV and the S3 BOX (`layoutVerified: false`) | open: needs the hardware in hand | Both `part.yaml` files match the boards and the flag is removed |
+| 129 | The diagram drives the Code tab: pin menus by part name, engines from the implied buses, packs loaded for placed parts, `error` findings block upload (decision 17) | open: needs the user's yes to decision 17 | A servo wired to IO6 runs from a program that never names IO6 |
+| 130 | JSON Schemas for `part.yaml`, rule sets and the diagram (`schema/`), package README section | open | A new part can be written with editor completion from the schema |
+| 131 | Canvas depth: wires routed around bodies, bend points, multi-select, copy/paste, touch gestures, translated checker messages | open | Each item accepted on its own |
+| 132 | ESP32-DevKitC-32E board (manifest, firmware, `part.yaml` with both 19-pin headers and the six flash pins tagged) | open: future work by the user's decision of 2026-12-14 | The board is in the library and on the Wiring tab |
+| 133 | Graphical catalogue editor for `part.yaml` | open: future work | A part is drawn and saved without writing YAML |
+
 ## E. Enhancements worth adding (investigated 2026-09-07)
 
 Ordered by value for the education use case divided by effort. Each has a "how" that fits the

@@ -1,0 +1,299 @@
+/**
+ * OpenBlock / SpotPear: the Wiring tab (docs/design-wiring.md): the parts list, the diagram, the details of what
+ * is selected and the checker's findings. This component turns gestures into edits of the diagram and asks the
+ * rule engine (`@spotpear/boards`) about every wire before it is drawn: a refused wire is not added, and a toast
+ * says why.
+ */
+/* eslint-disable react/jsx-no-bind -- function components: the handlers close over hook state */
+import classNames from 'classnames';
+import PropTypes from 'prop-types';
+import React, {useCallback, useEffect, useMemo, useState} from 'react';
+import {defineMessages, useIntl} from 'react-intl';
+import {buildNets, checkConnection, checkDiagram, connectionTargets, resolveBindings} from '@spotpear/boards';
+
+import {
+    BOARD_INSTANCE,
+    addPart,
+    addWire,
+    colorWire,
+    movePart,
+    removePart,
+    removeWire,
+    renamePart,
+    rotatePart,
+    wireColorFor
+} from '../../lib/wiring/diagram';
+import PartCatalogue from './part-catalogue.jsx';
+import WiringCanvas from './wiring-canvas.jsx';
+import WiringIcon from './wiring-icons.jsx';
+import WiringProblems from './wiring-problems.jsx';
+import WiringProperties from './wiring-properties.jsx';
+import styles from './wiring-tab.css';
+
+/** How long a toast stays without being closed. A refusal needs reading, so it stays longer. */
+const TOAST_MS = {refuse: 9000, warning: 7000};
+
+const messages = defineMessages({
+    refused: {
+        id: 'gui.wiring.toastRefused',
+        defaultMessage: 'Connection refused',
+        description: 'Title of the toast shown when a wire is not allowed'
+    },
+    warned: {
+        id: 'gui.wiring.toastWarned',
+        defaultMessage: 'Connected, but check this',
+        description: 'Title of the toast shown when a wire is allowed with a warning'
+    },
+    closeToast: {
+        id: 'gui.wiring.toastClose',
+        defaultMessage: 'Close',
+        description: 'Accessibility label of the button that closes the wiring toast'
+    },
+    noBoardTitle: {
+        id: 'gui.wiring.noBoardTitle',
+        defaultMessage: 'Choose a board first',
+        description: 'Shown on the Wiring tab while the project has no board'
+    },
+    noBoardText: {
+        id: 'gui.wiring.noBoardText',
+        defaultMessage: 'The wiring diagram starts from the board the program runs on.',
+        description: 'Shown on the Wiring tab while the project has no board'
+    },
+    chooseBoard: {
+        id: 'gui.wiring.chooseBoard',
+        defaultMessage: 'Choose a board',
+        description: 'Button on the Wiring tab that opens the board library'
+    },
+    unsupportedTitle: {
+        id: 'gui.wiring.unsupportedTitle',
+        defaultMessage: 'Nothing to wire on {board}',
+        description: 'Shown on the Wiring tab for a board without a wiring description'
+    },
+    unsupportedText: {
+        id: 'gui.wiring.unsupportedText',
+        defaultMessage: 'This board has no pads described for wiring. Choose another board to draw a diagram.',
+        description: 'Shown on the Wiring tab for a board without a wiring description'
+    }
+});
+
+const WiringTab = props => {
+    const {
+        boardName,
+        boardState,
+        canRedo,
+        canUndo,
+        catalogue,
+        diagram,
+        onChange,
+        onChooseBoard,
+        onRedo,
+        onUndo,
+        rules
+    } = props;
+    const intl = useIntl();
+    const [selection, setSelection] = useState(null);
+    const [highlight, setHighlight] = useState([]);
+    const [toast, setToast] = useState(null);
+
+    const nets = useMemo(() => buildNets(diagram, catalogue), [diagram, catalogue]);
+    const verdicts = useMemo(() => checkDiagram(diagram, catalogue, rules), [diagram, catalogue, rules]);
+    const bindings = useMemo(() => resolveBindings(diagram, catalogue), [diagram, catalogue]);
+
+    // A selection whose part or wire is gone (deleted, undone, another project) is dropped.
+    useEffect(() => {
+        if (!selection) return;
+        const list = selection.type === 'part' ? diagram.parts : diagram.wires;
+        if (!list.some(item => item.id === selection.id)) setSelection(null);
+    }, [diagram, selection]);
+
+    useEffect(() => {
+        if (!toast) return;
+        const timer = setTimeout(() => setToast(null), TOAST_MS[toast.level] || TOAST_MS.warning);
+        return () => clearTimeout(timer);
+    }, [toast]);
+
+    const nameOfPin = useCallback(ref => {
+        const pin = nets.pins.get(ref);
+        return pin ? `${pin.instance.name} ${pin.pin.label}` : ref;
+    }, [nets]);
+
+    /** The pins of other parts on the same net, by name. */
+    const connectionsOf = useCallback(ref => {
+        const net = nets.netOf.get(ref);
+        const own = nets.pins.get(ref);
+        if (!net || !own) return [];
+        return net.pins
+            .filter(other => nets.pins.get(other).instance.id !== own.instance.id)
+            .map(nameOfPin);
+    }, [nets, nameOfPin]);
+
+    const checkWire = useCallback(
+        (from, to) => checkConnection(diagram, catalogue, rules, {from, to}),
+        [diagram, catalogue, rules]
+    );
+    const targetsFor = useCallback(
+        from => connectionTargets(diagram, catalogue, rules, from),
+        [diagram, catalogue, rules]
+    );
+
+    const select = next => {
+        setSelection(next);
+        setHighlight([]);
+    };
+
+    const handleConnect = (from, to) => {
+        const check = checkWire(from, to);
+        const first = check.verdicts[0];
+        if (!check.allowed) {
+            setToast({level: 'refuse', message: first.message, code: first.code});
+            return false;
+        }
+        const pins = [from, to].map(ref => {
+            const pin = nets.pins.get(ref);
+            return pin ? pin.pin : null;
+        });
+        const added = addWire(diagram, from, to, wireColorFor(diagram, pins));
+        onChange(added.diagram);
+        setSelection({type: 'wire', id: added.id});
+        setHighlight([]);
+        setToast(first && first.level !== 'info' ? {level: 'warning', message: first.message, code: first.code} : null);
+        return true;
+    };
+
+    const handleAdd = (partId, at = null) => {
+        const added = addPart(diagram, catalogue, partId, at);
+        onChange(added.diagram);
+        select({type: 'part', id: added.id});
+    };
+
+    const handleDelete = () => {
+        if (!selection) return;
+        if (selection.type === 'wire') onChange(removeWire(diagram, selection.id));
+        else if (selection.id !== BOARD_INSTANCE) onChange(removePart(diagram, selection.id));
+    };
+
+    const handleRotate = () => {
+        if (selection && selection.type === 'part') onChange(rotatePart(diagram, catalogue, selection.id));
+    };
+
+    const handlePointOut = verdict => {
+        setHighlight(verdict.pins);
+        const partId = verdict.parts[0];
+        setSelection(partId && diagram.parts.some(p => p.id === partId) ? {type: 'part', id: partId} : null);
+    };
+
+    if (boardState !== 'ready') {
+        return (
+            <div className={classNames(styles.wiringTab, styles.emptyState)}>
+                <h2 className={styles.emptyTitle}>
+                    {boardState === 'none' ?
+                        intl.formatMessage(messages.noBoardTitle) :
+                        intl.formatMessage(messages.unsupportedTitle, {board: boardName})}
+                </h2>
+                <p className={styles.emptyText}>
+                    {intl.formatMessage(boardState === 'none' ? messages.noBoardText : messages.unsupportedText)}
+                </p>
+                <button
+                    type="button"
+                    className={styles.primaryButton}
+                    onClick={onChooseBoard}
+                >
+                    {intl.formatMessage(messages.chooseBoard)}
+                </button>
+            </div>
+        );
+    }
+
+    return (
+        <div className={styles.wiringTab}>
+            <PartCatalogue
+                catalogue={catalogue}
+                onAdd={handleAdd}
+            />
+            <div className={styles.middle}>
+                <div className={styles.canvasArea}>
+                    <WiringCanvas
+                        canRedo={canRedo}
+                        canUndo={canUndo}
+                        catalogue={catalogue}
+                        checkWire={checkWire}
+                        diagram={diagram}
+                        highlight={highlight}
+                        lockedPart={BOARD_INSTANCE}
+                        selection={selection}
+                        targetsFor={targetsFor}
+                        onConnect={handleConnect}
+                        onDelete={handleDelete}
+                        onDropPart={handleAdd}
+                        onMovePart={(id, x, y) => onChange(movePart(diagram, id, x, y))}
+                        onRedo={onRedo}
+                        onRotate={handleRotate}
+                        onSelect={select}
+                        onUndo={onUndo}
+                    />
+                    {toast ? (
+                        <div
+                            className={classNames(styles.toast, styles[`toast-${toast.level}`])}
+                            role="alert"
+                        >
+                            <div className={styles.toastText}>
+                                <strong className={styles.toastTitle}>
+                                    {intl.formatMessage(toast.level === 'refuse' ? messages.refused : messages.warned)}
+                                </strong>
+                                <span>{toast.message}</span>
+                                <code className={styles.toastCode}>{toast.code}</code>
+                            </div>
+                            <button
+                                type="button"
+                                className={styles.toastClose}
+                                aria-label={intl.formatMessage(messages.closeToast)}
+                                onClick={() => setToast(null)}
+                            >
+                                <WiringIcon
+                                    name="close"
+                                    size={16}
+                                />
+                            </button>
+                        </div>
+                    ) : null}
+                </div>
+                <WiringProblems
+                    verdicts={verdicts}
+                    onPointOut={handlePointOut}
+                />
+            </div>
+            <WiringProperties
+                bindings={bindings}
+                catalogue={catalogue}
+                connectionsOf={connectionsOf}
+                diagram={diagram}
+                lockedPart={BOARD_INSTANCE}
+                nameOfPin={nameOfPin}
+                selection={selection}
+                onColorWire={(id, color) => onChange(colorWire(diagram, id, color))}
+                onDelete={handleDelete}
+                onRename={(id, name) => onChange(renamePart(diagram, id, name))}
+                onRotate={handleRotate}
+            />
+        </div>
+    );
+};
+
+WiringTab.propTypes = {
+    boardName: PropTypes.string,
+    boardState: PropTypes.oneOf(['none', 'unsupported', 'ready']).isRequired,
+    canRedo: PropTypes.bool,
+    canUndo: PropTypes.bool,
+    catalogue: PropTypes.objectOf(PropTypes.object).isRequired,
+    diagram: PropTypes.shape({
+        parts: PropTypes.arrayOf(PropTypes.object),
+        wires: PropTypes.arrayOf(PropTypes.object)
+    }).isRequired,
+    onChange: PropTypes.func.isRequired,
+    onChooseBoard: PropTypes.func.isRequired,
+    onRedo: PropTypes.func.isRequired,
+    onUndo: PropTypes.func.isRequired,
+    rules: PropTypes.shape({matrix: PropTypes.arrayOf(PropTypes.object)}).isRequired
+};
+
+export default WiringTab;

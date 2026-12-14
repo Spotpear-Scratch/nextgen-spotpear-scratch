@@ -21,6 +21,7 @@ const {loadCostume} = require('../import/load-costume.js');
 const {loadSound} = require('../import/load-sound.js');
 const {deserializeCostume, deserializeSound} = require('./deserialize-assets.js');
 const {serializePacks} = require('../devices/pack-serialization'); // OpenBlock / SpotPear
+const {serializeWiring} = require('../devices/wiring'); // OpenBlock / SpotPear
 const {serializeSoundRate, deserializeSoundRate} = require('../devices/sounds'); // OpenBlock / SpotPear: TODO 69
 
 const hasOwnProperty = Object.prototype.hasOwnProperty;
@@ -664,6 +665,8 @@ const serialize = function (runtime, targetId) {
         extensions.delete(device.type);
         const spotpear = serializePacks(runtime); // OpenBlock / SpotPear: the block packs the project uses
         if (spotpear) obj.spotpear = spotpear;
+        const wiring = serializeWiring(runtime); // OpenBlock / SpotPear: the Wiring tab's diagram
+        if (wiring) obj.spotpear = Object.assign({}, obj.spotpear, {wiring});
         // OpenBlock / SpotPear: the editor format and the board's blocks version (docs/design-project-upgrades.md)
         require('../devices/project-upgrades').stampProjectJSON(runtime, obj);
     }
