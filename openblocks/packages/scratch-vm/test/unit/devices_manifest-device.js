@@ -351,3 +351,37 @@ test('a variant chosen before the board is loaded is the one it loads as', async
     const device = vm.extensionManager.loadedDeviceObject();
     t.ok(device.wiringPinsMenu_board_pin_pins().some(item => item.text === 'P9 (LED Col 7)'));
 });
+
+test('the connected micro:bit says which version it is, and that version comes into force', async t => {
+    const vm = new VirtualMachine();
+    await vm.extensionManager.loadDeviceURL('bbcmicrobit');
+    const entry = vm.runtime.boards.get('bbcmicrobit');
+    t.equal(entry.variant, 'v2');
+    const events = [];
+    vm.on(Runtime.BOARD_VARIANT_CHANGED, payload => events.push(payload));
+    const verdict = machine => ({deviceId: 'bbcmicrobit', state: 'compatible', machine});
+
+    vm.runtime.reportBoardCompatibility(verdict('micro:bit with nRF51822'));
+    t.equal(entry.variant, 'v1');
+    t.same(events, [{deviceId: 'bbcmicrobit', variant: 'v1'}]);
+
+    // the same version again, a banner no version claims, a board that is not compatible: nothing changes
+    vm.runtime.reportBoardCompatibility(verdict('micro:bit with nRF51822'));
+    vm.runtime.reportBoardCompatibility(verdict('micro:bit with nRF99999'));
+    vm.runtime.reportBoardCompatibility({deviceId: 'bbcmicrobit', state: 'no-firmware', machine: null});
+    t.equal(entry.variant, 'v1');
+    t.equal(events.length, 1);
+
+    vm.runtime.reportBoardCompatibility(verdict('micro:bit with nRF52833'));
+    t.equal(entry.variant, 'v2');
+
+    // the link is told how this board is identified and written to
+    t.same(vm.runtime.peripheralExtensions.bbcmicrobit.link, {
+        board: 'bbc-microbit',
+        name: 'BBC micro:bit',
+        identity: 'uname',
+        bannerPrefix: 'micro:bit',
+        filesystem: 'flat'
+    });
+    t.end();
+});

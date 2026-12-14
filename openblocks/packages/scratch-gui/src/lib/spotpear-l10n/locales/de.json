@@ -97,6 +97,8 @@
         "gui.connection.unknownBoard.text": "Auf diesem Board läuft die Firmware von SpotPear Blocks und es nennt sich {boardId} ({name}, Image {image}, API {api}), aber dieser Editor hat kein Profil dafür. Es kann über seine URL auf der Boards-Seite hinzugefügt werden.",
         "gui.connection.unknownBoard.title": "Unbekanntes Board",
         "gui.connection.unknownSoftware.text2025": "SpotPear Blocks braucht seine eigene Firmware auf dem Board. Die Installation dauert etwa eine Minute. Programme, die der Editor von 2025 auf dem Board gespeichert hat, bleiben nicht erhalten.",
+        "gui.connection.unknownSoftware.textNoInstall": "Es antwortet nicht wie ein Board mit MicroPython. SpotPear Blocks kann MicroPython auf diesem Board nicht installieren: Spiele es auf anderem Weg auf das Board und verbinde dich dann erneut.",
+        "gui.connection.unknownSoftware.textNotThisBoard": "{reason} Wähle das Board, das du hast, oder schließe das richtige an.",
         "gui.connection.unknownSoftware.textOther": "SpotPear Blocks braucht seine eigene Firmware auf diesem Board. Die Installation dauert etwa eine Minute und ersetzt die Software auf dem Board.",
         "gui.connection.unknownSoftware.title2025": "Auf diesem {product} läuft die SpotPear-Firmware von 2025",
         "gui.connection.unknownSoftware.titleOther": "Auf diesem Board ist andere Software",
@@ -519,7 +521,9 @@
         "{name} not found on GPIO {pins}": "{name} nicht gefunden an GPIO {pins}",
         "{name} not found on GPIO {pins} (no ROM of family {family})": "{name} nicht gefunden an GPIO {pins} (kein ROM der Familie {family})",
         "{pin} ({function})": "{pin} ({function})",
-        "{board} does not have this": "{board} hat das nicht"
+        "{board} does not have this": "{board} hat das nicht",
+        "This board says it is \"{machine}\", which is not a {board}.": "Dieses Board meldet sich als „{machine}“; das ist kein {board}.",
+        "{machine}, MicroPython {version}.": "{machine}, MicroPython {version}."
     },
     "texts": {
         "The pocket-sized computer with 25 LEDs, two buttons and a row of pins, in its V1 and V2 versions.": "Der Computer im Taschenformat mit 25 LEDs, zwei Knöpfen und einer Reihe von Pins, als V1 und als V2.",

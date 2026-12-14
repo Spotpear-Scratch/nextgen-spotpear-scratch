@@ -80,6 +80,22 @@ const applyStoredVariants = vm => {
     }));
 };
 
+const remembering = new WeakSet();
+
+/**
+ * Remember every version that comes into force, also the one a connected board reports about itself (a micro:bit
+ * says which processor it has, and the VM follows). Attached once per VM.
+ * @param {object} vm - the VM
+ */
+const rememberVariants = vm => {
+    if (!vm || typeof vm.on !== 'function' || remembering.has(vm)) return;
+    remembering.add(vm);
+    vm.on('BOARD_VARIANT_CHANGED', ({deviceId, variant}) => {
+        const board = boardOf(vm, deviceId);
+        if (board) storeVariant(board.id, variant);
+    });
+};
+
 /**
  * Choose the version of a board and remember it.
  * @param {object} vm - the VM
@@ -112,4 +128,11 @@ const useBoardVariant = (vm, deviceId) => {
     return state;
 };
 
-export {applyStoredVariants, chooseVariant, storedVariants, useBoardVariant, variantState};
+export {
+    applyStoredVariants,
+    chooseVariant,
+    rememberVariants,
+    storedVariants,
+    useBoardVariant,
+    variantState
+};

@@ -97,6 +97,8 @@
         "gui.connection.unknownBoard.text": "このボードは SpotPear Blocks ファームウェアで動いていて、{boardId}（{name}、イメージ {image}、API {api}）と名乗っていますが、このエディターにはそのプロファイルがありません。ボードのページで、その URL から追加できます。",
         "gui.connection.unknownBoard.title": "不明なボード",
         "gui.connection.unknownSoftware.text2025": "SpotPear Blocks を使うには、ボードに専用のファームウェアが必要です。インストールには1分ほどかかります。2025年版のエディターでボードに保存したプログラムは残りません。",
+        "gui.connection.unknownSoftware.textNoInstall": "MicroPython の入ったボードのように応答しません。SpotPear Blocks はこのボードに MicroPython をインストールできません。別の方法でボードに入れてから、もう一度接続してください。",
+        "gui.connection.unknownSoftware.textNotThisBoard": "{reason} 持っているボードを選ぶか、正しいボードをつないでください。",
         "gui.connection.unknownSoftware.textOther": "SpotPear Blocks を使うには、このボードに専用のファームウェアが必要です。インストールには1分ほどかかり、ボードのソフトウェアは置き換えられます。",
         "gui.connection.unknownSoftware.title2025": "この {product} は2025年版の SpotPear ファームウェアで動いています",
         "gui.connection.unknownSoftware.titleOther": "このボードには別のソフトウェアが入っています",
@@ -519,7 +521,9 @@
         "{name} not found on GPIO {pins}": "{name} が GPIO {pins} で見つかりません",
         "{name} not found on GPIO {pins} (no ROM of family {family})": "{name} が GPIO {pins} で見つかりません（ファミリー {family} の ROM がありません）",
         "{pin} ({function})": "{pin} ({function})",
-        "{board} does not have this": "{board} にはこの機能がありません"
+        "{board} does not have this": "{board} にはこの機能がありません",
+        "This board says it is \"{machine}\", which is not a {board}.": "このボードは「{machine}」と名乗っています。{board} ではありません。",
+        "{machine}, MicroPython {version}.": "{machine}、MicroPython {version}。"
     },
     "texts": {
         "The pocket-sized computer with 25 LEDs, two buttons and a row of pins, in its V1 and V2 versions.": "25 個の LED、2 つのボタン、ピンの列があるポケットサイズのコンピューター。V1 と V2 があります。",

@@ -51,6 +51,12 @@ export interface FakeBoardOptions {
   /** `os.rename` over an existing file: `true` replaces it (LittleFS), `false` raises EEXIST (FAT). Default true. */
   renameOverwrites?: boolean
   /**
+   * A micro:bit's MicroPython, as measured on a V2 with v2.1.2: no `binascii`, an `os` without `rename`, `mkdir`
+   * and `statvfs`, and a filesystem without folders where opening a file for writing deletes the old one at once.
+   * Default false.
+   */
+  flat?: boolean
+  /**
    * Start deaf: the board accepts everything the host writes and answers nothing, the way an ESP32
    * USB-Serial-JTAG that has stopped delivering input does (docs/design-board-recovery.md). `reset()`
    * -- which the fake port calls when the control lines pulse EN -- brings it back.
@@ -80,6 +86,10 @@ export const ROM_DOWNLOAD_BANNER =
   'ESP-ROM:esp32s3-20210327\r\nBuild:Mar 27 2021\r\n' +
   'rst:0x15 (USB_UART_CHIP_RESET),boot:0x2 (DOWNLOAD(USB/UART0))\r\nSaved PC:0x40041a76\r\nwaiting for download\r\n'
 const KNOWN_MODULES = new Set(['os', 'sys', 'json', 'binascii', 'machine', 'time', 'gc', 'micropython'])
+/** What a micro:bit's MicroPython does not have, of the modules above. */
+const FLAT_MISSING_MODULES = new Set(['json', 'binascii'])
+/** The `_dl_*` helpers a board without folders, `os.rename` and `os.statvfs` cannot define. */
+const FLAT_MISSING_HELPERS = new Set(['mkdir', 'mv', 'df'])
 const MODE_FILE = 0x8000
 const MODE_DIR = 0x4000
 
@@ -137,6 +147,7 @@ export class FakeBoard {
   readonly fsTotal: number
   readonly fsBlockSize: number
   readonly renameOverwrites: boolean
+  readonly flat: boolean
 
   mode: FakeBoardMode = 'friendly'
   /** Accepts writes, answers nothing (see FakeBoardOptions.deaf). */
@@ -181,6 +192,7 @@ export class FakeBoard {
     this.fsTotal = options.fsTotal ?? 2 * 1024 * 1024
     this.fsBlockSize = options.fsBlockSize ?? 4096
     this.renameOverwrites = options.renameOverwrites ?? true
+    this.flat = options.flat ?? false
     this.deafForever = options.deafForever ?? false
     this.deaf = options.deaf ?? this.deafForever
     this.romDownload = options.romDownload ?? null
@@ -439,6 +451,9 @@ export class FakeBoard {
     this.stats.execs++
     if (this.mode === 'bootloader') return ''
     if (code.includes('def _dl_')) {
+      if (this.flat && /^import .*\bbinascii\b/m.test(code)) {
+        return this.traceback('ImportError', "no module named 'binascii'", 1)
+      }
       this.helpersInstalled = true
       return ''
     }
@@ -461,7 +476,9 @@ export class FakeBoard {
     let match: RegExpExecArray | null
     if ((match = /^import\s+(.+)$/.exec(line)) !== null) {
       for (const name of match[1].split(',').map((n) => n.trim())) {
-        const known = KNOWN_MODULES.has(name) || (name === 'spotpear_board' && this.boardInfo !== null)
+        const known =
+          (KNOWN_MODULES.has(name) && !(this.flat && FLAT_MISSING_MODULES.has(name))) ||
+          (name === 'spotpear_board' && this.boardInfo !== null)
         if (!known) throw new PyError('ImportError', `no module named '${name}'`)
       }
       return
@@ -599,6 +616,8 @@ export class FakeBoard {
 
   private helper(name: string, args: (string | number | Uint8Array)[]): void {
     const str = (i: number): string => String(args[i] ?? '')
+    if (this.flat && FLAT_MISSING_HELPERS.has(name))
+      throw new PyError('NameError', `name '_dl_${name}' isn't defined`)
     switch (name) {
       case 'ls': {
         const dir = normalizePath(str(0))
@@ -625,13 +644,20 @@ export class FakeBoard {
       case 'r': {
         const file = this.files.get(normalizePath(str(0)))
         if (!file) throw enoent()
-        const n = typeof args[1] === 'number' ? args[1] : 768
-        for (let i = 0; i < file.length; i += n) this.send(`${bytesToBase64(file.subarray(i, i + n))}\r\n`)
+        const n = typeof args[1] === 'number' ? args[1] : this.flat ? 256 : 768
+        for (let i = 0; i < file.length; i += n) {
+          const piece = file.subarray(i, i + n)
+          // without binascii the helper prints the bytes as hex digits
+          this.send(
+            `${this.flat ? [...piece].map((b) => b.toString(16).padStart(2, '0')).join('') : bytesToBase64(piece)}\r\n`,
+          )
+        }
         return
       }
       case 'wo': {
         const p = normalizePath(str(0))
         if (!this.dirs.has(parentOf(p))) throw enoent()
+        if (this.flat) this.files.delete(p)
         this.openWrite = { path: p, chunks: [] }
         return
       }

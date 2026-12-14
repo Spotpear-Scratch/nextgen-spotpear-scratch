@@ -97,6 +97,8 @@
         "gui.connection.unknownBoard.text": "Esta placa funciona con el firmware de SpotPear Blocks y dice llamarse {boardId} ({name}, imagen {image}, API {api}), pero este editor no tiene un perfil para ella. Se puede añadir desde su URL en la página de placas.",
         "gui.connection.unknownBoard.title": "Placa desconocida",
         "gui.connection.unknownSoftware.text2025": "SpotPear Blocks necesita su propio firmware en la placa. Instalarlo tarda más o menos un minuto. Los programas que el editor de 2025 guardó en la placa no se conservan.",
+        "gui.connection.unknownSoftware.textNoInstall": "No responde como una placa con MicroPython. SpotPear Blocks no puede instalar MicroPython en esta placa: ponlo en la placa de otra manera y vuelve a conectar.",
+        "gui.connection.unknownSoftware.textNotThisBoard": "{reason} Elige la placa que tienes o conecta la correcta.",
         "gui.connection.unknownSoftware.textOther": "SpotPear Blocks necesita su propio firmware en esta placa. Instalarlo tarda más o menos un minuto y sustituye el software de la placa.",
         "gui.connection.unknownSoftware.title2025": "Tu {product} funciona con el firmware SpotPear de 2025",
         "gui.connection.unknownSoftware.titleOther": "Esta placa tiene otro software",
@@ -519,7 +521,9 @@
         "{name} not found on GPIO {pins}": "{name} no encontrado en GPIO {pins}",
         "{name} not found on GPIO {pins} (no ROM of family {family})": "{name} no encontrado en GPIO {pins} (ninguna ROM de la familia {family})",
         "{pin} ({function})": "{pin} ({function})",
-        "{board} does not have this": "{board} no tiene esto"
+        "{board} does not have this": "{board} no tiene esto",
+        "This board says it is \"{machine}\", which is not a {board}.": "Esta placa dice que es «{machine}», que no es una {board}.",
+        "{machine}, MicroPython {version}.": "{machine}, MicroPython {version}."
     },
     "texts": {
         "The pocket-sized computer with 25 LEDs, two buttons and a row of pins, in its V1 and V2 versions.": "El ordenador de bolsillo con 25 LED, dos botones y una fila de pines, en sus versiones V1 y V2.",

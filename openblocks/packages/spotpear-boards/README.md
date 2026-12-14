@@ -56,6 +56,9 @@ Boards reach the editor two ways:
     "baudRate": 115200,
     "pnpIds": ["USB\\VID_303A&PID_1001"], // optional, pre-filters the port picker
     "probe": { "bannerPrefix": "Spot" }, // optional, documents the os.uname().machine banner
+    // optional, for a board on its maker's own MicroPython (the micro:bit):
+    //   "probe": { "bannerPrefix": "micro:bit", "identity": "uname" }  the banner is the board's identity
+    //   "filesystem": "flat"  no folders, no rename, no binascii: the program is written into main.py
   },
   "firmware": {
     // optional: boards that can be flashed
@@ -541,8 +544,12 @@ Device id `bbcmicrobit`, variants `v2` (nRF52833) and `v1` (nRF51822). The block
 MicroPython (`from microbit import *`, `music`, `radio`), not the SpotPear API; pin blocks call the helper
 `_pin(n)`, which returns `pin0` … `pin20` by number. Its `api.json` is written by hand from the micro:bit
 MicroPython documentation (no firmware is built here; `test/boards-audit.test.js` lists the boards whose API is
-hand-written) and the manifest has no `firmware` block: the editor cannot install MicroPython on it or upload to
-it yet. `docs/design-microbit.md` has the pin table of both versions and what connecting needs.
+hand-written) and the manifest has no `firmware` block: the editor cannot install MicroPython on it. It is
+connected to and uploaded to as it is: `connection.probe.identity: "uname"` makes a banner that starts with
+`probe.bannerPrefix` the board's identity (there is no `spotpear_board` to ask), and `connection.filesystem:
+"flat"` makes the upload write `main.py` in place. `toLinkDescriptor(manifest)` gives the VM's link these two
+facts (`{board, name, identity, bannerPrefix, filesystem}`, or null for a board that needs neither).
+`docs/design-microbit.md` has the pin table of both versions and what was measured on a real board.
 
 ## Features, badges and the capability check (design section 5)
 

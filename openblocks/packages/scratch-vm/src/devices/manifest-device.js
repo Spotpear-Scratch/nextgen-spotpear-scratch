@@ -1,6 +1,7 @@
 const Buffer = require('buffer').Buffer;
 const {
-    toDeviceInfo, toFirmwareDescriptor, toLibraryInfo, translateDeviceInfo, wiringMenuDefault, wiringMenuItems
+    toDeviceInfo, toFirmwareDescriptor, toLibraryInfo, toLinkDescriptor, translateDeviceInfo, wiringMenuDefault,
+    wiringMenuItems
 } = require('@spotpear/boards');
 
 const CommonPeripheral = require('./common/common-peripheral');
@@ -151,6 +152,7 @@ const createManifestDeviceClass = function (boardManifest, blocks, baseUrl) {
     // What the device library, the port and the flasher read is the same for every variant of a board.
     const libraryInfo = toLibraryInfo(manifest);
     const firmware = toFirmwareDescriptor(manifest, baseUrl);
+    const link = toLinkDescriptor(manifest);
     const pnpidList = libraryInfo.pnpidList;
     const serialConfig = libraryInfo.serialConfig;
     const deviceOpt = {type: manifest.deviceId};
@@ -162,7 +164,7 @@ const createManifestDeviceClass = function (boardManifest, blocks, baseUrl) {
          * @param {string} originalDeviceId - the original id of the peripheral, like xxx_arduinoUno
          */
         constructor (runtime, deviceId, originalDeviceId) {
-            super(runtime, deviceId, originalDeviceId, pnpidList, serialConfig, deviceOpt, firmware);
+            super(runtime, deviceId, originalDeviceId, pnpidList, serialConfig, deviceOpt, firmware, link);
         }
 
         /**

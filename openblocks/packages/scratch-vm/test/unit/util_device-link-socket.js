@@ -948,6 +948,106 @@ test('open({reusePort}) asks after all when the last port is gone', async t => {
     t.end();
 });
 
+// ---- a board on stock MicroPython with a flat filesystem (the BBC micro:bit, as measured on a V2) ----
+
+const MICROBIT_LINK = {
+    board: 'bbc-microbit',
+    name: 'BBC micro:bit',
+    identity: 'uname',
+    bannerPrefix: 'micro:bit',
+    filesystem: 'flat'
+};
+const MICROBIT_PORT = {
+    flat: true,
+    machine: 'micro:bit with nRF52833',
+    release: '2.1.2',
+    version: 'micro:bit v2.1.2+0697c6d on 2023-10-30; MicroPython v1.18 on 2023-10-30',
+    files: {'/main.py': 'print("old")\n'}
+};
+
+const discoverMicrobit = async (portOptions = {}) => {
+    const rig = createSocket(Object.assign({}, MICROBIT_PORT, portOptions));
+    await rig.opened;
+    await rig.request('discover', {firmware: null, link: MICROBIT_LINK});
+    const discovered = await rig.waitFor('didDiscoverPeripheral');
+    const compatibility = await rig.waitFor('boardCompatibility');
+    return Object.assign(rig, {discovered, compatibility});
+};
+
+const uploadTo = async (rig, program, config = {}) => {
+    const mark = rig.notifications.length;
+    await rig.request('upload', {message: Buffer.from(program).toString('base64'), encoding: 'base64', config});
+    const ended = message => message.method === 'uploadSuccess' || message.method === 'uploadError';
+    while (!rig.notifications.slice(mark).some(ended)) await new Promise(resolve => setTimeout(resolve, 2));
+    const done = rig.notifications.slice(mark).find(ended);
+    const stdout = rig.notifications.slice(mark)
+        .filter(message => message.method === 'uploadStdout')
+        .map(message => message.params.message)
+        .join('');
+    return {done, stdout};
+};
+
+test('a micro:bit is known by its banner: compatible, upload allowed, no reflash offered', async t => {
+    const rig = await discoverMicrobit();
+    t.equal(rig.discovered.params.name, 'micro:bit with nRF52833');
+    t.match(rig.compatibility.params, {state: 'compatible',
+        boardId: 'bbc-microbit',
+        machine: 'micro:bit with nRF52833',
+        reason: 'micro:bit with nRF52833, MicroPython 2.1.2.',
+        uploadBlocked: false,
+        action: null});
+    t.equal(rig.port.board.mode, 'friendly');
+    t.notOk(rig.notifications.some(message => message.method === 'firmwareUpdateRequired'));
+    rig.socket.close();
+    t.end();
+});
+
+test('upload to a micro:bit writes main.py in place and restarts the board', async t => {
+    const rig = await discoverMicrobit();
+    const program = `from microbit import *\n${'display.show(Image.HAPPY)\n'.repeat(40)}`;
+    const {done, stdout} = await uploadTo(rig, program);
+    t.equal(done.method, 'uploadSuccess');
+    t.same(done.params, {aborted: false});
+    t.equal(rig.port.board.readText('/main.py'), program);
+    t.notOk(rig.port.board.exists('/main.py.tmp'), 'there is no temporary name on a flat filesystem');
+    t.equal(rig.port.board.mainRuns, 1, 'the board restarted and ran main.py');
+    t.match(stdout, new RegExp(`Written ${program.length} of ${program.length} bytes`));
+    rig.socket.close();
+    t.end();
+});
+
+test('a program too large for a micro:bit fails with a sentence that says so', async t => {
+    const rig = await discoverMicrobit({fsTotal: 2048, fsBlockSize: 128});
+    const {done} = await uploadTo(rig, `# ${'x'.repeat(60)}\n`.repeat(80));
+    t.equal(done.method, 'uploadError');
+    t.match(done.params.message, /^main\.py \(\d+ bytes\) does not fit on the board$/);
+    t.notOk(rig.port.board.exists('/main.py'), 'half a program is not left to start');
+    t.equal(rig.port.board.mode, 'friendly');
+    rig.socket.close();
+    t.end();
+});
+
+test('pack drivers and assets cannot go to a board without folders: the upload says why and sends nothing', async t => {
+    const rig = await discoverMicrobit();
+    const drivers = [{path: '/lib/ledstrip.py', text: 'x = 1\n'}];
+    const {done} = await uploadTo(rig, 'import ledstrip\n', {drivers});
+    t.equal(done.method, 'uploadError');
+    t.equal(done.params.message,
+        'This board has no folders, so it cannot hold pack drivers: remove the blocks that need them.');
+    t.equal(rig.port.board.readText('/main.py'), 'print("old")\n', 'the program on the board is untouched');
+    rig.socket.close();
+    t.end();
+});
+
+test('the file manager lists and reads a micro:bit\'s files', async t => {
+    const rig = await discoverMicrobit();
+    t.same(await rig.request('fsList', {path: '/'}), [{name: 'main.py', size: 13, isDir: false}]);
+    const read = await rig.request('fsRead', {path: '/main.py'});
+    t.equal(Buffer.from(read.data, 'base64').toString(), 'print("old")\n');
+    rig.socket.close();
+    t.end();
+});
+
 test('teardown', t => {
     WebSerialLinkSocket.setPortProviderForTests(null);
     WebSerialLinkSocket.setPortReacquirerForTests(null);

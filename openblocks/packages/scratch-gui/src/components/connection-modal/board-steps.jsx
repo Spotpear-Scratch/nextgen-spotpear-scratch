@@ -10,11 +10,12 @@
 import classNames from 'classnames';
 import PropTypes from 'prop-types';
 import React, {useCallback, useState} from 'react';
-import {FormattedMessage} from 'react-intl';
+import {FormattedMessage, useIntl} from 'react-intl';
 
 import Box from '../box/box.jsx';
 import {copyEditorAddress} from '../../lib/spotpear-browser';
 import {otherSoftware} from '../../lib/connect-flow';
+import {translateText} from '../../lib/spotpear-l10n';
 import backIcon from './icons/back.svg';
 import flashIcon from './icons/flash-chip.svg'; // the chip with an arrow down into it (the user's design)
 import refreshIcon from './icons/refresh.svg';
@@ -439,6 +440,14 @@ const IdentifyStep = props => (
 );
 IdentifyStep.propTypes = {onCancel: PropTypes.func.isRequired, switchingTo: PropTypes.string};
 
+const UNKNOWN_SOFTWARE_TITLE = (
+    <FormattedMessage
+        defaultMessage="This board has other software"
+        description="Heading for a board without the SpotPear Blocks firmware"
+        id="gui.connection.unknownSoftware.titleOther"
+    />
+);
+
 const INSTALL_LABEL = (
     <FormattedMessage
         defaultMessage="Install SpotPear Blocks firmware"
@@ -447,8 +456,54 @@ const INSTALL_LABEL = (
     />
 );
 
+/**
+ * A board SpotPear Blocks has no image for (it runs its maker's own MicroPython), with something else on the port:
+ * there is nothing to install, so the step says what was found and leaves the board alone.
+ * @param {object} props - `compatibility`, `onCancel`
+ * @returns {React.ReactElement} the step
+ */
+const NothingToInstallStep = props => {
+    const intl = useIntl();
+    const {compatibility} = props;
+    const silent = !compatibility || compatibility.state === 'no-firmware';
+    return (
+        <BoardStep footer={<StayOfflineButton onClick={props.onCancel} />}>
+            <Verdict
+                glyph="bang"
+                outcome="unknownSoftware"
+                state={compatibility ? compatibility.state : null}
+                text={silent ? (
+                    <FormattedMessage
+                        defaultMessage="It does not answer like a board with MicroPython. SpotPear Blocks cannot install MicroPython on this board: put it on the board another way, then connect again." // eslint-disable-line @stylistic/max-len
+                        description="Explanation for a board without MicroPython that the editor has no firmware for"
+                        id="gui.connection.unknownSoftware.textNoInstall"
+                    />
+                ) : (
+                    <FormattedMessage
+                        defaultMessage="{reason} Choose the board you have, or plug in the right one."
+                        description="Explanation for a board that is not the selected one, when the editor has no firmware for the selected one. {reason} is a full sentence saying what the board is." // eslint-disable-line @stylistic/max-len
+                        id="gui.connection.unknownSoftware.textNotThisBoard"
+                        values={{reason: translateText(compatibility.reason, intl.locale)}}
+                    />
+                )}
+                title={UNKNOWN_SOFTWARE_TITLE}
+                tone="blocked"
+            />
+        </BoardStep>
+    );
+};
+NothingToInstallStep.propTypes = {compatibility: PropTypes.object, onCancel: PropTypes.func.isRequired};
+
 /** Nothing that answers like our firmware: offer the selected board's image (decision 18). */
 const UnknownSoftwareStep = props => {
+    if (!props.canFlash) {
+        return (
+            <NothingToInstallStep
+                compatibility={props.compatibility}
+                onCancel={props.onCancel}
+            />
+        );
+    }
     const sw = otherSoftware(props.compatibility);
     const is2025 = sw.kind === 'spotpear2025';
     const banner = (props.compatibility && (props.compatibility.name || props.compatibility.machine)) || '';
@@ -493,13 +548,7 @@ const UnknownSoftwareStep = props => {
                         id="gui.connection.unknownSoftware.title2025"
                         values={{product: sw.product || 'board'}}
                     />
-                ) : (
-                    <FormattedMessage
-                        defaultMessage="This board has other software"
-                        description="Heading for a board without the SpotPear Blocks firmware"
-                        id="gui.connection.unknownSoftware.titleOther"
-                    />
-                )}
+                ) : UNKNOWN_SOFTWARE_TITLE}
                 tone="update"
             />
             <VersionsLine

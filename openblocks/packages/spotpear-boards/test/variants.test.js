@@ -8,6 +8,7 @@ import {
   getBundledBoard,
   loadBundledParts,
   resolveMenuItems,
+  toLinkDescriptor,
   validateManifest,
   variantOfBanner,
   withVariant,
@@ -210,6 +211,36 @@ describe('board variants', () => {
     // the other parts are the bundled ones, and a board without a wiring part gets the bundled catalogue
     expect(bundledPartsFor(withVariant(microbit.manifest, 'v1')).servo).toBe(loadBundledParts().servo)
     expect(bundledPartsFor(getBundledBoard('example-blink').manifest)).toBe(loadBundledParts())
+  })
+})
+
+describe('a board on stock MicroPython with a flat filesystem', () => {
+  test('the micro:bit says how it is identified and written to', () => {
+    expect(toLinkDescriptor(microbit.manifest)).toEqual({
+      board: 'bbc-microbit',
+      name: 'BBC micro:bit',
+      identity: 'uname',
+      bannerPrefix: 'micro:bit',
+      filesystem: 'flat',
+    })
+    // a SpotPear board needs no descriptor: it answers spotpear_board.info() and has folders
+    expect(toLinkDescriptor(c3Manifest())).toBe(null)
+  })
+
+  test('the validator knows both properties', () => {
+    const withConnection = (change) => {
+      const manifest = clone(microbit.manifest)
+      change(manifest.connection)
+      return validateManifest(manifest).errors.map((e) => `${e.path}: ${e.message}`)
+    }
+    expect(withConnection(() => {})).toEqual([])
+    expect(withConnection((c) => (c.filesystem = 'fat'))[0]).toMatch(/^manifest\.connection\.filesystem: /)
+    expect(withConnection((c) => (c.probe.identity = 'banner'))[0]).toMatch(
+      /^manifest\.connection\.probe\.identity: /,
+    )
+    expect(withConnection((c) => delete c.probe.bannerPrefix)).toEqual([
+      'manifest.connection.probe.bannerPrefix: required when identity is "uname": it is what the board is known by',
+    ])
   })
 })
 

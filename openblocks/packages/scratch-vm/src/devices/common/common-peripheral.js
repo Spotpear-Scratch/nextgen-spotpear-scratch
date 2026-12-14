@@ -17,8 +17,10 @@ class CommonPeripheral {
      * @param {object} serialConfig - the serial config of the peripheral
      * @param {object} deviceOpt - the device options of the peripheral (passed to upload)
      * @param {?object} firmware - descriptor of the realtime firmware images (see the device's FIRMWARE)
+     * @param {?object} link - how a board on stock MicroPython is identified and written to (`toLinkDescriptor`)
      */
-    constructor (runtime, deviceId, originalDeviceId, pnpidList, serialConfig, deviceOpt, firmware = null) {
+    constructor (runtime, deviceId, originalDeviceId, pnpidList, serialConfig, deviceOpt, firmware = null,
+        link = null) {
         /**
          * The runtime used to trigger events.
          * @type {Runtime}
@@ -30,6 +32,7 @@ class CommonPeripheral {
         this.serialConfig = serialConfig;
         this.deviceOpt = deviceOpt;
         this.firmware = firmware;
+        this.link = link;
 
         /**
          * The serialport connection socket for reading/writing peripheral data.
@@ -264,6 +267,7 @@ class CommonPeripheral {
                 pnpid: listAll ? ['*'] : (pnpidList ? pnpidList : this.pnpidList)
             },
             firmware: this.firmware,
+            link: this.link,
             reusePort: Boolean(options && options.reusePort)
         }, this._onConnect, this.reset);
     }

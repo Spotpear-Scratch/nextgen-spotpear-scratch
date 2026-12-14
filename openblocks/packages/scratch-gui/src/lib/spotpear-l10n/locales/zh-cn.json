@@ -97,6 +97,8 @@
         "gui.connection.unknownBoard.text": "这块开发板运行着 SpotPear Blocks 固件，自称是 {boardId}（{name}，镜像 {image}，API {api}），但这个编辑器里没有它的配置。可以在开发板页面上通过它的 URL 添加它。",
         "gui.connection.unknownBoard.title": "未知的开发板",
         "gui.connection.unknownSoftware.text2025": "SpotPear Blocks 需要在开发板上装上它自己的固件。安装大约需要一分钟。2025 版编辑器保存在开发板上的程序不会保留。",
+        "gui.connection.unknownSoftware.textNoInstall": "它不像装有 MicroPython 的开发板那样应答。SpotPear Blocks 无法在这块开发板上安装 MicroPython：请用其他方法装到开发板上，然后重新连接。",
+        "gui.connection.unknownSoftware.textNotThisBoard": "{reason} 请选择你手上的开发板，或接上正确的开发板。",
         "gui.connection.unknownSoftware.textOther": "SpotPear Blocks 需要在这块开发板上装上它自己的固件。安装大约需要一分钟，并且会替换开发板上的软件。",
         "gui.connection.unknownSoftware.title2025": "这块 {product} 运行的是 2025 版 SpotPear 固件",
         "gui.connection.unknownSoftware.titleOther": "这块开发板上装的是别的软件",
@@ -519,7 +521,9 @@
         "{name} not found on GPIO {pins}": "在 GPIO {pins} 没有找到 {name}",
         "{name} not found on GPIO {pins} (no ROM of family {family})": "在 GPIO {pins} 没有找到 {name}（没有 {family} 系列的 ROM）",
         "{pin} ({function})": "{pin} ({function})",
-        "{board} does not have this": "{board} 没有这个功能"
+        "{board} does not have this": "{board} 没有这个功能",
+        "This board says it is \"{machine}\", which is not a {board}.": "这块开发板说自己是“{machine}”，不是 {board}。",
+        "{machine}, MicroPython {version}.": "{machine}，MicroPython {version}。"
     },
     "texts": {
         "The pocket-sized computer with 25 LEDs, two buttons and a row of pins, in its V1 and V2 versions.": "口袋大小的电脑，有 25 个 LED、两个按钮和一排引脚，分 V1 和 V2 两个版本。",

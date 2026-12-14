@@ -278,6 +278,39 @@ export function toDeviceInfo(manifest: BoardManifest, blocks: BoardBlocks): Devi
   return blocks.categories.map((category) => toCategoryInfo(manifest, category))
 }
 
+/**
+ * What the VM's serial link must know about a board that is not identified or written to the SpotPear way.
+ */
+export interface LinkDescriptor {
+  /** The board id. */
+  board: string
+  /** The board's name, for the connect dialog's sentences. */
+  name: string
+  /** `uname`: `os.uname().machine` starting with `bannerPrefix` is the board's whole identity. */
+  identity: 'uname' | null
+  bannerPrefix: string | null
+  /** `flat`: the program is written straight into `main.py`; nothing goes into a folder. */
+  filesystem: 'flat' | null
+}
+
+/**
+ * The manifest's `connection.probe.identity` and `connection.filesystem` for the serial link.
+ * @param manifest - the board's manifest
+ * @returns the descriptor, or `null` for a board that answers `spotpear_board.info()` and has a filesystem with folders
+ */
+export function toLinkDescriptor(manifest: BoardManifest): LinkDescriptor | null {
+  const identity = manifest.connection.probe?.identity ?? null
+  const filesystem = manifest.connection.filesystem ?? null
+  if (identity === null && filesystem === null) return null
+  return {
+    board: manifest.id,
+    name: manifest.name,
+    identity,
+    bannerPrefix: manifest.connection.probe?.bannerPrefix ?? null,
+    filesystem,
+  }
+}
+
 /** Firmware descriptor consumed by the VM's serial link (`uploadFirmware`). */
 export interface FirmwareDescriptor {
   version: string

@@ -126,6 +126,12 @@ string.
 filesystem holding `path`. The `_dl_*` preamble
 (`DL_PREAMBLE`) is installed once per `namespaceEpoch`.
 
+`new Files(repl, { flat: true })` is for a board whose filesystem has no folders and whose
+MicroPython has no `binascii`, `os.rename` or `os.stat` (the BBC micro:bit): its preamble
+(`DL_FLAT_PREAMBLE`) uses `os.listdir`, `os.size`, `os.remove` and `open` alone, `read`
+comes back as hex, a path is a file name (`/main.py` and `main.py` are the same file), and
+`mkdir`, `rename`, `statvfs` and a path with a folder throw `FlatFilesystemError`.
+
 ### `AssetStore` (goal 5: sprites and sounds in flash)
 
 ```js
@@ -223,6 +229,12 @@ chunks, is renamed into place, then the board is put back in the friendly REPL a
 soft-reset; the promise resolves once the `soft reboot` banner has been seen. An abort
 removes the temporary file and still restarts the board; `result.aborted` is `true`.
 Result: `{ bytes, roundTrips, durationMs, aborted }`.
+
+`filesystem: 'flat'` uploads in place for a board without rename (see `Files`): a soft reset
+in the raw REPL first, so that the old program is not running, then `<name>` itself is
+written in 256-byte chunks and checked with `os.size`. With no temporary file, a failed or
+aborted upload removes `<name>`: the board has no program afterwards. A board that answers
+`ENOSPC` rejects with `ProgramTooLargeError`.
 
 ### Flasher
 

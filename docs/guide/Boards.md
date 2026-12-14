@@ -40,8 +40,12 @@ A round 1.43" AMOLED touch screen.
 
 ## BBC micro:bit (V1 and V2)
 
-The pocket-sized board with 25 LEDs. It is new in the editor: you can build a program and plan the wiring, but
-the editor cannot connect to a micro:bit yet, so it cannot install MicroPython or upload the program.
+The pocket-sized board with 25 LEDs. It runs the micro:bit's own MicroPython, which the editor cannot install
+yet: put it on the board first (copy the MicroPython `.hex` file onto the `MICROBIT` drive). After that the
+editor connects to the board, sees whether it is a V1 or a V2, and uploads your program.
+
+- The program is all the board can hold: about 20 KB, and no packs with drivers, sprites or sounds.
+- The compass block asks you to tilt the board until the display is full the first time it runs.
 
 - nRF52833 (V2) or nRF51822 (V1), a 5 × 5 LED display, two buttons (A, B), an accelerometer and a compass, radio
   between boards; V2 adds a microphone, a speaker and a touch logo.

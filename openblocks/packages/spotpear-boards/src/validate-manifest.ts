@@ -35,8 +35,8 @@ const VARIANT_KEYS = ['id', 'name', 'description', 'mcu', 'bannerPrefix', 'featu
 const API_NAME = /^[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)?$/
 const DISPLAY_KEYS = ['width', 'height', 'spriteBox', 'swapGB']
 const SPRITE_BOX_KEYS = ['width', 'height']
-const CONNECTION_KEYS = ['transport', 'baudRate', 'pnpIds', 'probe', 'recovery']
-const PROBE_KEYS = ['bannerPrefix']
+const CONNECTION_KEYS = ['transport', 'baudRate', 'pnpIds', 'probe', 'recovery', 'filesystem']
+const PROBE_KEYS = ['bannerPrefix', 'identity']
 const FIRMWARE_KEYS = [
   'version',
   'built',
@@ -153,7 +153,14 @@ export function validateManifest(input: unknown): ValidationResult<BoardManifest
     if (probe) {
       c.onlyKeys('manifest.connection.probe', probe, PROBE_KEYS)
       c.string('manifest.connection.probe.bannerPrefix', probe.bannerPrefix, false)
+      if (c.oneOf('manifest.connection.probe.identity', probe.identity, ['uname'], false) && !probe.bannerPrefix) {
+        c.fail(
+          'manifest.connection.probe.bannerPrefix',
+          'required when identity is "uname": it is what the board is known by',
+        )
+      }
     }
+    c.oneOf('manifest.connection.filesystem', connection.filesystem, ['flat'], false)
   }
 
   const firmware = c.object('manifest.firmware', m.firmware, false)

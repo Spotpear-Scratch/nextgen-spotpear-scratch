@@ -184,6 +184,9 @@ class WebSerialLinkSocket {
         this._openPromise = null;
         this._closed = false;
         this._firmware = null;
+        // `toLinkDescriptor` of the selected board: how a board on stock MicroPython is identified (`identity`)
+        // and whether its filesystem is flat (`filesystem`); null for the SpotPear boards.
+        this._link = null;
         // device-link `Capabilities`: what this board declares it can do to recover and what the connection can
         // actually perform; built at the first scan, kept while the board stays the same.
         this._capabilities = null;
@@ -447,6 +450,13 @@ class WebSerialLinkSocket {
     }
 
     /**
+     * @returns {boolean} whether the selected board's filesystem has no folders and no rename (the micro:bit).
+     */
+    _flat () {
+        return Boolean(this._link && this._link.filesystem === 'flat');
+    }
+
+    /**
      * Device-link's file operations on the current session (the helper preamble is re-installed by it after
      * every board reset).
      * @returns {Files} the file operations.
@@ -457,7 +467,7 @@ class WebSerialLinkSocket {
         }
         if (!this._files) {
             const {Files} = deviceLink();
-            this._files = new Files(this._repl);
+            this._files = new Files(this._repl, {flat: this._flat()});
         }
         return this._files;
     }
@@ -677,6 +687,8 @@ class WebSerialLinkSocket {
             this._capabilities = null; // a different board declares different capabilities
         }
         this._firmware = firmware;
+        if (this._flat() !== Boolean(params.link && params.link.filesystem === 'flat')) this._files = null;
+        this._link = params.link || null;
         // A scan is also how the editor recovers after the board reset: re-open the port when it came back.
         await this._ensureSession();
         if (signal.aborted) throw scanCancelled();
@@ -729,7 +741,7 @@ class WebSerialLinkSocket {
         // Leave the board in the friendly REPL so the console shows a prompt.
         if (info) await this._repl.exitRaw();
         const name = info ? info.machine : 'Unknown device (no MicroPython)';
-        this._compatibility = classifyBoard({info, api, error, diagnosis}, firmware);
+        this._compatibility = classifyBoard({info, api, error, diagnosis}, firmware, this._link);
         return {info, name};
     }
 
@@ -928,13 +940,24 @@ class WebSerialLinkSocket {
      */
     async _uploadProgram (source, drivers = [], sprites = [], sounds = []) {
         const {uploadProgram} = deviceLink();
+        const flat = this._flat();
+        if (flat) {
+            // Drivers go to /lib and assets to /assets: a filesystem without folders has neither.
+            const extras = [[drivers, 'pack drivers'], [sprites, 'sprite costumes'], [sounds, 'sounds']]
+                .filter(([list]) => list.length).map(([, what]) => what);
+            if (extras.length) {
+                throw new Error(`This board has no folders, so it cannot hold ${extras.join(', ')}: ` +
+                    'remove the blocks that need them.');
+            }
+        }
         this._uploadAbort = new AbortController();
         this._notify('setUploadAbortEnabled', true);
         let result;
         try {
             await this._ensureSession();
             // A board that stops answering is recovered and the whole upload starts again (never resumed:
-            // it writes main.py.tmp and renames on success, so the previous program stays until then).
+            // it writes main.py.tmp and renames on success, so the previous program stays until then; a flat
+            // filesystem is written in place and starts over from the first byte).
             result = await this._withRecovery(async attempt => {
                 if (this._uploadAbort.signal.aborted) return {aborted: true, bytes: 0, durationMs: 0, roundTrips: 0};
                 if (attempt > 0) this._uploadStdout(`Starting the upload again (attempt ${attempt + 1})...\n`);
@@ -944,6 +967,7 @@ class WebSerialLinkSocket {
                 if (sounds.length) await this._uploadSounds(sounds, this._uploadAbort.signal);
                 this._uploadStdout(`Uploading main.py (${source.length} bytes)...\n`);
                 return uploadProgram(this._repl, source, {
+                    filesystem: flat ? 'flat' : void 0,
                     abortSignal: this._uploadAbort.signal,
                     onStage: stage => this._uploadStage(stage),
                     onProgress: (written, total) => {
@@ -956,8 +980,10 @@ class WebSerialLinkSocket {
             this._uploadAbort = null;
             this._notify('setUploadAbortEnabled', false);
         }
-        this._uploadStdout(result.aborted ?
-            'Upload aborted; the board restarted with its previous program.\n' :
+        const abortedText = flat ?
+            'Upload aborted; the board has no program now.\n' :
+            'Upload aborted; the board restarted with its previous program.\n';
+        this._uploadStdout(result.aborted ? abortedText :
             `Upload finished in ${(result.durationMs / 1000).toFixed(1)} s; the board restarted.\n`);
         this._notify('uploadSuccess', {aborted: result.aborted});
     }

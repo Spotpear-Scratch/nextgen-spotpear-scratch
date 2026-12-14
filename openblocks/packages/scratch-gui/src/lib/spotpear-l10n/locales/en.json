@@ -97,6 +97,8 @@
         "gui.connection.unknownBoard.text": "This board runs the SpotPear Blocks firmware and calls itself {boardId} ({name}, image {image}, API {api}), but this editor has no profile for it. It may be added from its URL on the boards page.",
         "gui.connection.unknownBoard.title": "Unknown board",
         "gui.connection.unknownSoftware.text2025": "SpotPear Blocks needs its own firmware on the board. Installing it takes about a minute. Programs saved on the board by the 2025 editor are not kept.",
+        "gui.connection.unknownSoftware.textNoInstall": "It does not answer like a board with MicroPython. SpotPear Blocks cannot install MicroPython on this board: put it on the board another way, then connect again.",
+        "gui.connection.unknownSoftware.textNotThisBoard": "{reason} Choose the board you have, or plug in the right one.",
         "gui.connection.unknownSoftware.textOther": "SpotPear Blocks needs its own firmware on this board. Installing it takes about a minute and replaces the software on the board.",
         "gui.connection.unknownSoftware.title2025": "This {product} runs the 2025 SpotPear firmware",
         "gui.connection.unknownSoftware.titleOther": "This board has other software",
@@ -496,6 +498,8 @@
         "gui.connection.unknownBoard.text": "Explanation shown for a board whose id is not in the editor's board list",
         "gui.connection.unknownBoard.title": "Title of the connection dialog step for a board id the editor does not know",
         "gui.connection.unknownSoftware.text2025": "Explanation for a board on the 2025 SpotPear firmware",
+        "gui.connection.unknownSoftware.textNoInstall": "Explanation for a board without MicroPython that the editor has no firmware for",
+        "gui.connection.unknownSoftware.textNotThisBoard": "Explanation for a board that is not the selected one, when the editor has no firmware for the selected one. {reason} is a full sentence saying what the board is.",
         "gui.connection.unknownSoftware.textOther": "Explanation for a board with software other than SpotPear Blocks firmware",
         "gui.connection.unknownSoftware.title2025": "Heading for a board on the 2025 SpotPear firmware",
         "gui.connection.unknownSoftware.titleOther": "Heading for a board without the SpotPear Blocks firmware",
@@ -918,7 +922,9 @@
         "{name} not found on GPIO {pins}": "{name} not found on GPIO {pins}",
         "{name} not found on GPIO {pins} (no ROM of family {family})": "{name} not found on GPIO {pins} (no ROM of family {family})",
         "{pin} ({function})": "{pin} ({function})",
-        "{board} does not have this": "{board} does not have this"
+        "{board} does not have this": "{board} does not have this",
+        "This board says it is \"{machine}\", which is not a {board}.": "This board says it is \"{machine}\", which is not a {board}.",
+        "{machine}, MicroPython {version}.": "{machine}, MicroPython {version}."
     },
     "texts": {
         "The pocket-sized computer with 25 LEDs, two buttons and a row of pins, in its V1 and V2 versions.": "The pocket-sized computer with 25 LEDs, two buttons and a row of pins, in its V1 and V2 versions.",

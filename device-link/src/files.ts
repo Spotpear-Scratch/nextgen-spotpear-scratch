@@ -58,6 +58,37 @@ export const DL_PREAMBLE = [
   '',
 ].join('\r\n')
 
+/**
+ * The helpers for a board whose MicroPython has no `binascii` and a filesystem without folders, `os.stat`,
+ * `os.rename` and `os.statvfs` (the BBC micro:bit: `os` is `listdir`, `remove`, `size`, `uname`). The same names
+ * and output formats as `DL_PREAMBLE` where the board can do the thing at all; a file is read as hex digits.
+ */
+export const DL_FLAT_PREAMBLE = [
+  'import os',
+  'def _dl_ls(p):',
+  ' for n in os.listdir():',
+  '  print(32768,os.size(n),n)',
+  'def _dl_stat(p):',
+  ' print(32768,os.size(p),0)',
+  'def _dl_r(p,n=256):',
+  " f=open(p,'rb')",
+  ' while 1:',
+  '  b=f.read(n)',
+  '  if not b:break',
+  "  print(''.join('%02x'%c for c in b))",
+  ' f.close()',
+  'def _dl_wo(p):',
+  ' global _dl_f',
+  " _dl_f=open(p,'wb')",
+  'def _dl_w(b):',
+  ' _dl_f.write(b)',
+  'def _dl_wc():',
+  ' _dl_f.close()',
+  'def _dl_rm(p):',
+  ' os.remove(p)',
+  '',
+].join('\r\n')
+
 const MODE_DIR = 0x4000
 
 export interface FileEntry {
@@ -84,6 +115,31 @@ export interface WriteOptions {
 export interface Statvfs {
   total: number
   free: number
+}
+
+export interface FilesOptions {
+  /** The board's filesystem has no folders and its MicroPython no `binascii` (the micro:bit). Default false. */
+  flat?: boolean
+}
+
+/** Asked of a filesystem without folders: a path inside a folder, a folder to make, a rename. */
+export class FlatFilesystemError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'FlatFilesystemError'
+  }
+}
+
+/**
+ * Decode what the flat `_dl_r` helper prints: two hex digits per byte.
+ * @param text The digits, whitespace already removed.
+ * @returns The file's contents.
+ */
+export function hexToBytes(text: string): Uint8Array {
+  if (text.length % 2 !== 0 || /[^0-9a-fA-F]/.test(text)) throw new Error('Invalid hex digits from the board')
+  const out = new Uint8Array(text.length / 2)
+  for (let i = 0; i < out.length; i++) out[i] = parseInt(text.slice(i * 2, i * 2 + 2), 16)
+  return out
 }
 
 const BASE64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
@@ -132,16 +188,30 @@ export function bytesToBase64(bytes: Uint8Array): string {
 
 export class Files {
   readonly repl: Repl
+  readonly flat: boolean
   private installedEpoch = -1
 
-  constructor(repl: Repl) {
+  constructor(repl: Repl, options: FilesOptions = {}) {
     this.repl = repl
+    this.flat = options.flat ?? false
+  }
+
+  /**
+   * The path as the board takes it. A filesystem without folders names its files without a leading slash.
+   * @param path A path as the caller wrote it.
+   * @returns The path to send.
+   */
+  private pathOf(path: string): string {
+    if (!this.flat) return path
+    const name = path.replace(/^\/+/, '')
+    if (name.includes('/')) throw new FlatFilesystemError(`This board has no folders: ${path}`)
+    return name
   }
 
   /** Install the helper preamble unless this board namespace already has it. */
   async ensureHelpers(): Promise<void> {
     if (this.installedEpoch === this.repl.namespaceEpoch) return
-    await this.repl.exec(DL_PREAMBLE)
+    await this.repl.exec(this.flat ? DL_FLAT_PREAMBLE : DL_PREAMBLE)
     this.installedEpoch = this.repl.namespaceEpoch
   }
 
@@ -151,7 +221,9 @@ export class Files {
    * @returns Its entries.
    */
   async ls(path = '/'): Promise<FileEntry[]> {
-    const stdout = await this.call(`_dl_ls(${pyStr(path)})`)
+    const dir = this.pathOf(path)
+    if (this.flat && dir !== '') throw new FlatFilesystemError(`This board has no folders: ${path}`)
+    const stdout = await this.call(`_dl_ls(${pyStr(dir)})`)
     return uniqueEntries(
       stdout
         .split(/\r?\n/)
@@ -169,7 +241,7 @@ export class Files {
    * @returns Size, kind and modification time.
    */
   async stat(path: string): Promise<FileStat> {
-    const stdout = await this.call(`_dl_stat(${pyStr(path)})`)
+    const stdout = await this.call(`_dl_stat(${pyStr(this.pathOf(path))})`)
     const [mode, size, mtime] = stdout
       .trim()
       .split(' ')
@@ -178,13 +250,14 @@ export class Files {
   }
 
   /**
-   * Read a whole file (the board prints it as base64 lines).
+   * Read a whole file (the board prints it as base64 lines; as hex digits on a flat filesystem).
    * @param path File path.
    * @returns Its contents.
    */
   async read(path: string): Promise<Uint8Array> {
-    const stdout = await this.call(`_dl_r(${pyStr(path)})`)
-    return base64ToBytes(stdout.replace(/\s+/g, ''))
+    const stdout = await this.call(`_dl_r(${pyStr(this.pathOf(path))})`)
+    const text = stdout.replace(/\s+/g, '')
+    return this.flat ? hexToBytes(text) : base64ToBytes(text)
   }
 
   /**
@@ -198,8 +271,9 @@ export class Files {
     const bytes = typeof data === 'string' ? new TextEncoder().encode(data) : data
     const chunkSize = options.chunkSize ?? 4096
     const timeoutMs = options.timeoutMs
+    const target = this.pathOf(path)
     await this.ensureHelpers()
-    await this.repl.exec(`_dl_wo(${pyStr(path)})`, { timeoutMs })
+    await this.repl.exec(`_dl_wo(${pyStr(target)})`, { timeoutMs })
     let written = 0
     try {
       while (written < bytes.length) {
@@ -220,7 +294,7 @@ export class Files {
    * @param path What to remove.
    */
   async remove(path: string): Promise<void> {
-    await this.call(`_dl_rm(${pyStr(path)})`)
+    await this.call(`_dl_rm(${pyStr(this.pathOf(path))})`)
   }
 
   /**
@@ -228,6 +302,7 @@ export class Files {
    * @param path Where to create it.
    */
   async mkdir(path: string): Promise<void> {
+    if (this.flat) throw new FlatFilesystemError(`This board has no folders: ${path}`)
     await this.call(`_dl_mkdir(${pyStr(path)})`)
   }
 
@@ -237,6 +312,7 @@ export class Files {
    * @param to New path.
    */
   async rename(from: string, to: string): Promise<void> {
+    if (this.flat) throw new FlatFilesystemError('This board cannot rename a file')
     await this.call(`_dl_mv(${pyStr(from)},${pyStr(to)})`)
   }
 
@@ -246,6 +322,7 @@ export class Files {
    * @returns Total and free bytes.
    */
   async statvfs(path = '/'): Promise<Statvfs> {
+    if (this.flat) throw new FlatFilesystemError('This board does not say how much room it has')
     const stdout = await this.call(`_dl_df(${pyStr(path)})`)
     const [total, free] = stdout
       .trim()

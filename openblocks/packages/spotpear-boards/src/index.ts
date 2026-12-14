@@ -107,12 +107,14 @@ export {
   type ExistingEngine,
   toFirmwareDescriptor,
   toLibraryInfo,
+  toLinkDescriptor,
   vmArgumentType,
   type DeviceArgumentInfo,
   type DeviceBlockInfo,
   type DeviceCategoryInfo,
   type DeviceMenuInfo,
   type FirmwareDescriptor,
+  type LinkDescriptor,
 } from './device-info'
 export {
   computePinPlan,

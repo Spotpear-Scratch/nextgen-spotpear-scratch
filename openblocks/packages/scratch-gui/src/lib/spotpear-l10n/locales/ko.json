@@ -97,6 +97,8 @@
         "gui.connection.unknownBoard.text": "이 보드는 SpotPear Blocks 펌웨어를 실행하고 있고 스스로를 {boardId}(이)라고 알려 왔어요({name}, 이미지 {image}, API {api}). 하지만 이 편집기에는 이 보드의 프로필이 없어요. 보드 페이지에서 URL로 추가할 수 있어요.",
         "gui.connection.unknownBoard.title": "알 수 없는 보드",
         "gui.connection.unknownSoftware.text2025": "SpotPear Blocks를 쓰려면 보드에 전용 펌웨어가 있어야 해요. 설치는 1분쯤 걸려요. 2025 편집기로 보드에 저장한 프로그램은 남지 않아요.",
+        "gui.connection.unknownSoftware.textNoInstall": "MicroPython이 있는 보드처럼 응답하지 않아요. SpotPear Blocks는 이 보드에 MicroPython을 설치할 수 없어요. 다른 방법으로 보드에 넣은 다음 다시 연결하세요.",
+        "gui.connection.unknownSoftware.textNotThisBoard": "{reason} 가지고 있는 보드를 선택하거나 맞는 보드를 연결하세요.",
         "gui.connection.unknownSoftware.textOther": "SpotPear Blocks를 쓰려면 이 보드에 전용 펌웨어가 있어야 해요. 설치는 1분쯤 걸리고, 보드에 있는 소프트웨어는 이 펌웨어로 바뀌어요.",
         "gui.connection.unknownSoftware.title2025": "이 {product}은(는) 2025 SpotPear 펌웨어를 실행하고 있어요",
         "gui.connection.unknownSoftware.titleOther": "이 보드에는 다른 소프트웨어가 들어 있어요",
@@ -519,7 +521,9 @@
         "{name} not found on GPIO {pins}": "{name}을(를) GPIO {pins}에서 찾지 못했어요",
         "{name} not found on GPIO {pins} (no ROM of family {family})": "{name}을(를) GPIO {pins}에서 찾지 못했어요(패밀리 {family}의 ROM 없음)",
         "{pin} ({function})": "{pin} ({function})",
-        "{board} does not have this": "{board}에는 이 기능이 없어요"
+        "{board} does not have this": "{board}에는 이 기능이 없어요",
+        "This board says it is \"{machine}\", which is not a {board}.": "이 보드는 \"{machine}\"(이)라고 해요. {board}이(가) 아니에요.",
+        "{machine}, MicroPython {version}.": "{machine}, MicroPython {version}."
     },
     "texts": {
         "The pocket-sized computer with 25 LEDs, two buttons and a row of pins, in its V1 and V2 versions.": "LED 25개, 버튼 2개, 핀 한 줄이 있는 주머니 크기의 컴퓨터. V1과 V2가 있어요.",

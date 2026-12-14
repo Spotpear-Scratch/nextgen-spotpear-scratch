@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Boards with a flat filesystem and no `binascii` (the BBC micro:bit, docs/design-microbit.md):
+  `new Files(repl, { flat: true })` (`DL_FLAT_PREAMBLE`, `FlatFilesystemError`, `hexToBytes`) and
+  `uploadProgram(..., { filesystem: 'flat' })`, which writes the program in place and rejects with
+  `ProgramTooLargeError` when the board answers `ENOSPC`. `FakeBoard` plays such a board with
+  `flat: true`.
+
 - Recovery (`src/recovery.ts`, docs/design-board-recovery.md): `withRecovery()` diagnoses a failed
   operation (`unreadable-port` / `port-gone` / `silent` / `desync` / `board-error` / `other`) and
   climbs a ladder of strategies (`resync`, `reset-pulse`, `reacquire`) gated on `Capabilities`

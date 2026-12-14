@@ -171,3 +171,49 @@ test('a manifest without an API version or without firmware compares nothing', t
         updateAvailable: false});
     t.end();
 });
+
+// The BBC micro:bit runs its own MicroPython: no spotpear_board module, os.uname() is all it says.
+const microbitLink = {board: 'bbc-microbit', name: 'BBC micro:bit', identity: 'uname', bannerPrefix: 'micro:bit'};
+const microbitInfo = machine => ({
+    board: machine,
+    machine,
+    version: '2.1.2',
+    firmwareVersion: null,
+    built: '2023-10-30',
+    features: [],
+    source: 'uname'
+});
+
+test('a board known by its banner alone is compatible when the banner is the selected board\'s', t => {
+    const result = classifyBoard({info: microbitInfo('micro:bit with nRF52833'),
+        api: null,
+        error: 'no spotpear_board module'}, null, microbitLink);
+    t.match(result, {state: 'compatible',
+        boardId: 'bbc-microbit',
+        boardName: 'micro:bit with nRF52833',
+        machine: 'micro:bit with nRF52833',
+        reason: 'micro:bit with nRF52833, MicroPython 2.1.2.',
+        action: null,
+        uploadBlocked: false,
+        updateAvailable: false});
+    t.end();
+});
+
+test('another MicroPython on the port is not that board: nothing to reflash with, upload blocked', t => {
+    const result = classifyBoard({info: microbitInfo('ESP32C3 module with ESP32C3'), api: null}, null, microbitLink);
+    t.match(result, {state: 'unknown-build',
+        reason: 'This board says it is "ESP32C3 module with ESP32C3", which is not a BBC micro:bit.',
+        action: null,
+        actionLabel: null,
+        uploadBlocked: true});
+    t.end();
+});
+
+test('a SpotPear board on the port keeps its own verdict while a banner board is selected', t => {
+    // so the connect dialog can offer to switch to the board that is really there
+    const result = classifyBoard({info: info(), api: api('1.2.0')}, null, microbitLink);
+    t.match(result, {state: 'compatible', boardId: 'spotpear-c3-minitv-144'});
+    const silent = classifyBoard({info: null, api: null, error: 'timed out'}, null, microbitLink);
+    t.match(silent, {state: 'no-firmware', uploadBlocked: true});
+    t.end();
+});

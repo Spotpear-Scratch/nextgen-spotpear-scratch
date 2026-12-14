@@ -29,6 +29,12 @@ export type BoardProgramMode = 'upload' | 'realtime'
 export interface BoardProbe {
   /** Prefix of the `os.uname().machine` banner that identifies the board on the serial port. */
   bannerPrefix?: string
+  /**
+   * `uname`: the board runs a MicroPython without the SpotPear module (the BBC micro:bit's own build), so
+   * `os.uname().machine` starting with `bannerPrefix` is all that identifies it, and there is no board API
+   * version to compare. Absent: the board answers `spotpear_board.info()`.
+   */
+  identity?: 'uname'
 }
 
 /**
@@ -47,6 +53,11 @@ export interface BoardConnection {
   /** USB PnP ids used to pre-filter the port picker, e.g. `USB\\VID_303A&PID_1001`. */
   pnpIds?: string[]
   probe?: BoardProbe
+  /**
+   * `flat`: the board's filesystem has no folders and no rename, and its MicroPython no `binascii` (the BBC
+   * micro:bit). The program is written straight into `main.py`; pack drivers and assets cannot be uploaded.
+   */
+  filesystem?: 'flat'
   /** Recovery strategies this hardware supports; the link still checks each one works on the connection at hand. */
   recovery?: RecoveryStrategy[]
 }

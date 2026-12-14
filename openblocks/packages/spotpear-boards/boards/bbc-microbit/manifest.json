@@ -22,8 +22,10 @@
       "USB\\VID_0D28&PID_0204"
     ],
     "probe": {
-      "bannerPrefix": "micro:bit"
-    }
+      "bannerPrefix": "micro:bit",
+      "identity": "uname"
+    },
+    "filesystem": "flat"
   },
   "blocks": "blocks.json",
   "python": {

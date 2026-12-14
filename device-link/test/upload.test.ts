@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { UploadCheckError, uploadProgram } from '../src/index'
+import { ProgramTooLargeError, ReplError, UploadCheckError, uploadProgram } from '../src/index'
 import { createRig, makeProgram } from './helpers'
 
 describe('uploadProgram', () => {
@@ -97,5 +97,94 @@ describe('uploadProgram', () => {
     // The board runs its previous program again.
     expect(port.board.mode).toBe('friendly')
     expect(port.board.mainRuns).toBe(1)
+  })
+})
+
+// A micro:bit, as measured on a V2 running MicroPython v2.1.2: no binascii, no os.rename, no folders.
+describe('uploadProgram on a flat filesystem (the micro:bit)', () => {
+  const microbit = { flat: true, machine: 'micro:bit with nRF52833', files: { '/main.py': 'print("old")\n' } }
+
+  test('the upload for the other boards cannot work there: its helpers need binascii', async () => {
+    const { repl, port, clock } = await createRig(microbit)
+    const failure = await uploadProgram(repl, 'print(1)\n', { clock }).catch((e: unknown) => e)
+    expect(failure).toBeInstanceOf(ReplError)
+    expect((failure as ReplError).message).toMatch(/no module named 'binascii'/)
+    expect(port.board.readText('/main.py')).toBe('print("old")\n')
+  })
+
+  test('the program is written in place, checked, and the board restarts with it', async () => {
+    const { repl, port, clock } = await createRig(microbit)
+    const source = makeProgram(8 * 1024)
+    const stages: string[] = []
+    const progress: number[] = []
+    const result = await uploadProgram(repl, source, {
+      filesystem: 'flat',
+      onStage: (stage) => stages.push(stage),
+      onProgress: (n) => progress.push(n),
+      clock,
+    })
+    expect(result).toMatchObject({ aborted: false, bytes: source.length })
+    expect(stages).toEqual(['send', 'check', 'restart'])
+    // 256 bytes at a time: each piece is compiled on the board
+    expect(progress.slice(0, 2)).toEqual([256, 512])
+    expect(progress[progress.length - 1]).toBe(source.length)
+    expect(port.board.readText('/main.py')).toBe(source)
+    expect(port.board.exists('/main.py.tmp')).toBe(false)
+    expect(port.board.mode).toBe('friendly')
+    expect(port.board.mainRuns).toBe(1)
+  })
+
+  test('works without raw-paste too (the older MicroPython of a V1)', async () => {
+    const { repl, port, clock } = await createRig({ ...microbit, rawPaste: false })
+    const source = makeProgram(2048)
+    await uploadProgram(repl, source, { filesystem: 'flat', clock })
+    expect(port.board.readText('/main.py')).toBe(source)
+    expect(port.board.stats.rawPasteEntries).toBe(0)
+  })
+
+  test('a program that does not fit is said to be too large, and half a program is not left to start', async () => {
+    const { repl, port, clock } = await createRig({ ...microbit, fsTotal: 4096, fsBlockSize: 128 })
+    const source = makeProgram(8 * 1024)
+    const stages: string[] = []
+    const failure = await uploadProgram(repl, source, {
+      filesystem: 'flat',
+      onStage: (stage) => stages.push(stage),
+      clock,
+    }).catch((e: unknown) => e)
+    expect(failure).toBeInstanceOf(ProgramTooLargeError)
+    expect((failure as ProgramTooLargeError).bytes).toBe(source.length)
+    expect((failure as Error).message).toBe(`main.py (${source.length} bytes) does not fit on the board`)
+    expect(stages).toEqual(['send'])
+    expect(port.board.exists('/main.py')).toBe(false)
+    expect(port.board.mode).toBe('friendly')
+    expect(port.board.mainRuns).toBe(0)
+  })
+
+  test('an aborted upload leaves no program: the old one was replaced as the first byte went', async () => {
+    const { repl, port, clock } = await createRig(microbit)
+    const controller = new AbortController()
+    const result = await uploadProgram(repl, makeProgram(8 * 1024), {
+      filesystem: 'flat',
+      abortSignal: controller.signal,
+      onProgress: (n) => {
+        if (n >= 1024) controller.abort()
+      },
+      clock,
+    })
+    expect(result).toMatchObject({ aborted: true, bytes: 1024 })
+    expect(port.board.exists('/main.py')).toBe(false)
+    expect(port.board.mode).toBe('friendly')
+  })
+
+  test('a file shorter than what was sent fails the check and is removed', async () => {
+    const { repl, port, clock } = await createRig(microbit)
+    port.board.loseBytesOnClose = 3
+    const failure = await uploadProgram(repl, makeProgram(2048), { filesystem: 'flat', clock }).catch(
+      (e: unknown) => e,
+    )
+    expect(failure).toBeInstanceOf(UploadCheckError)
+    expect((failure as UploadCheckError).found).toBe(makeProgram(2048).length - 3)
+    expect(port.board.exists('/main.py')).toBe(false)
+    expect(port.board.mode).toBe('friendly')
   })
 })
