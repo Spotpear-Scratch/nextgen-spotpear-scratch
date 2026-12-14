@@ -165,8 +165,13 @@ is built; `docs/TODO.md` section G says what is done.
     itself (a stretch shared with a wire of another net is priced far above a detour) and there is
     no separate ordering or nudging step. Up to eight rounds route every wire again, in another
     order each round, and the round with the fewest crossings is kept; two rounds while something
-    is dragged. A strip above every part is kept free for its name. Known limit: wires are moved
-    one at a time, so a crossing that only goes away when two wires swap lanes can stay.
+    is dragged. A strip above every part is kept free for its name. After the rounds every pair
+    of wires that still crosses is taken off together and laid again, one first and then the
+    other first, and what leaves the fewest crossings stays: a wire moved alone goes round the
+    others as they lie, so two wires that each lie in the lane the other needs never untangle.
+    On 2,500 random diagrams with parts two pitches apart this left 785 crossings where the
+    rounds alone left 987, never more, for about a sixth more time; with parts further apart it
+    changed nothing. A crossing that needs three wires to move together can still stay.
 32. **Curved or angled** is one setting for the user (Settings > Wiring), not per wire: the same
     route with square or smooth corners (default: curved; kept in the browser, not the project).
     A wire pulled by hand is pinned to that point (`via` on the wire, on the half-pitch grid); the

@@ -182,6 +182,36 @@ describe('routing', () => {
     expect(hops.length).toBeLessThanOrEqual(1)
     expect(Object.values(routes).every(orthogonal)).toBe(true)
   })
+  test('two wires that each lie in the lane the other needs are laid again together', () => {
+    // Pads on two sides of a part that sits close to the board: the channel between them has room for two
+    // wires and neither can move while the other lies there.
+    const corner = part(`
+part: 1
+id: corner
+name: Corner
+kind: module
+outline: { shape: rect, width: 7, height: 6 }
+headers: [{ id: L, side: left, pins: [X, Y, Z] }, { id: B, side: bottom, pins: [U, V] }]
+pins: { X: { type: in }, Y: { type: in }, Z: { type: in }, U: { type: in }, V: { type: in } }
+`)
+    const catalogue = { ...CATALOGUE, corner }
+    const d = diagram(
+      [
+        ['b', 'board', 0, 0],
+        ['m', 'corner', 10, -6],
+      ],
+      [
+        ['b:A', 'm:V'],
+        ['m:U', 'm:Y'],
+      ],
+    )
+    const hops = (options) => Object.values(routeDiagram(d, catalogue, options)).flatMap((r) => r.hops)
+    expect(hops({ swaps: false })).toHaveLength(2)
+    const routes = routeDiagram(d, catalogue)
+    expect(Object.values(routes).flatMap((r) => r.hops)).toEqual([])
+    expect(Object.values(routes).every(orthogonal)).toBe(true)
+    expect(Object.values(routes).every((r) => clearOf(r, d, 'b'))).toBe(true)
+  })
   test('wires on one net may share a stretch', () => {
     const d = diagram(
       [

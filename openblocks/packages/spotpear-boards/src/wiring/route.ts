@@ -25,6 +25,8 @@ export interface RouteOptions {
   rounds?: number
   /** Room kept free above every part for the name drawn there, in pitches (default 0). */
   headroom?: number
+  /** Whether two wires that still cross are taken off together and laid again in both orders (default true). */
+  swaps?: boolean
 }
 
 /** The grid's spacing: half a pitch, so a wire fits between two rows of pads and wires get lanes. */
@@ -401,6 +403,53 @@ export function routeDiagram(
       w.path = best.paths[w.index]
     }
     for (const w of wires) mark(w.path, w.index, true)
+  }
+
+  // A wire routed alone goes round the others as they lie, so two wires that each took the other's lane stay
+  // crossed whatever the order. Every pair that still crosses is taken off together and laid again, one first
+  // and then the other first; what leaves the fewest crossings on the sheet (then the shortest wires) stays.
+  const crossingPairs = (): [number, number][] => {
+    const pairs = new Map<string, [number, number]>()
+    for (let node = 0; node < size; node++) {
+      for (const a of through[0][node]) {
+        for (const b of through[1][node]) {
+          if (wires[a].net !== wires[b].net) pairs.set(a < b ? `${a},${b}` : `${b},${a}`, a < b ? [a, b] : [b, a])
+        }
+      }
+    }
+    return [...pairs.values()]
+  }
+  const lay = (w: (typeof wires)[number], path: number[]): void => {
+    mark(w.path, w.index, false)
+    w.path = path
+    mark(w.path, w.index, true)
+  }
+  const better = (a: { crossings: number; steps: number }, b: { crossings: number; steps: number }): boolean =>
+    a.crossings < b.crossings || (a.crossings === b.crossings && a.steps < b.steps)
+  for (let pass = 0; (options.swaps ?? true) && pass < 4; pass++) {
+    let improved = false
+    for (const [ai, bi] of crossingPairs()) {
+      const a = wires[ai]
+      const b = wires[bi]
+      let kept = { crossings: crossings(), steps: steps(), a: a.path, b: b.path }
+      const before = kept
+      for (const [first, second] of [
+        [a, b],
+        [b, a],
+      ]) {
+        lay(first, [])
+        lay(second, [])
+        lay(first, routeOne(first, CROSSING * 3))
+        lay(second, routeOne(second, CROSSING * 3))
+        const now = { crossings: crossings(), steps: steps(), a: a.path, b: b.path }
+        // A wire without a way is no improvement, however few crossings that leaves.
+        if (a.path.length && b.path.length && better(now, kept)) kept = now
+      }
+      lay(a, kept.a)
+      lay(b, kept.b)
+      if (kept !== before) improved = true
+    }
+    if (!improved) break
   }
 
   const out: Record<string, WireRoute> = {}
