@@ -116,6 +116,19 @@ describe('routing', () => {
     expect(orthogonal(route)).toBe(true)
     expect(clearOf(route, d, 'wall')).toBe(true)
   })
+  test('with headroom the wire keeps out of the strip above a part, where its name is', () => {
+    const d = diagram(
+      [
+        ['b', 'board', 0, 0],
+        ['wall', 'module', 12, 1],
+        ['m', 'module', 26, 0],
+      ],
+      [['b:A', 'm:X']],
+    )
+    const over = ([x, y]) => x >= 12 && x <= 12 + placedLayout(CATALOGUE.module, d.parts[1]).width && y > -1 && y <= 1
+    expect(along(routeDiagram(d, CATALOGUE).w1).some(over)).toBe(true)
+    expect(along(routeDiagram(d, CATALOGUE, { headroom: 2 }).w1).some(over)).toBe(false)
+  })
   test('a wire from the far side of a board goes round the board, not through it', () => {
     const d = diagram(
       [

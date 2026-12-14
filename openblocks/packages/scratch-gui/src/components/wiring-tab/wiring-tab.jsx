@@ -20,8 +20,10 @@ import {
 
 import {
     BOARD_INSTANCE,
+    JUNCTION_PART,
     addPart,
     addWire,
+    bendWire,
     colorWire,
     configurePart,
     duplicatePart,
@@ -31,6 +33,7 @@ import {
     removeWire,
     renamePart,
     rotatePart,
+    splitWire,
     wireColorFor
 } from '../../lib/wiring/diagram';
 import PartCatalogue from './part-catalogue.jsx';
@@ -172,6 +175,38 @@ const WiringTab = props => {
         return true;
     };
 
+    /**
+     * A wire from a pad to a place on another wire: a junction goes on that wire and the new wire ends there.
+     * The check is the one for a wire to the pad the other wire starts at, which is on the same net.
+     */
+    const handleConnectToWire = (from, wireId, at, viaIndex) => {
+        const wire = diagram.wires.find(w => w.id === wireId);
+        if (!wire || wire.from === from || wire.to === from) return false;
+        const check = checkWire(from, wire.from);
+        const first = check.verdicts[0];
+        if (!check.allowed) {
+            setToast({level: 'refuse', message: first.message, code: first.code});
+            return false;
+        }
+        const split = splitWire(diagram, catalogue, wireId, at, viaIndex);
+        if (!split) return false;
+        const pin = nets.pins.get(from);
+        const added = addWire(split.diagram, from, split.pin, pin && pin.pin.type === 'io' ?
+            wire.color : wireColorFor(split.diagram, [pin ? pin.pin : null, null]));
+        onChange(added.diagram);
+        setSelection({type: 'wire', id: added.id});
+        setHighlight([]);
+        setToast(first && first.level !== 'info' ? {level: 'warning', message: first.message, code: first.code} : null);
+        return true;
+    };
+
+    const handleSplitWire = (wireId, at, viaIndex) => {
+        const split = splitWire(diagram, catalogue, wireId, at, viaIndex);
+        if (!split) return;
+        onChange(split.diagram);
+        select({type: 'part', id: split.id});
+    };
+
     const handleAdd = (partId, at = null) => {
         const added = addPart(diagram, catalogue, partId, at);
         onChange(added.diagram);
@@ -181,7 +216,7 @@ const WiringTab = props => {
     const handleDelete = () => {
         if (!selection) return;
         if (selection.type === 'wire') onChange(removeWire(diagram, selection.id));
-        else if (selection.id !== BOARD_INSTANCE) onChange(removePart(diagram, selection.id));
+        else if (selection.id !== BOARD_INSTANCE) onChange(removePart(diagram, selection.id, catalogue));
     };
 
     const handleRotate = () => {
@@ -201,7 +236,7 @@ const WiringTab = props => {
     };
 
     const handleRemovePart = id => {
-        if (id !== BOARD_INSTANCE) onChange(removePart(diagram, id));
+        if (id !== BOARD_INSTANCE) onChange(removePart(diagram, id, catalogue));
     };
 
     const handlePointOut = verdict => {
@@ -253,7 +288,11 @@ const WiringTab = props => {
                         nets={nets}
                         selection={selection}
                         targetsFor={targetsFor}
+                        canJoin={Boolean(catalogue[JUNCTION_PART])}
+                        onBendWire={(id, via) => onChange(bendWire(diagram, id, via))}
                         onConnect={handleConnect}
+                        onConnectToWire={handleConnectToWire}
+                        onSplitWire={handleSplitWire}
                         onDelete={handleDelete}
                         onDragState={setPartDrag}
                         onDropPart={handleAdd}

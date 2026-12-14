@@ -399,7 +399,7 @@ pins:
     const layout = layoutPart(CATALOGUE.breadboard)
     expect(layout.pins.a1).toMatchObject({ x: 1, y: 1, ny: -1, labelled: false })
     expect(layout.pins.j17).toMatchObject({ x: 17, y: 11, ny: 1 })
-    expect(layoutPart(CATALOGUE.junction).pins.J).toMatchObject({ x: 1, y: 1, nx: 0, ny: 0 })
+    expect(layoutPart(CATALOGUE.junction).pins.J).toMatchObject({ x: 0.5, y: 0.5, nx: 0, ny: 0 })
   })
 })
 

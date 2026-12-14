@@ -21,8 +21,10 @@ export interface WireRoute {
 }
 
 export interface RouteOptions {
-  /** How often every wire is routed again with crossings priced higher (default 3; 1 is fastest). */
+  /** How often every wire is routed again, in another order and with crossings priced higher (default 8). */
   rounds?: number
+  /** Room kept free above every part for the name drawn there, in pitches (default 0). */
+  headroom?: number
 }
 
 /** The grid's spacing: half a pitch, so a wire fits between two rows of pads and wires get lanes. */
@@ -31,7 +33,7 @@ export const ROUTE_STEP = 0.5
 const CLEARANCE = 1
 /** Free sheet around everything placed. */
 const MARGIN = 4
-/** A part narrower than this is no obstacle (a junction dot). */
+/** A part smaller than this both ways is no obstacle (a junction dot). */
 const SMALL = 3
 /** Prices, in grid steps. */
 const BEND = 3
@@ -68,6 +70,26 @@ interface End {
 export function placedLayout(part: PartDefinition, instance: DiagramPart): PartLayout {
   const flat = layoutPart(part)
   return rotateLayout(instance.flip ? flipLayout(flat) : flat, instance.rotation ?? 0)
+}
+
+/**
+ * A list in another order, the same one for the same seed: the routes of a diagram must not change between two
+ * drawings of it.
+ * @param list - the items
+ * @param seed - which order; 0 keeps the list as it is and 1 reverses it
+ * @returns a new list
+ */
+function shuffled<T>(list: readonly T[], seed: number): T[] {
+  const out = [...list]
+  if (seed === 0) return out
+  if (seed === 1) return out.reverse()
+  let state = seed * 2654435761
+  for (let k = out.length - 1; k > 0; k--) {
+    state = (Math.imul(state ^ (state >>> 15), 2246822507) + 0x9e3779b9) | 0
+    const pick = (state >>> 0) % (k + 1)
+    ;[out[k], out[pick]] = [out[pick], out[k]]
+  }
+  return out
 }
 
 /** A binary heap of search states by price. */
@@ -133,7 +155,7 @@ export function routeDiagram(
     const part = catalogue[instance.part]
     if (!part) continue
     const layout = placedLayout(part, instance)
-    placed.set(instance.id, { instance, layout, obstacle: Math.min(layout.width, layout.height) >= SMALL })
+    placed.set(instance.id, { instance, layout, obstacle: Math.max(layout.width, layout.height) >= SMALL })
   }
   if (!placed.size || !diagram.wires.length) return {}
 
@@ -159,6 +181,7 @@ export function routeDiagram(
   const covers = (p: Placed, x: number, y: number): boolean =>
     insideOutline(p.layout, x - p.instance.x, y - p.instance.y, CLEARANCE - 0.01)
 
+  const headroom = options.headroom ?? 0
   const blocked = new Uint8Array(size)
   for (const p of boxes) {
     if (!p.obstacle) continue
@@ -168,6 +191,13 @@ export function routeDiagram(
       for (let i = from % cols; i <= to % cols; i++) {
         const node = j * cols + i
         if (covers(p, worldX(node), worldY(node))) blocked[node] = 1
+      }
+    }
+    if (headroom > 0) {
+      const first = nodeAt(p.instance.x, p.instance.y - headroom)
+      const last = nodeAt(p.instance.x + p.layout.width, p.instance.y)
+      for (let j = Math.floor(first / cols); j <= Math.floor(last / cols); j++) {
+        for (let i = first % cols; i <= last % cols; i++) blocked[j * cols + i] = 1
       }
     }
   }
@@ -347,14 +377,30 @@ export function routeDiagram(
     return count
   }
 
-  const rounds = Math.max(1, options.rounds ?? 3)
+  // Every round routes each wire again around the others, with crossings priced higher and the wires taken in
+  // another order: which wire goes first decides who gets the inner lane. The round with the fewest crossings
+  // (then the shortest wires) is kept.
+  const steps = (): number => wires.reduce((sum, w) => sum + w.path.length, 0)
+  const rounds = Math.max(1, options.rounds ?? 8)
+  let best: { crossings: number; steps: number; paths: number[][] } | null = null
   for (let round = 0; round < rounds; round++) {
-    for (const w of order) {
+    for (const w of shuffled(order, round)) {
       mark(w.path, w.index, false)
-      w.path = routeOne(w, CROSSING * (round + 1))
+      w.path = routeOne(w, CROSSING * (Math.min(round, 2) + 1))
       mark(w.path, w.index, true)
     }
-    if (crossings() === 0) break
+    const now = { crossings: crossings(), steps: steps(), paths: wires.map((w) => w.path) }
+    if (!best || now.crossings < best.crossings || (now.crossings === best.crossings && now.steps < best.steps)) {
+      best = now
+    }
+    if (now.crossings === 0) break
+  }
+  if (best) {
+    for (const w of wires) {
+      mark(w.path, w.index, false)
+      w.path = best.paths[w.index]
+    }
+    for (const w of wires) mark(w.path, w.index, true)
   }
 
   const out: Record<string, WireRoute> = {}

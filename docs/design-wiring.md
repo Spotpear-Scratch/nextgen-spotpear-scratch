@@ -147,8 +147,16 @@ is built; `docs/TODO.md` section G says what is done.
     them into parallel lanes. The search is repeated with a rising price for crossings
     (negotiated congestion, as FPGA routers do), so wires give way to each other. A crossing that
     cannot be avoided is drawn as a hop.
+    As built (`src/wiring/route.ts`): the grid is half a pin pitch, so lanes come from the search
+    itself (a stretch shared with a wire of another net is priced far above a detour) and there is
+    no separate ordering or nudging step. Up to eight rounds route every wire again, in another
+    order each round, and the round with the fewest crossings is kept; two rounds while something
+    is dragged. A strip above every part is kept free for its name. Known limit: wires are moved
+    one at a time, so a crossing that only goes away when two wires swap lanes can stay.
 32. **Curved or angled** is one setting for the user (Settings > Wiring), not per wire: the same
-    route with square or smooth corners. A segment dragged by hand is pinned.
+    route with square or smooth corners (default: curved; kept in the browser, not the project).
+    A wire pulled by hand is pinned to that point (`via` on the wire, on the half-pitch grid); the
+    point's menu removes it, and the wire's menu lets it find its own way again.
 33. **Junctions** are one-pin parts: placed from Basics, made by "Add junction here" on a wire or
     by dropping a wire end on a wire; removing one that has exactly two wires joins them again.
 

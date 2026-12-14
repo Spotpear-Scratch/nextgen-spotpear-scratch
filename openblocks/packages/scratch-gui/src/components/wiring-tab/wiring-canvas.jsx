@@ -9,10 +9,26 @@ import classNames from 'classnames';
 import PropTypes from 'prop-types';
 import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {defineMessages, useIntl} from 'react-intl';
+import {routeDiagram} from '@spotpear/boards';
 
-import {artPlacement, boundsOf, layoutOf, movePart, pinPlace, valueText} from '../../lib/wiring/diagram';
-import {readPreference, writePreference} from '../../lib/wiring/preferences';
-import {wirePath} from '../../lib/wiring/wire-path';
+import {
+    artPlacement,
+    bendWire,
+    boundsOf,
+    layoutOf,
+    movePart,
+    pinPlace,
+    valueText
+} from '../../lib/wiring/diagram';
+import {readPreference, usePreference, writePreference} from '../../lib/wiring/preferences';
+import {
+    DEFAULT_WIRE_STYLE,
+    WIRE_STYLE_KEY,
+    bendIndex,
+    nearestOnWire,
+    routedPath,
+    wirePath
+} from '../../lib/wiring/wire-path';
 import {LABEL_MODES, PartBody, PartPads, STATE_COLORS} from './part-shape.jsx';
 import WiringIcon from './wiring-icons.jsx';
 import styles from './wiring-tab.css';
@@ -25,6 +41,12 @@ const MAX_ZOOM = 3;
 const FIT_ZOOM = 1.5;
 /** Free pitches around the diagram when it is fitted. */
 const FIT_MARGIN = 3;
+/** How often the router tries again for fewer crossings: little while something is dragged, more at rest. */
+const ROUTE_ROUNDS = {moving: 2, resting: 8};
+/** The strip above a part that wires keep out of: its name and value are written there. In pitches. */
+const NAME_ROOM = 2;
+/** Bend points sit on the router's grid: every half pitch. */
+const BEND_GRID = 0.5;
 /** A pointer that moved less than this many pixels was a click, not a drag. */
 const CLICK_SLOP = 4;
 const REFUSED_FLASH_MS = 1500;
@@ -34,6 +56,8 @@ const WIRE_WIDTH = 0.14;
 const PART_MIME = 'application/x-spotpear-part';
 /** A part narrower than this many pitches is drawn without its name above it (a junction dot). */
 const MIN_NAMED_WIDTH = 3;
+/** A part that is little more than its pad can be taken hold of this far from its centre, in pitches. */
+const GRAB_RADIUS = 0.9;
 /** A finger held still this long opens the menu a right click opens. */
 const LONG_PRESS_MS = 550;
 /** The parts list carries this attribute: a placed part dropped on it is deleted. */
@@ -67,6 +91,21 @@ const messages = defineMessages({
         description: 'Wiring tab context menu item: place a second part like this one'
     },
     menuRemove: {id: 'gui.wiring.menuRemove', defaultMessage: 'Remove', description: 'Wiring tab context menu item'},
+    menuJunction: {
+        id: 'gui.wiring.menuJunction',
+        defaultMessage: 'Add junction here',
+        description: 'Wiring tab context menu item of a wire: put a dot on it that other wires can join'
+    },
+    menuRemoveBend: {
+        id: 'gui.wiring.menuRemoveBend',
+        defaultMessage: 'Remove this bend',
+        description: 'Wiring tab context menu item of a point a wire was pulled to'
+    },
+    menuStraighten: {
+        id: 'gui.wiring.menuStraighten',
+        defaultMessage: 'Let the wire find its own way',
+        description: 'Wiring tab context menu item of a wire: forget every point it was pulled to'
+    },
     removePart: {
         id: 'gui.wiring.removePart',
         defaultMessage: 'Remove {name}',
@@ -154,6 +193,12 @@ const pinUnder = (clientX, clientY) => {
     return pad ? pad.getAttribute('data-pin') : null;
 };
 
+/**
+ * @param {object} part - a part definition
+ * @returns {boolean} whether the part is little more than its pad (a junction dot)
+ */
+const isSmall = part => Math.max(layoutOf(part).width, layoutOf(part).height) < MIN_NAMED_WIDTH;
+
 const binUnder = (clientX, clientY) => {
     const element = document.elementFromPoint(clientX, clientY);
     return Boolean(element && element.closest(`[${BIN_ATTRIBUTE}]`));
@@ -162,11 +207,17 @@ const binUnder = (clientX, clientY) => {
 /**
  * What a pointer event is on.
  * @param {Element} element - the event's target
- * @returns {?{type: string, id: string}} the part or wire, or null on the empty sheet
+ * @returns {?{type: string, id: string, via: ?number}} the part or wire (and the bend point of it), or null
+ *   on the empty sheet
  */
 const targetOf = element => {
     const wire = element.closest('[data-wire]');
-    if (wire) return {type: 'wire', id: wire.getAttribute('data-wire')};
+    if (wire) {
+        const handle = element.closest('[data-via]');
+        const target = {type: 'wire', id: wire.getAttribute('data-wire')};
+        if (handle) target.via = Number(handle.getAttribute('data-via'));
+        return target;
+    }
     const part = element.closest('[data-part]');
     return part ? {type: 'part', id: part.getAttribute('data-part')} : null;
 };
@@ -183,8 +234,11 @@ const WiringCanvas = props => {
         functions,
         highlight,
         lockedPart,
+        canJoin,
         nets,
+        onBendWire,
         onConnect,
+        onConnectToWire,
         onDelete,
         onDragState,
         onDropPart,
@@ -195,6 +249,7 @@ const WiringCanvas = props => {
         onRemovePart,
         onRotate,
         onSelect,
+        onSplitWire,
         onUndo,
         selection,
         targetsFor
@@ -205,6 +260,9 @@ const WiringCanvas = props => {
     const gesture = useRef(null);
     const [view, setView] = useState({zoom: 1, x: 40, y: 40});
     const [drag, setDrag] = useState(null);
+    // The wire being pulled into a new line: its id and the points it is pinned to meanwhile.
+    const [bend, setBend] = useState(null);
+    const [wireStyle] = usePreference(WIRE_STYLE_KEY, DEFAULT_WIRE_STYLE);
     const [pending, setPending] = useState(null);
     const [hover, setHover] = useState(null);
     const [refused, setRefused] = useState(null);
@@ -220,9 +278,17 @@ const WiringCanvas = props => {
     const pressStart = useRef({x: 0, y: 0});
     const dragState = useRef(null);
 
-    const shown = useMemo(
-        () => (drag ? movePart(diagram, drag.id, drag.x, drag.y) : diagram),
-        [diagram, drag]
+    const shown = useMemo(() => {
+        const moved = drag ? movePart(diagram, drag.id, drag.x, drag.y) : diagram;
+        return bend ? bendWire(moved, bend.id, bend.via) : moved;
+    }, [diagram, drag, bend]);
+    const moving = Boolean(drag || bend);
+    const routes = useMemo(
+        () => routeDiagram(shown, catalogue, {
+            rounds: moving ? ROUTE_ROUNDS.moving : ROUTE_ROUNDS.resting,
+            headroom: NAME_ROOM
+        }),
+        [shown, catalogue, moving]
     );
 
     const toWorld = (clientX, clientY) => {
@@ -310,6 +376,7 @@ const WiringCanvas = props => {
     const openMenu = (target, clientX, clientY) => {
         gesture.current = null;
         setDrag(null);
+        setBend(null);
         reportDrag(null);
         cancelPending();
         if (!target) {
@@ -317,13 +384,40 @@ const WiringCanvas = props => {
             return;
         }
         const rect = wrapRef.current.getBoundingClientRect();
-        onSelect(target);
-        setMenu({target, x: clientX - rect.left, y: clientY - rect.top});
+        onSelect({type: target.type, id: target.id});
+        setMenu({target, x: clientX - rect.left, y: clientY - rect.top, world: toWorld(clientX, clientY)});
     };
 
     const connect = (from, to) => {
         cancelPending();
         if (onConnect(from, to) === false) setRefused({from, to});
+    };
+
+    /**
+     * Where a point lies on a wire as it is drawn: the nearest point of the wire and how many of its bend points
+     * come before it.
+     * @param {string} id - the wire
+     * @param {{x: number, y: number}} world - a point on the sheet
+     * @returns {?{at: {x: number, y: number}, viaIndex: number}} the place, or null for a wire that is not drawn
+     */
+    const placeOnWire = (id, world) => {
+        const wire = shown.wires.find(w => w.id === id);
+        const route = routes[id];
+        if (!wire || !route) return null;
+        const at = nearestOnWire(route.points, world.x, world.y);
+        return {at: {x: at.x, y: at.y}, viaIndex: bendIndex(route.points, wire.via || [], world.x, world.y)};
+    };
+
+    /**
+     * Ends the wire being drawn on another wire: a junction is put there.
+     * @param {string} from - the pad the new wire starts at
+     * @param {string} id - the wire it was dropped on
+     * @param {{x: number, y: number}} world - where on the sheet
+     */
+    const connectToWire = (from, id, world) => {
+        const place = placeOnWire(id, world);
+        cancelPending();
+        if (place) onConnectToWire(from, id, place.at, place.viaIndex);
     };
 
     const handlePointerDown = event => {
@@ -355,13 +449,27 @@ const WiringCanvas = props => {
             setPending({from: ref, x: world.x, y: world.y, moved: false});
             return;
         }
-        if (pending) cancelPending();
         const wire = event.target.closest('[data-wire]');
-        if (wire) {
-            onSelect({type: 'wire', id: wire.getAttribute('data-wire')});
+        if (wire && pending) {
+            connectToWire(pending.from, wire.getAttribute('data-wire'), world);
             return;
         }
+        if (pending) cancelPending();
         event.currentTarget.setPointerCapture(event.pointerId);
+        if (wire) {
+            const handle = event.target.closest('[data-via]');
+            onSelect({type: 'wire', id: wire.getAttribute('data-wire')});
+            gesture.current = {
+                type: 'bend',
+                id: wire.getAttribute('data-wire'),
+                start: world,
+                startX: event.clientX,
+                startY: event.clientY,
+                // The bend point taken hold of; a new one is made when the wire itself is pulled.
+                index: handle ? Number(handle.getAttribute('data-via')) : null
+            };
+            return;
+        }
         const body = event.target.closest('[data-part]');
         const instance = body && diagram.parts.find(p => p.id === body.getAttribute('data-part'));
         if (instance) {
@@ -409,6 +517,22 @@ const WiringCanvas = props => {
                 y: Math.round(current.y + world.y - current.start.y)
             });
             if (current.id !== lockedPart) reportDrag(binUnder(event.clientX, event.clientY) ? 'over' : 'dragging');
+        } else if (current.type === 'bend') {
+            const wire = diagram.wires.find(w => w.id === current.id);
+            const route = routes[current.id];
+            if (!wire || !route) return;
+            if (!bend && Math.hypot(event.clientX - current.startX, event.clientY - current.startY) <= CLICK_SLOP) {
+                return;
+            }
+            const world = toWorld(event.clientX, event.clientY);
+            const point = [Math.round(world.x / BEND_GRID) * BEND_GRID, Math.round(world.y / BEND_GRID) * BEND_GRID];
+            const via = [...(wire.via || [])];
+            if (current.index === null) {
+                current.index = bendIndex(route.points, via, current.start.x, current.start.y);
+                current.added = true;
+            }
+            via.splice(current.index, current.added ? 0 : 1, point);
+            setBend({id: current.id, via});
         } else if (current.type === 'pan') {
             setView(v => Object.assign({}, v, {
                 x: current.x + event.clientX - current.startX,
@@ -424,9 +548,13 @@ const WiringCanvas = props => {
         if (!current) return;
         if (current.type === 'wire' && pending) {
             const over = pinUnder(event.clientX, event.clientY);
+            const element = over ? null : document.elementFromPoint(event.clientX, event.clientY);
+            const wire = element && element.closest('[data-wire]');
             if (over && over !== pending.from) connect(pending.from, over);
+            else if (wire && pending.moved) {
+                connectToWire(pending.from, wire.getAttribute('data-wire'), toWorld(event.clientX, event.clientY));
             // Dragged off into nothing: the wire is dropped. A plain click keeps it for the click on the other pad.
-            else if (pending.moved) cancelPending();
+            } else if (pending.moved) cancelPending();
         } else if (current.type === 'part') {
             // Dropped on the parts list: the part goes back, as a block dragged to the palette does.
             const binned = dragState.current === 'over' && binUnder(event.clientX, event.clientY);
@@ -434,6 +562,9 @@ const WiringCanvas = props => {
             if (binned) onRemovePart(current.id);
             else if (drag && (drag.x !== current.x || drag.y !== current.y)) onMovePart(drag.id, drag.x, drag.y);
             setDrag(null);
+        } else if (current.type === 'bend' && bend) {
+            onBendWire(bend.id, bend.via);
+            setBend(null);
         }
     };
 
@@ -442,6 +573,7 @@ const WiringCanvas = props => {
         cancelLongPress();
         reportDrag(null);
         setDrag(null);
+        setBend(null);
         cancelPending();
     };
 
@@ -566,6 +698,7 @@ const WiringCanvas = props => {
     const removable = [hotPart, selectedPart].filter((id, i, all) => (
         id && id !== lockedPart && all.indexOf(id) === i && !drag && !pending
     ));
+    const menuWire = menu && menu.target.type === 'wire' ? diagram.wires.find(w => w.id === menu.target.id) : null;
     const menuItem = (message, onClick, enabled = true) => (
         <button
             type="button"
@@ -574,6 +707,8 @@ const WiringCanvas = props => {
             disabled={!enabled}
             onClick={() => {
                 setMenu(null);
+                // The keys (Delete, R, F) go on working on what the menu was opened for.
+                wrapRef.current.focus();
                 onClick();
             }}
         >
@@ -649,6 +784,14 @@ const WiringCanvas = props => {
                                 transform={`translate(${instance.x} ${instance.y})`}
                                 cursor="move"
                             >
+                                {part && isSmall(part) ? (
+                                    <circle
+                                        cx={layoutOf(part).width / 2}
+                                        cy={layoutOf(part).height / 2}
+                                        r={GRAB_RADIUS}
+                                        fill="transparent"
+                                    />
+                                ) : null}
                                 {part ? (
                                     <PartBody
                                         part={part}
@@ -694,7 +837,8 @@ const WiringCanvas = props => {
                         const from = pinPlace(shown, catalogue, wire.from);
                         const to = pinPlace(shown, catalogue, wire.to);
                         if (!from || !to) return null;
-                        const d = wirePath(from, to);
+                        const route = routes[wire.id];
+                        const d = route ? routedPath(route.points, route.hops, wireStyle) : wirePath(from, to);
                         const lit = litNet.has(wire.from);
                         return (
                             <g
@@ -727,6 +871,19 @@ const WiringCanvas = props => {
                                     stroke="transparent"
                                     strokeWidth={0.8}
                                 />
+                                {wire.id === selectedWire ? (wire.via || []).map(([x, y], index) => (
+                                    <circle
+                                        key={`${index}:${x}:${y}`}
+                                        data-via={index}
+                                        cx={x}
+                                        cy={y}
+                                        r={0.3}
+                                        fill="#ffffff"
+                                        stroke={STATE_COLORS.source}
+                                        strokeWidth={0.1}
+                                        cursor="move"
+                                    />
+                                )) : null}
                             </g>
                         );
                     })}
@@ -740,8 +897,7 @@ const WiringCanvas = props => {
                                 part={catalogue[instance.part]}
                                 layout={layoutOf(catalogue[instance.part], instance)}
                                 instanceId={instance.id}
-                                name={layoutOf(catalogue[instance.part]).width < MIN_NAMED_WIDTH ?
-                                    null : instance.name}
+                                name={isSmall(catalogue[instance.part]) ? null : instance.name}
                                 value={valueText(catalogue[instance.part], instance)}
                                 note={catalogue[instance.part].layoutVerified === false ?
                                     intl.formatMessage(messages.unverified) : null}
@@ -861,7 +1017,23 @@ const WiringCanvas = props => {
                             {menuItem(messages.menuDuplicate, onDuplicate, menu.target.id !== lockedPart)}
                             {menuItem(messages.menuRemove, onDelete, menu.target.id !== lockedPart)}
                         </React.Fragment>
-                    ) : menuItem(messages.menuRemove, onDelete)}
+                    ) : (
+                        <React.Fragment>
+                            {menuItem(messages.menuJunction, () => {
+                                const place = placeOnWire(menu.target.id, menu.world);
+                                if (place) onSplitWire(menu.target.id, place.at, place.viaIndex);
+                            }, canJoin)}
+                            {menuWire && menuWire.via && typeof menu.target.via === 'number' ? menuItem(
+                                messages.menuRemoveBend,
+                                () => onBendWire(menuWire.id, menuWire.via.filter((_, k) => k !== menu.target.via))
+                            ) : null}
+                            {menuWire && menuWire.via ? menuItem(
+                                messages.menuStraighten,
+                                () => onBendWire(menuWire.id, [])
+                            ) : null}
+                            {menuItem(messages.menuRemove, onDelete)}
+                        </React.Fragment>
+                    )}
                 </div>
             ) : null}
             <div
@@ -875,6 +1047,7 @@ const WiringCanvas = props => {
 };
 
 WiringCanvas.propTypes = {
+    canJoin: PropTypes.bool,
     canRedo: PropTypes.bool,
     canUndo: PropTypes.bool,
     catalogue: PropTypes.objectOf(PropTypes.object).isRequired,
@@ -890,7 +1063,9 @@ WiringCanvas.propTypes = {
         pins: PropTypes.instanceOf(Map),
         netOf: PropTypes.instanceOf(Map)
     }).isRequired,
+    onBendWire: PropTypes.func.isRequired,
     onConnect: PropTypes.func.isRequired,
+    onConnectToWire: PropTypes.func.isRequired,
     onDelete: PropTypes.func.isRequired,
     onDragState: PropTypes.func.isRequired,
     onDropPart: PropTypes.func.isRequired,
@@ -901,6 +1076,7 @@ WiringCanvas.propTypes = {
     onRemovePart: PropTypes.func.isRequired,
     onRotate: PropTypes.func.isRequired,
     onSelect: PropTypes.func.isRequired,
+    onSplitWire: PropTypes.func.isRequired,
     onUndo: PropTypes.func.isRequired,
     selection: PropTypes.shape({type: PropTypes.string, id: PropTypes.string}),
     targetsFor: PropTypes.func.isRequired

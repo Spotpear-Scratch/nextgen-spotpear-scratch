@@ -6,8 +6,8 @@ kind: passive
 category: basics
 description: A dot where three or more wires join.
 art: art.svg
-outline: { shape: circle, diameter: 2 }
+outline: { shape: circle, diameter: 1 }
 headers:
-  - { id: j, at: [1, 1], exit: any, unlabelled: true, pins: [J] }
+  - { id: j, at: [0.5, 0.5], exit: any, unlabelled: true, pins: [J] }
 pins:
   J: { type: passive }

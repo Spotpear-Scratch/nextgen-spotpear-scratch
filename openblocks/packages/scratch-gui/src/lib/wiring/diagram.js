@@ -7,6 +7,8 @@ import {flipLayout, formatParam, layoutPart, paramValue, rotateLayout} from '@sp
 
 /** The instance id of the programmable board: the board chosen in the editor, placed without being asked for. */
 const BOARD_INSTANCE = 'board';
+/** The catalogue's part that joins wires: a dot with one pad. */
+const JUNCTION_PART = 'junction';
 
 const GROUND_COLOR = '#2b2b2b';
 const POWER_COLOR = '#e0392b';
@@ -274,16 +276,36 @@ const renamePart = (diagram, id, name) => {
 
 /**
  * Removes a part and its wires. The board stays: it is the editor's board, changed in the board library.
+ * A junction with two wires leaves one wire behind, between the pads the two went to.
  * @param {object} diagram - the diagram
  * @param {string} id - the instance to remove
+ * @param {?object} [catalogue] - part definitions by id; without them no wires are joined
  * @returns {object} the new diagram
  */
-const removePart = (diagram, id) => {
+const removePart = (diagram, id, catalogue = null) => {
     if (id === BOARD_INSTANCE) return diagram;
     const mine = ref => ref.startsWith(`${id}:`);
+    const instance = diagram.parts.find(p => p.id === id);
+    const part = instance && catalogue ? catalogue[instance.part] : null;
+    const attached = diagram.wires.filter(w => mine(w.from) || mine(w.to));
+    let joined = null;
+    if (part && Object.keys(part.pins).length === 1 && attached.length === 2) {
+        // Both wires are read away from the junction; the first one is then turned to run towards it.
+        const [first, second] = attached.map(w => (mine(w.from) ?
+            {end: w.to, via: w.via || []} :
+            {end: w.from, via: [...(w.via || [])].reverse()}));
+        if (first.end !== second.end) {
+            const via = [...[...first.via].reverse(), ...second.via];
+            joined = Object.assign({}, attached[0], {from: first.end, to: second.end});
+            if (via.length) joined.via = via;
+            else delete joined.via;
+        }
+    }
     return Object.assign({}, diagram, {
         parts: diagram.parts.filter(p => p.id !== id),
-        wires: diagram.wires.filter(w => !mine(w.from) && !mine(w.to))
+        wires: diagram.wires
+            .map(w => (joined && w === attached[0] ? joined : w))
+            .filter(w => w === joined || (!mine(w.from) && !mine(w.to)))
     });
 };
 
@@ -321,6 +343,62 @@ const addWire = (diagram, from, to, color) => {
 const removeWire = (diagram, id) => Object.assign({}, diagram, {wires: diagram.wires.filter(w => w.id !== id)});
 
 /**
+ * Pins a wire to the points it must pass through, in order; none lets the router choose again.
+ * @param {object} diagram - the diagram
+ * @param {string} id - the wire
+ * @param {Array<Array<number>>} via - the points, in pin pitches
+ * @returns {object} the new diagram
+ */
+const bendWire = (diagram, id, via) => Object.assign({}, diagram, {
+    wires: diagram.wires.map(w => {
+        if (w.id !== id) return w;
+        const bent = Object.assign({}, w, {via});
+        if (!via.length) delete bent.via;
+        return bent;
+    })
+});
+
+/**
+ * Puts a junction on a wire: the wire then ends at the junction and a second one goes on from it.
+ * @param {object} diagram - the diagram
+ * @param {object} catalogue - part definitions by id
+ * @param {string} wireId - the wire to cut
+ * @param {{x: number, y: number}} at - where on the sheet the junction's dot goes
+ * @param {number} [viaIndex] - how many of the wire's bend points lie before the junction
+ * @param {string} [junctionPart] - the id of the junction in the catalogue
+ * @returns {?{diagram: object, id: string, pin: string}} the new diagram, the junction and its pad, or null
+ *   when the wire or the junction part is missing
+ */
+const splitWire = (diagram, catalogue, wireId, at, viaIndex = 0, junctionPart = JUNCTION_PART) => {
+    const wire = diagram.wires.find(w => w.id === wireId);
+    const part = catalogue[junctionPart];
+    if (!wire || !part) return null;
+    const pinId = Object.keys(part.pins)[0];
+    const dot = layoutOf(part).pins[pinId];
+    const added = addPart(diagram, catalogue, junctionPart);
+    const placed = movePart(added.diagram, added.id, at.x - dot.x, at.y - dot.y);
+    const pin = `${added.id}:${pinId}`;
+    const via = wire.via || [];
+    const piece = (base, points) => {
+        const out = Object.assign({}, wire, base);
+        if (points.length) out.via = points;
+        else delete out.via;
+        return out;
+    };
+    const second = piece({
+        id: numbered(new Set(diagram.wires.map(w => w.id)), n => `w${n}`),
+        from: pin
+    }, via.slice(viaIndex));
+    return {
+        diagram: Object.assign({}, placed, {
+            wires: placed.wires.flatMap(w => (w === wire ? [piece({to: pin}, via.slice(0, viaIndex)), second] : [w]))
+        }),
+        id: added.id,
+        pin
+    };
+};
+
+/**
  * @param {object} diagram - the diagram
  * @param {string} id - the wire to recolour
  * @param {string} color - a CSS colour
@@ -341,10 +419,12 @@ const diagramToSave = diagram => (
 
 export {
     BOARD_INSTANCE,
+    JUNCTION_PART,
     WIRE_COLORS,
     addPart,
     addWire,
     artPlacement,
+    bendWire,
     boundsOf,
     colorWire,
     configurePart,
@@ -360,6 +440,7 @@ export {
     removeWire,
     renamePart,
     rotatePart,
+    splitWire,
     valueText,
     wireColorFor
 };
