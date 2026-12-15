@@ -38,7 +38,10 @@ board-firmware/
   tools/check_api_compat.py append-only check between two api.json files
   tools/stage.py            copies images + api.json, writes firmware.json, updates the board manifest
   tools/serial_ready.py     puts the port back in the state the browser can read (after esptool)
-  tools/tests/              pytest for the three tools
+  microbit/sources.json     the official MicroPython .hex files for the BBC micro:bit: address, size, sha256
+  tools/stage_microbit.py   downloads and checks them, makes the universal hex, writes the provenance README
+  tools/universal_hex.mjs   combines the two .hex files and checks the result against them
+  tools/tests/              pytest for the tools
   docs/                     hardware notes
 ```
 
@@ -146,6 +149,19 @@ images, `firmware.json`, `SHA256SUMS` and the licences of MicroPython, LVGL and 
 `firmware.release` in `FIRMWARE_REPO` (default `Spotpear-Scratch/nextgen-spotpear-scratch`). A release that exists
 already is never replaced; `DRY_RUN=1` checks and prints the command only. The site's deploy copies the current
 image and the 5 before it from the releases onto the site (decision 6).
+
+### The BBC micro:bit: official MicroPython, not built here
+
+Nothing is compiled for the micro:bit. `make stage-microbit` downloads the two files `microbit/sources.json`
+names (MicroPython v1.1.1 for V1, v2.1.2 for V2, from their projects' own GitHub releases), refuses one whose
+size or SHA-256 differs from that file, and writes into
+`openblocks/packages/spotpear-boards/boards/bbc-microbit/firmware/<version>/`: the two .hex files unchanged, the
+universal hex of both (made with `@microbit/microbit-universal-hex` and checked against its two sources), the
+licence text of each build, `firmware.json`, and a `README.md` that says where each file came from and how to
+check it. It then writes the manifest's `firmware` block. `MICROBIT_FROM=<dir>` takes files that are already
+downloaded. `make release-microbit [DRY_RUN=1]` publishes the folder, README and licences included, as the
+release `fw-bbc-microbit-<version>`. To take a new upstream release: change `sources.json` (address, size,
+sha256, `version`), stage, release.
 
 ## What was built (2026-09-08, version `0399752360`, API 1.0.0)
 

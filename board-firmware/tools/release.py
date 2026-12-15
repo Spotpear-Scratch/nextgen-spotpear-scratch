@@ -4,6 +4,8 @@
 The images are the ones `make stage-<BOARD>` put in boards/<id>/firmware/<version>/; the release is named by the
 manifest's `firmware.release` (fw-<board id>-<api>-<version>). Every file is checked against the manifest's sha256
 first; the release carries the images, firmware.json, SHA256SUMS and the licences of what the images contain.
+Files the staging put next to the images travel with them: README.md (where the images came from) and
+LICENSE-*.txt, and the manifest's `firmware.universal` file (the BBC micro:bit, tools/stage_microbit.py).
 A release that exists already is never replaced (an image's URL must keep meaning one file).
 
     release.py --board-dir <boards/<id>> --repo <owner/name> [--license NAME=path ...] [--dry-run]
@@ -43,7 +45,7 @@ def main(argv=None) -> int:
         print("the manifest has no firmware.release: stage the board first (make stage-<BOARD>)", file=sys.stderr)
         return 1
     files = []
-    for image in fw.get("images", []):
+    for image in fw.get("images", []) + ([fw["universal"]] if fw.get("universal") else []):
         path = os.path.join(a.board_dir, image["url"])
         if not os.path.isfile(path):
             print(f"missing {path}: stage the board first", file=sys.stderr)
@@ -69,6 +71,11 @@ def main(argv=None) -> int:
     descriptor = os.path.join(folder, "firmware.json")
     if os.path.isfile(descriptor):
         files.append(descriptor)
+    staged_readme = os.path.join(folder, "README.md")
+    if os.path.isfile(staged_readme):
+        files.append(staged_readme)
+    staged_licences = sorted(os.path.join(folder, name) for name in os.listdir(folder)
+                             if name.startswith("LICENSE-") and name.endswith(".txt"))
 
     work = a.work_dir or os.path.join(folder, ".release")
     os.makedirs(work, exist_ok=True)
@@ -82,10 +89,16 @@ def main(argv=None) -> int:
         target = os.path.join(work, f"LICENSE-{name}.txt")
         shutil.copyfile(path, target)
         files.append(target)
+    files += staged_licences
 
-    notes = (f"{manifest.get('id')} firmware {fw.get('version')} (board API {fw.get('apiVersion', '?')}). "
-             "Flash it from SpotPear Blocks (the connect dialog), or with esptool at the addresses in "
-             "firmware.json. SHA256SUMS lists every file.")
+    if fw.get("flasher") == "daplink":
+        notes = (f"{manifest.get('id')}: the official MicroPython builds, unchanged (image set {fw.get('version')}). "
+                 "README.md says where each file came from. Install from SpotPear Blocks (the connect dialog), or "
+                 "copy the universal .hex onto the board's drive. SHA256SUMS lists every file.")
+    else:
+        notes = (f"{manifest.get('id')} firmware {fw.get('version')} (board API {fw.get('apiVersion', '?')}). "
+                 "Flash it from SpotPear Blocks (the connect dialog), or with esptool at the addresses in "
+                 "firmware.json. SHA256SUMS lists every file.")
     create = ["gh", "release", "create", tag, "--repo", a.repo, "--title", tag, "--notes", notes, "--latest=false"]
     if commit:
         create += ["--target", commit]

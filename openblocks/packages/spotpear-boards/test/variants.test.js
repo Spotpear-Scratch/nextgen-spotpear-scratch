@@ -1,3 +1,6 @@
+import fs from 'node:fs'
+import path from 'node:path'
+import Ajv2020 from 'ajv/dist/2020'
 import { describe, expect, test } from 'vitest'
 import {
   blockTooltip,
@@ -8,13 +11,14 @@ import {
   getBundledBoard,
   loadBundledParts,
   resolveMenuItems,
+  toFirmwareDescriptor,
   toLinkDescriptor,
   validateManifest,
   variantOfBanner,
   withVariant,
   withVariantApi,
 } from '../src/index.ts'
-import { c3Manifest, clone } from './helpers.js'
+import { BOARDS_DIR, c3Manifest, clone } from './helpers.js'
 
 const microbit = getBundledBoard('bbc-microbit')
 const functionOf = (manifest, name) => manifest.pins.find((pin) => pin.name === name).function
@@ -241,6 +245,120 @@ describe('a board on stock MicroPython with a flat filesystem', () => {
     expect(withConnection((c) => delete c.probe.bannerPrefix)).toEqual([
       'manifest.connection.probe.bannerPrefix: required when identity is "uname": it is what the board is known by',
     ])
+  })
+})
+
+describe('firmware installed as a .hex through the DAPLink interface', () => {
+  const errorsOf = (change) => {
+    const manifest = clone(microbit.manifest)
+    change(manifest.firmware)
+    return validateManifest(manifest).errors.map((e) => `${e.path}: ${e.message}`)
+  }
+  const schema = new Ajv2020({ strict: false, allErrors: true }).compile(
+    JSON.parse(fs.readFileSync(path.join(BOARDS_DIR, '../schema/manifest.schema.json'), 'utf8')),
+  )
+  const schemaAccepts = (change) => {
+    const manifest = clone(microbit.manifest)
+    change(manifest.firmware)
+    return schema(manifest)
+  }
+
+  test('the micro:bit names one official .hex per version and a universal one', () => {
+    const { firmware } = microbit.manifest
+    expect(firmware.flasher).toBe('daplink')
+    expect(firmware.images.map((image) => [image.name, image.usbBoardIds])).toEqual([
+      ['v1', ['9900', '9901']],
+      ['v2', ['9903', '9904', '9905', '9906']],
+    ])
+    // the images are the official builds: their checksums are the ones board-firmware/microbit/sources.json pins
+    const sources = JSON.parse(
+      fs.readFileSync(path.join(BOARDS_DIR, '../../../../board-firmware/microbit/sources.json'), 'utf8'),
+    )
+    expect(firmware.version).toBe(sources.version)
+    expect(firmware.release).toBe(`fw-bbc-microbit-${sources.version}`)
+    expect(firmware.images.map((image) => [image.url, image.size, image.sha256])).toEqual(
+      sources.images.map((image) => [`firmware/${sources.version}/${image.file}`, image.size, image.sha256]),
+    )
+    expect(firmware.universal.url).toBe(`firmware/${sources.version}/${sources.universal.file}`)
+    // every image is for a version the board has
+    expect(firmware.images.map((image) => image.name).sort()).toEqual(
+      boardVariants(microbit.manifest)
+        .map((variant) => variant.id)
+        .sort(),
+    )
+    expect(errorsOf(() => {})).toEqual([])
+    expect(schemaAccepts(() => {})).toBe(true)
+  })
+
+  test('the descriptor keeps the list, with every URL resolved', () => {
+    const { firmware } = microbit.manifest
+    expect(toFirmwareDescriptor(microbit.manifest, 'static/boards/bbc-microbit/')).toEqual({
+      version: firmware.version,
+      board: 'bbc-microbit',
+      release: firmware.release,
+      flasher: 'daplink',
+      images: firmware.images.map((image) => ({ ...image, url: `static/boards/bbc-microbit/${image.url}` })),
+      universal: { ...firmware.universal, url: `static/boards/bbc-microbit/${firmware.universal.url}` },
+    })
+  })
+
+  test('a .hex has no flash offset and says which boards it is for', () => {
+    expect(errorsOf((f) => (f.images[0].addr = '0x0'))).toEqual([
+      'manifest.firmware.images[0].addr: unknown property (allowed: name, url, size, sha256, usbBoardIds)',
+    ])
+    expect(errorsOf((f) => delete f.images[1].usbBoardIds)).toEqual([
+      'manifest.firmware.images[1].usbBoardIds: required',
+    ])
+    expect(errorsOf((f) => (f.images[1].usbBoardIds = []))[0]).toMatch(
+      /^manifest\.firmware\.images\[1\]\.usbBoardIds: /,
+    )
+    expect(errorsOf((f) => (f.images[1].usbBoardIds = ['9903', 'V2']))).toEqual([
+      'manifest.firmware.images[1].usbBoardIds[1]: expected four lower-case hex digits',
+    ])
+    expect(errorsOf((f) => f.images[1].usbBoardIds.push('9900'))).toEqual([
+      'manifest.firmware.images[1].usbBoardIds[4]: "9900" is another image\'s too',
+    ])
+    expect(errorsOf((f) => (f.images = []))).toEqual([
+      'manifest.firmware.images: required: one .hex per kind of board',
+    ])
+    expect(errorsOf((f) => (f.app = { addr: 0, url: 'a.bin' }))).toEqual([
+      'manifest.firmware.app: not used with the daplink flasher: list `images`',
+    ])
+    expect(errorsOf((f) => (f.universal.md5 = 'x'))).toEqual([
+      'manifest.firmware.universal.md5: unknown property (allowed: url, size, sha256)',
+    ])
+    expect(errorsOf((f) => (f.flasher = 'dfu'))[0]).toMatch(/^manifest\.firmware\.flasher: /)
+    for (const change of [
+      (f) => (f.images[0].addr = '0x0'),
+      (f) => delete f.images[1].usbBoardIds,
+      (f) => (f.images[1].usbBoardIds = ['V2']),
+      (f) => (f.images = []),
+      (f) => (f.flasher = 'dfu'),
+    ]) {
+      expect(schemaAccepts(change)).toBe(false)
+    }
+  })
+
+  test('an esptool image keeps its offset, and has neither board ids nor a universal file', () => {
+    const errors = (change) => {
+      const manifest = c3Manifest()
+      change(manifest.firmware)
+      // the schema is asked about the firmware alone
+      schema(manifest)
+      const schemaAgrees = !(schema.errors ?? []).some((error) => error.instancePath.startsWith('/firmware'))
+      return [validateManifest(manifest).errors.map((e) => `${e.path}: ${e.message}`), schemaAgrees]
+    }
+    expect(errors(() => {})).toEqual([[], true])
+    expect(errors((f) => (f.flasher = 'esptool'))).toEqual([[], true])
+    expect(errors((f) => (f.images[0].usbBoardIds = ['9900']))).toEqual([
+      ['manifest.firmware.images[0].usbBoardIds: unknown property (allowed: name, addr, url, size, sha256)'],
+      false,
+    ])
+    expect(errors((f) => (f.universal = { url: 'u.hex' }))).toEqual([
+      ['manifest.firmware.universal: only with the daplink flasher'],
+      false,
+    ])
+    expect(errors((f) => delete f.images[0].addr)).toEqual([['manifest.firmware.images[0].addr: required'], false])
   })
 })
 

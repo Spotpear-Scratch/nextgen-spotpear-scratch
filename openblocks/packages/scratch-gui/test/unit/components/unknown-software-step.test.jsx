@@ -3,12 +3,18 @@
  * image for, such as the BBC micro:bit on its maker's own MicroPython (docs/design-microbit.md).
  */
 import React from 'react';
-import {render, screen} from '@testing-library/react';
+import {fireEvent, render, screen} from '@testing-library/react';
 import {IntlProvider} from 'react-intl';
-import {UnknownSoftwareStep} from '../../../src/components/connection-modal/board-steps.jsx';
+import {
+    FlashingStep, HexInstallFailedStep, ReconnectingStep, UnknownSoftwareStep
+} from '../../../src/components/connection-modal/board-steps.jsx';
 
-const step = (compatibility, canFlash, locale = 'en') => render(
-    <IntlProvider locale={locale}>
+const quiet = () => {}; // a language pack's missing message is not this test's subject
+const step = (compatibility, canFlash, locale = 'en', more = {}) => render(
+    <IntlProvider
+        locale={locale}
+        onError={quiet}
+    >
         <UnknownSoftwareStep
             canFlash={canFlash}
             compatibility={compatibility}
@@ -16,9 +22,15 @@ const step = (compatibility, canFlash, locale = 'en') => render(
             editor={{api: null}}
             onCancel={jest.fn()}
             onFlash={jest.fn()}
+            {...more}
         />
     </IntlProvider>
 );
+const NO_ANSWER = {
+    state: 'no-firmware',
+    reason: 'This board does not answer like a board with MicroPython installed. ' +
+        'Reflash it to use it with this editor?'
+};
 const NOT_A_MICROBIT = {
     state: 'unknown-build',
     machine: 'ESP32C3 module with ESP32C3',
@@ -51,14 +63,106 @@ describe('the other-software step', () => {
     });
 
     test('a board that does not answer at all: MicroPython has to be put on it another way', () => {
-        step({
-            state: 'no-firmware',
-            reason: 'This board does not answer like a board with MicroPython installed. ' +
-                'Reflash it to use it with this editor?'
-        }, false);
+        step(NO_ANSWER, false);
         expect(screen.getByTestId('version-verdict').textContent)
             .toMatch(/cannot install MicroPython on this board: put it on the board another way/);
         expect(screen.queryByText(/Reflash it/)).toBeNull();
         expect(screen.queryByTestId('connect-flash')).toBeNull();
+    });
+
+    test('a board on its maker\'s MicroPython that does not answer: install MicroPython, not our firmware', () => {
+        const onFlash = jest.fn();
+        step(NO_ANSWER, true, 'en', {stock: true, onFlash});
+        expect(screen.getByTestId('connect-outcome').textContent).toBe('This board does not run MicroPython');
+        expect(screen.getByTestId('connect-flash').textContent).toBe('Install MicroPython');
+        expect(screen.getByTestId('connect-usb-hint').textContent).toMatch(/list of USB devices: choose your board/);
+        expect(screen.queryByText(/needs its own firmware/)).toBeNull();
+        expect(screen.queryByText(/Reflash it/)).toBeNull();
+        fireEvent.click(screen.getByTestId('connect-flash'));
+        expect(onFlash).toHaveBeenCalled();
+    });
+
+    test('another board answers where that one is selected: nothing is installed over it', () => {
+        step(NOT_A_MICROBIT, true, 'en', {stock: true});
+        expect(screen.getByTestId('version-verdict').textContent).toMatch(/which is not a BBC micro:bit\. Choose/);
+        expect(screen.queryByTestId('connect-flash')).toBeNull();
+    });
+});
+
+describe('installing MicroPython on a board that runs its maker\'s own', () => {
+    const wrap = element => render(<IntlProvider locale="en">{element}</IntlProvider>);
+    const FILE = {name: 'micropython-microbit-universal.hex', href: 'static/boards/bbc-microbit/firmware/x/u.hex'};
+    const failed = (kind, more = {}) => wrap(
+        <HexInstallFailedStep
+            file={FILE}
+            imageName="micropython-microbit-v2.1.2.hex"
+            kind={kind}
+            message={more.message || 'HTTP 404'}
+            releaseHref="https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/releases/tag/fw-bbc-microbit-x"
+            releaseTag="fw-bbc-microbit-x"
+            touched={more.touched}
+            onCancel={jest.fn()}
+            onRetry={more.onRetry || jest.fn()}
+        />
+    );
+
+    test('the steps name MicroPython, not SpotPear firmware', () => {
+        const {unmount} = wrap(
+            <FlashingStep
+                stock
+                lines={[]}
+                percent={40}
+                stage={2}
+            />
+        );
+        expect(screen.getByTestId('connect-outcome').textContent).toBe('Installing MicroPython');
+        unmount();
+        wrap(
+            <ReconnectingStep
+                stock
+                onCancel={jest.fn()}
+            />
+        );
+        expect(screen.getByTestId('connect-outcome').textContent).toBe('MicroPython installed');
+    });
+
+    test('the USB interface refused before writing: the board was not touched, the file can be copied by hand', () => {
+        const onRetry = jest.fn();
+        failed('usb', {message: 'No board was chosen in the browser\'s list (No device selected.)', onRetry});
+        expect(screen.getByTestId('connect-outcome').getAttribute('data-outcome')).toBe('flashUsb');
+        expect(screen.getByTestId('connect-outcome').textContent).toBe('MicroPython could not be installed over USB');
+        expect(screen.getByTestId('flash-failed-text').textContent).toBe(
+            'No board was chosen in the browser\'s list (No device selected.). ' +
+            'Your board was not touched: it still runs its current software.'
+        );
+        const file = screen.getByTestId('flash-universal-link');
+        expect(file.getAttribute('href')).toBe(FILE.href);
+        expect(file.getAttribute('download')).toBe(FILE.name);
+        expect(file.textContent).toBe(FILE.name);
+        expect(screen.getByTestId('flash-release-link').textContent).toBe('fw-bbc-microbit-x');
+        expect(screen.getByText(/a micro:bit is called MICROBIT/)).toBeTruthy();
+        // no file chooser: the file goes onto the drive, not through the editor
+        expect(screen.queryByTestId('flash-choose-files')).toBeNull();
+        fireEvent.click(screen.getByTestId('connect-retry'));
+        expect(onRetry).toHaveBeenCalled();
+    });
+
+    test('a write that stopped part-way says the board may hold part of the file', () => {
+        failed('usb', {message: 'Writing v2 failed part-way (Flash error)', touched: true});
+        expect(screen.getByTestId('flash-failed-text').textContent).toBe(
+            'Writing v2 failed part-way (Flash error). ' +
+            'The board may now hold part of the file: it runs nothing until an install succeeds.'
+        );
+    });
+
+    test('a file that cannot be downloaded or is not the expected one keeps its own words', () => {
+        const {unmount} = failed('download');
+        expect(screen.getByTestId('connect-outcome').getAttribute('data-outcome')).toBe('flashDownload');
+        expect(screen.getByTestId('flash-failed-text').textContent)
+            .toMatch(/micropython-microbit-v2\.1\.2\.hex could not be downloaded \(HTTP 404\)/);
+        unmount();
+        failed('integrity');
+        expect(screen.getByTestId('connect-outcome').getAttribute('data-outcome')).toBe('flashIntegrity');
+        expect(screen.getByTestId('flash-failed-text').textContent).toMatch(/Nothing was written to the board/);
     });
 });

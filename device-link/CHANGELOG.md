@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Installing a .hex through a DAPLink interface chip (the BBC micro:bit, docs/design-microbit.md):
+  `flashHex`, `requestDaplinkDevice`, `daplinkBoardId`, `imageForDevice`, `DaplinkError` (with `stage` and
+  `touched`), `DAPLINK_VENDOR_ID`, and `fakeDaplink()` for tests. New dependency: `dapjs` 2.3.0, loaded
+  with `import()` when an install starts. `FakeBoard` gains `installMicropython()`.
+
 - Boards with a flat filesystem and no `binascii` (the BBC micro:bit, docs/design-microbit.md):
   `new Files(repl, { flat: true })` (`DL_FLAT_PREAMBLE`, `FlatFilesystemError`, `hexToBytes`) and
   `uploadProgram(..., { filesystem: 'flat' })`, which writes the program in place and rejects with

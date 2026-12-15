@@ -135,8 +135,8 @@ export class FakeBoard {
   readonly boardApi: Record<string, unknown> | null
   readonly boardApiLines: boolean
   probe: FakeProbeTable | null
-  readonly micropython: boolean
-  readonly chatter: string | null
+  micropython: boolean
+  chatter: string | null
   readonly chatterMs: number
   /** Every probe request the host sent, parsed. */
   readonly probeRequests: Record<string, unknown>[] = []
@@ -282,6 +282,13 @@ export class FakeBoard {
     this.helpersInstalled = false
     this.openWrite = null
     if (!this.deaf && this.micropython) this.output(encoder.encode(this.bootBanner))
+  }
+
+  /** MicroPython was installed (through the board's interface chip): the board restarts and answers as one. */
+  installMicropython(): void {
+    this.micropython = true
+    this.chatter = null
+    this.reset()
   }
 
   /** The port was opened: a chip in download mode shows its ROM banner, as the open's line transitions reset it. */

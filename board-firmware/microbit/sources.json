@@ -1,0 +1,49 @@
+{
+  "board": "bbc-microbit",
+  "version": "1.1.1_2.1.2",
+  "images": [
+    {
+      "name": "v1",
+      "for": "BBC micro:bit V1 (nRF51822)",
+      "micropython": "1.1.1",
+      "file": "micropython-microbit-v1.1.1.hex",
+      "url": "https://github.com/bbcmicrobit/micropython/releases/download/v1.1.1/micropython-microbit-v1.1.1.hex",
+      "page": "https://github.com/bbcmicrobit/micropython/releases/tag/v1.1.1",
+      "published": "2022-11-10",
+      "size": 635792,
+      "sha256": "d3686e669677d456ece9d206a44b8acbe73ddf73e1a3211ff89b93972b953152",
+      "usbBoardIds": ["9900", "9901"],
+      "universalBoardId": "0x9900",
+      "license": {
+        "name": "MIT",
+        "holder": "The MicroPython-on-micro:bit Developers (2013-2016)",
+        "file": "LICENSE-MicroPython-microbit-V1.txt",
+        "url": "https://raw.githubusercontent.com/bbcmicrobit/micropython/v1.1.1/LICENSE",
+        "sha256": "044d006aefb1d37f91057076f7c53ff01dd46d5da1d6be236bb64c6912db2730"
+      }
+    },
+    {
+      "name": "v2",
+      "for": "BBC micro:bit V2 (nRF52833)",
+      "micropython": "2.1.2",
+      "file": "micropython-microbit-v2.1.2.hex",
+      "url": "https://github.com/microbit-foundation/micropython-microbit-v2/releases/download/v2.1.2/micropython-microbit-v2.1.2.hex",
+      "page": "https://github.com/microbit-foundation/micropython-microbit-v2/releases/tag/v2.1.2",
+      "published": "2023-10-30",
+      "size": 1239726,
+      "sha256": "66fae07b71777e9e3a6b5122a27930b24cc0be5002ab9a67e92494c54a1645ef",
+      "usbBoardIds": ["9903", "9904", "9905", "9906"],
+      "universalBoardId": "0x9903",
+      "license": {
+        "name": "MIT",
+        "holder": "Damien P. George (2020)",
+        "file": "LICENSE-MicroPython-microbit-V2.txt",
+        "url": "https://raw.githubusercontent.com/microbit-foundation/micropython-microbit-v2/v2.1.2/LICENSE",
+        "sha256": "aa371828840eb51d9d992af2c7155e39d76e9951b0f8236810ae36b373945ac1"
+      }
+    }
+  ],
+  "universal": {
+    "file": "micropython-microbit-universal-v1.1.1-v2.1.2.hex"
+  }
+}

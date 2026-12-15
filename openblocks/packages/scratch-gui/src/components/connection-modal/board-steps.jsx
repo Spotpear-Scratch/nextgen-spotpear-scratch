@@ -457,8 +457,9 @@ const INSTALL_LABEL = (
 );
 
 /**
- * A board SpotPear Blocks has no image for (it runs its maker's own MicroPython), with something else on the port:
- * there is nothing to install, so the step says what was found and leaves the board alone.
+ * Something on the port that SpotPear Blocks will not install over: a board without an image to install, or a
+ * board that says it is another one than the selected board on its maker's MicroPython (a micro:bit is selected,
+ * an ESP32 answers). The step says what was found and leaves the board alone.
  * @param {object} props - `compatibility`, `onCancel`
  * @returns {React.ReactElement} the step
  */
@@ -494,13 +495,87 @@ const NothingToInstallStep = props => {
 };
 NothingToInstallStep.propTypes = {compatibility: PropTypes.object, onCancel: PropTypes.func.isRequired};
 
+/**
+ * A board that runs its maker's own MicroPython (the micro:bit) and does not answer like MicroPython: offer to
+ * install it. The install goes through the board's USB interface, which the browser asks about in its own list.
+ * @param {object} props - `compatibility`, `onCancel`, `onFlash`
+ * @returns {React.ReactElement} the step
+ */
+const InstallMicroPythonStep = props => (
+    <BoardStep
+        footer={(
+            <React.Fragment>
+                <StayOfflineButton onClick={props.onCancel} />
+                <ActionButton
+                    testId="connect-flash"
+                    variant="primary"
+                    onClick={props.onFlash}
+                >
+                    <FormattedMessage
+                        defaultMessage="Install MicroPython"
+                        description="Button that installs MicroPython on a board that runs its maker's own MicroPython (the micro:bit)" // eslint-disable-line @stylistic/max-len
+                        id="gui.connection.installMicroPython"
+                    />
+                </ActionButton>
+            </React.Fragment>
+        )}
+    >
+        <Verdict
+            glyph="up"
+            outcome="unknownSoftware"
+            state={props.compatibility ? props.compatibility.state : null}
+            text={(
+                <FormattedMessage
+                    defaultMessage="SpotPear Blocks programs this board through MicroPython. Installing it takes about half a minute and replaces the program on the board." // eslint-disable-line @stylistic/max-len
+                    description="Explanation for a board that needs MicroPython installed (the micro:bit)"
+                    id="gui.connection.installMicroPython.text"
+                />
+            )}
+            title={(
+                <FormattedMessage
+                    defaultMessage="This board does not run MicroPython"
+                    description="Heading for a board that needs MicroPython installed (the micro:bit)"
+                    id="gui.connection.installMicroPython.title"
+                />
+            )}
+            tone="update"
+        />
+        <p
+            className={styles.boardStepDetail}
+            data-testid="connect-usb-hint"
+        >
+            <FormattedMessage
+                defaultMessage="The browser will show a list of USB devices: choose your board in it and press Connect." // eslint-disable-line @stylistic/max-len
+                description="Hint before installing MicroPython through the board's USB interface: the browser's WebUSB chooser appears" // eslint-disable-line @stylistic/max-len
+                id="gui.connection.installMicroPython.usbHint"
+            />
+        </p>
+    </BoardStep>
+);
+InstallMicroPythonStep.propTypes = {
+    compatibility: PropTypes.object,
+    onCancel: PropTypes.func.isRequired,
+    onFlash: PropTypes.func.isRequired
+};
+
 /** Nothing that answers like our firmware: offer the selected board's image (decision 18). */
 const UnknownSoftwareStep = props => {
-    if (!props.canFlash) {
+    // another MicroPython board than the selected one: installing the selected board's MicroPython is no answer
+    const anotherBoard = props.stock && props.compatibility && props.compatibility.state === 'unknown-build';
+    if (!props.canFlash || anotherBoard) {
         return (
             <NothingToInstallStep
                 compatibility={props.compatibility}
                 onCancel={props.onCancel}
+            />
+        );
+    }
+    if (props.stock) {
+        return (
+            <InstallMicroPythonStep
+                compatibility={props.compatibility}
+                onCancel={props.onCancel}
+                onFlash={props.onFlash}
             />
         );
     }
@@ -576,7 +651,8 @@ UnknownSoftwareStep.propTypes = {
     detail: PropTypes.string,
     editor: PropTypes.object.isRequired,
     onCancel: PropTypes.func.isRequired,
-    onFlash: PropTypes.func.isRequired
+    onFlash: PropTypes.func.isRequired,
+    stock: PropTypes.bool
 };
 
 /**
@@ -1218,7 +1294,13 @@ const FlashingStep = props => (
                     id="gui.connection.flashing.keepPlugged"
                 />
             )}
-            title={(
+            title={props.stock ? (
+                <FormattedMessage
+                    defaultMessage="Installing MicroPython"
+                    description="Title of the connection dialog step while MicroPython is written to a board that runs its maker's own (the micro:bit)" // eslint-disable-line @stylistic/max-len
+                    id="gui.connection.flashing.installingMicroPython"
+                />
+            ) : (
                 <FormattedMessage
                     defaultMessage="Installing SpotPear Blocks firmware {version}"
                     description="Title of the connection dialog step while the firmware is written"
@@ -1273,6 +1355,7 @@ FlashingStep.propTypes = {
     lines: PropTypes.arrayOf(PropTypes.string).isRequired,
     percent: PropTypes.number.isRequired,
     stage: PropTypes.number,
+    stock: PropTypes.bool,
     version: PropTypes.string
 };
 
@@ -1289,7 +1372,13 @@ const ReconnectingStep = props => (
                     id="gui.connection.reconnecting.text"
                 />
             )}
-            title={(
+            title={props.stock ? (
+                <FormattedMessage
+                    defaultMessage="MicroPython installed"
+                    description="Heading of the connection dialog after MicroPython was written to a board that runs its maker's own (the micro:bit)" // eslint-disable-line @stylistic/max-len
+                    id="gui.connection.reconnecting.titleMicroPython"
+                />
+            ) : (
                 <FormattedMessage
                     defaultMessage="Firmware {version} installed"
                     description="Heading of the connection dialog after the firmware was written"
@@ -1309,7 +1398,11 @@ const ReconnectingStep = props => (
         </SpinnerRow>
     </BoardStep>
 );
-ReconnectingStep.propTypes = {onCancel: PropTypes.func.isRequired, version: PropTypes.string};
+ReconnectingStep.propTypes = {
+    onCancel: PropTypes.func.isRequired,
+    stock: PropTypes.bool,
+    version: PropTypes.string
+};
 
 /** The board did not answer after the install (decision 21): it is fine; what to do; Try again. */
 const NotBackStep = props => (
@@ -1516,6 +1609,169 @@ FlashFailedStep.propTypes = {
     onRetry: PropTypes.func.isRequired,
     releaseHref: PropTypes.string,
     releaseTag: PropTypes.string
+};
+
+const HEX_FAILED_TITLES = {
+    download: (
+        <FormattedMessage
+            defaultMessage="The firmware could not be downloaded"
+            description="Title of the connection dialog step when a firmware image could not be downloaded" // eslint-disable-line @stylistic/max-len
+            id="gui.connection.flashDownload.title"
+        />
+    ),
+    integrity: (
+        <FormattedMessage
+            defaultMessage="A firmware file is not the expected one"
+            description="Title of the connection dialog step when a downloaded firmware image does not match the board's manifest" // eslint-disable-line @stylistic/max-len
+            id="gui.connection.flashIntegrity.title"
+        />
+    ),
+    usb: (
+        <FormattedMessage
+            defaultMessage="MicroPython could not be installed over USB"
+            description="Title of the connection dialog step when the board's USB interface refused the install (the micro:bit)" // eslint-disable-line @stylistic/max-len
+            id="gui.connection.flashUsb.title"
+        />
+    )
+};
+const HEX_FAILED_OUTCOMES = {download: 'flashDownload', integrity: 'flashIntegrity', usb: 'flashUsb'};
+
+/**
+ * MicroPython could not be installed through the board's USB interface (the micro:bit): the file could not be
+ * downloaded or is not the expected one, the browser has no WebUSB, no board was chosen, or the interface
+ * refused. Offers "Try again" and the way that needs none of that: copy one file onto the board's drive.
+ * @param {object} props - `kind` download | integrity | usb, `message`, `touched`, `file` `{name, href}`,
+ * `imageName`, `releaseHref`, `releaseTag`, `onCancel`, `onRetry`
+ * @returns {React.ReactElement} the step
+ */
+const HexInstallFailedStep = props => (
+    <Box className={styles.body}>
+        <Box className={classNames(styles.activityArea, styles.boardStep, styles.boardStepTall)}>
+            <div
+                className={styles.boardStepTitle}
+                data-outcome={HEX_FAILED_OUTCOMES[props.kind]}
+                data-testid="connect-outcome"
+            >
+                {HEX_FAILED_TITLES[props.kind]}
+            </div>
+            <div
+                className={styles.boardStepText}
+                data-testid="flash-failed-text"
+            >
+                {props.kind === 'integrity' ? (
+                    <FormattedMessage
+                        defaultMessage="{image} does not match this editor's board manifest (its checksum differs). Nothing was written to the board." // eslint-disable-line @stylistic/max-len
+                        description="Explanation when a downloaded firmware image does not match the board's manifest" // eslint-disable-line @stylistic/max-len
+                        id="gui.connection.flashIntegrity.text"
+                        values={{image: props.imageName || '?'}}
+                    />
+                ) : null}
+                {props.kind === 'download' ? (
+                    <FormattedMessage
+                        defaultMessage="{image} could not be downloaded ({reason}). Your board was not touched: it still runs its current software." // eslint-disable-line @stylistic/max-len
+                        description="Explanation when a firmware image could not be downloaded"
+                        id="gui.connection.flashDownload.text"
+                        values={{image: props.imageName || '?', reason: props.message || '?'}}
+                    />
+                ) : null}
+                {props.kind === 'usb' && props.touched ? (
+                    <FormattedMessage
+                        defaultMessage="{reason}. The board may now hold part of the file: it runs nothing until an install succeeds." // eslint-disable-line @stylistic/max-len
+                        description="Explanation when writing MicroPython through the board's USB interface stopped part-way. {reason} is what the USB interface reported." // eslint-disable-line @stylistic/max-len
+                        id="gui.connection.flashUsb.textTouched"
+                        values={{reason: props.message || '?'}}
+                    />
+                ) : null}
+                {props.kind === 'usb' && !props.touched ? (
+                    <FormattedMessage
+                        defaultMessage="{reason}. Your board was not touched: it still runs its current software."
+                        description="Explanation when the board's USB interface could not be used to install MicroPython. {reason} is what went wrong." // eslint-disable-line @stylistic/max-len
+                        id="gui.connection.flashUsb.text"
+                        values={{reason: props.message || '?'}}
+                    />
+                ) : null}
+            </div>
+            <div className={classNames(styles.boardStepTitle, styles.fallbackHeading)}>
+                <FormattedMessage
+                    defaultMessage="Or copy the file onto the board yourself"
+                    description="Heading of the connection dialog's way to install MicroPython by copying a file onto the board's USB drive" // eslint-disable-line @stylistic/max-len
+                    id="gui.connection.hexFallback.heading"
+                />
+            </div>
+            <ol className={styles.boardStepOptions}>
+                <li className={styles.boardStepOption}>
+                    <FormattedMessage
+                        defaultMessage="Download {file} (it is also in {release} on GitHub)."
+                        description="Step 1 of installing MicroPython by hand: the link to the .hex file, and the GitHub release that holds it too" // eslint-disable-line @stylistic/max-len
+                        id="gui.connection.hexFallback.download"
+                        values={{
+                            file: (
+                                <a
+                                    download={props.file.name}
+                                    data-testid="flash-universal-link"
+                                    href={props.file.href}
+                                >
+                                    {props.file.name}
+                                </a>
+                            ),
+                            release: (
+                                <a
+                                    data-testid="flash-release-link"
+                                    href={props.releaseHref}
+                                    rel="noopener noreferrer"
+                                    target="_blank"
+                                >
+                                    {props.releaseTag || props.releaseHref}
+                                </a>
+                            )
+                        }}
+                    />
+                </li>
+                <li className={styles.boardStepOption}>
+                    <FormattedMessage
+                        defaultMessage="Copy it onto the drive the board shows on your computer (a micro:bit is called MICROBIT). The board restarts when the copy ends." // eslint-disable-line @stylistic/max-len
+                        description="Step 2 of installing MicroPython by hand: copy the .hex onto the board's USB drive"
+                        id="gui.connection.hexFallback.copy"
+                    />
+                </li>
+                <li className={styles.boardStepOption}>
+                    <FormattedMessage
+                        defaultMessage="Come back here and connect again."
+                        description="Step 3 of installing MicroPython by hand"
+                        id="gui.connection.hexFallback.connect"
+                    />
+                </li>
+            </ol>
+        </Box>
+        <Box className={styles.bottomArea}>
+            <div className={classNames(styles.bottomAreaItem, styles.buttonRow)}>
+                <BackToEditorButton onClick={props.onCancel} />
+                <button
+                    className={styles.connectionButton}
+                    data-testid="connect-retry"
+                    onClick={props.onRetry}
+                >
+                    <ButtonGlyph src={refreshIcon} />
+                    <FormattedMessage
+                        defaultMessage="Try again"
+                        description="Button that downloads the firmware again"
+                        id="gui.connection.flashFallback.tryAgain"
+                    />
+                </button>
+            </div>
+        </Box>
+    </Box>
+);
+HexInstallFailedStep.propTypes = {
+    file: PropTypes.shape({href: PropTypes.string.isRequired, name: PropTypes.string.isRequired}).isRequired,
+    imageName: PropTypes.string,
+    kind: PropTypes.oneOf(['download', 'integrity', 'usb']).isRequired,
+    message: PropTypes.string,
+    onCancel: PropTypes.func.isRequired,
+    onRetry: PropTypes.func.isRequired,
+    releaseHref: PropTypes.string,
+    releaseTag: PropTypes.string,
+    touched: PropTypes.bool
 };
 
 /** The status of a chosen firmware file, as shown next to its name. */
@@ -1756,6 +2012,7 @@ export {
     FilesReadyStep,
     FlashFailedStep,
     FlashingStep,
+    HexInstallFailedStep,
     NoBrowserStep,
     NotBackStep,
     ReconnectingStep,

@@ -5,7 +5,8 @@ const {test, expect} = require('@playwright/test');
  * OpenBlock / SpotPear: the BBC micro:bit (docs/design-microbit.md) over device-link's fake board in its `flat`
  * mode, which answers as a micro:bit's own MicroPython does: no `spotpear_board`, no `binascii`, a filesystem
  * without folders or rename. The board is known by its `os.uname()` banner alone; the banner also says whether it
- * is a V1 or a V2, and the program is written straight into main.py.
+ * is a V1 or a V2, and the program is written straight into main.py. MicroPython itself is installed through the
+ * board's USB interface (DAPLink), stood in for by device-link's `fakeDaplink`.
  */
 
 const V1 = {
@@ -102,6 +103,90 @@ test.describe('BBC micro:bit', () => {
         await expect(page.getByTestId('connection-status')).toHaveAttribute('data-connected', 'true', {timeout: 20000});
         await expect(chosenVersion(page)).toHaveText('V2');
         expect(await badgeOf(page, 'bbcmicrobit_sensor_soundLevel')).toBe('ok');
+        expect(pageErrors).toEqual([]);
+    });
+
+    test('no MicroPython on the board: Install writes the V2 file through the USB interface, then it connects', async ({page}) => {
+        const pageErrors = await openWithMicrobit(page, Object.assign({}, V2, {micropython: false}));
+        await page.getByTestId('connection-status').click();
+        const step = page.getByTestId('connect-outcome');
+        await expect(step).toHaveAttribute('data-outcome', 'unknownSoftware', {timeout: 30000});
+        await expect(step).toHaveText('This board does not run MicroPython');
+        await expect(page.getByTestId('connect-flash')).toHaveText('Install MicroPython');
+        await expect(page.getByTestId('connect-usb-hint')).toContainText('list of USB devices');
+
+        // The page cannot fetch the .hex here (file://, and the images are not in the repository): the download is
+        // stood in for, and the checksum of the real file is not asked of the stand-in.
+        await page.evaluate(() => {
+            const {vm, useFakeDaplink} = window.__spotpearTestHooks;
+            useFakeDaplink();
+            const firmware = vm.runtime.peripheralExtensions.bbcmicrobit.firmware;
+            firmware.images.forEach(image => delete image.sha256);
+            window.__fetched = [];
+            window.fetch = url => {
+                window.__fetched.push(String(url));
+                const name = String(url).split('/')
+                    .pop();
+                return Promise.resolve(new Response(`:hex of ${name}\n`));
+            };
+        });
+        await page.getByTestId('connect-flash').click();
+        // installed: the board answers as a micro:bit V2 and the editor connects by itself (decision 20)
+        await expect(page.getByTestId('connection-status')).toHaveAttribute('data-connected', 'true', {timeout: 30000});
+        await expect(page.getByTestId('connection-status')).toContainText('micro:bit with nRF52833');
+        await expect(chosenVersion(page)).toHaveText('V2');
+        const written = await page.evaluate(() => ({
+            fetched: window.__fetched,
+            flashed: window.__spotpearTestHooks.fakeDaplink.flashed.map(bytes => new TextDecoder().decode(bytes)),
+            choosers: window.__spotpearTestHooks.fakeDaplink.choosers
+        }));
+        expect(written.fetched).toHaveLength(1);
+        expect(written.fetched[0]).toMatch(/static\/boards\/bbc-microbit\/firmware\/[^/]+\/micropython-microbit-v2[^/]*\.hex$/);
+        expect(written.flashed).toEqual([':hex of micropython-microbit-v2.1.2.hex\n']);
+        expect(written.choosers).toBe(1);
+        await expect(page.getByTestId('upload-button')).toBeEnabled();
+        expect(pageErrors).toEqual([]);
+    });
+
+    test('the USB interface does not answer: the board is untouched and the file to copy by hand is offered', async ({page}) => {
+        const pageErrors = await openWithMicrobit(page, Object.assign({}, V2, {micropython: false}));
+        await page.getByTestId('connection-status').click();
+        const step = page.getByTestId('connect-outcome');
+        await expect(step).toHaveAttribute('data-outcome', 'unknownSoftware', {timeout: 30000});
+        const universal = await page.evaluate(() => {
+            const {vm, useFakeDaplink} = window.__spotpearTestHooks;
+            useFakeDaplink({failAt: 'connect'});
+            vm.runtime.peripheralExtensions.bbcmicrobit.firmware.images.forEach(image => delete image.sha256);
+            window.fetch = () => Promise.resolve(new Response(':hex\n'));
+            return vm.runtime.boards.get('bbcmicrobit').manifest.firmware.universal.url;
+        });
+        await page.getByTestId('connect-flash').click();
+        await expect(step).toHaveAttribute('data-outcome', 'flashUsb', {timeout: 20000});
+        await expect(page.getByTestId('flash-failed-text'))
+            .toHaveText('The board\'s USB interface did not answer (Unable to claim interface). ' +
+                'Your board was not touched: it still runs its current software.');
+        const file = page.getByTestId('flash-universal-link');
+        await expect(file).toHaveAttribute('href', `static/boards/bbc-microbit/${universal}`);
+        await expect(file).toHaveText(universal.split('/').pop());
+        await expect(page.getByTestId('flash-release-link')).toHaveText(/^fw-bbc-microbit-/);
+        await expect(page.locator('.ReactModal__Content')).toContainText('a micro:bit is called MICROBIT');
+        await expect(page.getByTestId('flash-choose-files')).toHaveCount(0);
+        expect(await page.evaluate(() => window.__spotpearTestHooks.fakeDaplink.flashed.length)).toBe(0);
+        expect(pageErrors).toEqual([]);
+    });
+
+    test('the file cannot be downloaded: the same way out, and the board is untouched', async ({page}) => {
+        const pageErrors = await openWithMicrobit(page, Object.assign({}, V2, {micropython: false}));
+        await page.getByTestId('connection-status').click();
+        const step = page.getByTestId('connect-outcome');
+        await expect(step).toHaveAttribute('data-outcome', 'unknownSoftware', {timeout: 30000});
+        // from file:// the browser cannot fetch the image: the real download path fails before the board is touched
+        await page.evaluate(() => window.__spotpearTestHooks.useFakeDaplink());
+        await page.getByTestId('connect-flash').click();
+        await expect(step).toHaveAttribute('data-outcome', 'flashDownload', {timeout: 20000});
+        await expect(page.getByTestId('flash-failed-text')).toContainText('micropython-microbit-v2.1.2.hex could not be downloaded');
+        await expect(page.getByTestId('flash-universal-link')).toBeVisible();
+        expect(await page.evaluate(() => window.__spotpearTestHooks.fakeDaplink.flashed.length)).toBe(0);
         expect(pageErrors).toEqual([]);
     });
 

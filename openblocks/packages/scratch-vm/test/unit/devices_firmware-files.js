@@ -19,10 +19,17 @@ test('chosen files are served by the image URL\'s file name; a file not chosen i
 
 test('a failure names its kind and the image for the dialog', t => {
     t.same(flashFailure(Object.assign(new Error('does not match'), {name: 'FirmwareIntegrityError', url: 'u/app.bin'})),
-        {message: 'does not match', kind: 'integrity', url: 'u/app.bin'});
+        {message: 'does not match', kind: 'integrity', url: 'u/app.bin', touched: false});
     const download = Object.assign(new Error('The firmware image u/app.bin could not be downloaded: HTTP 404'),
         {name: 'FirmwareDownloadError', url: 'u/app.bin', reason: 'HTTP 404'});
-    t.same(flashFailure(download), {message: 'HTTP 404', kind: 'download', url: 'u/app.bin'});
-    t.same(flashFailure(new Error('the board went away')), {message: 'the board went away', kind: 'other', url: null});
+    t.same(flashFailure(download), {message: 'HTTP 404', kind: 'download', url: 'u/app.bin', touched: false});
+    t.same(flashFailure(new Error('the board went away')),
+        {message: 'the board went away', kind: 'other', url: null, touched: false});
+    // the board's USB interface (device-link's DaplinkError): `touched` once the write had begun
+    const {DaplinkError} = require('@spotpear/device-link');
+    t.same(flashFailure(new DaplinkError('connect', 'did not answer')),
+        {message: 'did not answer', kind: 'usb', url: null, touched: false});
+    t.same(flashFailure(new DaplinkError('write', 'failed part-way')),
+        {message: 'failed part-way', kind: 'usb', url: null, touched: true});
     t.end();
 });

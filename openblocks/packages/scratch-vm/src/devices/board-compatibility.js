@@ -174,6 +174,8 @@ const classifyBoard = (found, expected, link = null) => {
         return Object.assign(base, {
             // the banner is all this board says about itself: it is the selected board
             boardId: link.board,
+            // its maker's MicroPython in any release is used as it is: there is no version of ours to expect
+            expectedVersion: null,
             state: 'compatible',
             reason: `${machine}, MicroPython ${info.version}.`,
             action: null,

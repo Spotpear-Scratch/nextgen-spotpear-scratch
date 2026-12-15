@@ -47,11 +47,16 @@ const FIRMWARE_KEYS = [
   'flashFreq',
   'images',
   'release',
+  'flasher',
+  'universal',
   'bootloader',
   'partitionTable',
   'app',
 ]
 const IMAGE_KEYS = ['name', 'addr', 'url', 'size', 'sha256']
+const HEX_IMAGE_KEYS = ['name', 'url', 'size', 'sha256', 'usbBoardIds']
+const UNIVERSAL_KEYS = ['url', 'size', 'sha256']
+const USB_BOARD_ID = /^[0-9a-f]{4}$/
 const LEGACY_IMAGE_KEYS = ['addr', 'url']
 const LEGACY_IMAGE_NAMES = ['bootloader', 'partitionTable', 'app'] as const
 const PYTHON_KEYS = ['module', 'imports', 'setup']
@@ -186,12 +191,36 @@ export function validateManifest(input: unknown): ValidationResult<BoardManifest
     for (const key of ['chip', 'flashSize', 'flashMode', 'flashFreq']) {
       c.string(`manifest.firmware.${key}`, firmware[key], false)
     }
+    c.oneOf('manifest.firmware.flasher', firmware.flasher, ['esptool', 'daplink'], false)
+    // a .hex installed through the board's DAPLink interface: no flash offsets, one image per kind of board
+    const daplink = firmware.flasher === 'daplink'
+    const usbBoardIds = new Set<string>()
+    const checkFile = (path: string, image: Record<string, unknown>): void => {
+      // size and sha256: the editor checks a downloaded image against them (docs/design-repo-migration.md 7)
+      c.number(`${path}.size`, image.size, false, { integer: true, min: 1 })
+      c.string(`${path}.sha256`, image.sha256, false, /^[0-9a-f]{64}$/, 'expected 64 lower-case hex digits')
+      c.string(`${path}.url`, image.url)
+    }
+    const checkHexImage = (path: string, value: unknown): void => {
+      const image = c.object(path, value)
+      if (!image) return
+      c.onlyKeys(path, image, HEX_IMAGE_KEYS)
+      c.string(`${path}.name`, image.name)
+      checkFile(path, image)
+      c.array(`${path}.usbBoardIds`, image.usbBoardIds, true, true)?.forEach((id, i) => {
+        if (!c.string(`${path}.usbBoardIds[${i}]`, id, true, USB_BOARD_ID, 'expected four lower-case hex digits'))
+          return
+        if (usbBoardIds.has(id as string))
+          c.fail(`${path}.usbBoardIds[${i}]`, `"${id as string}" is another image's too`)
+        usbBoardIds.add(id as string)
+      })
+    }
     const checkImage = (path: string, value: unknown, withName: boolean): void => {
+      if (daplink) return checkHexImage(path, value)
       const image = c.object(path, value)
       if (!image) return
       c.onlyKeys(path, image, withName ? IMAGE_KEYS : LEGACY_IMAGE_KEYS)
       if (withName) c.string(`${path}.name`, image.name)
-      // size and sha256: the editor checks a downloaded image against them (docs/design-repo-migration.md 7)
       c.number(`${path}.size`, image.size, false, { integer: true, min: 1 })
       c.string(`${path}.sha256`, image.sha256, false, /^[0-9a-f]{64}$/, 'expected 64 lower-case hex digits')
       const addr = image.addr
@@ -220,9 +249,21 @@ export function validateManifest(input: unknown): ValidationResult<BoardManifest
         }
       })
     }
-    for (const name of legacy) checkImage(`manifest.firmware.${name}`, firmware[name], false)
-    if (!images && legacy.length === 0) {
-      c.fail('manifest.firmware.images', 'required (or the bootloader/partitionTable/app entries)')
+    if (daplink) {
+      for (const name of legacy)
+        c.fail(`manifest.firmware.${name}`, 'not used with the daplink flasher: list `images`')
+      if (!images?.length) c.fail('manifest.firmware.images', 'required: one .hex per kind of board')
+      const universal = c.object('manifest.firmware.universal', firmware.universal, false)
+      if (universal) {
+        c.onlyKeys('manifest.firmware.universal', universal, UNIVERSAL_KEYS)
+        checkFile('manifest.firmware.universal', universal)
+      }
+    } else {
+      if (firmware.universal !== undefined) c.fail('manifest.firmware.universal', 'only with the daplink flasher')
+      for (const name of legacy) checkImage(`manifest.firmware.${name}`, firmware[name], false)
+      if (!images && legacy.length === 0) {
+        c.fail('manifest.firmware.images', 'required (or the bootloader/partitionTable/app entries)')
+      }
     }
   }
 

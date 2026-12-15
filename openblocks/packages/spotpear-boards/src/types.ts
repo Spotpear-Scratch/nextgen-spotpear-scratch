@@ -65,18 +65,34 @@ export interface BoardConnection {
 export interface FirmwareImage {
   /** `bootloader`, `partitionTable`, `app` or any other name understood by the flasher. */
   name: string
-  /** Flash offset, a number or a `0x` hex string. */
-  addr: number | string
+  /** Flash offset, a number or a `0x` hex string. Not given for a `daplink` image: a .hex file carries its addresses. */
+  addr?: number | string
   /** Image location, relative to the manifest unless absolute (`firmware/<version>/<file>` for bundled boards). */
   url: string
   /** Size in bytes, when the stage step recorded it. */
   size?: number
   /** SHA-256 of the file (lower-case hex): the editor refuses a download that does not match it. */
   sha256?: string
+  /**
+   * `daplink` images only: the boards this .hex is for, as the first four characters of the serial number their
+   * USB interface chip reports (`9900` and `9901` a micro:bit V1, `9903` to `9906` a V2).
+   */
+  usbBoardIds?: string[]
 }
 
 /** `images` list, or the older per-image shape `{bootloader, partitionTable, app}`. */
 export interface BoardFirmware {
+  /**
+   * How the images are installed. `esptool` (the default): the ESP32 ROM bootloader over the serial port, each
+   * image at its `addr`. `daplink`: one .hex file, chosen by `usbBoardIds`, through the board's DAPLink interface
+   * chip over WebUSB (the BBC micro:bit).
+   */
+  flasher?: 'esptool' | 'daplink'
+  /**
+   * `daplink` only: one .hex that every version of the board accepts, for copying onto the board's drive by hand
+   * when the editor cannot install.
+   */
+  universal?: { url: string; size?: number; sha256?: string }
   /** Version string the running firmware reports in its banner (`... (version X)`); a mismatch prompts an update. */
   version: string
   /** Semver of the board API frozen into this image (`API_VERSION` of `spotpear.py`); packs state `requires.api` against it. */

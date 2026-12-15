@@ -14,8 +14,8 @@ import ErrorStep from './error-step.jsx';
 import UnavailableStep from './unavailable-step.jsx';
 import UpdatePeripheralStep from './update-peripheral-step.jsx';
 import {
-    FilesReadyStep, FlashFailedStep, FlashingStep, IdentifyStep, InBootloaderStep, NoBrowserStep, NotBackStep,
-    ReconnectingStep, SwitchBoardStep, UnknownBoardStep, UnknownSoftwareStep, VersionStep
+    FilesReadyStep, FlashFailedStep, FlashingStep, HexInstallFailedStep, IdentifyStep, InBootloaderStep,
+    NoBrowserStep, NotBackStep, ReconnectingStep, SwitchBoardStep, UnknownBoardStep, UnknownSoftwareStep, VersionStep
 } from './board-steps.jsx';
 
 import styles from './connection-modal.css';
@@ -89,6 +89,7 @@ const ConnectionModalComponent = props => {
             {props.phase === PHASES.unknownSoftware && (
                 <UnknownSoftwareStep
                     canFlash={props.canFlash}
+                    stock={props.stock}
                     compatibility={props.compatibility}
                     detail={props.compatibility ? props.compatibility.reason : null}
                     editor={props.columns.editor}
@@ -113,7 +114,8 @@ const ConnectionModalComponent = props => {
             )}
             {props.phase === PHASES.switchBoard && (
                 <SwitchBoardStep
-                    canFlash={props.canFlash}
+                    // a board with our firmware is not reflashed with another maker's MicroPython
+                    canFlash={props.canFlash && !props.stock}
                     compatibility={props.compatibility}
                     editor={props.columns.editor}
                     projectChanged={props.projectChanged}
@@ -139,6 +141,7 @@ const ConnectionModalComponent = props => {
             )}
             {props.phase === PHASES.flashing && (
                 <FlashingStep
+                    stock={props.stock}
                     lines={props.flashLines}
                     percent={props.flashPercent}
                     stage={props.flashStage}
@@ -147,6 +150,7 @@ const ConnectionModalComponent = props => {
             )}
             {props.phase === PHASES.reconnecting && (
                 <ReconnectingStep
+                    stock={props.stock}
                     version={props.columns.editor.api}
                     onCancel={props.onCancel}
                 />
@@ -158,7 +162,20 @@ const ConnectionModalComponent = props => {
                     onRetry={props.onRetryAfterFlash}
                 />
             )}
-            {props.phase === PHASES.flashFailed && (
+            {props.phase === PHASES.flashFailed && props.flashFailure.universal && (
+                <HexInstallFailedStep
+                    file={props.flashFailure.universal}
+                    imageName={props.flashFailure.imageName}
+                    kind={props.flashFailure.kind}
+                    message={props.flashFailure.message}
+                    releaseHref={props.flashFailure.releaseHref}
+                    releaseTag={props.flashFailure.releaseTag}
+                    touched={props.flashFailure.touched}
+                    onCancel={props.onCancel}
+                    onRetry={props.onFlash}
+                />
+            )}
+            {props.phase === PHASES.flashFailed && !props.flashFailure.universal && (
                 <FlashFailedStep
                     imageName={props.flashFailure.imageName}
                     imageNames={props.flashFailure.imageNames}
@@ -189,6 +206,7 @@ const ConnectionModalComponent = props => {
 ConnectionModalComponent.propTypes = {
     // OpenBlock / SpotPear: the board flow
     canFlash: PropTypes.bool,
+    stock: PropTypes.bool,
     columns: PropTypes.object,
     compatibility: PropTypes.object,
     flashLines: PropTypes.arrayOf(PropTypes.string),

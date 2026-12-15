@@ -2,8 +2,8 @@
 
 Decision 16 of `design-repo-migration.md` asks for the micro:bit as one board entry, with its own design
 document. This is that document. It records what the editor has today (the board, its blocks, its pinout in
-both versions, the switch between them, connecting and uploading a program), what was measured on a real
-board, and what it does not have yet (installing MicroPython from the editor), with what that needs.
+both versions, the switch between them, connecting, uploading a program, installing MicroPython), what was
+measured on a real board, and what it does not have yet.
 
 ## What exists
 
@@ -77,9 +77,45 @@ drawings are plain shapes; there is no photograph and no logo in the tree.
     a choice: nothing locks it while a board is connected.
 13. **No folders, so no packs with drivers, no sprites, no sounds.** An upload that would need `/lib` or
     `/assets` is refused before anything is sent, naming what the board cannot hold.
-14. **Nothing to install, so no Install button.** The manifest has no `firmware` block. When something else
-    answers on the port, the connect dialog says what it found ("This board says it is …, which is not a BBC
-    micro:bit", or that it does not answer like a board with MicroPython) and offers "Stay offline" alone.
+14. **Another board is not offered an install.** When something else answers on the port, the connect dialog
+    says what it found ("This board says it is …, which is not a BBC micro:bit") and offers "Stay offline"
+    alone: the micro:bit's software is not for that board.
+15. **The official MicroPython, unchanged.** The editor installs the builds the MicroPython projects publish:
+    v1.1.1 for V1 (`bbcmicrobit/micropython`) and v2.1.2 for V2 (`microbit-foundation/micropython-microbit-v2`),
+    both MIT. Nothing of SpotPear's is compiled in: the blocks generate stock micro:bit MicroPython (decision
+    6), so there is nothing to add, and a board that already has MicroPython from anywhere else works as it is.
+    `board-firmware/microbit/sources.json` names each file with its address, size and SHA-256.
+16. **Copied into our own release, with a README that says where each file came from.** A web page cannot read
+    a download from another project's GitHub release (no cross-origin header), so the files are served from the
+    editor's site like every other board's firmware. `make stage-microbit` (in `board-firmware`) downloads the
+    files `sources.json` names, refuses one whose size or SHA-256 differs, makes the universal hex, and writes
+    them into `boards/bbc-microbit/firmware/<version>/` with the two licence texts, `firmware.json` and
+    `README.md` (the provenance: file, version, source, date, size, SHA-256, how the universal hex was made,
+    how to check). `make release-microbit` publishes that folder as the release `fw-bbc-microbit-1.1.1_2.1.2`;
+    `DRY_RUN=1` only checks and prints. The images are not in git.
+17. **The image set has one version, `1.1.1_2.1.2`**: the V1 release and the V2 release it holds. A new upstream
+    release of either makes a new set and a new release tag.
+18. **A manifest can name .hex files.** `firmware.flasher: "daplink"` says the board takes a .hex through its
+    DAPLink interface chip. `firmware.images[]` are then `{name, url, size, sha256, usbBoardIds}` with no
+    address, and `firmware.universal` is the one file for every version. Without `flasher` the block is the
+    ESP32 one. The validator and the JSON schema refuse a mix.
+19. **The interface says which board it is.** The first four characters of the DAPLink USB serial number are
+    the board id: `9900` and `9901` are a V1, `9903` to `9906` a V2. The editor installs the image whose
+    `usbBoardIds` has it, and refuses a board id no image is for before downloading anything.
+20. **Installed over WebUSB with `dapjs`**, the library the editor already ships (`device-link` `flashHex`).
+    The .hex is downloaded and its SHA-256 checked before the board is touched. The serial port stays open:
+    the interface chip keeps it while it restarts the board, and the editor asks the board who it is again on
+    the same session. The browser shows its list of USB devices once (the serial port's permission is not the
+    USB one); an interface the page may already use is taken without the list.
+21. **Any MicroPython release on the board is used as it is.** The verdict for a stock MicroPython board
+    carries no expected version, so a board with v2.1.1, or with a newer release than the editor has, is
+    connected without an "update" question. The install is offered only to a board that does not answer as
+    MicroPython.
+22. **The file to copy by hand is the way that always works.** When the USB interface cannot be reached, the
+    file cannot be downloaded, or it is not the file the manifest names, the dialog offers the universal hex
+    with three steps: download it, copy it onto the board's drive (`MICROBIT`), connect again. The dialog also
+    says whether the board was touched (`touched` on the failure: only a write that stopped part-way).
+23. **An install empties the board's filesystem.** `main.py` is gone afterwards; the next upload writes it.
 
 ## Run on a real board (2026-12-15)
 
@@ -100,42 +136,32 @@ port. No V1 has been tried: what is said about V1 comes from the v1.1.1 source.
   in 0.2 s as `compatible`, "micro:bit with nRF52833, MicroPython 2.1.2."; a program made from the blocks'
   Python uploaded in 0.7 s and ran; 1.5 KB takes 1.0 s and 20 KB takes 5.2 s; a 40 KB program is refused as
   too large with no file left; an abort leaves no file. The filesystem holds between 20 and 40 KB.
-- **Installing MicroPython with `dapjs`** (the library the editor already ships) worked from Node:
-  `DAPLink.flash()` wrote the 1.2 MB v2.1.2 hex in 19 s. `DAPLink.reset()` does nothing on this board; a
-  `SYSRESETREQ` (`CortexM.softReset()`) restarts it.
+- **Installing MicroPython through the VM's own link**, from Node with the board's real USB interface and the
+  serial session open: the interface reported board id `9906`, the V2 image (1.2 MB, served from the staged
+  release folder) was downloaded, checked and written in 22 s, the board restarted by itself, and the same
+  session identified it again as `compatible`, "micro:bit with nRF52833, MicroPython 2.1.2.". The first
+  question after the restart timed out once and the retry answered. The `main.py` that was on the board was
+  gone afterwards. `dapjs` reports progress after every 62 bytes (20,000 times for this image); the VM passes
+  on each percentage once.
+- **The universal hex** was split again with the library that made it: each half carries the same bytes at
+  the same addresses as the official file it came from. Sending the universal hex through `DAPLink.flash()`
+  ends in `Flash error` on this board (it still ran MicroPython 2.1.2 afterwards); the editor never does that,
+  it sends the one board's file. Copying the universal hex onto the `MICROBIT` drive, which is what it is
+  for, was not tried: the drive could not be mounted from the test session.
 
 Not tried: the editor in a browser against the real board (a headless browser cannot be given a real serial
 port; the browser tests use device-link's fake board in its `flat` mode, as a V1 and as a V2).
 
 ## What does not work yet
 
-### Installing MicroPython
-
-The editor cannot put MicroPython on a micro:bit. Today it has to be done outside: copy the hex from
-<https://github.com/microbit-foundation/micropython-microbit-v2/releases> (V2) or
-<https://github.com/bbcmicrobit/micropython/releases> (V1) onto the `MICROBIT` drive.
-
-The installer (`device-link/src/flasher.ts`) is esptool-js: it talks to the ESP32 ROM bootloader over serial
-and writes `.bin` images at flash addresses. None of that applies to an nRF51 or nRF52. A micro:bit takes a
-`.hex` file, through its DAPLink interface chip: over WebUSB, or copied onto the `MICROBIT` drive.
-
-What it needs:
-
-- a second flasher next to the esptool one, chosen by the board (a `firmware` block that names a hex instead
-  of ESP32 images, which the manifest format does not have yet);
-- the universal hex of decision 16 (MicroPython v1.1.1 for V1 and v2.1.x for V2 in one file, MIT), mirrored
-  into this repository's releases;
-- WebUSB flashing with `dapjs` (measured above; the reset after it must be a `SYSRESETREQ`), and "download the
-  file and drag it to MICROBIT" as the way that always works.
-
-`scratch-gui/src/lib/microbit-update.js` (Scratch's own, for its Bluetooth extension) already flashes a
-micro:bit with `dapjs` and `@microbit/microbit-universal-hex`; both libraries are installed. It is a starting
-point, not a finished part: it sends Scratch's hex, and line 89 encodes the whole universal hex where the
-board's own half is meant.
-
 ### The rest
 
-- Nothing has been run on a V1. Its `os` has no `stat` (the upload's check uses `os.size`, which it has) and
+- **The release is not published.** `fw-bbc-microbit-1.1.1_2.1.2` is staged on the machine that built this
+  and exists nowhere else. It has to be published (`make release-microbit`) before this branch reaches `main`:
+  the site's deploy copies every release a manifest names and fails when one is missing.
+- The install has not been clicked through in a real browser (WebUSB's own list of devices, on Chrome or
+  Edge); the browser tests use device-link's `fakeDaplink()`. A browser without WebUSB gets the file to copy.
+- Nothing has been run on a V1: not the install of v1.1.1, not an upload. Its `os` has no `stat` (the upload's check uses `os.size`, which it has) and
   its raw REPL has no raw-paste (device-link falls back to plain raw mode; a browser test plays this).
 - Packs with drivers, sprites and sounds need folders. Whether a driver could live next to `main.py` as a
   single file has not been looked at.

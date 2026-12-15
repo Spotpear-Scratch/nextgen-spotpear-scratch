@@ -4,7 +4,7 @@
  * manifest before anything is written.
  */
 import {createHash} from 'crypto';
-import {checkChosenFiles, imageName, releaseUrl} from '../../../src/lib/firmware-fallback';
+import {checkChosenFiles, imageName, releaseUrl, universalFile} from '../../../src/lib/firmware-fallback';
 
 const sha = bytes => createHash('sha256').update(Buffer.from(bytes))
     .digest('hex');
@@ -27,6 +27,17 @@ describe('firmware fallback', () => {
             'fw-spotpear-c3-minitv-144-1.9.0-0510ba1bcb');
         expect(releaseUrl({images: []})).toBe('https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/releases');
         expect(releaseUrl(null)).toBe(null);
+    });
+
+    test('the file to copy onto a board\'s drive, where this site has it', () => {
+        const firmware = {universal: {url: 'firmware/1.1.1_2.1.2/universal.hex'}};
+        expect(universalFile(firmware, 'static/boards/bbc-microbit/')).toEqual({
+            name: 'universal.hex',
+            href: 'static/boards/bbc-microbit/firmware/1.1.1_2.1.2/universal.hex'
+        });
+        expect(universalFile({universal: {url: 'https://b.test/u.hex'}}, 'static/x/').href).toBe('https://b.test/u.hex');
+        expect(universalFile(FIRMWARE, 'static/x/')).toBe(null);
+        expect(universalFile(null, null)).toBe(null);
     });
 
     test('an image is named by its URL\'s file name', () => {

@@ -311,6 +311,19 @@ export function toLinkDescriptor(manifest: BoardManifest): LinkDescriptor | null
   }
 }
 
+/** A file of a firmware descriptor, its URL resolved. */
+export interface FirmwareFile {
+  url: string
+  size?: number
+  sha256?: string
+}
+
+/** One .hex of a `daplink` firmware: the boards it is for, by the id their USB interface chip reports. */
+export interface HexImageDescriptor extends FirmwareFile {
+  name: string
+  usbBoardIds: string[]
+}
+
 /** Firmware descriptor consumed by the VM's serial link (`uploadFirmware`). */
 export interface FirmwareDescriptor {
   version: string
@@ -328,7 +341,18 @@ export interface FirmwareDescriptor {
   recovery?: string[]
   /** The GitHub release holding the images (`manifest.firmware.release`), for a manual download. */
   release?: string
-  [imageName: string]: { addr: number; url: string; size?: number; sha256?: string } | string | string[] | undefined
+  /** `daplink`: the images are .hex files installed through the board's interface chip, listed in `images`. */
+  flasher?: 'daplink'
+  images?: HexImageDescriptor[]
+  /** `daplink`: the .hex to copy onto the board's drive by hand. */
+  universal?: FirmwareFile
+  [imageName: string]:
+    | { addr: number; url: string; size?: number; sha256?: string }
+    | HexImageDescriptor[]
+    | FirmwareFile
+    | string
+    | string[]
+    | undefined
 }
 
 const parseAddr = (addr: number | string): number => (typeof addr === 'number' ? addr : parseInt(addr, 16))
@@ -336,7 +360,8 @@ const parseAddr = (addr: number | string): number => (typeof addr === 'number' ?
 /**
  * Turns the manifest's `firmware` section into the flat descriptor the flasher expects: one `{addr, url}` per
  * image name (`bootloader`, `partitionTable`, `app`, ...) with the URLs resolved against `baseUrl`, plus the
- * flash parameters and the expected version.
+ * flash parameters and the expected version. A `daplink` firmware keeps its `images` list (each .hex with the
+ * boards it is for) and its `universal` file instead.
  * @param manifest - the board's manifest
  * @param baseUrl - the manifest's location or folder
  * @returns the descriptor, or `null` when the board has no flashable firmware
@@ -355,6 +380,21 @@ export function toFirmwareDescriptor(
   for (const key of ['chip', 'flashSize', 'flashMode', 'flashFreq'] as const) {
     if (firmware[key] !== undefined) descriptor[key] = firmware[key]
   }
+  const file = (entry: { url: string; size?: number; sha256?: string }): FirmwareFile => ({
+    url: resolveUrl(entry.url, baseUrl),
+    ...(entry.size !== undefined ? { size: entry.size } : {}),
+    ...(entry.sha256 !== undefined ? { sha256: entry.sha256 } : {}),
+  })
+  if (firmware.flasher === 'daplink') {
+    descriptor.flasher = 'daplink'
+    descriptor.images = (firmware.images ?? []).map((image) => ({
+      name: image.name,
+      ...file(image),
+      usbBoardIds: [...(image.usbBoardIds ?? [])],
+    }))
+    if (firmware.universal) descriptor.universal = file(firmware.universal)
+    return descriptor
+  }
   const images: FirmwareImage[] = firmware.images ? [...firmware.images] : []
   for (const name of ['bootloader', 'partitionTable', 'app'] as const) {
     const image = firmware[name]
@@ -362,12 +402,7 @@ export function toFirmwareDescriptor(
   }
   for (const image of images) {
     // size and sha256 travel with the image: the flasher refuses a download that does not match
-    descriptor[image.name] = {
-      addr: parseAddr(image.addr),
-      url: resolveUrl(image.url, baseUrl),
-      ...(image.size !== undefined ? { size: image.size } : {}),
-      ...(image.sha256 !== undefined ? { sha256: image.sha256 } : {}),
-    }
+    descriptor[image.name] = { addr: parseAddr(image.addr ?? 0), ...file(image) }
   }
   return descriptor
 }

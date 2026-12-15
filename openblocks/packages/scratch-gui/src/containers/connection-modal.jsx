@@ -15,7 +15,7 @@ import {isMicroBitUpdateSupported, selectAndUpdateMicroBit} from '../lib/microbi
 import {OUTCOMES, flashPercentOf, flashStageOf, outcomeFor, versionColumns, versionVerdict} from '../lib/connect-flow';
 import {announceConnected, connectedToastDetail} from '../lib/spotpear-toast';
 import {buildDeviceCatalogue} from '../lib/boards/catalogue';
-import {checkChosenFiles, imageName, releaseUrl} from '../lib/firmware-fallback';
+import {checkChosenFiles, imageName, releaseUrl, universalFile} from '../lib/firmware-fallback';
 import {canReachBoards} from '../lib/spotpear-browser';
 import {selectDevice} from '../lib/boards/select-device';
 import {getIsShowingProject, requestNewProject} from '../reducers/project-state';
@@ -293,8 +293,9 @@ class ConnectionModal extends React.Component {
     }
     handleFlashError (data) {
         if (this.state.phase !== PHASES.flashing) return;
-        if (data && (data.kind === 'download' || data.kind === 'integrity')) {
-            // The board was not touched: offer the release's files (the flash fallback).
+        if (data && ['download', 'integrity', 'usb'].includes(data.kind)) {
+            // Offer the release's files (the flash fallback). `usb`: the board's interface chip refused, the
+            // file can still be copied onto the board's drive.
             this.setState({phase: PHASES.flashFailed, flashFailure: data, fileCheck: null});
             return;
         }
@@ -417,7 +418,9 @@ class ConnectionModal extends React.Component {
             this.clearReidentifyTimer();
             const compatibility = (this.connecting && this.connecting.compatibility) || this.state.compatibility;
             this.connecting = null;
-            this.props.onConnected(this.state.peripheralName || (compatibility && compatibility.name) ||
+            // The verdict that led to this connect names the board as it is now; the name in the state may
+            // still be the one from before an install (its update comes in the same tick as the verdict).
+            this.props.onConnected((compatibility && compatibility.name) || this.state.peripheralName ||
                 (this.state.extension && this.state.extension.name));
             announceConnected(connectedToastDetail({
                 boardName: this.state.extension && this.state.extension.name,
@@ -482,9 +485,14 @@ class ConnectionModal extends React.Component {
         const columns = versionColumns(compatibility, manifestFirmware, this.state.extension && this.state.extension.name);
         const switchTarget = compatibility && compatibility.boardId ? this.findBoard(compatibility.boardId) : null;
         const failure = this.state.flashFailure;
+        // a board on its maker's own MicroPython (the micro:bit): what is installed is MicroPython, not ours
+        const stock = Boolean(board && board.manifest.connection.probe &&
+            board.manifest.connection.probe.identity === 'uname');
         const flashFailure = failure ? {
             kind: failure.kind,
             message: failure.message,
+            touched: Boolean(failure.touched),
+            universal: universalFile(manifestFirmware, board ? board.baseUrl : null),
             imageName: imageName(failure.url),
             imageNames: manifestFirmware ? manifestFirmware.images.map(image => imageName(image.url)) : [],
             releaseHref: releaseUrl(manifestFirmware),
@@ -494,6 +502,7 @@ class ConnectionModal extends React.Component {
             <SB3Downloader>{((_className, downloadProject) => (
                 <ConnectionModalComponent
                     canFlash={Boolean(manifestFirmware)}
+                    stock={stock}
                     columns={columns}
                     compatibility={compatibility}
                     flashLines={this.state.flashLines}

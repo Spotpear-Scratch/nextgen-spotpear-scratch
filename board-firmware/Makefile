@@ -68,7 +68,7 @@ endef
 
 # Note: the build-%/deploy-%/stage-% pattern rules must NOT be listed in .PHONY (make skips the
 # implicit-rule search for phony targets); their targets never exist as files anyway.
-.PHONY: help setup pin check-idf link-boards mpy-cross unix api check-api test test-tools test-basics clean mrproper
+.PHONY: stage-microbit release-microbit help setup pin check-idf link-boards mpy-cross unix api check-api test test-tools test-basics clean mrproper
 
 help:
 	@sed -n '2,17p' $(ROOT)/Makefile
@@ -199,6 +199,21 @@ stage-%: api-%
 FIRMWARE_REPO ?= Spotpear-Scratch/nextgen-spotpear-scratch
 LICENSES      := MicroPython=$(LVMP)/LICENSE LVGL=$(LVMP)/user_modules/lv_binding_micropython/lvgl/LICENCE.txt \
                  ESP-IDF=$(IDF_PATH)/LICENSE
+# ---- the BBC micro:bit: the official MicroPython builds, not built here (docs/design-microbit.md) -----
+# `make stage-microbit` downloads the files microbit/sources.json names, checks them against its sha256, makes
+# the universal hex and writes them with a README (where each came from) into the board's firmware folder, then
+# sets the manifest's `firmware`. `make release-microbit` publishes that folder; DRY_RUN=1 only checks and prints.
+# MICROBIT_FROM=<dir> takes files that are already downloaded.
+MICROBIT_DIR := $(BOARDS_DIR)/bbc-microbit
+stage-microbit:
+	@python3 $(ROOT)/tools/stage_microbit.py --sources $(ROOT)/microbit/sources.json --board-dir $(MICROBIT_DIR) \
+	  $(if $(MICROBIT_FROM),--from-dir $(MICROBIT_FROM))
+	echo "staged: now run (cd $(REPO)/openblocks && npm --workspace @spotpear/boards run build)"
+
+release-microbit:
+	@python3 $(ROOT)/tools/release.py --board-dir $(MICROBIT_DIR) --repo $(FIRMWARE_REPO) \
+	  --work-dir $(ROOT)/.staged/release-microbit $(if $(DRY_RUN),--dry-run)
+
 release-%:
 	@sub=$(STAGE_SUBDIR_$*); [ -n "$$sub" ] || { echo "no STAGE_SUBDIR for $*"; exit 1; }; \
 	python3 $(ROOT)/tools/release.py --board-dir $(BOARDS_DIR)/$$sub --repo $(FIRMWARE_REPO) --git-dir $(REPO) \

@@ -67,6 +67,15 @@ describe('flashStageOf (decision 19: Download, Connect, Write, Restart)', () => 
         expect(flashStageOf('[link] reconnected: serial, USB 303a:1001')).toBeNull();
         expect(flashStageOf('')).toBeNull();
     });
+
+    test('so do the lines of an install through a micro:bit\'s USB interface', () => {
+        expect(flashStageOf('Looking for the board\'s USB interface...')).toBeNull();
+        expect(flashStageOf('Downloading firmware image v2...')).toBe(0);
+        expect(flashStageOf('Connecting to DAPLink, the board\'s USB interface...')).toBe(1);
+        expect(flashStageOf('Writing v2: 50%')).toBe(2);
+        expect(flashPercentOf('Writing v2: 50%')).toBe(50);
+        expect(flashStageOf('Finished writing; the board is restarting.')).toBe(3);
+    });
 });
 
 describe('otherSoftware (decision 18)', () => {

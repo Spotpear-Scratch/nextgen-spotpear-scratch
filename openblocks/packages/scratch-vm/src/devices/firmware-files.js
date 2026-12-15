@@ -19,21 +19,23 @@ const fetcherForFiles = function (files) {
     };
 };
 
-/** The kinds of failure the dialog has a step for. */
-const KINDS = {FirmwareDownloadError: 'download', FirmwareIntegrityError: 'integrity'};
+/** The kinds of failure the dialog has a step for; `usb` is the board's DAPLink interface (the micro:bit). */
+const KINDS = {FirmwareDownloadError: 'download', FirmwareIntegrityError: 'integrity', DaplinkError: 'usb'};
 
 /**
  * What the dialog needs of a failed flash.
  * @param {Error} error - what the flash threw
- * @returns {{message: string, kind: string, url: ?string}} `kind` is `download`, `integrity` or `other`;
- * `message` is the download's reason when there is one
+ * @returns {{message: string, kind: string, url: ?string, touched: boolean}} `kind` is `download`, `integrity`,
+ * `usb` or `other`; `message` is the download's reason when there is one; `touched` is true when a write through
+ * the USB interface had begun, so the board may hold part of an image
  */
 const flashFailure = function (error) {
     return {
         // a download failure's dialog names the image itself: only the reason (`HTTP 404`)
         message: error.reason || error.message,
         kind: KINDS[error.name] || 'other',
-        url: error.url || null
+        url: error.url || null,
+        touched: Boolean(error.touched)
     };
 };
 

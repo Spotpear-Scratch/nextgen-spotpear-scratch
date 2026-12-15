@@ -196,6 +196,15 @@ test('a board known by its banner alone is compatible when the banner is the sel
         action: null,
         uploadBlocked: false,
         updateAvailable: false});
+    // with images to install (official MicroPython, unchanged) any release on the board is still used as it
+    // is: no version of ours is expected, so nothing asks for an update
+    const images = {version: '1.1.1_2.1.2', board: 'bbc-microbit', flasher: 'daplink'};
+    const withImages = classifyBoard({
+        info: microbitInfo('micro:bit with nRF52833'),
+        api: null,
+        error: 'no spotpear_board module'
+    }, images, microbitLink);
+    t.match(withImages, {state: 'compatible', expectedVersion: null, updateAvailable: false});
     t.end();
 });
 

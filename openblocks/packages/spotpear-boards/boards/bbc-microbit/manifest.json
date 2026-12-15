@@ -7,222 +7,158 @@
   "description": "The pocket-sized computer with 25 LEDs, two buttons and a row of pins, in its V1 and V2 versions.",
   "mcu": "nRF52833",
   "icon": "icon.svg",
-  "tags": [
-    "microPython"
-  ],
+  "tags": ["microPython"],
   "helpUrl": "https://microbit-micropython.readthedocs.io/",
   "learnMoreUrl": "https://microbit.org",
-  "programMode": [
-    "upload"
-  ],
+  "programMode": ["upload"],
   "connection": {
     "transport": "serial",
     "baudRate": 115200,
-    "pnpIds": [
-      "USB\\VID_0D28&PID_0204"
-    ],
+    "pnpIds": ["USB\\VID_0D28&PID_0204"],
     "probe": {
       "bannerPrefix": "micro:bit",
       "identity": "uname"
     },
     "filesystem": "flat"
   },
+  "firmware": {
+    "version": "1.1.1_2.1.2",
+    "flasher": "daplink",
+    "release": "fw-bbc-microbit-1.1.1_2.1.2",
+    "images": [
+      {
+        "name": "v1",
+        "url": "firmware/1.1.1_2.1.2/micropython-microbit-v1.1.1.hex",
+        "size": 635792,
+        "sha256": "d3686e669677d456ece9d206a44b8acbe73ddf73e1a3211ff89b93972b953152",
+        "usbBoardIds": ["9900", "9901"]
+      },
+      {
+        "name": "v2",
+        "url": "firmware/1.1.1_2.1.2/micropython-microbit-v2.1.2.hex",
+        "size": 1239726,
+        "sha256": "66fae07b71777e9e3a6b5122a27930b24cc0be5002ab9a67e92494c54a1645ef",
+        "usbBoardIds": ["9903", "9904", "9905", "9906"]
+      }
+    ],
+    "universal": {
+      "url": "firmware/1.1.1_2.1.2/micropython-microbit-universal-v1.1.1-v2.1.2.hex",
+      "size": 1875980,
+      "sha256": "06790e5a2bfc09c2d4a4a7a223fb93c456a3741b17fdd65f5042b9d9c9d61c6c"
+    }
+  },
   "blocks": "blocks.json",
   "python": {
     "module": "microbit",
-    "imports": [
-      "from microbit import *"
-    ],
+    "imports": ["from microbit import *"],
     "setup": "import random\nimport math\n\n"
   },
   "pins": [
     {
       "name": "P0",
       "id": 0,
-      "capabilities": [
-        "digital",
-        "pwm",
-        "adc",
-        "touch"
-      ]
+      "capabilities": ["digital", "pwm", "adc", "touch"]
     },
     {
       "name": "P1",
       "id": 1,
-      "capabilities": [
-        "digital",
-        "pwm",
-        "adc",
-        "touch"
-      ]
+      "capabilities": ["digital", "pwm", "adc", "touch"]
     },
     {
       "name": "P2",
       "id": 2,
-      "capabilities": [
-        "digital",
-        "pwm",
-        "adc",
-        "touch"
-      ]
+      "capabilities": ["digital", "pwm", "adc", "touch"]
     },
     {
       "name": "P3",
       "id": 3,
-      "capabilities": [
-        "digital",
-        "pwm",
-        "adc"
-      ]
+      "capabilities": ["digital", "pwm", "adc"]
     },
     {
       "name": "P4",
       "id": 4,
-      "capabilities": [
-        "digital",
-        "pwm",
-        "adc"
-      ]
+      "capabilities": ["digital", "pwm", "adc"]
     },
     {
       "name": "P5",
       "id": 5,
-      "capabilities": [
-        "digital",
-        "pwm"
-      ],
+      "capabilities": ["digital", "pwm"],
       "function": "BUTTON A"
     },
     {
       "name": "P6",
       "id": 6,
-      "capabilities": [
-        "digital",
-        "pwm"
-      ]
+      "capabilities": ["digital", "pwm"]
     },
     {
       "name": "P7",
       "id": 7,
-      "capabilities": [
-        "digital",
-        "pwm"
-      ]
+      "capabilities": ["digital", "pwm"]
     },
     {
       "name": "P8",
       "id": 8,
-      "capabilities": [
-        "digital",
-        "pwm"
-      ]
+      "capabilities": ["digital", "pwm"]
     },
     {
       "name": "P9",
       "id": 9,
-      "capabilities": [
-        "digital",
-        "pwm"
-      ]
+      "capabilities": ["digital", "pwm"]
     },
     {
       "name": "P10",
       "id": 10,
-      "capabilities": [
-        "digital",
-        "pwm",
-        "adc"
-      ]
+      "capabilities": ["digital", "pwm", "adc"]
     },
     {
       "name": "P11",
       "id": 11,
-      "capabilities": [
-        "digital",
-        "pwm"
-      ],
+      "capabilities": ["digital", "pwm"],
       "function": "BUTTON B"
     },
     {
       "name": "P12",
       "id": 12,
-      "capabilities": [
-        "digital",
-        "pwm"
-      ],
+      "capabilities": ["digital", "pwm"],
       "function": "Reserved: accessibility"
     },
     {
       "name": "P13",
       "id": 13,
-      "capabilities": [
-        "digital",
-        "pwm",
-        "spi"
-      ],
+      "capabilities": ["digital", "pwm", "spi"],
       "function": "SPI SCK"
     },
     {
       "name": "P14",
       "id": 14,
-      "capabilities": [
-        "digital",
-        "pwm",
-        "spi"
-      ],
+      "capabilities": ["digital", "pwm", "spi"],
       "function": "SPI MISO"
     },
     {
       "name": "P15",
       "id": 15,
-      "capabilities": [
-        "digital",
-        "pwm",
-        "spi"
-      ],
+      "capabilities": ["digital", "pwm", "spi"],
       "function": "SPI MOSI"
     },
     {
       "name": "P16",
       "id": 16,
-      "capabilities": [
-        "digital",
-        "pwm"
-      ]
+      "capabilities": ["digital", "pwm"]
     },
     {
       "name": "P19",
       "id": 19,
-      "capabilities": [
-        "digital",
-        "pwm",
-        "i2c"
-      ],
+      "capabilities": ["digital", "pwm", "i2c"],
       "function": "I2C SCL"
     },
     {
       "name": "P20",
       "id": 20,
-      "capabilities": [
-        "digital",
-        "pwm",
-        "i2c"
-      ],
+      "capabilities": ["digital", "pwm", "i2c"],
       "function": "I2C SDA"
     }
   ],
-  "features": [
-    "display-5x5",
-    "buttons-2",
-    "pins-19",
-    "gpio",
-    "pwm",
-    "adc",
-    "touch",
-    "i2c",
-    "spi",
-    "uart"
-  ],
+  "features": ["display-5x5", "buttons-2", "pins-19", "gpio", "pwm", "adc", "touch", "i2c", "spi", "uart"],
   "variants": [
     {
       "id": "v2",
@@ -230,10 +166,7 @@
       "description": "nRF52833, with a microphone, a speaker and a touch logo.",
       "mcu": "nRF52833",
       "bannerPrefix": "micro:bit with nRF52833",
-      "features": [
-        "audio-out",
-        "audio-in"
-      ],
+      "features": ["audio-out", "audio-in"],
       "pins": [
         {
           "name": "P3",
@@ -289,12 +222,7 @@
           "function": "LED Col 3"
         }
       ],
-      "without": [
-        "microphone",
-        "speaker",
-        "pin_logo",
-        "microbit.set_volume"
-      ]
+      "without": ["microphone", "speaker", "pin_logo", "microbit.set_volume"]
     }
   ]
 }

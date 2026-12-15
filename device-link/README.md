@@ -253,6 +253,29 @@ flashFreq?, images: [{ name, addr, url }] }` (the legacy `{ bootloader, partitio
   `no_reset` connect logs the manual-recovery instruction and retries once. Reopen the
   session yourself afterwards.
 
+### Installing a .hex through DAPLink (`src/daplink.ts`)
+
+For a board whose interface chip is a DAPLink (the BBC micro:bit): the .hex goes over WebUSB with `dapjs`,
+not through the serial port, which may stay open.
+
+- `requestDaplinkDevice(usb = navigator.usb)` → the interface's USB device. One DAPLink device the page may
+  already use is taken; otherwise the browser's list is shown (it needs a user gesture). Throws
+  `DaplinkError` (`unavailable` without WebUSB, `choose` when nothing was picked).
+- `daplinkBoardId(device)` → the first four characters of the USB serial number (`9904` is a micro:bit V2);
+  `imageForDevice(firmware, device)` → the image whose `usbBoardIds` has it, or null.
+- `flashHex(device, { images: [{ name, url, size?, sha256?, usbBoardIds }] }, options)` →
+  `{ image, boardId, bytes }`. The image is fetched and its SHA-256 checked before the board is touched
+  (`FirmwareDownloadError`, `FirmwareIntegrityError`); then `DAPLink.connect()`, `flash()`, `disconnect()`.
+  The board restarts by itself. Options: `onLog`, `onProgress(image, written, total)` (dapjs reports after
+  every 62 bytes: thin it out before showing it), `fetchImage`, `dapjs` (inject a module; the default is
+  `import('dapjs')`). Throws `DaplinkError` with `stage` `board` (no image for this board id), `connect` or
+  `write`; `touched` is true only for `write`.
+- `fakeDaplink({ serialNumber?, failAt?, progress?, onFlashed? })` → `{ device, usb, dapjs, flashed,
+choosers }` for tests; with `onFlashed: () => board.installMicropython()` a `FakeBoard` made with
+  `micropython: false` answers as MicroPython after the install.
+
+Measured on a micro:bit V2: the 1.2 MB MicroPython v2.1.2 image takes 22 s.
+
 ### Fakes and the virtual clock
 
 ```js

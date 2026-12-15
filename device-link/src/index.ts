@@ -47,6 +47,26 @@ export {
   type WriteOptions,
 } from './files'
 export {
+  DAPLINK_VENDOR_ID,
+  daplinkBoardId,
+  DaplinkError,
+  type DapjsLike,
+  type DapLinkLike,
+  type DaplinkStage,
+  type FakeDaplink,
+  fakeDaplink,
+  type FakeDaplinkOptions,
+  flashHex,
+  type FlashHexOptions,
+  type FlashHexResult,
+  type HexFirmware,
+  type HexImage,
+  imageForDevice,
+  requestDaplinkDevice,
+  type UsbDeviceLike,
+  type UsbLike,
+} from './daplink'
+export {
   ProgramTooLargeError,
   uploadProgram,
   UploadCheckError,

@@ -855,7 +855,7 @@ test('uploadFirmware with chosen files: the flasher reads them by file name inst
     await rig.request('uploadFirmware', {firmware: FALLBACK_FIRMWARE, files});
     const failed = await rig.waitFor('uploadError');
     t.same(Array.from(read), [7, 8]);
-    t.same(failed.params, {message: 'stop after reading', kind: 'other', url: null});
+    t.same(failed.params, {message: 'stop after reading', kind: 'other', url: null, touched: false});
     WebSerialLinkSocket.setDeviceLinkForTests(null);
     rig.socket.close();
     t.end();
@@ -1045,6 +1045,145 @@ test('the file manager lists and reads a micro:bit\'s files', async t => {
     const read = await rig.request('fsRead', {path: '/main.py'});
     t.equal(Buffer.from(read.data, 'base64').toString(), 'print("old")\n');
     rig.socket.close();
+    t.end();
+});
+
+// ---- installing MicroPython on a micro:bit through its DAPLink interface (device-link `flashHex`) ----
+
+const HEX_V1 = Buffer.from(':v1 hex\n');
+const HEX_V2 = Buffer.from(':v2 hex, a longer one\n');
+const sha256 = bytes => require('crypto').createHash('sha256')
+    .update(bytes)
+    .digest('hex');
+const MICROBIT_FIRMWARE = {
+    version: '1.1.1_2.1.2',
+    board: 'bbc-microbit',
+    flasher: 'daplink',
+    images: [
+        {name: 'v1', url: 'static/boards/b/firmware/x/v1.hex', sha256: sha256(HEX_V1), usbBoardIds: ['9900', '9901']},
+        {name: 'v2', url: 'static/boards/b/firmware/x/v2.hex', sha256: sha256(HEX_V2), usbBoardIds: ['9903', '9904']}
+    ]
+};
+const HEX_FILES = {'v1.hex': new Uint8Array(HEX_V1), 'v2.hex': new Uint8Array(HEX_V2)};
+
+/**
+ * A micro:bit that does not answer like MicroPython, with a fake DAPLink interface.
+ * @param {object} [daplinkOptions] - device-link `fakeDaplink` options
+ * @param {boolean} [identify] - scan it first, as the connect dialog does (the scan waits out a silent board)
+ * @returns {Promise<object>} the rig, with `daplink` and, when identified, `compatibility`
+ */
+const microbitWithoutMicropython = async (daplinkOptions = {}, identify = false) => {
+    const {fakeDaplink} = require('@spotpear/device-link');
+    const rig = createSocket(Object.assign({}, MICROBIT_PORT, {micropython: false}));
+    const daplink = fakeDaplink(Object.assign({onFlashed: () => rig.port.board.installMicropython()}, daplinkOptions));
+    WebSerialLinkSocket.setDaplinkForTests(daplink);
+    await rig.opened;
+    if (!identify) return Object.assign(rig, {daplink});
+    // a silent board is waited for and its recovery tried; both are cut short here
+    WebSerialLinkSocket.setReplOptionsForTests({timeoutMs: 150, identifyTimeoutMs: 150});
+    WebSerialLinkSocket.setRecoveryOptionsForTests({
+        silenceMs: 40, totalMs: 1000, sleep: ms => new Promise(resolve => setTimeout(resolve, Math.min(ms, 5)))
+    });
+    try {
+        await rig.request('discover', {firmware: MICROBIT_FIRMWARE, link: MICROBIT_LINK});
+        const compatibility = await rig.waitFor('boardCompatibility');
+        return Object.assign(rig, {daplink, compatibility});
+    } finally {
+        WebSerialLinkSocket.setReplOptionsForTests({});
+        WebSerialLinkSocket.setRecoveryOptionsForTests({});
+    }
+};
+
+const installOn = async rig => {
+    const mark = rig.notifications.length;
+    await rig.request('uploadFirmware', {firmware: MICROBIT_FIRMWARE, files: HEX_FILES});
+    const ended = message => message.method === 'uploadSuccess' || message.method === 'uploadError';
+    while (!rig.notifications.slice(mark).some(ended)) await new Promise(resolve => setTimeout(resolve, 2));
+    const after = rig.notifications.slice(mark);
+    return {
+        done: after.find(ended),
+        stdout: after.filter(message => message.method === 'uploadStdout').map(message => message.params.message)
+            .join(''),
+        found: after.filter(message => message.method === 'didDiscoverPeripheral').pop(),
+        verdict: after.filter(message => message.method === 'boardCompatibility').pop()
+    };
+};
+
+test('an install through DAPLink reports each percentage once, however often the interface reports', async t => {
+    // the real interface reports after every 62 bytes: some 20,000 times for one MicroPython image
+    const progress = Array.from({length: 400}, (_, index) => index / 400);
+    const rig = await microbitWithoutMicropython({progress});
+    const {done, stdout} = await installOn(rig);
+    t.equal(done.method, 'uploadSuccess');
+    const lines = stdout.split('\n').filter(line => line.startsWith('Writing v2: '));
+    // the test's image is 22 bytes: 401 reports are of 23 different amounts written
+    t.equal(lines.length, HEX_V2.length + 1);
+    t.equal(new Set(lines).size, lines.length, 'no percentage twice');
+    t.equal(lines[0], 'Writing v2: 0%');
+    t.equal(lines[lines.length - 1], 'Writing v2: 100%');
+    WebSerialLinkSocket.setDaplinkForTests(null);
+    rig.socket.close();
+    t.end();
+});
+
+test('a micro:bit without MicroPython: the install writes the .hex for that board, then it is a micro:bit', async t => {
+    const rig = await microbitWithoutMicropython({}, true);
+    t.match(rig.compatibility.params, {state: 'no-firmware', uploadBlocked: true});
+    const {done, stdout, found, verdict} = await installOn(rig);
+    t.same(done, {jsonrpc: '2.0', method: 'uploadSuccess', params: {aborted: false}});
+    // the board on the port has another name now: "Unknown device (no MicroPython)" was the one before
+    t.same(found.params, {peripheralId: 1, name: 'micro:bit with nRF52833', rssi: -70});
+    t.equal(rig.daplink.choosers, 1, 'the browser\'s list of USB devices was shown once');
+    t.same(rig.daplink.flashed.map(bytes => Buffer.from(bytes).toString()), [HEX_V2.toString()],
+        'the fake interface says 9904: the V2 image');
+    for (const line of ['Looking for the board\'s USB interface...', 'Downloading firmware image v2...',
+        'Connecting to DAPLink, the board\'s USB interface...', 'Writing v2: 50%', 'Writing v2: 100%',
+        'Finished writing; the board is restarting.', '[link] micro:bit with nRF52833, MicroPython 2.1.2.']) {
+        t.ok(stdout.includes(`${line}\n`), line);
+    }
+    t.match(verdict.params, {
+        state: 'compatible',
+        boardId: 'bbc-microbit',
+        uploadBlocked: false,
+        expectedVersion: null
+    });
+    // the board is used at once: an upload works on the session that was open during the install
+    const upload = await uploadTo(rig, 'print("installed")\n');
+    t.equal(upload.done.method, 'uploadSuccess');
+    t.equal(rig.port.board.readText('/main.py'), 'print("installed")\n');
+    WebSerialLinkSocket.setDaplinkForTests(null);
+    rig.socket.close();
+    t.end();
+});
+
+test('a V1 gets the V1 image', async t => {
+    const rig = await microbitWithoutMicropython({serialNumber: '9901000012345678'});
+    const {done} = await installOn(rig);
+    t.equal(done.method, 'uploadSuccess');
+    t.same(rig.daplink.flashed.map(bytes => Buffer.from(bytes).toString()), [HEX_V1.toString()]);
+    WebSerialLinkSocket.setDaplinkForTests(null);
+    rig.socket.close();
+    t.end();
+});
+
+test('an install the USB interface refuses reports kind "usb", and whether the board was touched', async t => {
+    for (const [failAt, touched, message] of [
+        ['connect', false, 'The board\'s USB interface did not answer (Unable to claim interface)'],
+        ['write', true, 'Writing v2 failed part-way (Flash error)']
+    ]) {
+        const rig = await microbitWithoutMicropython({failAt});
+        const {done, stdout} = await installOn(rig);
+        t.same(done.params, {message, kind: 'usb', url: null, touched}, failAt);
+        t.ok(stdout.includes(`Failed: ${message}\n`));
+        t.equal(rig.port.board.micropython, false);
+        rig.socket.close();
+    }
+    const unknown = await microbitWithoutMicropython({serialNumber: '0240000012345678'});
+    const {done} = await installOn(unknown);
+    t.match(done.params, {kind: 'usb', touched: false});
+    t.match(done.params.message, /board id "0240", and there is no image for it/);
+    WebSerialLinkSocket.setDaplinkForTests(null);
+    unknown.socket.close();
     t.end();
 });
 

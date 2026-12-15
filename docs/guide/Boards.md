@@ -40,9 +40,18 @@ A round 1.43" AMOLED touch screen.
 
 ## BBC micro:bit (V1 and V2)
 
-The pocket-sized board with 25 LEDs. It runs the micro:bit's own MicroPython, which the editor cannot install
-yet: put it on the board first (copy the MicroPython `.hex` file onto the `MICROBIT` drive). After that the
-editor connects to the board, sees whether it is a V1 or a V2, and uploads your program.
+The pocket-sized board with 25 LEDs. It runs the micro:bit's own MicroPython. The editor connects to the board,
+sees whether it is a V1 or a V2, and uploads your program.
+
+- **A board without MicroPython**: the connect window says "This board does not run MicroPython" and offers
+  **Install MicroPython**. The browser then shows a second list, of USB devices: choose the micro:bit (it may
+  be listed as "BBC micro:bit CMSIS-DAP" or "DAPLink"). The install takes about half a minute, the board
+  restarts, and the editor connects. This needs Chrome or Edge.
+- **If that does not work**, the window gives you one file to download. Copy it onto the drive the board shows
+  on your computer (`MICROBIT`), wait until the board restarts, and connect again. The same file suits V1 and
+  V2.
+- The MicroPython is the official one, unchanged: v1.1.1 for V1, v2.1.2 for V2. A board that already has
+  another release of it is used as it is. Installing empties the board: the program on it is removed.
 
 - The program is all the board can hold: about 20 KB, and no packs with drivers, sprites or sounds.
 - The compass block asks you to tilt the board until the display is full the first time it runs.

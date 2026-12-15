@@ -37,7 +37,8 @@ describe('bundled boards against their api.json', () => {
       expect(fs.existsSync(apiFile)).toBe(own || byHand)
       expect(board.api === null).toBe(!own && !byHand)
       if (own) expect(board.api.apiVersion).toBe(board.manifest.firmware.apiVersion)
-      if (byHand) expect(board.manifest.firmware).toBeUndefined()
+      // its firmware is its maker's, installed unchanged: it names no API version of ours
+      if (byHand) expect(board.manifest.firmware?.apiVersion).toBeUndefined()
     })
     const api = apiOf(board)
     if (!api) continue

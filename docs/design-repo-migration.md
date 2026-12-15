@@ -128,8 +128,9 @@ ESP32 boards, device-link, the BLE bridge and the board firmware.
 15. **The BLE bridge** ships in the repository, marked experimental and reachable only with
     `?transport=ble`, until its hardware acceptance (TODO rows 1–5) is done.
 16. **micro:bit V1 and V2**, after the switch, with its own design document: one board entry; a universal
-    hex combining MicroPython v1.1.1 (V1) and v2.1.1 (V2), both MIT, mirrored into our releases; flashing
-    over WebUSB with a download-and-drag fallback; V1 or V2 told apart by `os.uname()` at connect; the
+    hex combining MicroPython v1.1.1 (V1) and v2.1.2 (V2), both MIT, mirrored into our releases (the two
+    official files unchanged next to it, release `fw-bbc-microbit-<V1 version>_<V2 version>`,
+    `design-microbit.md` decisions 15–23); flashing over WebUSB with a download-and-drag fallback; V1 or V2 told apart by `os.uname()` at connect; the
     V2-only blocks (microphone, built-in speaker, logo touch) marked with the capability badges.
 17. **Version 2.0.0 supports all three ESP32 boards fully** (no "beta" labels), so the switch waits for the
     bench checks of the 1.28 BOX and the 1.43 AMOLED.

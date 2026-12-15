@@ -140,7 +140,7 @@
           "items": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["name", "addr", "url"],
+            "required": ["name", "url"],
             "properties": {
               "name": {
                 "type": "string",
@@ -161,6 +161,15 @@
                 "type": "string",
                 "pattern": "^[0-9a-f]{64}$",
                 "description": "SHA-256 of the file; the editor refuses a download that does not match it."
+              },
+              "usbBoardIds": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{4}$"
+                },
+                "description": "daplink images only: the boards this .hex is for, as the first four characters of the serial number their USB interface chip reports (9900 and 9901 a micro:bit V1, 9903 to 9906 a V2)."
               }
             }
           }
@@ -169,6 +178,30 @@
           "type": "string",
           "minLength": 1,
           "description": "The GitHub release holding these images: fw-<board id>-<api>-<version>."
+        },
+        "flasher": {
+          "enum": ["esptool", "daplink"],
+          "description": "How the images are installed. esptool (the default): the ESP32 ROM bootloader over the serial port, each image at its addr. daplink: one .hex, chosen by usbBoardIds, through the board's DAPLink interface chip over WebUSB (the BBC micro:bit)."
+        },
+        "universal": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["url"],
+          "description": "daplink only: one .hex that every version of the board accepts, for copying onto the board's drive by hand.",
+          "properties": {
+            "url": {
+              "type": "string",
+              "minLength": 1
+            },
+            "size": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          }
         },
         "bootloader": {
           "$ref": "#/$defs/legacyImage"
@@ -203,7 +236,44 @@
         {
           "required": ["app"]
         }
-      ]
+      ],
+      "if": {
+        "properties": {
+          "flasher": {
+            "const": "daplink"
+          }
+        },
+        "required": ["flasher"]
+      },
+      "then": {
+        "required": ["images"],
+        "properties": {
+          "images": {
+            "minItems": 1,
+            "items": {
+              "required": ["name", "url", "usbBoardIds"],
+              "not": {
+                "required": ["addr"]
+              }
+            }
+          }
+        }
+      },
+      "else": {
+        "not": {
+          "required": ["universal"]
+        },
+        "properties": {
+          "images": {
+            "items": {
+              "required": ["name", "addr", "url"],
+              "not": {
+                "required": ["usbBoardIds"]
+              }
+            }
+          }
+        }
+      }
     },
     "blocks": {
       "type": "string",

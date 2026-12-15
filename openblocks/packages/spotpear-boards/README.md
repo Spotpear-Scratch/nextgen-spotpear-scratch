@@ -74,6 +74,14 @@ Boards reach the editor two ways:
       { "name": "app", "addr": "0x10000", "url": "firmware/micropython.bin" },
     ],
     // the older shape {"bootloader": {addr, url}, "partitionTable": {...}, "app": {...}} is accepted too
+    //
+    // a board that takes a .hex through its DAPLink interface chip (the micro:bit) has instead:
+    //   "flasher": "daplink",
+    //   "images": [{ "name": "v2", "url": "firmware/<version>/<file>.hex", "size": 1239726, "sha256": "...",
+    //                "usbBoardIds": ["9903", "9904"] }],   which interface (first 4 characters of its USB
+    //                                                       serial number) gets this image; no "addr"
+    //   "universal": { "url": "...", "size": ..., "sha256": "..." }   one file for every version, to copy
+    //                                                                  onto the board's drive by hand
   },
   "blocks": "blocks.json", // relative to the manifest unless absolute
   "python": {
@@ -544,7 +552,10 @@ Device id `bbcmicrobit`, variants `v2` (nRF52833) and `v1` (nRF51822). The block
 MicroPython (`from microbit import *`, `music`, `radio`), not the SpotPear API; pin blocks call the helper
 `_pin(n)`, which returns `pin0` … `pin20` by number. Its `api.json` is written by hand from the micro:bit
 MicroPython documentation (no firmware is built here; `test/boards-audit.test.js` lists the boards whose API is
-hand-written) and the manifest has no `firmware` block: the editor cannot install MicroPython on it. It is
+hand-written). Its `firmware` block has `flasher: "daplink"`: the images are the official MicroPython .hex
+files (v1.1.1 for V1, v2.1.2 for V2), chosen by `usbBoardIds`, and `universal` is both in one file; the block
+is written by `board-firmware/tools/stage_microbit.py` from `board-firmware/microbit/sources.json`, and
+`toFirmwareDescriptor` gives the VM `{flasher, images, universal}` for it. It has no `apiVersion`. The board is
 connected to and uploaded to as it is: `connection.probe.identity: "uname"` makes a banner that starts with
 `probe.bannerPrefix` the board's identity (there is no `spotpear_board` to ask), and `connection.filesystem:
 "flat"` makes the upload write `main.py` in place. `toLinkDescriptor(manifest)` gives the VM's link these two
