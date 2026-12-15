@@ -97,7 +97,11 @@ const editorApi = page => page.evaluate(() =>
 const editorImage = page => page.evaluate(() =>
     window.__spotpearTestHooks.vm.runtime.boards.get('spotpear').manifest.firmware.version);
 const uploadButton = page => page.getByTestId('upload-button');
-/** The dialog closed by itself, the toast says connected (decisions 14, 20). */
+/**
+ * The dialog closed by itself, the toast says connected (decisions 14, 20).
+ * @param page
+ * @param toastText
+ */
 const expectConnected = async (page, toastText) => {
     await expect(page.getByTestId('connection-status')).toHaveAttribute('data-connected', 'true', {timeout: 20000});
     await expect(page.locator('.ReactModal__Content')).toHaveCount(0);
@@ -106,7 +110,15 @@ const expectConnected = async (page, toastText) => {
     if (toastText) await expect(toast).toContainText(toastText);
     return toast;
 };
-/** The flasher's events, played in the link's order (log lines, the re-identification's verdict, the success). */
+/**
+ * The flasher's events, played in the link's order (log lines, the re-identification's verdict, the success).
+ * @param page
+ * @param root0
+ * @param root0.verdictAfterMs
+ * @param root0.successAfterMs
+ * @param root0.verdict
+ * @param root0.lines
+ */
 const stubFlash = (page, {verdictAfterMs = 3000, successAfterMs = 3300, verdict = true, lines = true} = {}) =>
     page.evaluate(options => {
         const {vm} = window.__spotpearTestHooks;
@@ -123,11 +135,21 @@ const stubFlash = (page, {verdictAfterMs = 3000, successAfterMs = 3300, verdict 
             const report = () => {
                 if (!options.verdict) return;
                 vm.runtime.reportBoardCompatibility({
-                    deviceId: 'spotpear', peripheralId: 1, state: 'compatible', reason: 'Your board is compatible.',
-                    boardId: 'spotpear-c3-minitv-144', boardName: 'Spotpear C3-1.44 MiniTV',
-                    boardApi: manifest.firmware.apiVersion, manifestApi: manifest.firmware.apiVersion,
-                    firmwareVersion: manifest.firmware.version, expectedVersion: manifest.firmware.version,
-                    features: [], api: null, updateAvailable: false, boardNewer: false, uploadBlocked: false
+                    deviceId: 'spotpear',
+                    peripheralId: 1,
+                    state: 'compatible',
+                    reason: 'Your board is compatible.',
+                    boardId: 'spotpear-c3-minitv-144',
+                    boardName: 'Spotpear C3-1.44 MiniTV',
+                    boardApi: manifest.firmware.apiVersion,
+                    manifestApi: manifest.firmware.apiVersion,
+                    firmwareVersion: manifest.firmware.version,
+                    expectedVersion: manifest.firmware.version,
+                    features: [],
+                    api: null,
+                    updateAvailable: false,
+                    boardNewer: false,
+                    uploadBlocked: false
                 });
             };
             if (options.verdictAfterMs === options.successAfterMs) {
