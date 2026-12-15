@@ -1,0 +1,128 @@
+/**
+ * OpenBlock / SpotPear: the English reference of the language packs (`src/lib/spotpear-l10n/locales/en.json`).
+ * It lists every text of SpotPear's own that a language pack translates, gathered from where the text is made:
+ *   messages   the interface messages that upstream Scratch does not have, read out of the source as the build
+ *              reads them (with `notes`, what each is for)
+ *   findings   the sentences of the wiring checker under the bundled rules
+ *   sentences  sentences with values that the VM and the pin plan make (`english.json`)
+ *   texts      texts said as they are: the words of the bundled boards' and packs' blocks, their categories and
+ *              menus, the packs' names and descriptions, the boards' descriptions and pin notes, and the single
+ *              words of `english.json`
+ * Run `npm run spotpear:l10n` after adding or changing a text; a unit test fails while the file is out of date
+ * or a language lacks one of its texts. To start a new language, copy `en.json`, translate the values and add
+ * the file to `src/lib/spotpear-l10n/index.js`.
+ */
+const fs = require('fs');
+const path = require('path');
+const {transformFileSync} = require('@babel/core');
+const boards = require('@spotpear/boards');
+
+const ROOT = path.resolve(__dirname, '..');
+const SRC = path.join(ROOT, 'src');
+const ENGLISH = path.join(SRC, 'lib/spotpear-l10n/english.json');
+const REFERENCE = path.join(SRC, 'lib/spotpear-l10n/locales/en.json');
+
+// Upstream's interface messages, from the file its bundle is made of (the unit tests stand a short list in for
+// the bundle).
+const upstreamIds = () => new Set(Object.keys(require('scratch-l10n/editor/interface/en.json')));
+
+const sourceFiles = dir => fs.readdirSync(dir, {withFileTypes: true}).flatMap(entry => {
+    const file = path.join(dir, entry.name);
+    if (entry.isDirectory()) return sourceFiles(file);
+    return /\.jsx?$/.test(entry.name) && /defineMessages|FormattedMessage/.test(fs.readFileSync(file, 'utf8')) ?
+        [file] : [];
+});
+
+/**
+ * SpotPear's interface messages as the build extracts them.
+ * @returns {{messages: object, notes: object}} message id -> English text, and message id -> what it is for
+ */
+const ownMessages = () => {
+    const upstream = upstreamIds();
+    const found = {};
+    for (const file of sourceFiles(SRC)) {
+        const made = transformFileSync(file, {
+            babelrc: false,
+            configFile: false,
+            presets: ['@babel/preset-react'],
+            plugins: ['react-intl']
+        });
+        for (const message of made.metadata['react-intl'].messages) {
+            if (!upstream.has(message.id)) found[message.id] = message;
+        }
+    }
+    const messages = {};
+    const notes = {};
+    Object.keys(found).sort()
+        .forEach(id => {
+            messages[id] = found[id].defaultMessage;
+            if (found[id].description) notes[id] = found[id].description;
+        });
+    return {messages, notes};
+};
+
+/**
+ * The texts of the bundled boards, packs and parts that are said as they are.
+ * @returns {Array<string>} the texts, each once, in the order they are met
+ */
+const bundledTexts = () => {
+    const out = new Set();
+    const add = text => {
+        if (typeof text === 'string' && boards.hasWords(text)) out.add(text);
+    };
+    const all = boards.loadBundledBoards();
+    for (const board of all) {
+        add(board.manifest.description);
+        boards.deviceInfoTexts(boards.toDeviceInfo(board.manifest, board.blocks)).forEach(add);
+        boards.hatTexts(board.blocks).forEach(add);
+    }
+    for (const pack of boards.loadBundledPacks()) {
+        add(pack.pack.name);
+        add(pack.pack.description);
+        // A pack's menus take their pins from a board it is made for.
+        const board = all.find(entry => (pack.pack.boards || []).includes(entry.id)) || all[0];
+        boards.deviceInfoTexts(boards.toDeviceInfo(board.manifest, pack.blocks)).forEach(add);
+        boards.hatTexts(pack.blocks).forEach(add);
+    }
+    for (const part of Object.values(boards.loadBundledParts())) {
+        if (part.kind !== 'board') continue;
+        Object.values(part.pins).forEach(pin => add(pin.note));
+        Object.values(part.controls || {}).forEach(control => add(control.note));
+    }
+    return [...out];
+};
+
+const same = list => Object.fromEntries(list.map(text => [text, text]));
+
+/**
+ * The English reference as it follows from the source today.
+ * @returns {object} `{_meta, messages, notes, findings, sentences, texts}`
+ */
+const englishPack = () => {
+    const english = JSON.parse(fs.readFileSync(ENGLISH, 'utf8'));
+    const {messages, notes} = ownMessages();
+    return {
+        _meta: {
+            language: 'English',
+            status: 'reference',
+            note: 'Made by `npm run spotpear:l10n` from the source: do not edit. A language pack is a copy of ' +
+                'this file with the values translated; `notes` (what a message is for) is left out of it.'
+        },
+        messages,
+        notes,
+        findings: same(boards.findingSentences(boards.bundledRules())),
+        sentences: same(english.sentences),
+        texts: same([...new Set([...bundledTexts(), ...english.texts])])
+    };
+};
+
+module.exports = {REFERENCE, englishPack};
+
+if (require.main === module) {
+    const pack = englishPack();
+    fs.writeFileSync(REFERENCE, `${JSON.stringify(pack, null, 4)}\n`);
+    const count = section => Object.keys(pack[section]).length;
+    // eslint-disable-next-line no-console
+    console.log(`${path.relative(ROOT, REFERENCE)}: ${count('messages')} messages, ${count('findings')} findings, ` +
+        `${count('sentences')} sentences, ${count('texts')} texts`);
+}

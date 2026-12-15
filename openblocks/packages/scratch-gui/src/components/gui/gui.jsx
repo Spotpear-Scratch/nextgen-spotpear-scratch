@@ -14,6 +14,7 @@ import Blocks from '../../containers/blocks.jsx';
 import CostumeTab from '../../containers/costume-tab.jsx';
 import TargetPane from '../../containers/target-pane.jsx';
 import SoundTab from '../../containers/sound-tab.jsx';
+import WiringTab from '../../containers/wiring-tab.jsx'; // OpenBlock / SpotPear
 import StageWrapper from '../../containers/stage-wrapper.jsx';
 import Loader from '../loader/loader.jsx';
 import Box from '../box/box.jsx';
@@ -48,6 +49,7 @@ import styles from './gui.css';
 import codeIcon from './icon--code.svg';
 import costumesIcon from './icon--costumes.svg';
 import soundsIcon from './icon--sounds.svg';
+import wiringIcon from './icon--wiring.svg'; // OpenBlock / SpotPear
 import DebugModal from '../debug-modal/debug-modal.jsx';
 import {setPlatform} from '../../reducers/platform.js';
 import {setTheme} from '../../reducers/settings.js';
@@ -90,6 +92,11 @@ const ariaMessages = defineMessages({
         id: 'gui.aria.soundsPanel',
         defaultMessage: 'Sounds editor panel',
         description: 'accessibility label for the sounds editor panel'
+    },
+    wiringPanel: {
+        id: 'gui.aria.wiringPanel',
+        defaultMessage: 'Wiring diagram panel',
+        description: 'accessibility label for the wiring diagram panel'
     },
     backpack: {
         id: 'gui.aria.backpack',
@@ -206,6 +213,7 @@ const GUIComponent = props => {
         showComingSoon,
         showNewFeatureCallouts,
         soundsTabVisible,
+        wiringTabVisible, // OpenBlock / SpotPear
         stageSizeMode,
         targetIsStage,
         telemetryModalVisible,
@@ -490,6 +498,22 @@ const GUIComponent = props => {
                                                 id="gui.gui.soundsTab"
                                             />
                                         </Tab>
+                                        {/* OpenBlock / SpotPear: what is wired to the board */}
+                                        <Tab
+                                            className={tabClassNames.tab}
+                                            role="tab"
+                                            tabIndex="0"
+                                        >
+                                            <img
+                                                draggable={false}
+                                                src={wiringIcon}
+                                            />
+                                            <FormattedMessage
+                                                defaultMessage="Wiring"
+                                                description="Button to get to the wiring diagram panel"
+                                                id="gui.gui.wiringTab"
+                                            />
+                                        </Tab>
                                     </TabList>
                                 </Box>
                                 <TabPanel
@@ -547,6 +571,13 @@ const GUIComponent = props => {
                                             ariaRole="region"
                                             vm={vm}
                                         /> : null}
+                                </TabPanel>
+                                <TabPanel
+                                    className={tabClassNames.tabPanel}
+                                    role="tabpanel"
+                                    aria-label={intl.formatMessage(ariaMessages.wiringPanel)}
+                                >
+                                    {wiringTabVisible ? <WiringTab vm={vm} /> : null}
                                 </TabPanel>
                             </Tabs>
                             {backpackVisible && backpackConfigured ? (
@@ -703,6 +734,7 @@ GUIComponent.propTypes = {
     showComingSoon: PropTypes.bool,
     showNewFeatureCallouts: PropTypes.bool,
     soundsTabVisible: PropTypes.bool,
+    wiringTabVisible: PropTypes.bool, // OpenBlock / SpotPear
     stageSizeMode: PropTypes.oneOf(Object.keys(STAGE_SIZE_MODES)),
     setPlatform: PropTypes.func,
     targetIsStage: PropTypes.bool,

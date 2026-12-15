@@ -5,8 +5,12 @@
  * which blocks conflict (a pin owned by two engines, an engine nobody enabled, a sound block without an output).
  * The result feeds the badge machinery (a conflicting block shows ✗ with the reason as its tooltip) and the upload
  * gate (`pinPlanReasons`).
+ *
+ * The project's wiring diagram is part of the plan (docs/design-wiring.md decision 36, `computeWiredPinPlan`): a
+ * block that names a placed part claims the pin the part is wired to, and a bus the wires imply is an engine
+ * without an enable block. `wiringForGenerator` hands the same reading to the Python generator.
  */
-import {computePinPlan, planMeta} from '@spotpear/boards';
+import {computeWiredPinPlan, planMeta} from '@spotpear/boards';
 
 let currentPlan = null;
 let currentMeta = null;
@@ -98,8 +102,49 @@ const computeWorkspacePlan = (workspace, vm) => {
         return null;
     }
     const meta = metaFor(vm, board);
-    currentPlan = computePinPlan(planBlocksOf(workspace, meta), meta, board.manifest);
+    currentPlan = computeWiredPinPlan(planBlocksOf(workspace, meta), meta, board.manifest, vm.wiringCode());
     return currentPlan;
+};
+
+/**
+ * What the wiring contributes to the program of a workspace, for the generator (`generator.wiring`): the board
+ * pin behind every part a pin menu can name, and the enable blocks the wiring stands in for.
+ * @param {object} workspace - the workspace being generated
+ * @param {object} vm - the VM
+ * @returns {?{pins: object, engines: Array<object>}} the reading, or null without a board
+ */
+const wiringForGenerator = (workspace, vm) => {
+    const board = boardOf(vm);
+    if (!board || !workspace || typeof workspace.getAllBlocks !== 'function') return null;
+    const code = vm.wiringCode();
+    const meta = metaFor(vm, board);
+    const plan = computeWiredPinPlan(planBlocksOf(workspace, meta), meta, board.manifest, code);
+    const pins = {};
+    code.pins.forEach(pin => {
+        pins[pin.ref] = pin.boardPin;
+    });
+    const engines = plan.wired
+        .filter(engine => engine.block)
+        .map(engine => ({type: engine.block.type, fields: engine.block.fields}));
+    return {pins, engines};
+};
+
+/**
+ * Show what the dropdowns of a workspace hold as the menus name it now: a block that names a placed part reads
+ * "Servo 1" once the diagram is there, and the part's new name after it was renamed. A dropdown keeps the list
+ * it was built with until it is opened, so the lists are made again here.
+ * @param {object} workspace - the main workspace
+ */
+const refreshDropdownTexts = workspace => {
+    workspace.getAllBlocks(false).forEach(block => {
+        block.inputList.forEach(input => input.fieldRow.forEach(field => {
+            if (typeof field.isOptionListDynamic !== 'function' || !field.isOptionListDynamic()) return;
+            if (!String(field.getValue()).startsWith('@')) return;
+            field.getOptions(false);
+            field.doValueUpdate_(field.getValue());
+            field.forceRerender();
+        }));
+    });
 };
 
 /**
@@ -140,12 +185,13 @@ const originalTooltips = new WeakMap();
  * Show a block's plan problems as its tooltip, or restore its own tooltip when it has none.
  * @param {object} block - a Blockly block
  * @param {Array<string>} issues - its problems
+ * @param {function(string): string} say - a text in the app's language (the VM's language pack)
  */
-const applyIssueTooltip = (block, issues) => {
+const applyIssueTooltip = (block, issues, say) => {
     if (typeof block.setTooltip !== 'function') return;
     if (issues.length) {
         if (!originalTooltips.has(block)) originalTooltips.set(block, block.tooltip);
-        block.setTooltip(`✗ Cannot upload:\n${issues.join('\n')}`);
+        block.setTooltip(`${say('✗ Cannot upload:')}\n${issues.map(say).join('\n')}`);
     } else if (originalTooltips.has(block)) {
         block.setTooltip(originalTooltips.get(block));
         originalTooltips.delete(block);
@@ -168,7 +214,8 @@ const installPinPlan = (ScratchBlocks, workspace, vm, onPlan) => {
         scheduled = null;
         const plan = computeWorkspacePlan(workspace, vm);
         if (plan) {
-            workspace.getAllBlocks(false).forEach(block => applyIssueTooltip(block, pinPlanIssues(block.id)));
+            const say = vm.runtime.sayText || (text => text);
+            workspace.getAllBlocks(false).forEach(block => applyIssueTooltip(block, pinPlanIssues(block.id), say));
         }
         onPlan(plan);
     };
@@ -181,12 +228,15 @@ const installPinPlan = (ScratchBlocks, workspace, vm, onPlan) => {
         schedule();
     };
     workspace.addChangeListener(listener);
-    const events = ['CAPABILITY_UPDATE', 'PACK_ADDED', 'PACK_REMOVED', 'PERIPHERAL_CONNECTED'];
+    const events = ['CAPABILITY_UPDATE', 'PACK_ADDED', 'PACK_REMOVED', 'PERIPHERAL_CONNECTED', 'WIRING_CHANGED'];
     events.forEach(name => vm.on(name, schedule));
+    const onWiring = () => refreshDropdownTexts(workspace);
+    vm.on('WIRING_CHANGED', onWiring);
     schedule();
     return () => {
         workspace.removeChangeListener(listener);
         events.forEach(name => vm.removeListener(name, schedule));
+        vm.removeListener('WIRING_CHANGED', onWiring);
         if (scheduled) clearTimeout(scheduled);
         resetPinPlan();
     };
@@ -200,5 +250,7 @@ export {
     pinPlanIssues,
     pinPlanReasons,
     planBlocksOf,
-    resetPinPlan
+    refreshDropdownTexts,
+    resetPinPlan,
+    wiringForGenerator
 };

@@ -1,10 +1,11 @@
-import {FormattedMessage} from 'react-intl';
+import {FormattedMessage, useIntl} from 'react-intl';
 import PropTypes from 'prop-types';
 import React, {useCallback} from 'react';
 import classNames from 'classnames';
 
 import {featureGlyphDataUrl} from '@spotpear/boards';
 import {KEY} from '../../lib/navigation-keys.js';
+import {translateText} from '../../lib/spotpear-l10n';
 
 import styles from './pack-library.css';
 
@@ -19,6 +20,8 @@ const BADGES = {ok: '✓', unknown: '?', missing: '✗'};
 const PackLibraryItem = props => {
     const {added, capability, description, iconURL, id, name, onRemove, onSelect, placeholder, removable, requires,
         url} = props;
+    // A bundled pack's name and description are texts of the language pack.
+    const intl = useIntl();
 
     const handleClick = useCallback(e => {
         e.preventDefault();
@@ -40,7 +43,8 @@ const PackLibraryItem = props => {
     }, [handleRemove]);
 
     const state = capability ? capability.state : 'unknown';
-    const reasons = capability && capability.reasons ? capability.reasons.join('\n') : '';
+    const reasons = capability && capability.reasons ?
+        capability.reasons.map(reason => translateText(reason, intl.locale)).join('\n') : '';
     const features = (requires && requires.features) || [];
     const api = requires && requires.api;
 
@@ -88,9 +92,9 @@ const PackLibraryItem = props => {
                     ) : null}
                 </div>
                 <div className={styles.text}>
-                    <span>{name}</span>
+                    <span>{translateText(name, intl.locale)}</span>
                     <br />
-                    <span className={styles.description}>{description}</span>
+                    <span className={styles.description}>{translateText(description, intl.locale)}</span>
                 </div>
                 {api || features.length ? (
                     <div className={styles.metadata}>

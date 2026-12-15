@@ -1,5 +1,6 @@
 import { boundedNumberType } from './argument-types'
 import { withCapabilityFields } from './badges'
+import { hasWords } from './l10n'
 import type { BoardArgument, BoardBlock, BoardBlocks } from './types'
 
 /** scratch-blocks `OUTPUT_SHAPE_ROUND`. */
@@ -16,16 +17,21 @@ const xmlEscape = (text: string): string => text.replace(/[<>&'"]/g, (c) => XML_
 
 /**
  * Turns a hat's `text` (`when button [KEY_OPTION] pressed`) and arguments into a scratch-blocks JSON definition.
- * Hat arguments are dropdown fields with inline `options`.
+ * Hat arguments are dropdown fields with inline `options`. With `options.say` the hat's words and the menu items
+ * that are words are said in the app's language.
  * @param hat - the hat block
- * @param options - badge / requirement glyphs
+ * @param options - badge / requirement glyphs, the language
  * @returns `{type, json}` for `Blocks[type] = {init() { this.jsonInit(json) }}`
  */
 function hatDefinition(hat: BoardBlock, options: ScratchBlockDefinitionOptions): ScratchBlockDefinition {
   const args: Record<string, unknown>[] = []
-  const message0 = hat.text.replace(/\[(.+?)]/g, (_match, name: string) => {
+  const say = options.say ?? ((text: string): string => text)
+  const message0 = say(hat.text).replace(/\[(.+?)]/g, (_match, name: string) => {
     const arg: BoardArgument | undefined = hat.arguments?.[name]
-    const itemOptions = (arg?.options ?? []).map((item) => [item.text, item.value])
+    const itemOptions = (arg?.options ?? []).map((item) => [
+      hasWords(item.text) ? say(item.text) : item.text,
+      item.value,
+    ])
     args.push({ type: 'field_dropdown', name, options: itemOptions })
     return `%${args.length}`
   })
@@ -44,6 +50,8 @@ export interface ScratchBlockDefinitionOptions {
   badge?: boolean
   /** Requirement glyphs rendered next to the badge (a pack's `requires.features`). */
   requirements?: readonly string[]
+  /** Says a hat's text and its menu items in the app's language (`makeTranslator`); English without it. */
+  say?: (text: string) => string
 }
 
 function boundedNumberDefinition(shadowType: string, min: number, max: number): ScratchBlockDefinition {

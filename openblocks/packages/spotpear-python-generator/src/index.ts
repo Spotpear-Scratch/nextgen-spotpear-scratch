@@ -35,6 +35,7 @@ export {
   LEGACY_VARIANTS,
   type LegacyVariant,
   type PythonBlockHandler,
+  type GeneratorWiring,
   type PythonGenerator,
   type PythonGeneratorConstructor,
   type PythonGeneratorOptions,

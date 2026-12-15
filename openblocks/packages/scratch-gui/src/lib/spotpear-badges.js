@@ -93,10 +93,11 @@ const categoryBlockTypes = item => {
  * The summary of a category: the worst state of its known blocks, the counts and the requirement glyphs.
  * @param {?object} report - the last report
  * @param {Array<string>} types - the category's block types
+ * @param {function(string): string} [say] - says a reason in the app's language
  * @returns {?{state: string, counts: object, requirements: Array<string>, reasons: Array<string>}} null when
  * the report knows none of the blocks (a stock Scratch category)
  */
-const categorySummary = (report, types) => {
+const categorySummary = (report, types, say = text => text) => {
     const known = types
         .map(type => [type, report && report.blocks && report.blocks[type]])
         .filter(([, block]) => block);
@@ -114,7 +115,7 @@ const categorySummary = (report, types) => {
         if (block.state !== 'ok') {
             const first = block.reasons && block.reasons[0];
             const name = type.slice(type.lastIndexOf('_') + 1);
-            const text = `${BADGE_TEXT[block.state]} ${name}${first ? `: ${first.text}` : ''}`;
+            const text = `${BADGE_TEXT[block.state]} ${name}${first ? `: ${say(first.text)}` : ''}`;
             if (!reasons.includes(text)) reasons.push(text);
         }
     });
@@ -124,13 +125,14 @@ const categorySummary = (report, types) => {
 /**
  * The title (tooltip) of a category badge.
  * @param {object} summary - `categorySummary` result
+ * @param {function(string): string} [say] - says a line in the app's language
  * @returns {string} text
  */
-const categoryTitle = summary => {
+const categoryTitle = (summary, say = text => text) => {
     const {ok, unknown, missing} = summary.counts;
     const counts = `${ok} ok, ${unknown} unknown, ${missing} cannot run`;
-    const lines = [`${BADGE_TEXT[summary.state]} ${describeState(summary.state)}: ${counts}`];
-    if (summary.requirements.length) lines.push(`Requires ${summary.requirements.join(', ')}`);
+    const lines = [`${BADGE_TEXT[summary.state]} ${say(`${describeState(summary.state)}: ${counts}`)}`];
+    if (summary.requirements.length) lines.push(say(`Requires ${summary.requirements.join(', ')}`));
     return lines.concat(summary.reasons.slice(0, 6)).join('\n');
 };
 
@@ -138,8 +140,9 @@ const categoryTitle = summary => {
  * Put (or update) the badge span of one category label.
  * @param {object} item - a toolbox item
  * @param {?object} report - the last report
+ * @param {function(string): string} [say] - says the hover text in the app's language
  */
-const decorateCategory = (item, report) => {
+const decorateCategory = (item, report, say) => {
     const div = typeof item.getDiv === 'function' ? item.getDiv() : null;
     if (!div) return;
     // The badge sits on the category's colour bubble (its lower-right corner), so the label stays the name
@@ -149,7 +152,7 @@ const decorateCategory = (item, report) => {
     const label = div.querySelector('.blocklyToolboxCategoryLabel') || div;
     const host = bubble || label;
     let badge = div.querySelector(`.${CATEGORY_BADGE_CLASS}`);
-    const summary = categorySummary(report, categoryBlockTypes(item));
+    const summary = categorySummary(report, categoryBlockTypes(item), say);
     if (!summary) {
         if (badge) badge.remove();
         return;
@@ -165,7 +168,7 @@ const decorateCategory = (item, report) => {
     if (badge.innerHTML !== html) badge.innerHTML = html;
     badge.dataset.state = summary.state;
     // The feature glyphs live in the tooltip ("Requires i2c, ..."), on the badge and on the whole row.
-    badge.title = categoryTitle(summary);
+    badge.title = categoryTitle(summary, say);
     label.title = badge.title;
 };
 
@@ -173,14 +176,15 @@ const decorateCategory = (item, report) => {
  * Decorate every category of the toolbox.
  * @param {object} workspace - the main workspace
  * @param {?object} report - the last report
+ * @param {function(string): string} [say] - says the hover texts in the app's language
  * @returns {number} how many categories got a badge
  */
-const decorateToolbox = (workspace, report) => {
+const decorateToolbox = (workspace, report, say) => {
     const toolbox = workspace && typeof workspace.getToolbox === 'function' ? workspace.getToolbox() : null;
     if (!toolbox || typeof toolbox.getToolboxItems !== 'function') return 0;
     let count = 0;
     toolbox.getToolboxItems().forEach(item => {
-        decorateCategory(item, report);
+        decorateCategory(item, report, say);
         if (item.getDiv && item.getDiv() && item.getDiv().querySelector(`.${CATEGORY_BADGE_CLASS}`)) count++;
     });
     return count;
@@ -208,7 +212,7 @@ const installCapabilityBadges = (ScratchBlocks, workspace, vm) => {
     const refreshAll = () => {
         updateWorkspaceBadges(workspace, report());
         updateWorkspaceBadges(flyoutWorkspace(), report());
-        decorateToolbox(workspace, report());
+        decorateToolbox(workspace, report(), vm.runtime.sayText);
     };
     const onCreate = ws => event => {
         if (event.type !== ScratchBlocks.Events.BLOCK_CREATE) return;

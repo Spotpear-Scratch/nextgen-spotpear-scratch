@@ -131,6 +131,62 @@ describe('bundled packs on the C3', () => {
   }
 })
 
+describe('a wired project', () => {
+  const servo = (value) =>
+    xml(
+      `<block type="event_when${DEVICE}begin" x="40" y="40"><next><block type="${DEVICE}_servo_angle">` +
+        `<value name="PIN"><shadow type="${DEVICE}_servo_menu_pins"><field name="pins">${value}</field></shadow></value>` +
+        `<value name="ANGLE"><shadow type="math_angle"><field name="NUM">90</field></shadow></value>` +
+        `</block></next></block>`,
+    )
+
+  test('a block that names a part gets the pin the part is wired to, and follows the wire', () => {
+    definePacks()
+    const generator = packGenerator()
+    generator.wiring = { pins: { '@servo-1:SIG': '2' }, engines: [] }
+    expect(generate(generator, servo('@servo-1:SIG'))).toContain('servo.servo_angle(2, 90)\n')
+    generator.wiring = { pins: { '@servo-1:SIG': '4' }, engines: [] }
+    expect(generate(generator, servo('@servo-1:SIG'))).toContain('servo.servo_angle(4, 90)\n')
+    expect(generate(generator, servo('5'))).toContain('servo.servo_angle(5, 90)\n')
+  })
+
+  test('a part that is not wired, or a project without a diagram, never falls back to a default pin', () => {
+    definePacks()
+    const generator = packGenerator()
+    generator.wiring = { pins: { '@servo-1:SIG': null }, engines: [] }
+    expect(generate(generator, servo('@servo-1:SIG'))).toContain('servo.servo_angle(None, 90)\n')
+    generator.wiring = null
+    expect(generate(generator, servo('@servo-1:SIG'))).toContain('servo.servo_angle(None, 90)\n')
+  })
+
+  test('a bus the wires imply is enabled in setup without an enable block', () => {
+    definePacks()
+    const generator = packGenerator()
+    const begin = xml(`<block type="event_when${DEVICE}begin" x="40" y="40"></block>`)
+    generator.wiring = {
+      pins: {},
+      engines: [{ type: `${DEVICE}_engines_enableI2c`, fields: { N: '2', SDA: '1', SCL: '4' } }],
+    }
+    expect(generate(generator, begin)).toContain('enable_i2c(2, 1, 4, 100)\n')
+    generator.wiring = null
+    expect(generate(generator, begin)).not.toContain('enable_i2c')
+  })
+
+  test('an SPI bus the wires imply is enabled too, without a line back when no part has one', () => {
+    definePacks()
+    const generator = packGenerator()
+    const begin = xml(`<block type="event_when${DEVICE}begin" x="40" y="40"></block>`)
+    const spi = (miso) => ({
+      type: `${DEVICE}_engines_enableSpi`,
+      fields: { N: '1', CLK: '2', MOSI: '5', MISO: miso },
+    })
+    generator.wiring = { pins: {}, engines: [spi('4')] }
+    expect(generate(generator, begin)).toContain('enable_spi(1, 2, 5, 4, 1000000)\n')
+    generator.wiring = { pins: {}, engines: [spi('None')] }
+    expect(generate(generator, begin)).toContain('enable_spi(1, 2, 5, None, 1000000)\n')
+  })
+})
+
 describe('require_api', () => {
   test('the C3 api.json has require_api, so the program should require major.minor of the manifest', () => {
     // major.minor of whatever API the staged C3 image carries (a hard-coded '1.8' went stale at 1.9.0)

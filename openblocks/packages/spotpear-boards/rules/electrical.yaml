@@ -1,0 +1,118 @@
+# yaml-language-server: $schema=../schema/wiring-rules.schema.json
+# The rule set every wiring diagram is checked with (docs/design-wiring.md).
+#
+# Parts state facts (pin types, voltages, signal roles); these tables say which joins are a problem and how to
+# say so. Two protections are built into the checker and cannot be changed here: a supply joined to ground or to
+# another supply, and a voltage above what a pin tolerates.
+#
+# Levels: refuse (the wire is rejected as it is drawn), error (the diagram stands but an upload is blocked),
+# warning, info. In a message {a} and {b} name the two pins; {a.volts}, {a.note}, {a.role} read their facts.
+rules: 1
+id: electrical
+
+# Pin type against pin type. A pair that is not listed is fine.
+matrix:
+  - a: out
+    b: out
+    level: refuse
+    code: TWO-DRIVERS
+    message: '{a} and {b} both drive this wire. Connect an output to an input.'
+  - a: ground
+    b: out
+    level: refuse
+    code: OUTPUT-TO-GROUND
+    message: '{b} drives this wire and {a} is ground. When {b} goes high, that is a short circuit.'
+  - a: power-out
+    b: out
+    level: refuse
+    code: OUTPUT-TO-SUPPLY
+    message: '{b} is an output and {a} is a power supply. They would fight over the wire.'
+  - a: power-in
+    b: ground
+    level: refuse
+    code: POWER-PIN-TO-GROUND
+    message: '{a} is where the part gets its power, and {b} is ground. Connect {a} to a supply pin.'
+  - a: power-out
+    b: io
+    level: warning
+    code: PIN-ON-SUPPLY
+    message: '{b} is wired straight to {a}. If a program sets {b} low, that is a short circuit.'
+  - a: ground
+    b: io
+    level: warning
+    code: PIN-ON-GROUND
+    message: '{b} is wired straight to ground. If a program sets {b} high, that is a short circuit.'
+  - a: power-in
+    b: io
+    level: warning
+    code: POWERED-FROM-PIN
+    message: '{a} takes its power from {b}. A processor pin supplies very little current: use a supply pin.'
+  - a: power-in
+    b: out
+    level: warning
+    code: POWERED-FROM-PIN
+    message: '{a} takes its power from {b}. A signal pin supplies very little current: use a supply pin.'
+  - a: io
+    b: io
+    level: warning
+    code: PINS-JOINED
+    message: '{a} and {b} are two processor pins joined together. If both are set as outputs, they fight.'
+  - a: out
+    b: open-drain
+    level: warning
+    code: DRIVER-ON-SHARED-LINE
+    message: '{a} always drives this wire, but {b} expects a line it can pull low.'
+
+# Signal roles of module pins. `joins` lists the roles a role may share a wire with; the same role may share a
+# wire unless `shared` is false; `needs` is the capability a board pin must have to carry the signal.
+signals:
+  i2c.sda: { needs: i2c, hint: 'SDA goes to SDA, and SCL to SCL.' }
+  i2c.scl: { needs: i2c, hint: 'SDA goes to SDA, and SCL to SCL.' }
+  uart.tx: { joins: [uart.rx], shared: false, needs: uart, hint: "TX goes to the other part's RX." }
+  uart.rx: { joins: [uart.tx], needs: uart, hint: "RX goes to the other part's TX." }
+  spi.sck: { needs: spi, hint: 'SCK goes to SCK, MOSI to MOSI and MISO to MISO on every SPI part.' }
+  spi.mosi: { needs: spi, hint: 'SCK goes to SCK, MOSI to MOSI and MISO to MISO on every SPI part.' }
+  spi.miso: { needs: spi, hint: 'SCK goes to SCK, MOSI to MOSI and MISO to MISO on every SPI part.' }
+  spi.cs: { shared: false, needs: digital, hint: 'Every SPI part needs a CS pin of its own.' }
+  pwm.in: { needs: pwm }
+  digital.in: { needs: digital }
+  digital.out: { needs: digital }
+  analog.out: { shared: false, needs: adc }
+  onewire.data: { needs: digital }
+  pixel.din: { needs: digital }
+
+# The named checks and their levels (these are also the checker's own defaults). `voltage` is a protection: it
+# stays at refuse whatever is written here.
+checks:
+  voltage: refuse
+  undervoltage: warning
+  rail-current: warning
+  unpowered-part: error
+  must-connect: error
+  i2c-address-clash: error
+  i2c-pullup: info
+  reserved-pin: warning
+  capability: refuse
+  signal-clash: refuse
+  reversed-polarity: warning
+  series-resistor: warning
+  pullup-voltage: warning
+
+# Tags a part puts on a pin, and what wiring such a pin says.
+tags:
+  strapping:
+    level: warning
+    code: BOOT-PIN
+    message: '{a} decides how the board starts. A part connected to it can stop the board from starting. {a.note}'
+  console:
+    level: warning
+    code: CONSOLE-PIN
+    message: "{a} carries the processor's boot messages. {a.note}"
+  caution:
+    level: warning
+    code: CAUTION-PIN
+    message: 'Take care with {a}. {a.note}'
+  flash:
+    level: refuse
+    code: FLASH-PIN
+    message: "{a} is wired to the board's memory chip and cannot be used."

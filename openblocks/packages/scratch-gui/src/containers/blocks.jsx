@@ -55,6 +55,7 @@ import {setBaudrate} from '../reducers/hardware-console';
 import {workspaceToCode as generateCode} from '../lib/code-generator';
 import {defineDeviceScratchBlocks} from '../lib/boards/scratch-blocks';
 import {findDeviceEntry} from '../lib/boards/catalogue';
+import {textPackFor} from '../lib/spotpear-l10n'; // OpenBlock / SpotPear
 import {updateMetrics} from '../reducers/workspace-metrics';
 import {isTimeTravel2020} from '../reducers/time-travel';
 
@@ -352,6 +353,8 @@ class Blocks extends React.Component {
     }
     setLocale () {
         this.ScratchBlocks.ScratchMsgs.setLocale(this.props.locale);
+        // OpenBlock / SpotPear: the words of the board's blocks come from the language pack
+        this.props.vm.setTextPack(textPackFor(this.props.locale));
         this.props.vm.setLocale(this.props.locale, this.props.messages)
             .then(() => {
                 this.workspace.getFlyout().setRecyclingEnabled(false);
@@ -436,6 +439,8 @@ class Blocks extends React.Component {
         this.props.vm.addListener('DEVICE_EXTENSION_ADDED', this.handleDeviceExtensionAdded);
         this.props.vm.addListener('DEVICE_EXTENSION_REMOVED', this.handleDeviceExtensionRemoved);
         this.props.vm.addListener('CODE_NEED_UPDATE', this.onCodeNeedUpdate);
+        // SpotPear: a block that names a part of the wiring diagram follows its wire
+        this.props.vm.addListener('WIRING_CHANGED', this.onCodeNeedUpdateDebounced);
         this.props.vm.addListener('TOOLBOX_UPLOAD_FINISH', this.handleToolboxUploadFinish);
     }
     detachVM () {
@@ -454,6 +459,7 @@ class Blocks extends React.Component {
         this.props.vm.removeListener('DEVICE_EXTENSION_ADDED', this.handleDeviceExtensionAdded);
         this.props.vm.removeListener('DEVICE_EXTENSION_REMOVED', this.handleDeviceExtensionRemoved);
         this.props.vm.removeListener('CODE_NEED_UPDATE', this.onCodeNeedUpdate);
+        this.props.vm.removeListener('WIRING_CHANGED', this.onCodeNeedUpdateDebounced);
         this.props.vm.removeListener('TOOLBOX_UPLOAD_FINISH', this.handleToolboxUploadFinish);
     }
 

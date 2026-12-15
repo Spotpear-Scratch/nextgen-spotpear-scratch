@@ -76,8 +76,9 @@ test('the manifest device for the C3 reports its getInfo() snapshot (pins as inp
             return rest;
         })
     }));
-    // The menus filled at run time (the project's names, the enabled engines: TODO 27, 66) name a device method
-    // instead of the snapshot's static items; the snapshot keeps what `toDeviceInfo` resolves.
+    // The menus filled at run time (the project's names, the enabled engines: TODO 27, 66; the pins, which name
+    // the parts of the wiring diagram: TODO 129) name a device method instead of the snapshot's static items; the
+    // snapshot keeps what `toDeviceInfo` resolves, which is what a pin menu lists without a diagram.
     const dynamicMenus = [];
     const withStaticMenus = info => info.map((category, i) => Object.assign({}, category, {
         menus: Object.fromEntries(Object.entries(category.menus).map(([name, menu]) => {
@@ -87,11 +88,24 @@ test('the manifest device for the C3 reports its getInfo() snapshot (pins as inp
         }))
     }));
     t.same(withStaticMenus(withoutCapability(device.getInfo())), oldC3Info);
+    device.getInfo().forEach((category, i) => Object.entries(category.menus).forEach(([name, menu]) => {
+        if (!String(menu.items).startsWith('wiringPinsMenu_')) return;
+        t.same(device[menu.items](), oldC3Info[i].menus[name].items, `${category.id}.${name} without a diagram`);
+    }));
     t.same(dynamicMenus, [
+        'pin.pins=wiringPinsMenu_board_pin_pins',
+        'pin.touchPins=wiringPinsMenu_board_pin_touchPins',
         'engines.i2cEnabled=enabledEnginesMenu_i2c',
         'engines.uartEnabled=enabledEnginesMenu_uart',
         'engines.spiEnabled=enabledEnginesMenu_spi',
         'engines.pwmEnabled=enabledEnginesMenu_pwm',
+        'engines.anyPins=wiringPinsMenu_board_engines_anyPins',
+        'engines.anyPinsOrNone=wiringPinsMenu_board_engines_anyPinsOrNone',
+        'engines.i2cPins=wiringPinsMenu_board_engines_i2cPins',
+        'engines.uartPins=wiringPinsMenu_board_engines_uartPins',
+        'engines.spiPins=wiringPinsMenu_board_engines_spiPins',
+        'engines.spiPinsOrNone=wiringPinsMenu_board_engines_spiPinsOrNone',
+        'engines.pwmPins=wiringPinsMenu_board_engines_pwmPins',
         'sprites.projectSprites=projectSpritesMenu',
         'sprites.projectCostumes=projectCostumesMenu',
         'sprites.projectBackdrops=projectBackdropsMenu',

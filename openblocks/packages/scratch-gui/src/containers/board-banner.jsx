@@ -1,5 +1,6 @@
 import PropTypes from 'prop-types';
 import React, {useCallback, useState} from 'react';
+import {useIntl} from 'react-intl';
 import {connect} from 'react-redux';
 
 import BoardBannerComponent from '../components/board-banner/board-banner.jsx';
@@ -18,7 +19,8 @@ import {setRealtimeConnection} from '../reducers/connection-modal';
 const BoardBanner = ({vm, deviceId, onOpenUploadProgress, onSetRealtimeConnection}) => {
     const {compatibility, checking} = useCapabilities(vm);
     const [busy, setBusy] = useState(false);
-    const banner = bannerFor(compatibility);
+    const intl = useIntl();
+    const banner = bannerFor(compatibility, intl.locale);
     const handleAction = useCallback(() => {
         if (!deviceId || !vm) return;
         setBusy(true);

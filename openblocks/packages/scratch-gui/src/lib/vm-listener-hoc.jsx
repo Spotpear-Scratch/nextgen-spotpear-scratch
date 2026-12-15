@@ -22,6 +22,7 @@ import {setIsFirmwareUpdateRequired, setRealtimeMode, setUploadMode} from '../re
 import {buildDeviceCatalogue, loadDeviceCatalogue} from '../lib/boards/catalogue';
 import {addBoardFromAddress} from '../lib/boards/startup-board'; // OpenBlock / SpotPear: ?boardurl=
 import {setDeviceId} from '../reducers/device'; // OpenBlock / SpotPear: ?boardurl=
+import {loadWiring} from '../reducers/wiring'; // OpenBlock / SpotPear: the Wiring tab's diagram
 import {firmwareNoteCleared} from '../lib/spotpear-capabilities'; // OpenBlock / SpotPear: the firmware note
 
 /*
@@ -73,6 +74,7 @@ const vmListenerHOC = function (WrappedComponent) {
             this.props.vm.on('PROGRAM_MODE_UPDATE', this.handleProgramModeUpdate);
             this.props.vm.on('PERIPHERAL_DISCONNECTED', this.handlePeripheralDisconnected);
             this.props.vm.on('PROJECT_NEWER_THAN_EDITOR', this.props.onShowProjectNewerAlert); // OpenBlock / SpotPear
+            this.props.vm.on('WIRING_LOADED', this.props.onWiringLoaded); // OpenBlock / SpotPear
             // Populate the device library: bundled boards plus the boards cached in this browser
             loadDeviceCatalogue(this.props.vm)
                 .then(data => this.props.onSetDeviceData(data))
@@ -120,6 +122,7 @@ const vmListenerHOC = function (WrappedComponent) {
             this.props.vm.removeListener('PROGRAM_MODE_UPDATE', this.handleProgramModeUpdate);
             this.props.vm.removeListener('PERIPHERAL_DISCONNECTED', this.handlePeripheralDisconnected);
             this.props.vm.removeListener('PROJECT_NEWER_THAN_EDITOR', this.props.onShowProjectNewerAlert); // SpotPear
+            this.props.vm.removeListener('WIRING_LOADED', this.props.onWiringLoaded); // OpenBlock / SpotPear
 
             if (this.props.attachKeyboardEvents) {
                 document.removeEventListener('keydown', this.handleKeyDown);
@@ -252,6 +255,7 @@ const vmListenerHOC = function (WrappedComponent) {
                 onShowFirmwareUpdateRequiredAlert,
                 onCloseFirmwareUpdateRequiredAlert, // OpenBlock / SpotPear
                 onShowProjectNewerAlert, // OpenBlock / SpotPear
+                onWiringLoaded, // OpenBlock / SpotPear
                 onSetRealtimeMode,
                 onSetUploadMode,
                 onClearPeripheralName,
@@ -287,6 +291,7 @@ const vmListenerHOC = function (WrappedComponent) {
         onShowFirmwareUpdateRequiredAlert: PropTypes.func.isRequired,
         onCloseFirmwareUpdateRequiredAlert: PropTypes.func.isRequired, // OpenBlock / SpotPear
         onShowProjectNewerAlert: PropTypes.func.isRequired, // OpenBlock / SpotPear
+        onWiringLoaded: PropTypes.func.isRequired, // OpenBlock / SpotPear
         onSetRealtimeMode: PropTypes.func.isRequired,
         onSetUploadMode: PropTypes.func.isRequired,
         onClearPeripheralName: PropTypes.func.isRequired,
@@ -352,6 +357,8 @@ const vmListenerHOC = function (WrappedComponent) {
         onCloseFirmwareUpdateRequiredAlert: () => dispatch(closeAlertWithId('firmwareUpdateRequired')),
         // OpenBlock / SpotPear: saved by a newer editor or for a newer block set (docs/design-project-upgrades.md)
         onShowProjectNewerAlert: () => dispatch(showStandardAlert('projectNewerThanEditor')),
+        // OpenBlock / SpotPear: a loaded project brings its wiring diagram, or none (docs/design-wiring.md)
+        onWiringLoaded: diagram => dispatch(loadWiring(diagram)),
         onSetRealtimeMode: () => dispatch(setRealtimeMode()),
         onSetUploadMode: () => dispatch(setUploadMode()),
         onClearPeripheralName: () => dispatch(clearConnectionModalPeripheralName()),

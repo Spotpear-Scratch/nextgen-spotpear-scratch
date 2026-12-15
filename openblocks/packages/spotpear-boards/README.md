@@ -595,6 +595,308 @@ to the values it moves), `mapField`. All but `mapField` act only where the old s
 `upgradeProject` / `upgradeSprite` (stamping: `stampProject` / `stampSprite`); the editor's own steps (Scratch and
 OpenBlock opcodes) are `src/editor-upgrades.json`. Design and history: `docs/design-project-upgrades.md`.
 
+## Wiring: parts, rules and diagrams
+
+The Wiring tab draws the board and the parts connected to it, checks every wire as it is drawn and tells the
+Code tab which board pin a part is on (design: `docs/design-wiring.md`). It works from four kinds of files, all
+plain data:
+
+| file                                            | what it holds                                              | checked by               | schema                               |
+| ----------------------------------------------- | ---------------------------------------------------------- | ------------------------ | ------------------------------------ |
+| `parts/<id>/part.yaml`, `boards/<id>/part.yaml` | a part: a module, a passive part, or a board with its pads | `validatePart`           | `schema/part.schema.json`            |
+| `rules/<id>.yaml`                               | a rule set: which joins are a problem and what to say      | `validateRules`          | `schema/wiring-rules.schema.json`    |
+| `spotpear.wiring` in a project                  | the saved diagram: placed parts and wires                  | `validateDiagram`        | `schema/wiring-diagram.schema.json`  |
+| `index.yaml`                                    | a catalogue: the parts a site offers                       | `validateCatalogueIndex` | `schema/catalogue-index.schema.json` |
+
+The YAML files are the JSON-compatible subset of YAML 1.2. `parseYaml(text, what)` refuses anchors, aliases,
+merge keys, custom tags and duplicate keys, so a file is plain data that a form can rewrite. The validators
+work like the others of this package: every problem with its path (`part.pins.SIG.type: expected one of ...`),
+unknown properties are errors.
+
+### part.yaml
+
+A part states what its pins are electrically and where its pads sit. It rarely states a rule: the checker
+derives the findings from these facts. A fact that is not stated (no `tolerates`, no `current`) yields no
+finding. A made-up two-pin part:
+
+```yaml
+# yaml-language-server: $schema=../../schema/part.schema.json
+part: 1
+id: acme-thermistor
+name: Thermistor
+kind: passive
+category: basics
+description: A resistor that changes with temperature.
+element: resistor
+outline: { shape: rect, width: 5, height: 2 }
+params:
+  resistance:
+    type: number
+    label: Resistance at 25 °C
+    default: 10000
+    min: 0
+    units: { Ω: 1, kΩ: 1000 }
+    presets: [10000, 100000]
+headers:
+  - { id: a, side: left, unlabelled: true, pins: [A] }
+  - { id: b, side: right, unlabelled: true, pins: [B] }
+pins:
+  A: { type: passive }
+  B: { type: passive }
+```
+
+A made-up module with a signal pin:
+
+```yaml
+part: 1
+id: acme-motion
+name: Motion sensor
+kind: module
+category: rover
+description: Its output is high while something moves in front of it.
+version: '1.2'
+headers:
+  - { id: J1, side: left, pins: [VCC, OUT, GND] }
+pins:
+  VCC: { type: power-in, needs: [4.5, 12], current: 1 }
+  OUT: { type: out, role: digital.out, volts: 3.3 }
+  GND: { type: ground }
+i18n:
+  de:
+    name: Bewegungsmelder
+    description: Der Ausgang ist an, solange sich davor etwas bewegt.
+  zh-cn: { name: 人体感应模块 }
+```
+
+`part` (always 1), `id` (kebab-case), `name`, `kind`, `headers` and `pins` are required.
+
+- `kind`: `board` (the programmable board; bundled only), `module` (its power and ground pins must be wired,
+  and it is reported while nothing is wired to it) or `passive` (resistor, breadboard, junction).
+- `category`, `description`, `version` (saved with every placed instance; `"1"` when absent) and `art` (an SVG
+  file beside `part.yaml`, drawn on the body as an image) describe the part in the parts list and on the canvas.
+  A version that is not a whole number goes in quotes (`'1.10'`): YAML reads a bare `1.10` as 1.1.
+- `pack` names the block pack the part loads in the Code tab.
+- `pins` maps a pin id (letters, digits, `_ + - .`; what a wire names after the colon in `servo1:SIG`) to its
+  facts. `type` is required and one of `PIN_TYPES`: `power-out`, `power-in`, `ground`, `out`, `in`, `io`,
+  `open-drain`, `analog`, `passive`, `nc`. The other facts: `volts` (the level a pin supplies or drives),
+  `tolerates` (the highest voltage it withstands), `needs` (`[min, max]` volts of a `power-in`), `current` (mA
+  a `power-out` supplies or a `power-in` draws), `role` (a module pin's signal: `i2c.sda`, `uart.tx`, `pwm.in`,
+  `digital.out`), `caps` (a board pin's capabilities), `gpio`, `firmwareId`, `tags` (`strapping`, `console`),
+  `mustConnect`, `label`, `silk` and `note`. A pin id that is a number is written in quotes (`"34"`).
+- `pinDefaults` gives every pin of a type the same facts (`io: { volts: 3.3, tolerates: 3.6 }`): any fact of a
+  pin but its `type`.
+- `internal` lists groups of pins joined inside the part (`[GND, GND2]`, a breadboard column).
+- `element` (`resistor`, `capacitor`, `diode`, `switch`) and `polarity` (`plus`, `minus`, optional `when` and
+  `seriesResistor`) say what a two-pin part is where a check depends on it.
+- `i2c` lists the addresses of an I2C part (`addresses`, the first is the default, and `fixed`); `onboard` says
+  what a module carries (`i2c-pullups`).
+- `controls` lists keys and lamps that cannot be wired (`kind`: `button`, `switch`, `led`, `knob`; `at`;
+  optional `label`, `gpio`, `note`).
+- `profiles` names bundled rule sets the part asks for besides the default one.
+- `layoutVerified: false` marks pad positions nobody checked against the hardware.
+
+A board's `part.yaml` sits beside its `manifest.json` and has `kind: board`. A pin named like a manifest pin
+takes `gpio`, `firmwareId`, `caps` and `note` from the manifest (`withManifestPins`), so the file only adds the
+electrical facts, the pads and the keys.
+
+**Pads.** Lengths are in pin pitches: one unit is the distance between two pads. `outline` is the body: `rect`
+(`width`, `height`; sized from the pads when absent), `circle` (`diameter`) or `polygon` (`points`, at least
+three). `headers` lists the rows of pads; every pin is on exactly one. A header has an `id`, its `pins` in
+physical order and exactly one placement:
+
+| placement                     | outline        | where the row sits                                                                  | also takes                  |
+| ----------------------------- | -------------- | ----------------------------------------------------------------------------------- | --------------------------- |
+| `side: left`                  | `rect` or none | on that side (`left`, `right`, `top`, `bottom`); rows on one side follow each other | `offset`, `step`, `inset`   |
+| `edge: 0`                     | `polygon`      | on that edge; edge 0 runs from the first point to the second                        | `offset`, `step`, `inset`   |
+| `arc: { from: 240, to: 120 }` | `circle`       | on the rim, spread evenly from `from` to `to`, in degrees clockwise from the top    | `step`, `inset`             |
+| `at: [5, 14]`                 | any            | the first pad at that point, counted from the top left corner of the outline's box  | `direction`, `exit`, `step` |
+
+`step` is the distance between two pads (default 1, at least 0.5), `inset` how far inside the outline the pads
+sit, `offset` the pitches to skip before the first pad. `direction` is the way an `at` row runs (`right`,
+`down`, `left`, `up`), `exit` the way wires leave its pads (those four, or `any` for a junction).
+`unlabelled: true` leaves the pad names off the drawing. `layoutPart(part)` computes the pad positions.
+
+**`params`.** Values the user sets on a placed part, by camelCase id. `type` is `number` (with optional `min`,
+`max`, `units` such as `{ Ω: 1, kΩ: 1000 }` and `presets`), `choice` (with `options`) or `boolean`; `label`
+and `default` are required. A property of another type is refused, and so is a number's default outside
+`min` and `max`. A pin's `volts`, `tolerates` or `current` may name a number parameter
+(`volts: $voltage`, as the bundled `power-supply` does). The values are saved in the instance's `config` in
+the base unit; `resolvePart(part, config)` gives the part as the checker reads it for one instance.
+
+**`i18n`.** The part's texts in other languages, by lower-case locale: `name`, `description` and `params`
+(labels by parameter id). `localizePart(part, locale)` picks the locale, else its language (`zh` for `zh-cn`),
+else leaves the English texts. Pin labels and notes have no translations.
+
+### Rule sets
+
+A rule set says which joins are a problem. The bundled one is `rules/electrical.yaml` (`DEFAULT_RULES`);
+`bundledRules(profiles)` lays the bundled sets that the placed parts name in `profiles` over it
+(`mergeRuleSets`: a later set replaces a matrix cell, a signal, a check level or a tag). A catalogue from a
+site brings no rule sets.
+
+```yaml
+rules: 1
+id: classroom
+matrix:
+  - { a: io, b: io, level: refuse, code: PINS-JOINED, message: '{a} and {b} are two processor pins.' }
+signals:
+  pwm.in: { needs: pwm }
+  uart.tx: { joins: [uart.rx], shared: false, needs: uart, hint: "TX goes to the other part's RX." }
+checks:
+  undervoltage: error
+  i2c-pullup: 'off'
+tags:
+  strapping: { level: refuse, code: BOOT-PIN, message: '{a} decides how the board starts. {a.note}' }
+```
+
+- `matrix`: pin type against pin type (`a`, `b`), with a `level`, an upper-case `code` and a `message`. A pair
+  that is not listed is fine.
+- `signals`: per `role`, the roles it may share a wire with (`joins`), whether several pins of the same role
+  may share one (`shared`), the capability a board pin needs to carry it (`needs`) and a `hint` for the
+  message.
+- `checks`: the level of each named check (`CHECKS`), or `off`. A check left out keeps its built-in level.
+- `tags`: what a wire from a pin with that tag says.
+- In a message `{a}` and `{b}` name the two pins; `{a.part}`, `{a.volts}`, `{a.role}` and `{a.note}` read
+  their facts.
+
+A **level** is one of `LEVELS`. `refuse`: the wire is rejected as it is drawn (`checkConnection` returns
+`allowed: false`). `error`: the wire is drawn, and the finding blocks an upload. `warning` and `info` are
+shown and block nothing. Three protections are built into the checker and no rule set changes them: a supply
+joined to ground, a supply joined to another supply, and a voltage above what a pin tolerates.
+
+### The saved diagram
+
+A project keeps its diagram as JSON under `spotpear.wiring`:
+
+```json
+{
+  "version": 1,
+  "parts": [
+    {
+      "id": "board",
+      "part": "spotpear-c3-minitv-144",
+      "version": "1",
+      "name": "SpotPear C3-1.44",
+      "x": 0,
+      "y": 0,
+      "functions": { "IO6": "digital" }
+    },
+    { "id": "motion1", "part": "acme-motion", "version": "1.2", "name": "Motion sensor 1", "x": 26, "y": 2 },
+    {
+      "id": "psu1",
+      "part": "power-supply",
+      "name": "Power supply 1",
+      "x": 26,
+      "y": 10,
+      "rotation": 180,
+      "config": { "voltage": 9 }
+    }
+  ],
+  "wires": [
+    { "id": "w1", "from": "psu1:V+", "to": "motion1:VCC", "color": "#d32f2f" },
+    { "id": "w2", "from": "psu1:GND", "to": "board:GND" },
+    { "id": "w3", "from": "motion1:GND", "to": "board:GND" },
+    { "id": "w4", "from": "motion1:OUT", "to": "board:IO6", "via": [[22, 4.5]] }
+  ],
+  "definitions": {
+    "acme-motion": { "yaml": "(the text of its part.yaml)", "source": "https://parts.example/index.yaml" }
+  }
+}
+```
+
+- `parts`: each placed part has an `id` unique in the diagram (letters, digits, `_`, `-`), the `part` it is, a
+  `name`, and `x` and `y` in pin pitches. Optional: `version`, `rotation` (0, 90, 180 or 270 degrees
+  clockwise), `flip` (mirrored before it is turned), `config` (the values of its `params`, and `address` for an
+  I2C part) and, on a board, `functions` (pin id to the one capability the pin is kept for).
+- `wires`: `from` and `to` are pin references `<instance>:<pin>`. Optional: `color` (`#rrggbb`) and `via`
+  (points the wire is pinned to on its way).
+- `definitions`: the text of `part.yaml` (`yaml`), of its picture (`art`) and the address it came from
+  (`source`) for every placed part that does not come with the editor, so the project opens without the site.
+  `diagramCatalogue(diagram, loadBundledParts())` gives the definitions to read the diagram against.
+
+`validateDiagram` checks the structure only. A part the catalogue no longer has and a wire to a pin that no
+longer exists stay in the diagram, and `checkDiagram` reports them.
+
+### A catalogue from a site
+
+A site offers parts with an `index.yaml` and, below it, one folder per part with its `part.yaml` and the
+picture `art` names:
+
+```yaml
+catalogue: 1
+id: acme-parts
+name: Acme rover parts
+description: Parts for the rover kit.
+categories: { rover: Rover }
+groups:
+  - { id: kit, name: Rover kit, description: Everything for the rover., parts: [acme-motion, acme-thermistor] }
+parts:
+  - { id: acme-motion, path: parts/acme-motion/part.yaml }
+  - { id: acme-thermistor, path: parts/acme-thermistor/part.yaml }
+i18n:
+  de: { name: Acme-Rover-Bauteile, categories: { rover: Rover }, groups: { kit: { name: Rover-Set } } }
+```
+
+`catalogue` (always 1), `id` and `name` are required. `categories` names the catalogue's own categories,
+`groups` are sets of parts added to the parts list in one go (each a part the index lists), `parts` lists every part with the path of its
+`part.yaml` below the index (no scheme, no leading slash, no `..`), and `i18n` carries `name`, `description`,
+`categories` and `groups` by locale (`localizeIndex`). The bundled parts are a catalogue too
+(`parts/index.yaml`, `loadBundledIndex`); its `parts` are the folders beside it.
+
+What comes from a site is checked before it is used. The limits are `CATALOGUE_LIMITS`: 64 KiB per
+`part.yaml`, 128 KiB per picture and 200 parts in an index. `partFromSource({yaml, art}, what)` reads a part
+from the text of its files and refuses an invalid `part.yaml`, a part of `kind: board`, a missing picture and
+a picture that `validateArt` refuses (script, style, links, images, event handlers, references outside
+itself). The editor fetches the files without cookies or referrer; the site must allow the request (CORS). A
+part with the id of a bundled part is left out, and a part's `id` must be the one the index lists.
+
+### Schemas and editor completion
+
+The four schema files (draft 2020-12) describe the same shapes as the validators, with a description on every
+property. `test/wiring-schema.test.js` holds the two together: every bundled file and every example of this
+section must pass both, a set of wrong documents must fail both, and the property names, pin types, levels and
+checks of the schemas must be those of the code. What only the validators check is said in the descriptions:
+references between parts of a file (a header's pins exist, every pin is on one header, `$voltage` names a
+number parameter, `default` is one of `options`) and unique ids.
+
+An editor with a YAML language server (the Red Hat YAML extension for VS Code) completes and checks a file
+that names its schema in a comment on the first line. The bundled files do:
+
+```yaml
+# yaml-language-server: $schema=../../schema/part.schema.json
+```
+
+`parts/index.yaml` names `../schema/catalogue-index.schema.json` and `rules/electrical.yaml`
+`../schema/wiring-rules.schema.json`. The value is a path relative to the file, or a web address. A new part
+written in `parts/<id>/part.yaml` with that first line gets the property names, the allowed values and the
+descriptions as hover text.
+
+### Wiring functions
+
+`parseYaml`; `validatePart` / `assertPart`, `validateRules` / `assertRules`, `validateDiagram` / `assertDiagram`,
+`validateCatalogueIndex` / `assertCatalogueIndex`, `validateArt`, `partFromSource`; `loadBundledParts`,
+`loadBundledIndex`, `loadBundledRuleSets`, `bundledRules`, `withManifestPins`; `localizePart`, `localizeIndex`;
+`resolvePart`, `paramValue`, `formatParam`, `bestUnit`.
+
+- `checkConnection(diagram, catalogue, rules, {from, to})` says whether a wire may be drawn, judged by the
+  whole net it would create: `{allowed, verdicts}`. `connectionTargets` answers the same for every other pin
+  at once, for highlighting while a wire is dragged.
+- `checkDiagram(diagram, catalogue, rules)` lists every finding, the most severe first. A finding (`Verdict`)
+  has a `code`, a `level`, the English `message`, the `template` and `values` it was made from (for a
+  translation, with `fillTemplate`; `findingSentences(rules)` lists every sentence), and the `pins` and `parts`
+  it is about.
+- `buildNets(diagram, catalogue)` gives the nets: pins joined by wires or inside a part are one node.
+- `layoutPart`, `rotateLayout`, `flipLayout` and `placedLayout` compute where pads sit, `insideOutline`
+  whether a point is on a part's body; `routeDiagram(diagram, catalogue, options)` routes every wire on a
+  half-pitch grid (`ROUTE_STEP`) and returns, per wire id, its corner `points` and the `hops` where it crosses
+  another wire.
+- `resolveBindings(diagram, catalogue)` finds the board pin each part pin is wired to, the I2C and UART buses
+  the wires imply and the packs the parts ask for; `pinFunctions` and `signalName` name what a pad is used for.
+- `codeWiring(diagram, catalogue, rules)` reads a diagram for the Code tab: the part pins a pin dropdown
+  offers (`partReference` / `parsePartReference`: a block stores `@<instance>:<pin>`), the buses, the pins that
+  are spoken for and the packs. `wiringMenuItems` and `computeWiredPinPlan` build the menus and the pin plan
+  from it.
+
 ## API
 
 ```js

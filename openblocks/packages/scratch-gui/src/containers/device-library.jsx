@@ -17,6 +17,7 @@ import {selectDevice} from '../lib/boards/select-device';
 import {deleteCachedBoard} from '../lib/boards/board-store';
 import {unregisterBoardPacks} from '../lib/boards/board-loader'; // OpenBlock / SpotPear: a board's packs leave with it
 
+import {translateText} from '../lib/spotpear-l10n';
 import DeviceLibraryComponent from '../components/device-library/device-library.jsx';
 import AddBoardModal from './add-board-modal.jsx';
 
@@ -116,6 +117,19 @@ class DeviceLibrary extends React.PureComponent {
             });
     }
 
+    /**
+     * OpenBlock / SpotPear: a bundled board's description is a text of the language pack.
+     * @returns {Array.<object>} the boards as the library shows them
+     */
+    localizedData () {
+        const say = text => translateText(text, this.props.locale);
+        return this.props.deviceData.map(device => Object.assign({}, device,
+            typeof device.description === 'string' ? {description: say(device.description)} : null,
+            device.capability ? {
+                capability: Object.assign({}, device.capability, {reasons: (device.capability.reasons || []).map(say)})
+            } : null));
+    }
+
     render () {
         return (
             <DeviceLibraryComponent
@@ -126,7 +140,7 @@ class DeviceLibrary extends React.PureComponent {
                         onRequestClose={this.handleCloseAddBoard}
                     />
                 ) : null}
-                data={this.props.deviceData}
+                data={this.localizedData()}
                 filterable
                 tags={tagListPrefix}
                 id="deviceLibrary"
@@ -147,6 +161,7 @@ DeviceLibrary.propTypes = {
         disabled: PropTypes.bool
     })).isRequired,
     intl: intlShape.isRequired,
+    locale: PropTypes.string,
     onDeviceSelected: PropTypes.func.isRequired,
     onRequestClose: PropTypes.func.isRequired,
     onSetDeviceData: PropTypes.func.isRequired,
@@ -155,6 +170,7 @@ DeviceLibrary.propTypes = {
 
 const mapStateToProps = state => ({
     deviceData: state.scratchGui.deviceData.deviceData,
+    locale: state.locales.locale,
     vm: state.scratchGui.vm
 });
 

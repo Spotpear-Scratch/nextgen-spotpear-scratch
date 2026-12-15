@@ -1,0 +1,149 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://spotpear-scratch.github.io/schema/wiring-catalogue-index-v1.json",
+  "title": "SpotPear parts catalogue index",
+  "description": "index.yaml of a parts catalogue: what a site offers to the wiring tab's parts library. It lists every part with the path of its part.yaml and may name categories and groups. A catalogue brings parts only: a board is refused, a part with the id of a bundled part is not used, and there are no rule sets. Documentation of the shape checked by validateCatalogueIndex() in @spotpear/boards, which also checks that part ids and group ids are unique.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["catalogue", "id", "name"],
+  "properties": {
+    "catalogue": {
+      "const": 1,
+      "description": "The format's version. Always 1."
+    },
+    "id": {
+      "$ref": "#/$defs/id",
+      "description": "The catalogue's id, kebab-case (my-parts)."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The catalogue's name in the parts library, in English. Other languages go in \"i18n\"."
+    },
+    "description": {
+      "type": "string",
+      "description": "A sentence about the catalogue, in English."
+    },
+    "categories": {
+      "type": "object",
+      "description": "The display names of the catalogue's own categories, by category id (a part's \"category\").",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z0-9]+(?:[.-][a-z0-9]+)*$"
+      },
+      "additionalProperties": { "type": "string", "minLength": 1 }
+    },
+    "groups": {
+      "type": "array",
+      "description": "Named sets of parts that are added to the parts list in one go. Group ids are unique.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "parts"],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id",
+            "description": "The group's id, kebab-case."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The group's name, in English."
+          },
+          "description": {
+            "type": "string",
+            "description": "A sentence about the group, in English."
+          },
+          "parts": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "$ref": "#/$defs/id" },
+            "description": "The ids of the group's parts. When the index lists \"parts\", each must be one of them; the bundled index, which lists none, must name bundled parts."
+          }
+        }
+      }
+    },
+    "parts": {
+      "type": "array",
+      "maxItems": 200,
+      "description": "Every part of the catalogue, at most 200. Part ids are unique. The bundled index leaves it out: its parts are the folders beside it.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "path"],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id",
+            "description": "The part's id, as its part.yaml states it."
+          },
+          "path": {
+            "type": "string",
+            "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))[A-Za-z0-9._\\-/]+\\.yaml$",
+            "description": "The path of its part.yaml below the index (parts/acme-motor/part.yaml): no scheme, no leading slash, no \"..\". The part's picture is fetched from beside it."
+          }
+        }
+      }
+    },
+    "i18n": {
+      "type": "object",
+      "description": "The catalogue's texts in other languages, by lower-case locale (de, zh-cn). A language without an entry falls back to its base language (zh for zh-cn), then to the English texts above.",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z]{2,3}(?:-[a-z0-9]+)*$"
+      },
+      "properties": {
+        "de": { "$ref": "#/$defs/texts" },
+        "es": { "$ref": "#/$defs/texts" },
+        "ja": { "$ref": "#/$defs/texts" },
+        "ko": { "$ref": "#/$defs/texts" },
+        "zh-cn": { "$ref": "#/$defs/texts" },
+        "zh-tw": { "$ref": "#/$defs/texts" }
+      },
+      "additionalProperties": { "$ref": "#/$defs/texts" }
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "texts": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The catalogue's texts in one language. What is not given stays as the index states it.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The catalogue's name in this language."
+        },
+        "description": {
+          "type": "string",
+          "description": "The catalogue's description in this language."
+        },
+        "categories": {
+          "type": "object",
+          "description": "Category id to its name in this language.",
+          "additionalProperties": { "type": "string", "minLength": 1 }
+        },
+        "groups": {
+          "type": "object",
+          "description": "Group id to its name and description in this language.",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "The group's name in this language."
+              },
+              "description": {
+                "type": "string",
+                "description": "The group's description in this language."
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

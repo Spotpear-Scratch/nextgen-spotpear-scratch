@@ -1,0 +1,34 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# A push button that joins its output to ground while pressed. Read it with the pin's pull-up switched on.
+part: 1
+id: button-module
+name: Button module
+kind: module
+category: input
+description: Push button to ground. Reads low while pressed (use the pull-up).
+art: art.svg
+headers:
+  - { id: J1, side: left, pins: [OUT, GND] }
+pins:
+  OUT: { type: open-drain, role: digital.out, label: S }
+  GND: { type: ground, label: '-' }
+# The part in other languages. Machine-drafted on 2026-12-14 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Taster-Modul'
+    description: 'Taster nach Masse (GND). Liefert LOW, solange er gedrückt ist (Pull-up verwenden).'
+  es:
+    name: 'Módulo de pulsador'
+    description: 'Pulsador a tierra (GND). Da nivel bajo mientras está pulsado (usa la resistencia pull-up).'
+  ja:
+    name: 'ボタンモジュール'
+    description: 'GNDにつながる押しボタンです。押している間はLOWになります（プルアップを使ってください）。'
+  ko:
+    name: '버튼 모듈'
+    description: 'GND에 연결되는 누름 버튼이에요. 누르는 동안 LOW로 읽혀요(풀업을 사용하세요).'
+  zh-cn:
+    name: '按钮模块'
+    description: '按钮接到地线。按住时读到低电平（请打开上拉）。'
+  zh-tw:
+    name: '按鈕模組'
+    description: '按鈕接到地線。按住時讀到低電位（請開啟上拉）。'

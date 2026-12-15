@@ -1,0 +1,65 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# A capacitor. Across a supply it smooths the voltage; its two ends are different wires.
+part: 1
+id: capacitor
+name: Capacitor
+kind: passive
+category: basics
+description: Smooths a supply or filters a signal. An electrolytic one must be the right way round.
+art: art.svg
+element: capacitor
+polarity: { plus: P, minus: N, when: polarised }
+outline: { shape: rect, width: 5, height: 2 }
+params:
+  capacitance:
+    type: number
+    label: Capacitance
+    default: 100000
+    min: 0
+    units: { pF: 1, nF: 1000, µF: 1000000 }
+    presets: [100000, 10000000, 100000000]
+  polarised: { type: boolean, label: Polarised (electrolytic), default: false }
+headers:
+  - { id: p, side: left, pins: [P] }
+  - { id: n, side: right, pins: [N] }
+pins:
+  P: { type: passive, label: '+' }
+  N: { type: passive, label: '-' }
+# The part in other languages. Machine-drafted on 2026-12-14 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Kondensator'
+    description: 'Glättet eine Stromversorgung oder filtert ein Signal. Ein Elektrolytkondensator muss richtig herum eingebaut sein.'
+    params:
+      capacitance: 'Kapazität'
+      polarised: 'Gepolt (Elektrolyt)'
+  es:
+    name: 'Condensador'
+    description: 'Suaviza una alimentación o filtra una señal. Uno electrolítico debe ir en el sentido correcto.'
+    params:
+      capacitance: 'Capacidad'
+      polarised: 'Polarizado (electrolítico)'
+  ja:
+    name: 'コンデンサー'
+    description: '電源をなめらかにしたり、信号のノイズを取りのぞいたりします。電解コンデンサーは正しい向きにつないでください。'
+    params:
+      capacitance: '静電容量'
+      polarised: '極性あり（電解）'
+  ko:
+    name: '커패시터'
+    description: '전원을 고르게 하거나 신호를 걸러 줘요. 전해 커패시터는 방향을 맞춰 연결해야 해요.'
+    params:
+      capacitance: '정전 용량'
+      polarised: '극성 있음(전해)'
+  zh-cn:
+    name: '电容'
+    description: '让电源更平稳，或者过滤信号。电解电容的方向必须接对。'
+    params:
+      capacitance: '电容量'
+      polarised: '有极性（电解电容）'
+  zh-tw:
+    name: '電容'
+    description: '讓電源更穩定，或者過濾訊號。電解電容的方向必須接對。'
+    params:
+      capacitance: '電容值'
+      polarised: '有極性（電解電容）'

@@ -1,0 +1,153 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://spotpear-scratch.github.io/schema/wiring-diagram-v1.json",
+  "title": "SpotPear wiring diagram",
+  "description": "A wiring diagram as saved in a project (spotpear.wiring): the placed parts, the wires between their pins and the definitions of the parts that do not come with the editor. Structure only: a part the catalogue no longer has and a wire to a pin that no longer exists stay in the diagram, and the checker reports them. Documentation of the shape checked by validateDiagram() in @spotpear/boards, which also checks that part ids and wire ids are unique.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "parts", "wires"],
+  "properties": {
+    "version": {
+      "const": 1,
+      "description": "The format's version. Always 1."
+    },
+    "parts": {
+      "type": "array",
+      "description": "The placed parts. The first one of kind board is the programmable board.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "part", "name", "x", "y"],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/instanceId",
+            "description": "The instance's id, unique in the diagram: what wires and blocks refer to."
+          },
+          "part": {
+            "$ref": "#/$defs/partId",
+            "description": "The id of the part definition (its part.yaml)."
+          },
+          "version": {
+            "type": "string",
+            "description": "The definition's version the instance was placed with."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The name shown on the diagram and in findings (Servo 1). The user may change it."
+          },
+          "x": {
+            "type": "number",
+            "description": "The left edge of the part's box, in pin pitches."
+          },
+          "y": {
+            "type": "number",
+            "description": "The top edge of the part's box, in pin pitches."
+          },
+          "rotation": {
+            "enum": [0, 90, 180, 270],
+            "description": "Degrees clockwise."
+          },
+          "flip": {
+            "type": "boolean",
+            "description": "Mirrored left to right before it is turned."
+          },
+          "config": {
+            "type": "object",
+            "description": "The instance's settings: the values of the part's \"params\" by id, numbers in the base unit, and \"address\" for the I2C address of a part that has several.",
+            "additionalProperties": {
+              "anyOf": [{ "type": "number" }, { "type": "string" }, { "type": "boolean" }]
+            }
+          },
+          "functions": {
+            "type": "object",
+            "description": "A board's pins that are kept for one use: pin id to one of the pin's capabilities (i2c, pwm). The checker warns about a wire that brings another signal.",
+            "additionalProperties": {
+              "type": "string",
+              "pattern": "^[a-z0-9]+(?:[.-][a-z0-9]+)*$"
+            }
+          }
+        }
+      }
+    },
+    "wires": {
+      "type": "array",
+      "description": "The wires, each between two pins.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "from", "to"],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/instanceId",
+            "description": "The wire's id, unique in the diagram."
+          },
+          "from": {
+            "$ref": "#/$defs/pinRef",
+            "description": "The pin the wire starts on, as <instance>:<pin> (board:IO6)."
+          },
+          "to": {
+            "$ref": "#/$defs/pinRef",
+            "description": "The pin the wire ends on, as <instance>:<pin> (servo1:SIG)."
+          },
+          "color": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "description": "The wire's colour as #rrggbb."
+          },
+          "via": {
+            "type": "array",
+            "description": "Points [x, y] the wire is pinned to on its way, in order, in pin pitches: where the user dragged it.",
+            "items": { "$ref": "#/$defs/point" }
+          }
+        }
+      }
+    },
+    "definitions": {
+      "type": "object",
+      "description": "The files of the placed parts that do not come with the editor, by part id, so the project opens without the site they came from. The text is kept as it is and checked when the part is used.",
+      "propertyNames": { "$ref": "#/$defs/partId" },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["yaml"],
+        "properties": {
+          "yaml": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The text of the part's part.yaml."
+          },
+          "art": {
+            "type": "string",
+            "description": "The text of the picture the part's \"art\" names."
+          },
+          "source": {
+            "type": "string",
+            "pattern": "^https?://",
+            "description": "The web address the part was fetched from (http or https)."
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "instanceId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]+$"
+    },
+    "partId": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "pinRef": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]+:[A-Za-z0-9_+\\-.]+$"
+    },
+    "point": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": { "type": "number" }
+    }
+  }
+}

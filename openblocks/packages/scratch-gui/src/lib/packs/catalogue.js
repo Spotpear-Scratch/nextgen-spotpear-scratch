@@ -37,7 +37,7 @@ const staticCapability = (pack, board) => {
         const satisfied = apiSatisfies(requires.api, apiVersion);
         if (satisfied === false) {
             state = 'missing';
-            reasons.push(`needs API ${requires.api}, the board's manifest says ${apiVersion}`);
+            reasons.push(`needs API ${requires.api}, the board manifest says ${apiVersion}`);
         } else if (satisfied === null) {
             state = 'unknown';
             reasons.push(`needs API ${requires.api}; the board's API version is not known`);
@@ -47,7 +47,7 @@ const staticCapability = (pack, board) => {
         const features = board ? (board.manifest.features || []) : [];
         if (!features.includes(feature)) {
             if (state !== 'missing') state = 'unknown';
-            reasons.push(`needs ${feature}, which the board does not declare`);
+            reasons.push(`needs ${feature}, which the board does not have`);
         }
     });
     return {state, reasons};

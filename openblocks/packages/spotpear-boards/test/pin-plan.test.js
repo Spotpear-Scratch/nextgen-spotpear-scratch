@@ -66,12 +66,12 @@ describe('computePinPlan', () => {
     ]
     const plan = computePinPlan(blocks, meta, c3.manifest)
     expect(plan.engines).toEqual([{ protocol: 'i2c', n: 1, blockId: 'a', source: 'block' }])
-    expect(plan.issues.a).toEqual(['IO6 is the a Pins block'])
-    expect(plan.issues.b).toEqual(['IO6 is the I2C #1 SDA'])
+    expect(plan.issues.a).toEqual(['IO6 is also used by a Pins block'])
+    expect(plan.issues.b).toEqual(['IO6 is also used by I2C #1 SDA'])
     // Two Pins blocks may share a pin.
     expect(plan.issues.c).toEqual([])
     expect(plan.issues.d).toEqual([])
-    expect(planIssueText(plan, 'b')).toBe('IO6 is the I2C #1 SDA')
+    expect(planIssueText(plan, 'b')).toBe('IO6 is also used by I2C #1 SDA')
     expect(planIssueText(plan, 'c')).toBeNull()
   })
 
@@ -84,11 +84,15 @@ describe('computePinPlan', () => {
       block('e', op('engines', 'enableUart'), { N: '3', TX: '3', RX: '4', BAUD: '9600' }),
     ]
     const plan = computePinPlan(blocks, meta, c3.manifest)
-    expect(plan.issues.a).toEqual(['IO7 is the SPI #1 MOSI'])
-    expect(plan.issues.b).toEqual(['IO7 is the UART #1 RX'])
+    expect(plan.issues.a).toEqual(['IO7 is also used by SPI #1 MOSI'])
+    expect(plan.issues.b).toEqual(['IO7 is also used by UART #1 RX'])
     expect(plan.issues.c).toContain('PWM #1 is enabled 2 times')
     expect(plan.issues.d).toContain('PWM #1 is enabled 2 times')
-    expect(plan.issues.e).toEqual(['this board has UART #1..2', 'IO21 is the PWM #1 PIN', 'IO20 is the PWM #1 PIN'])
+    expect(plan.issues.e).toEqual([
+      'this board only has UART #1..2',
+      'IO21 is also used by PWM #1 PIN',
+      'IO20 is also used by PWM #1 PIN',
+    ])
   })
 
   test('a reference to an engine nobody enabled; the implicit I2C #1 counts and claims the default pins', () => {
@@ -102,7 +106,7 @@ describe('computePinPlan', () => {
     expect(plan.issues.a).toEqual(['I2C #2 is not enabled: add an "enable I2C #2" block'])
     expect(plan.issues.b).toEqual([])
     expect(plan.issues.c).toEqual(['UART #1 is not enabled: add an "enable UART #1" block'])
-    expect(plan.issues.d).toEqual(['IO7 is the I2C #1 SCL (the board default)'])
+    expect(plan.issues.d).toEqual(['IO7 is also used by I2C #1 SCL (the board default)'])
     expect(plan.claims.filter((c) => c.blockId === '')).toHaveLength(2)
   })
 
@@ -142,10 +146,10 @@ describe('computePinPlan', () => {
     ])
     const withClk = block('d', op('engines', 'enablePdm'), { N: '1', PIN: '1', CLK: '2' })
     plan = computePinPlan([buzzer, withClk], meta, c3.manifest)
-    expect(plan.issues.d).toEqual(['IO6 is the buzzer #1 PIN'])
-    expect(plan.issues.b).toEqual(['IO6 is the pdm #1 CLK'])
+    expect(plan.issues.d).toEqual(['IO6 is also used by buzzer #1 PIN'])
+    expect(plan.issues.b).toEqual(['IO6 is also used by pdm #1 CLK'])
     const second = block('e', op('engines', 'enablePdm'), { N: '2', PIN: '3', CLK: 'None' })
-    expect(computePinPlan([second], meta, c3.manifest).issues.e).toEqual(['this board has pdm #1..1'])
+    expect(computePinPlan([second], meta, c3.manifest).issues.e).toEqual(['this board only has pdm #1..1'])
 
     const s3 = getBundledBoard('spotpear-s3-amoled-143')
     const s3meta = planMeta(s3.blocks, s3.manifest.deviceId)

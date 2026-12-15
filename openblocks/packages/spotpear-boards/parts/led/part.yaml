@@ -1,0 +1,38 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# A bare LED: it needs a resistor in its line, and it only lights one way round.
+part: 1
+id: led
+name: LED
+kind: passive
+category: basics
+description: A bare LED. Put a resistor in its line; the long leg (+) goes towards the pin.
+art: art.svg
+element: diode
+polarity: { plus: A, minus: K, seriesResistor: true }
+outline: { shape: rect, width: 5, height: 2 }
+headers:
+  - { id: a, side: left, pins: [A] }
+  - { id: k, side: right, pins: [K] }
+pins:
+  A: { type: passive, label: '+' }
+  K: { type: passive, label: '-' }
+# The part in other languages. Machine-drafted on 2026-12-14 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'LED'
+    description: 'Eine einzelne LED. Setze einen Widerstand in ihre Leitung; das lange Bein (+) zeigt zum Pin.'
+  es:
+    name: 'LED'
+    description: 'Un LED suelto. Pon una resistencia en su línea; la pata larga (+) va hacia el pin.'
+  ja:
+    name: 'LED'
+    description: 'LED単体です。抵抗を直列に入れてください。長い足（+）をピン側につなぎます。'
+  ko:
+    name: 'LED'
+    description: 'LED 단품이에요. 저항을 직렬로 연결하세요. 긴 다리(+)를 핀 쪽으로 연결해요.'
+  zh-cn:
+    name: 'LED'
+    description: '单颗 LED。线路上要串一个电阻；长脚（+）接向引脚一侧。'
+  zh-tw:
+    name: 'LED'
+    description: '單顆 LED。線路上要串聯一個電阻；長腳（+）接向腳位那一側。'

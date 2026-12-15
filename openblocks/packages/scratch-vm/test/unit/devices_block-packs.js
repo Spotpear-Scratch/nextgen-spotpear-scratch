@@ -92,12 +92,15 @@ test('the manifest device reports pack categories after the board categories', t
     const runtime = new Runtime();
     runtime.packs.add(example.pack, example.blocks, {source: 'bundled'});
     const Device = runtime.boards.get('spotpear').DeviceClass;
-    const info = new Device(runtime, 'spotpear').getInfo();
+    const device = new Device(runtime, 'spotpear');
+    const info = device.getInfo();
     t.same(info.map(category => category.id),
         ['pin', 'engines', 'timer', 'display', 'sprites', 'sound', 'sensor', 'wireless', 'console', 'ledstrip']);
     const strip = info[info.length - 1];
     t.equal(strip.pack, 'example-led-strip');
-    t.same(strip.menus.pins.items.map(item => item.text), ['IO1', 'IO6', 'IO7', 'IO20', 'IO21'],
+    // A pin menu is filled when it opens, so that it can name the parts of the wiring diagram.
+    t.equal(strip.menus.pins.items, 'wiringPinsMenu_example_led_strip_ledstrip_pins');
+    t.same(device[strip.menus.pins.items]().map(item => item.text), ['IO1', 'IO6', 'IO7', 'IO20', 'IO21'],
         'pack pin menus list the board pins');
     t.same(strip.blocks[0].capability, {state: 'unknown', requirements: ['gpio']},
         'unknown until a report exists; the glyphs come from requires.features');

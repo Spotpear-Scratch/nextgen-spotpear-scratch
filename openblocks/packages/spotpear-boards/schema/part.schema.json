@@ -1,0 +1,918 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://spotpear-scratch.github.io/schema/wiring-part-v1.json",
+  "title": "SpotPear wiring part",
+  "description": "part.yaml of a part folder: a board, a module or a passive part of the wiring catalogue, described by its pins and the rows of pads they sit on. The file is the JSON-compatible subset of YAML 1.2 (no anchors, aliases, merge keys or custom tags). Documentation of the shape checked by validatePart() in @spotpear/boards, which also checks what a schema cannot say: every pin is on exactly one header, a header only names pins of \"pins\", header ids are unique, and a \"$name\" fact names a number parameter whose default is no negative number.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["part", "id", "name", "kind", "headers", "pins"],
+  "properties": {
+    "part": {
+      "const": 1,
+      "description": "The format's version. Always 1."
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "description": "kebab-case, unique in a catalogue. A bundled part's id is its folder's name."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The part's name in the parts list, in English. Other languages go in \"i18n\"."
+    },
+    "kind": {
+      "enum": ["board", "module", "passive"],
+      "description": "board: the programmable board (bundled with the editor only, never from a catalogue). module: a part with a chip or a job of its own, which needs power and ground. passive: a helper without behaviour (resistor, breadboard, junction)."
+    },
+    "category": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:[.-][a-z0-9]+)*$",
+      "description": "The heading the part is listed under (sensors, lights, basics). A catalogue's index.yaml names its own categories."
+    },
+    "description": {
+      "type": "string",
+      "description": "One or two sentences shown with the part, in English."
+    },
+    "version": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "integer"
+        }
+      ],
+      "description": "The definition's version, saved with every placed instance. Write it in quotes ('1.10'): YAML reads a bare 1.10 as the number 1.1. A whole number is read as text; \"1\" when absent."
+    },
+    "pack": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "description": "The id of the block pack the part loads in the Code tab."
+    },
+    "onboard": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/name"
+      },
+      "description": "What a module carries besides its chip (i2c-pullups, pullup, regulator, level-shifter, resistor). The checker reads i2c-pullups (the part pulls SDA and SCL up to its supply, so the bus needs no pull-up resistors) and pullup (the same for its open-drain pins)."
+    },
+    "i2c": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["addresses"],
+      "description": "The I2C addresses of the part, for the address clash check.",
+      "properties": {
+        "addresses": {
+          "$ref": "#/$defs/i2cAddresses",
+          "description": "The 7-bit addresses the part can be set to, as numbers (0x76). The first is the default; a placed part picks another with its \"address\" setting."
+        },
+        "fixed": {
+          "$ref": "#/$defs/i2cAddresses",
+          "description": "Addresses of further chips on the module, always present (the AHT20 beside a BMP280)."
+        }
+      }
+    },
+    "element": {
+      "enum": ["resistor", "capacitor", "diode", "switch"],
+      "description": "What a two-pin part is electrically, where a check depends on it: its two ends are different wires, and a resistor to a supply is a pull-up."
+    },
+    "polarity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["plus", "minus"],
+      "description": "Which way round the part must be wired.",
+      "properties": {
+        "plus": {
+          "$ref": "#/$defs/pinId",
+          "description": "The pin that goes to the higher voltage (an LED's anode). Must be a pin of \"pins\"."
+        },
+        "minus": {
+          "$ref": "#/$defs/pinId",
+          "description": "The pin that goes towards ground (an LED's cathode). Must be a pin of \"pins\"."
+        },
+        "when": {
+          "$ref": "#/$defs/paramId",
+          "description": "The id of a boolean parameter of \"params\": the part is only polarised while it is set (an electrolytic capacitor)."
+        },
+        "seriesResistor": {
+          "type": "boolean",
+          "description": "The part burns out wired straight from a supply or an output to ground (an LED): the checker asks for a resistor in its line."
+        }
+      }
+    },
+    "art": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+\\.svg$",
+      "description": "The picture drawn on the body: an SVG file beside part.yaml (art.svg). It is drawn as an image; one with script, style, links, images or references outside itself is refused."
+    },
+    "outline": {
+      "description": "The body's shape, sizes in pin pitches. A rectangle sized from its pads when absent.",
+      "type": "object",
+      "required": ["shape"],
+      "properties": {
+        "shape": {
+          "enum": ["rect", "circle", "polygon"],
+          "description": "rect takes \"width\" and \"height\", circle takes \"diameter\", polygon takes \"points\"."
+        }
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/outlineRect"
+        },
+        {
+          "$ref": "#/$defs/outlineCircle"
+        },
+        {
+          "$ref": "#/$defs/outlinePolygon"
+        }
+      ]
+    },
+    "headers": {
+      "type": "array",
+      "minItems": 1,
+      "description": "The rows of pads. Every pin of \"pins\" is on exactly one of them, and header ids are unique. \"side\" needs a rect outline (or none), \"edge\" a polygon, \"arc\" a circle; \"at\" works on all of them.",
+      "items": {
+        "$ref": "#/$defs/header"
+      }
+    },
+    "pins": {
+      "type": "object",
+      "minProperties": 1,
+      "description": "The pins by id: what a wire names after the colon (board:IO6). Ids use letters, digits, _ + - . only; write an id that is a number in quotes (\"34\").",
+      "propertyNames": {
+        "$ref": "#/$defs/pinId"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/pin"
+      }
+    },
+    "pinDefaults": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Facts every pin of a type shares on this part (a processor's 3.3 V levels), by pin type. A pin's own value wins.",
+      "properties": {
+        "power-out": {
+          "$ref": "#/$defs/pinFacts"
+        },
+        "power-in": {
+          "$ref": "#/$defs/pinFacts"
+        },
+        "ground": {
+          "$ref": "#/$defs/pinFacts"
+        },
+        "out": {
+          "$ref": "#/$defs/pinFacts"
+        },
+        "in": {
+          "$ref": "#/$defs/pinFacts"
+        },
+        "io": {
+          "$ref": "#/$defs/pinFacts"
+        },
+        "open-drain": {
+          "$ref": "#/$defs/pinFacts"
+        },
+        "analog": {
+          "$ref": "#/$defs/pinFacts"
+        },
+        "passive": {
+          "$ref": "#/$defs/pinFacts"
+        },
+        "nc": {
+          "$ref": "#/$defs/pinFacts"
+        }
+      }
+    },
+    "params": {
+      "type": "object",
+      "description": "Values the user sets on a placed part (a resistor's ohms, a supply's volts), by id. Ids are camelCase letters and digits. The values are saved in the instance's \"config\" in the base unit.",
+      "propertyNames": {
+        "$ref": "#/$defs/paramId"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/param"
+      }
+    },
+    "controls": {
+      "type": "object",
+      "description": "What is on the part but cannot be wired (keys, lamps), by id. Drawn and named, so the board is recognised.",
+      "propertyNames": {
+        "$ref": "#/$defs/pinId"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/control"
+      }
+    },
+    "internal": {
+      "type": "array",
+      "description": "Groups of pins joined inside the part (several GND pads, a breadboard rail). A pin is in at most one group.",
+      "items": {
+        "type": "array",
+        "minItems": 2,
+        "uniqueItems": true,
+        "items": {
+          "$ref": "#/$defs/pinId"
+        },
+        "description": "Pin ids of \"pins\" that are one wire."
+      }
+    },
+    "profiles": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/name"
+      },
+      "description": "Ids of bundled rule sets the part asks for besides the default one (electrical). An id that is not bundled is ignored."
+    },
+    "layoutVerified": {
+      "type": "boolean",
+      "description": "false when the pad positions were not checked against the hardware: the drawing says so."
+    },
+    "i18n": {
+      "type": "object",
+      "description": "The part's texts in other languages, by lower-case locale (de, zh-cn). A language without an entry falls back to its base language (zh for zh-cn), then to the English texts above.",
+      "propertyNames": {
+        "$ref": "#/$defs/locale"
+      },
+      "properties": {
+        "de": {
+          "$ref": "#/$defs/texts"
+        },
+        "es": {
+          "$ref": "#/$defs/texts"
+        },
+        "ja": {
+          "$ref": "#/$defs/texts"
+        },
+        "ko": {
+          "$ref": "#/$defs/texts"
+        },
+        "zh-cn": {
+          "$ref": "#/$defs/texts"
+        },
+        "zh-tw": {
+          "$ref": "#/$defs/texts"
+        }
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/texts"
+      }
+    }
+  },
+  "if": {
+    "type": "object",
+    "required": ["outline"],
+    "properties": {
+      "outline": {
+        "type": "object",
+        "required": ["shape"],
+        "properties": {
+          "shape": {
+            "const": "circle"
+          }
+        }
+      }
+    }
+  },
+  "then": {
+    "properties": {
+      "headers": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "side": false,
+            "edge": false
+          }
+        }
+      }
+    }
+  },
+  "else": {
+    "if": {
+      "type": "object",
+      "required": ["outline"],
+      "properties": {
+        "outline": {
+          "type": "object",
+          "required": ["shape"],
+          "properties": {
+            "shape": {
+              "const": "polygon"
+            }
+          }
+        }
+      }
+    },
+    "then": {
+      "properties": {
+        "headers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "side": false,
+              "arc": false
+            }
+          }
+        }
+      }
+    },
+    "else": {
+      "properties": {
+        "headers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "edge": false,
+              "arc": false
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "pinId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_+\\-.]+$"
+    },
+    "paramId": {
+      "type": "string",
+      "pattern": "^[a-z][A-Za-z0-9]*$"
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:[.-][a-z0-9]+)*$"
+    },
+    "locale": {
+      "type": "string",
+      "pattern": "^[a-z]{2,3}(?:-[a-z0-9]+)*$"
+    },
+    "point": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "number"
+      }
+    },
+    "i2cAddresses": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 127
+      }
+    },
+    "fact": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0
+        },
+        {
+          "type": "string",
+          "pattern": "^\\$[a-z][A-Za-z0-9]*$"
+        }
+      ]
+    },
+    "pin": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "description": "One pin: what it is electrically and the facts the checker reads. A fact that is not stated yields no finding.",
+      "properties": {
+        "type": {
+          "enum": ["power-out", "power-in", "ground", "out", "in", "io", "open-drain", "analog", "passive", "nc"],
+          "description": "power-out: supplies a rail (a board's 3V3 pad). power-in: needs a supply (a module's VCC). ground. out: an output that always drives. in: an input that never drives. io: a processor pin, input or output as the program says. open-drain: pulls low or lets go (I2C lines, a button to ground). analog: an analog input. passive: no behaviour of its own (a resistor's end, a breadboard hole). nc: must stay unconnected."
+        },
+        "label": {
+          "type": "string",
+          "description": "The pin's name in sentences and lists. The id when absent."
+        },
+        "silk": {
+          "type": "string",
+          "description": "The text printed beside the pad, when it is not the label (a board that prints \"1\" for IO1)."
+        },
+        "volts": {
+          "$ref": "#/$defs/fact",
+          "description": "The level the pin supplies or drives, in volts (power-out, out, io). Or \"$name\": the value of the number parameter of that id on the placed part."
+        },
+        "tolerates": {
+          "$ref": "#/$defs/fact",
+          "description": "The highest voltage the pin withstands, or \"$name\" for a number parameter. When absent a power-in pin takes the maximum of \"needs\"; any other pin is unknown and the voltage check says nothing about it."
+        },
+        "needs": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number"
+          },
+          "description": "power-in: the supply range [minimum volts, maximum volts], the minimum not above the maximum."
+        },
+        "current": {
+          "$ref": "#/$defs/fact",
+          "description": "Milliamps: what a power-out can supply, what a power-in draws. Or \"$name\" for a number parameter."
+        },
+        "role": {
+          "$ref": "#/$defs/name",
+          "description": "A module pin's fixed signal (i2c.sda, uart.tx, pwm.in, digital.out): a key of the rule set's \"signals\"."
+        },
+        "caps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/name"
+          },
+          "description": "A board pin's capabilities (digital, pwm, adc, i2c, uart, spi). A bundled board takes them from its manifest.json when absent."
+        },
+        "gpio": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The processor's GPIO number (boards). A bundled board takes it from its manifest.json when absent."
+        },
+        "firmwareId": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The logical pin id the firmware and the pin dropdowns use (boards). A bundled board takes it from its manifest.json when absent."
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/name"
+          },
+          "description": "Keys of the rule set's \"tags\" (strapping, console, caution, flash): a wire from such a pin to another part gives that tag's finding."
+        },
+        "mustConnect": {
+          "type": "boolean",
+          "description": "The part does not work with this pin left open. A module pin with a \"role\" counts as such unless this is false."
+        },
+        "note": {
+          "type": "string",
+          "description": "A sentence about the pin, shown with it and added to findings that use {a.note}."
+        }
+      }
+    },
+    "pinFacts": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The facts of every pin of this type that does not state its own.",
+      "properties": {
+        "label": {
+          "$ref": "#/$defs/pin/properties/label"
+        },
+        "silk": {
+          "$ref": "#/$defs/pin/properties/silk"
+        },
+        "volts": {
+          "$ref": "#/$defs/pin/properties/volts"
+        },
+        "tolerates": {
+          "$ref": "#/$defs/pin/properties/tolerates"
+        },
+        "needs": {
+          "$ref": "#/$defs/pin/properties/needs"
+        },
+        "current": {
+          "$ref": "#/$defs/pin/properties/current"
+        },
+        "role": {
+          "$ref": "#/$defs/pin/properties/role"
+        },
+        "caps": {
+          "$ref": "#/$defs/pin/properties/caps"
+        },
+        "gpio": {
+          "$ref": "#/$defs/pin/properties/gpio"
+        },
+        "firmwareId": {
+          "$ref": "#/$defs/pin/properties/firmwareId"
+        },
+        "tags": {
+          "$ref": "#/$defs/pin/properties/tags"
+        },
+        "mustConnect": {
+          "$ref": "#/$defs/pin/properties/mustConnect"
+        },
+        "note": {
+          "$ref": "#/$defs/pin/properties/note"
+        }
+      }
+    },
+    "headerId": {
+      "$ref": "#/$defs/pinId",
+      "description": "The row's id, unique in the part (letters, digits, _ + - .)."
+    },
+    "headerPins": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/pinId"
+      },
+      "description": "Pin ids of \"pins\" from the first to the last pad: top to bottom on a left or right side, left to right on top or bottom. Write an id that is a number in quotes."
+    },
+    "headerOffset": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Pitches to skip before the first pad. Without it a row on a side starts one pitch from the corner (or after the row before it on that side), and a row on an edge is centred."
+    },
+    "headerStep": {
+      "type": "number",
+      "minimum": 0.5,
+      "description": "The distance between two pads, in pin pitches (default 1)."
+    },
+    "headerInset": {
+      "type": "number",
+      "minimum": 0,
+      "description": "How far inside the outline the pads sit, in pin pitches (default 0: on the edge)."
+    },
+    "headerUnlabelled": {
+      "type": "boolean",
+      "description": "The pads carry no names: the picture names them (a breadboard's holes)."
+    },
+    "header": {
+      "description": "A row of pads in physical order. Where it sits is said with exactly one of \"side\", \"edge\", \"arc\" or \"at\".",
+      "type": "object",
+      "required": ["id", "pins"],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/headerId"
+        },
+        "pins": {
+          "$ref": "#/$defs/headerPins"
+        }
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/headerOnSide"
+        },
+        {
+          "$ref": "#/$defs/headerOnEdge"
+        },
+        {
+          "$ref": "#/$defs/headerOnArc"
+        },
+        {
+          "$ref": "#/$defs/headerAt"
+        }
+      ]
+    },
+    "headerOnSide": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["side"],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/headerId"
+        },
+        "pins": {
+          "$ref": "#/$defs/headerPins"
+        },
+        "side": {
+          "enum": ["left", "right", "top", "bottom"],
+          "description": "The edge of a rectangular body the row sits on. Rows on one side follow each other in file order."
+        },
+        "offset": {
+          "$ref": "#/$defs/headerOffset"
+        },
+        "step": {
+          "$ref": "#/$defs/headerStep"
+        },
+        "inset": {
+          "$ref": "#/$defs/headerInset"
+        },
+        "unlabelled": {
+          "$ref": "#/$defs/headerUnlabelled"
+        }
+      }
+    },
+    "headerOnEdge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["edge"],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/headerId"
+        },
+        "pins": {
+          "$ref": "#/$defs/headerPins"
+        },
+        "edge": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The edge of a polygon the row sits on: 0 is the edge from the first point to the second. Must be below the number of points."
+        },
+        "offset": {
+          "$ref": "#/$defs/headerOffset"
+        },
+        "step": {
+          "$ref": "#/$defs/headerStep"
+        },
+        "inset": {
+          "$ref": "#/$defs/headerInset"
+        },
+        "unlabelled": {
+          "$ref": "#/$defs/headerUnlabelled"
+        }
+      }
+    },
+    "headerOnArc": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["arc"],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/headerId"
+        },
+        "pins": {
+          "$ref": "#/$defs/headerPins"
+        },
+        "arc": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["from", "to"],
+          "description": "Part of a circular body's rim: the pads are spread evenly, clockwise, from \"from\" to \"to\".",
+          "properties": {
+            "from": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 360,
+              "description": "Where the first pad sits, in degrees clockwise from the top."
+            },
+            "to": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 360,
+              "description": "Where the last pad sits, in degrees clockwise from the top. May be below \"from\": the row then passes the top."
+            }
+          }
+        },
+        "step": {
+          "$ref": "#/$defs/headerStep"
+        },
+        "inset": {
+          "$ref": "#/$defs/headerInset"
+        },
+        "unlabelled": {
+          "$ref": "#/$defs/headerUnlabelled"
+        }
+      }
+    },
+    "headerAt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["at"],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/headerId"
+        },
+        "pins": {
+          "$ref": "#/$defs/headerPins"
+        },
+        "at": {
+          "$ref": "#/$defs/point",
+          "description": "The first pad's place [x, y], in pin pitches from the top left corner of the outline's box. Works on every outline, also for pads inside the body."
+        },
+        "direction": {
+          "enum": ["right", "down", "left", "up"],
+          "description": "Which way the row runs from the first pad (default right)."
+        },
+        "exit": {
+          "enum": ["right", "down", "left", "up", "any"],
+          "description": "Which way wires leave the pads (default: away from the middle of the body). any is for a pad with no body around it (a junction)."
+        },
+        "step": {
+          "$ref": "#/$defs/headerStep"
+        },
+        "unlabelled": {
+          "$ref": "#/$defs/headerUnlabelled"
+        }
+      }
+    },
+    "outlineRect": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "shape": {
+          "const": "rect"
+        },
+        "width": {
+          "type": "number",
+          "minimum": 1,
+          "description": "The body's width in pin pitches. Computed from the pads when absent."
+        },
+        "height": {
+          "type": "number",
+          "minimum": 1,
+          "description": "The body's height in pin pitches. Computed from the pads when absent."
+        }
+      }
+    },
+    "outlineCircle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["diameter"],
+      "properties": {
+        "shape": {
+          "const": "circle"
+        },
+        "diameter": {
+          "type": "number",
+          "minimum": 1,
+          "description": "The body's diameter in pin pitches."
+        }
+      }
+    },
+    "outlinePolygon": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["points"],
+      "properties": {
+        "shape": {
+          "const": "polygon"
+        },
+        "points": {
+          "type": "array",
+          "minItems": 3,
+          "items": {
+            "$ref": "#/$defs/point"
+          },
+          "description": "The corners [x, y] in order, in pin pitches, at least three. Edge 0 runs from the first to the second."
+        }
+      }
+    },
+    "paramLabel": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The name of the input in the details pane, in English. Other languages go in \"i18n\"."
+    },
+    "param": {
+      "description": "A value the user sets on a placed part: a number, a choice or a boolean.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "enum": ["number", "choice", "boolean"],
+          "description": "number takes \"min\", \"max\", \"units\" and \"presets\"; choice takes \"options\"; boolean takes neither."
+        },
+        "label": {
+          "$ref": "#/$defs/paramLabel"
+        }
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/paramNumber"
+        },
+        {
+          "$ref": "#/$defs/paramChoice"
+        },
+        {
+          "$ref": "#/$defs/paramBoolean"
+        }
+      ]
+    },
+    "paramNumber": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "label", "default"],
+      "properties": {
+        "type": {
+          "const": "number"
+        },
+        "label": {
+          "$ref": "#/$defs/paramLabel"
+        },
+        "default": {
+          "type": "number",
+          "description": "The value of a newly placed part, in the base unit. Between \"min\" and \"max\"."
+        },
+        "min": {
+          "type": "number",
+          "description": "The lowest value allowed, in the base unit. Not above \"max\"."
+        },
+        "max": {
+          "type": "number",
+          "description": "The highest value allowed, in the base unit."
+        },
+        "units": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "description": "Unit name to how many base units it is ({ Ω: 1, kΩ: 1000 }). The value is shown in the unit that reads best."
+        },
+        "presets": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "number"
+          },
+          "description": "Values offered as buttons beside the input (a supply's 3.3 and 5), in the base unit."
+        }
+      }
+    },
+    "paramChoice": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "label", "default", "options"],
+      "properties": {
+        "type": {
+          "const": "choice"
+        },
+        "label": {
+          "$ref": "#/$defs/paramLabel"
+        },
+        "default": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The value of a newly placed part. Must be one of \"options\"."
+        },
+        "options": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          },
+          "description": "The values to choose from."
+        }
+      }
+    },
+    "paramBoolean": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "label", "default"],
+      "properties": {
+        "type": {
+          "const": "boolean"
+        },
+        "label": {
+          "$ref": "#/$defs/paramLabel"
+        },
+        "default": {
+          "type": "boolean",
+          "description": "The value of a newly placed part."
+        }
+      }
+    },
+    "control": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "at"],
+      "description": "A key, a lamp or a knob on the part. No wire starts there.",
+      "properties": {
+        "kind": {
+          "enum": ["button", "switch", "led", "knob"],
+          "description": "What it is, for how it is drawn."
+        },
+        "label": {
+          "type": "string",
+          "description": "Its name on the drawing. The id when absent."
+        },
+        "at": {
+          "$ref": "#/$defs/point",
+          "description": "Its place [x, y], in pin pitches from the top left corner of the outline's box."
+        },
+        "gpio": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The processor pin it is wired to on the board, where there is one."
+        },
+        "note": {
+          "type": "string",
+          "description": "A sentence about it."
+        }
+      }
+    },
+    "texts": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The part's texts in one language. What is not given stays as the part states it.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The part's name in this language."
+        },
+        "description": {
+          "type": "string",
+          "description": "The part's description in this language."
+        },
+        "params": {
+          "type": "object",
+          "description": "Parameter id to its label in this language. Every id must be a parameter of \"params\".",
+          "propertyNames": {
+            "$ref": "#/$defs/paramId"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

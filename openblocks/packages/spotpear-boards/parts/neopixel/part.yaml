@@ -1,0 +1,37 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# A WS2812B (NeoPixel) strip or ring. WS2812B figures: 3.5 to 5.3 V supply. The current depends on how many
+# pixels there are (up to about 60 mA each at full white), so none is stated here.
+part: 1
+id: neopixel
+name: NeoPixel
+kind: module
+category: lights
+description: WS2812 LED strip or ring. Every pixel takes its own colour from one data wire.
+art: art.svg
+pack: c3-header-neopixel
+headers:
+  - { id: in, side: left, pins: [GND, VCC, DIN] }
+pins:
+  GND: { type: ground }
+  VCC: { type: power-in, needs: [3.5, 5.3], label: 5V }
+  DIN: { type: in, role: pixel.din }
+# The part in other languages. Machine-drafted on 2026-12-14 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'NeoPixel'
+    description: 'WS2812-LED-Streifen oder -Ring. Jedes Pixel bekommt seine eigene Farbe über eine einzige Datenleitung.'
+  es:
+    name: 'NeoPixel'
+    description: 'Tira o anillo de LED WS2812. Cada píxel recibe su propio color por un solo cable de datos.'
+  ja:
+    name: 'NeoPixel'
+    description: 'WS2812のLEDテープまたはリングです。1本のデータ用ワイヤーで、ピクセルごとに色を変えられます。'
+  ko:
+    name: 'NeoPixel'
+    description: 'WS2812 LED 스트립 또는 링이에요. 데이터 전선 하나로 픽셀마다 다른 색을 낼 수 있어요.'
+  zh-cn:
+    name: 'NeoPixel'
+    description: 'WS2812 LED 灯带或灯环。只用一根数据线，每颗灯珠都能显示自己的颜色。'
+  zh-tw:
+    name: 'NeoPixel'
+    description: 'WS2812 LED 燈條或燈環。只用一條資料線，每顆燈都能顯示自己的顏色。'

@@ -1,0 +1,55 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# A potentiometer as a voltage divider: the wiper gives a voltage between its two ends.
+part: 1
+id: potentiometer
+name: Potentiometer
+kind: passive
+category: input
+description: A knob. Ends to 3.3 V and ground, the middle pin to an analog input.
+art: art.svg
+outline: { shape: rect, width: 6, height: 5 }
+params:
+  resistance:
+    type: number
+    label: Resistance
+    default: 10000
+    min: 0
+    units: { Ω: 1, kΩ: 1000, MΩ: 1000000 }
+headers:
+  - { id: legs, side: bottom, step: 2, pins: [A, W, B] }
+pins:
+  A: { type: passive, label: '1' }
+  W: { type: passive, role: analog.out, label: W }
+  B: { type: passive, label: '2' }
+# The part in other languages. Machine-drafted on 2026-12-14 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Potentiometer'
+    description: 'Ein Drehknopf. Die äußeren Pins an 3,3 V und Masse (GND), der mittlere Pin an einen Analogeingang.'
+    params:
+      resistance: 'Widerstand'
+  es:
+    name: 'Potenciómetro'
+    description: 'Un mando giratorio. Los extremos a 3.3 V y a tierra (GND), el pin del medio a una entrada analógica.'
+    params:
+      resistance: 'Resistencia'
+  ja:
+    name: '可変抵抗'
+    description: 'つまみです。両はしを3.3 VとGNDに、真ん中のピンをアナログ入力につなぎます。'
+    params:
+      resistance: '抵抗値'
+  ko:
+    name: '가변저항'
+    description: '돌리는 손잡이예요. 양쪽 끝은 3.3 V와 GND에, 가운데 핀은 아날로그 입력에 연결해요.'
+    params:
+      resistance: '저항값'
+  zh-cn:
+    name: '电位器'
+    description: '一个旋钮。两端分别接 3.3 V 和地线，中间的引脚接模拟输入。'
+    params:
+      resistance: '阻值'
+  zh-tw:
+    name: '可變電阻'
+    description: '一個旋鈕。兩端分別接 3.3 V 和地線，中間的腳位接類比輸入。'
+    params:
+      resistance: '電阻值'

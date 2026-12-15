@@ -492,39 +492,51 @@ const timeText = (at: number): string => {
 
 /**
  * The tooltip of a block from the report: origin, calls checked, requirements with their reasons, probe outcome
- * and time, one suggested action.
+ * and time, one suggested action. Each line is English, said through `say` (the app's language, `makeTranslator`);
+ * names, versions, marks and addresses stay as they are.
  * @param report - the last report
  * @param opcode - the full opcode (`spotpear_pin_setDigitalOutput`) or hat opcode
+ * @param say - text -> text in the app's language
  * @returns multi-line text, or null when the report does not know the block
  */
-export function blockTooltip(report: CapabilityReport | null, opcode: string): string | null {
+export function blockTooltip(
+  report: CapabilityReport | null,
+  opcode: string,
+  say: (text: string) => string = (text) => text,
+): string | null {
   if (!report || !Object.prototype.hasOwnProperty.call(report.blocks, opcode)) return null
   const block = report.blocks[opcode]
-  const lines: string[] = [`${BADGE_TEXT[block.state]} ${describeState(block.state)}`]
+  const lines: string[] = [`${BADGE_TEXT[block.state]} ${say(describeState(block.state))}`]
   const origin = block.origin
-  lines.push(
-    origin.kind === 'board'
-      ? `From board ${origin.name}${origin.version ? ` (firmware ${origin.version})` : ''}`
-      : `From pack ${origin.name}${origin.version ? ` ${origin.version}` : ''}${origin.url ? `\n  ${origin.url}` : ''}${origin.hash ? `\n  hash ${origin.hash.slice(0, 12)}…` : ''}`,
-  )
+  if (origin.kind === 'board') {
+    lines.push(say(`From board ${origin.name}${origin.version ? ` (firmware ${origin.version})` : ''}`))
+  } else {
+    lines.push(say(`From pack ${say(origin.name)}${origin.version ? ` ${origin.version}` : ''}`))
+    if (origin.url) lines.push(`  ${origin.url}`)
+    if (origin.hash) lines.push(`  hash ${origin.hash.slice(0, 12)}…`)
+  }
   if (block.calls.length) {
     lines.push(
-      `Calls (${report.api.source === 'live' ? `board API ${report.api.boardVersion}` : report.api.source === 'manifest' ? `manifest API ${report.api.manifestVersion}` : 'no API'}):`,
+      say(
+        `Calls (${report.api.source === 'live' ? `board API ${report.api.boardVersion}` : report.api.source === 'manifest' ? `manifest API ${report.api.manifestVersion}` : 'no API'}):`,
+      ),
     )
     for (const call of block.calls)
-      lines.push(`  ${call.ok ? '✓' : '✗'} ${call.name}()${call.ok ? '' : ` — ${call.detail ?? 'missing'}`}`)
+      lines.push(`  ${call.ok ? '✓' : '✗'} ${call.name}()${call.ok ? '' : ` — ${say(call.detail ?? 'missing')}`}`)
   }
   if (block.requirements.length) {
-    lines.push('Requires:')
+    lines.push(say('Requires:'))
     for (const feature of block.requirements) {
       const reason = block.reasons.find((r) => r.kind === 'feature' && r.requirement === feature)
-      lines.push(`  ${reason ? '✗' : '✓'} ${feature}${reason ? ` — ${reason.text}` : ''}`)
+      lines.push(`  ${reason ? '✗' : '✓'} ${feature}${reason ? ` — ${say(reason.text)}` : ''}`)
     }
   }
   const peripheralReasons = block.reasons.filter((r) => r.kind === 'peripheral')
   if (peripheralReasons.length) {
     lines.push(
-      `Peripherals${report.probe ? ` (probed ${timeText(report.probe.at)}${report.probe.ms !== undefined ? `, ${report.probe.ms} ms` : ''})` : ' (not probed)'}:`,
+      say(
+        `Peripherals${report.probe ? ` (probed ${timeText(report.probe.at)}${report.probe.ms !== undefined ? `, ${report.probe.ms} ms` : ''})` : ' (not probed)'}:`,
+      ),
     )
     for (const reason of peripheralReasons) {
       const has = (o: object, k: string): boolean => Object.prototype.hasOwnProperty.call(o, k)
@@ -533,14 +545,14 @@ export function blockTooltip(report: CapabilityReport | null, opcode: string): s
         has(report.packs, block.origin.id) && has(report.packs[block.origin.id].peripherals, peripheralId)
           ? report.packs[block.origin.id].peripherals[peripheralId].state
           : 'unknown'
-      lines.push(`  ${BADGE_TEXT[state]} ${reason.text}`)
+      lines.push(`  ${BADGE_TEXT[state]} ${say(reason.text)}`)
     }
   }
   for (const reason of block.reasons) {
     if (reason.kind === 'feature' || reason.kind === 'peripheral' || reason.kind === 'call') continue
-    lines.push(reason.text)
+    lines.push(say(reason.text))
   }
-  lines.push(ACTIONS[block.state])
+  lines.push(say(ACTIONS[block.state]))
   return lines.join('\n')
 }
 

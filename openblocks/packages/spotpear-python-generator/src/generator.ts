@@ -58,6 +58,17 @@ export interface PythonGeneratorOptions {
   boards?: BoardDefinition[]
 }
 
+/** What the wiring diagram contributes to a program (`computeWiredPinPlan` and `codeWiring` of the boards package). */
+export interface GeneratorWiring {
+  /**
+   * Part reference (`@servo-1:SIG`, the value a pin menu stores for a placed part) -> the board pin it is wired
+   * to, as the menu would give it; null while the part is not wired to the board.
+   */
+  pins: Readonly<Record<string, string | null>>
+  /** The enable blocks the wiring stands in for (a bus the wires imply): the block type and its argument texts. */
+  engines: readonly { type: string; fields: Readonly<Record<string, string | null>> }[]
+}
+
 /**
  * A configured Python generator: Blockly 12's `CodeGenerator` plus the members the old `Blockly.Python` had.
  *
@@ -66,6 +77,11 @@ export interface PythonGeneratorOptions {
  * generated.
  */
 export interface PythonGenerator extends CodeGenerator, OrderAliases {
+  /**
+   * The project's wiring as the program needs it; null (the default) for a project without a diagram. Set it
+   * before `workspaceToCode`.
+   */
+  wiring: GeneratorWiring | null
   /** The Blockly namespace this generator was built against. */
   Blockly: BlocklyNamespace
   /** The order enum, for convenience. */
@@ -252,6 +268,7 @@ function definePythonGeneratorClass(Blockly: BlocklyNamespace): PythonGeneratorC
     declare legacyVariant: LegacyVariant
     declare firstLoop: boolean
     declare beginHatTypes: Set<string>
+    wiring: GeneratorWiring | null = null
     declare nameDB_: Names
     declare imports_: Bucket
     declare customFunctions_: Bucket
@@ -355,6 +372,17 @@ function definePythonGeneratorClass(Blockly: BlocklyNamespace): PythonGeneratorC
      * @returns Completed code.
      */
     finish(code: string): string {
+      // The engines of the buses the wiring implies, through the handler of their enable block: it reads the
+      // arguments as fields, so a stand-in with the texts is all it needs.
+      for (const engine of this.wiring?.engines ?? []) {
+        const handler = this.forBlock[engine.type] as PythonBlockHandler | undefined
+        const standIn = {
+          type: engine.type,
+          getFieldValue: (name: string): string | null => engine.fields[name] ?? null,
+          getInput: (): null => null,
+        }
+        handler?.(standIn as unknown as Block, this)
+      }
       const imports = Object.values(this.imports_)
       const customFunctions = Object.values(this.customFunctions_)
       const libraries = Object.values(this.libraries_)

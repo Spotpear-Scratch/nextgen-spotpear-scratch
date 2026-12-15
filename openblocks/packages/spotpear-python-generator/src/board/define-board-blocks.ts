@@ -8,6 +8,7 @@ import type {
   BoardMenuItem,
   BoardPython,
 } from '@spotpear/boards'
+import { parsePartReference } from '@spotpear/boards'
 import type { Block } from 'blockly/core'
 import type { PythonBlockHandler, PythonGenerator } from '../generator'
 import { PyOrder } from '../order'
@@ -144,7 +145,8 @@ function blockHandler(block: BoardBlock, category: BoardCategory): PythonBlockHa
  * Menu shadow blocks (menus with `acceptReporters`) report the selected value: as written for pins, numbers and
  * item values that are Python already; as a Python string literal for the `project:` menus (sprite, costume and
  * sound names), so `sprite_create(${NAME}, ...)` reads `sprite_create('Sprite1', ...)` from the menu and
- * `sprite_create(name, ...)` from a variable dropped on it.
+ * `sprite_create(name, ...)` from a variable dropped on it. A pin menu that holds a placed part (`@servo-1:SIG`)
+ * reports the board pin the part is wired to (`gen.wiring`).
  * @param menuName - the menu name, which is also the shadow block's field name
  * @param quote - whether the value is a name to quote
  * @returns a handler reporting the field's value at ATOMIC precedence
@@ -152,7 +154,10 @@ function blockHandler(block: BoardBlock, category: BoardCategory): PythonBlockHa
 function menuHandler(menuName: string, quote: boolean): PythonBlockHandler {
   return (block, gen) => {
     const value: unknown = block.getFieldValue(menuName)
-    const text = typeof value === 'string' ? value : ''
+    let text = typeof value === 'string' ? value : ''
+    // A placed part chosen from a pin menu: the pin it is wired to now. `None` while it is not wired, so that
+    // no `${PIN=1}` default stands in for it (the pin plan stops the upload and says which part).
+    if (parsePartReference(text)) text = gen.wiring?.pins[text] ?? 'None'
     return [quote ? gen.quote_(text) : text, PyOrder.ATOMIC]
   }
 }

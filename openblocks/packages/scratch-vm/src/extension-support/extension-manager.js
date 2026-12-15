@@ -205,6 +205,16 @@ class ExtensionManager {
     }
 
     /**
+     * OpenBlock / SpotPear: the object of the loaded device (its `getInfo()` and menu methods).
+     * @returns {?object} the device, or null when none is loaded
+     */
+    loadedDeviceObject () {
+        const {deviceId} = this.runtime.getDevice();
+        if (!deviceId || !this._loadedDevice.has(deviceId)) return null;
+        return dispatch.services[this._loadedDevice.get(deviceId)] || null;
+    }
+
+    /**
      * Unload the current device, if any.
      */
     clearDevice () {
@@ -316,10 +326,11 @@ class ExtensionManager {
 
     /**
      * Regenerate blockinfo for any loaded extensions
+     * @param {boolean} [deviceOnly] - OpenBlock / SpotPear: only for the loaded device
      * @returns {Promise} resolved once all the extensions have been reinitialized
      */
-    refreshBlocks () {
-        const allServiceNames = Array.from(this._loadedExtensions.values())
+    refreshBlocks (deviceOnly = false) {
+        const allServiceNames = (deviceOnly ? [] : Array.from(this._loadedExtensions.values()))
             .concat(Array.from(this._loadedDevice.values()));
         const allPromises = allServiceNames.map(serviceName =>
             dispatch.call(serviceName, 'getInfo')
@@ -526,6 +537,11 @@ class ExtensionManager {
         const editingTargetID = editingTarget ? editingTarget.id : null;
         const extensionMessageContext = this.runtime.makeMessageContextForTarget(editingTarget);
 
+        // OpenBlock / SpotPear: a board's menus are written in English and said in the app's language here
+        // ("none", "Servo 1 (not on the diagram)"); pin and part names have no translation and stay.
+        const say = extensionObject === this.loadedDeviceObject() && this.runtime.sayText ?
+            this.runtime.sayText : (text => text);
+
         // TODO: Fix this to use dispatch.call when extensions are running in workers.
         const menuFunc = extensionObject[menuItemFunctionName];
         const menuItems = menuFunc.call(extensionObject, editingTargetID).map(
@@ -534,7 +550,7 @@ class ExtensionManager {
                 switch (typeof item) {
                 case 'object':
                     return [
-                        maybeFormatMessage(item.text, extensionMessageContext),
+                        say(maybeFormatMessage(item.text, extensionMessageContext)),
                         item.value
                     ];
                 case 'string':

@@ -6,6 +6,7 @@
  * board's blocks.json (`defineBoardBlocks`) the first time code is generated for that board.
  */
 import {defineBoardBlocks, requireApiVersion} from '@spotpear/python-generator';
+import {wiringForGenerator} from './spotpear-pin-plan';
 import {DeviceType} from './device';
 
 let pythonGenerator = null;
@@ -108,6 +109,8 @@ const workspaceToCode = (ScratchBlocks, workspace, deviceType, vm = null, device
         const gen = getPythonGenerator(ScratchBlocks);
         if (gen) {
             ensureBoardBlocks(gen, vm, deviceId);
+            // The wiring diagram: the pin behind every part a block names, the buses the wires imply.
+            gen.wiring = vm ? wiringForGenerator(workspace, vm) : null;
             return gen.workspaceToCode(workspace);
         }
         return '# Python generator not available in this build\n';

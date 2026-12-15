@@ -1,0 +1,56 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# A supply besides the board's own: a bench supply, a battery pack, a USB power bank.
+part: 1
+id: power-supply
+name: Power supply
+kind: module
+category: power
+description: A separate supply for motors or lights. Join its ground to the board's ground.
+art: art.svg
+outline: { shape: rect, width: 6, height: 4 }
+params:
+  voltage:
+    type: number
+    label: Voltage
+    default: 5
+    min: 0
+    max: 48
+    units: { V: 1 }
+    presets: [3.3, 5]
+headers:
+  - { id: out, side: right, pins: [V+, GND] }
+pins:
+  V+: { type: power-out, volts: $voltage, label: + }
+  GND: { type: ground, label: '-' }
+# The part in other languages. Machine-drafted on 2026-12-14 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Stromversorgung'
+    description: 'Eine eigene Stromversorgung für Motoren oder Lichter. Verbinde ihre Masse (GND) mit der Masse des Boards.'
+    params:
+      voltage: 'Spannung'
+  es:
+    name: 'Fuente de alimentación'
+    description: 'Una fuente de alimentación aparte para motores o luces. Une su tierra (GND) con la tierra de la placa.'
+    params:
+      voltage: 'Voltaje'
+  ja:
+    name: '電源'
+    description: 'モーターやライト用の別の電源です。電源のGNDをボードのGNDにつないでください。'
+    params:
+      voltage: '電圧'
+  ko:
+    name: '전원'
+    description: '모터나 조명에 쓰는 별도 전원이에요. 전원의 GND를 보드의 GND에 연결하세요.'
+    params:
+      voltage: '전압'
+  zh-cn:
+    name: '电源'
+    description: '给电机或灯单独供电的电源。要把它的地线和开发板的地线接在一起。'
+    params:
+      voltage: '电压'
+  zh-tw:
+    name: '電源'
+    description: '替馬達或燈另外供電的電源。要把它的地線和開發板的地線接在一起。'
+    params:
+      voltage: '電壓'

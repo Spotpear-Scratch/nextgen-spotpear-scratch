@@ -1,0 +1,308 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# A mini breadboard (170 holes): the five holes of a column half are one wire; the two halves are not joined
+# across the middle groove. Column 1 is on the left, rows a to e above the groove and f to j below it.
+part: 1
+id: breadboard
+name: Breadboard
+kind: passive
+category: prototyping
+description: 170 holes. The five holes above or below the groove in one column are joined.
+art: art.svg
+outline: { shape: rect, width: 18, height: 12 }
+headers:
+  - {
+      id: a,
+      at: [1, 1],
+      exit: up,
+      unlabelled: true,
+      pins: [a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17],
+    }
+  - {
+      id: b,
+      at: [1, 2],
+      exit: up,
+      unlabelled: true,
+      pins: [b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15, b16, b17],
+    }
+  - {
+      id: c,
+      at: [1, 3],
+      exit: up,
+      unlabelled: true,
+      pins: [c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14, c15, c16, c17],
+    }
+  - {
+      id: d,
+      at: [1, 4],
+      exit: up,
+      unlabelled: true,
+      pins: [d1, d2, d3, d4, d5, d6, d7, d8, d9, d10, d11, d12, d13, d14, d15, d16, d17],
+    }
+  - {
+      id: e,
+      at: [1, 5],
+      exit: up,
+      unlabelled: true,
+      pins: [e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11, e12, e13, e14, e15, e16, e17],
+    }
+  - {
+      id: f,
+      at: [1, 7],
+      exit: down,
+      unlabelled: true,
+      pins: [f1, f2, f3, f4, f5, f6, f7, f8, f9, f10, f11, f12, f13, f14, f15, f16, f17],
+    }
+  - {
+      id: g,
+      at: [1, 8],
+      exit: down,
+      unlabelled: true,
+      pins: [g1, g2, g3, g4, g5, g6, g7, g8, g9, g10, g11, g12, g13, g14, g15, g16, g17],
+    }
+  - {
+      id: h,
+      at: [1, 9],
+      exit: down,
+      unlabelled: true,
+      pins: [h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17],
+    }
+  - {
+      id: i,
+      at: [1, 10],
+      exit: down,
+      unlabelled: true,
+      pins: [i1, i2, i3, i4, i5, i6, i7, i8, i9, i10, i11, i12, i13, i14, i15, i16, i17],
+    }
+  - {
+      id: j,
+      at: [1, 11],
+      exit: down,
+      unlabelled: true,
+      pins: [j1, j2, j3, j4, j5, j6, j7, j8, j9, j10, j11, j12, j13, j14, j15, j16, j17],
+    }
+pins:
+  a1: { type: passive }
+  a2: { type: passive }
+  a3: { type: passive }
+  a4: { type: passive }
+  a5: { type: passive }
+  a6: { type: passive }
+  a7: { type: passive }
+  a8: { type: passive }
+  a9: { type: passive }
+  a10: { type: passive }
+  a11: { type: passive }
+  a12: { type: passive }
+  a13: { type: passive }
+  a14: { type: passive }
+  a15: { type: passive }
+  a16: { type: passive }
+  a17: { type: passive }
+  b1: { type: passive }
+  b2: { type: passive }
+  b3: { type: passive }
+  b4: { type: passive }
+  b5: { type: passive }
+  b6: { type: passive }
+  b7: { type: passive }
+  b8: { type: passive }
+  b9: { type: passive }
+  b10: { type: passive }
+  b11: { type: passive }
+  b12: { type: passive }
+  b13: { type: passive }
+  b14: { type: passive }
+  b15: { type: passive }
+  b16: { type: passive }
+  b17: { type: passive }
+  c1: { type: passive }
+  c2: { type: passive }
+  c3: { type: passive }
+  c4: { type: passive }
+  c5: { type: passive }
+  c6: { type: passive }
+  c7: { type: passive }
+  c8: { type: passive }
+  c9: { type: passive }
+  c10: { type: passive }
+  c11: { type: passive }
+  c12: { type: passive }
+  c13: { type: passive }
+  c14: { type: passive }
+  c15: { type: passive }
+  c16: { type: passive }
+  c17: { type: passive }
+  d1: { type: passive }
+  d2: { type: passive }
+  d3: { type: passive }
+  d4: { type: passive }
+  d5: { type: passive }
+  d6: { type: passive }
+  d7: { type: passive }
+  d8: { type: passive }
+  d9: { type: passive }
+  d10: { type: passive }
+  d11: { type: passive }
+  d12: { type: passive }
+  d13: { type: passive }
+  d14: { type: passive }
+  d15: { type: passive }
+  d16: { type: passive }
+  d17: { type: passive }
+  e1: { type: passive }
+  e2: { type: passive }
+  e3: { type: passive }
+  e4: { type: passive }
+  e5: { type: passive }
+  e6: { type: passive }
+  e7: { type: passive }
+  e8: { type: passive }
+  e9: { type: passive }
+  e10: { type: passive }
+  e11: { type: passive }
+  e12: { type: passive }
+  e13: { type: passive }
+  e14: { type: passive }
+  e15: { type: passive }
+  e16: { type: passive }
+  e17: { type: passive }
+  f1: { type: passive }
+  f2: { type: passive }
+  f3: { type: passive }
+  f4: { type: passive }
+  f5: { type: passive }
+  f6: { type: passive }
+  f7: { type: passive }
+  f8: { type: passive }
+  f9: { type: passive }
+  f10: { type: passive }
+  f11: { type: passive }
+  f12: { type: passive }
+  f13: { type: passive }
+  f14: { type: passive }
+  f15: { type: passive }
+  f16: { type: passive }
+  f17: { type: passive }
+  g1: { type: passive }
+  g2: { type: passive }
+  g3: { type: passive }
+  g4: { type: passive }
+  g5: { type: passive }
+  g6: { type: passive }
+  g7: { type: passive }
+  g8: { type: passive }
+  g9: { type: passive }
+  g10: { type: passive }
+  g11: { type: passive }
+  g12: { type: passive }
+  g13: { type: passive }
+  g14: { type: passive }
+  g15: { type: passive }
+  g16: { type: passive }
+  g17: { type: passive }
+  h1: { type: passive }
+  h2: { type: passive }
+  h3: { type: passive }
+  h4: { type: passive }
+  h5: { type: passive }
+  h6: { type: passive }
+  h7: { type: passive }
+  h8: { type: passive }
+  h9: { type: passive }
+  h10: { type: passive }
+  h11: { type: passive }
+  h12: { type: passive }
+  h13: { type: passive }
+  h14: { type: passive }
+  h15: { type: passive }
+  h16: { type: passive }
+  h17: { type: passive }
+  i1: { type: passive }
+  i2: { type: passive }
+  i3: { type: passive }
+  i4: { type: passive }
+  i5: { type: passive }
+  i6: { type: passive }
+  i7: { type: passive }
+  i8: { type: passive }
+  i9: { type: passive }
+  i10: { type: passive }
+  i11: { type: passive }
+  i12: { type: passive }
+  i13: { type: passive }
+  i14: { type: passive }
+  i15: { type: passive }
+  i16: { type: passive }
+  i17: { type: passive }
+  j1: { type: passive }
+  j2: { type: passive }
+  j3: { type: passive }
+  j4: { type: passive }
+  j5: { type: passive }
+  j6: { type: passive }
+  j7: { type: passive }
+  j8: { type: passive }
+  j9: { type: passive }
+  j10: { type: passive }
+  j11: { type: passive }
+  j12: { type: passive }
+  j13: { type: passive }
+  j14: { type: passive }
+  j15: { type: passive }
+  j16: { type: passive }
+  j17: { type: passive }
+internal:
+  - [a1, b1, c1, d1, e1]
+  - [f1, g1, h1, i1, j1]
+  - [a2, b2, c2, d2, e2]
+  - [f2, g2, h2, i2, j2]
+  - [a3, b3, c3, d3, e3]
+  - [f3, g3, h3, i3, j3]
+  - [a4, b4, c4, d4, e4]
+  - [f4, g4, h4, i4, j4]
+  - [a5, b5, c5, d5, e5]
+  - [f5, g5, h5, i5, j5]
+  - [a6, b6, c6, d6, e6]
+  - [f6, g6, h6, i6, j6]
+  - [a7, b7, c7, d7, e7]
+  - [f7, g7, h7, i7, j7]
+  - [a8, b8, c8, d8, e8]
+  - [f8, g8, h8, i8, j8]
+  - [a9, b9, c9, d9, e9]
+  - [f9, g9, h9, i9, j9]
+  - [a10, b10, c10, d10, e10]
+  - [f10, g10, h10, i10, j10]
+  - [a11, b11, c11, d11, e11]
+  - [f11, g11, h11, i11, j11]
+  - [a12, b12, c12, d12, e12]
+  - [f12, g12, h12, i12, j12]
+  - [a13, b13, c13, d13, e13]
+  - [f13, g13, h13, i13, j13]
+  - [a14, b14, c14, d14, e14]
+  - [f14, g14, h14, i14, j14]
+  - [a15, b15, c15, d15, e15]
+  - [f15, g15, h15, i15, j15]
+  - [a16, b16, c16, d16, e16]
+  - [f16, g16, h16, i16, j16]
+  - [a17, b17, c17, d17, e17]
+  - [f17, g17, h17, i17, j17]
+# The part in other languages. Machine-drafted on 2026-12-14 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Steckbrett'
+    description: '170 Löcher. Die fünf Löcher einer Spalte über oder unter der Rille sind miteinander verbunden.'
+  es:
+    name: 'Protoboard'
+    description: '170 agujeros. Los cinco agujeros de una columna, por encima o por debajo de la ranura, están unidos.'
+  ja:
+    name: 'ブレッドボード'
+    description: '穴は170個。みぞの上または下にある縦1列の5つの穴は、中でつながっています。'
+  ko:
+    name: '브레드보드'
+    description: '구멍 170개. 홈 위쪽이나 아래쪽의 세로 한 줄 구멍 5개는 서로 연결되어 있어요.'
+  zh-cn:
+    name: '面包板'
+    description: '170 个孔。同一列里，凹槽上方或下方的五个孔是连通的。'
+  zh-tw:
+    name: '麵包板'
+    description: '170 個孔。同一直排裡，凹槽上方或下方的五個孔是相通的。'
