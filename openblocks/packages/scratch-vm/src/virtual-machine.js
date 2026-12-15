@@ -335,7 +335,8 @@ class VirtualMachine extends EventEmitter {
      * Tell the specified extension to scan for a peripheral.
      * @param {string} extensionId - the id of the extension or device.
      * @param {boolean} [listAll] - whether to list every connectable port rather than only known devices.
-     * @param {object} [options] - OpenBlock / SpotPear: `{reusePort}`, reuse the last port (connect flow decision 21).
+     * @param {object} [options] - OpenBlock / SpotPear: `{reusePort}`, reuse the last port (connect flow decision 21);
+     * `{transport}`, how the person chose to connect (`serial`, `usb`, `ble`).
      */
     scanForPeripheral (extensionId, listAll, options) {
         this.runtime.scanForPeripheral(extensionId, listAll, options); // OpenBlock / SpotPear: options

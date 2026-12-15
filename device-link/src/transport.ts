@@ -3,9 +3,10 @@
  *
  *   native `navigator.serial` → WebUSB polyfill (Android) → `@spotpear/web-serial-ble` (Web Bluetooth)
  *
- * `?transport=serial|usb|ble` or `localStorage['spotpear.transport']` overrides the automatic choice.
+ * `?transport=serial|usb|ble` or `localStorage['spotpear.transport']` overrides the automatic choice, and a
+ * caller that asked the person (the connect dialog's "USB cable" or "Bluetooth") names the transport outright.
  */
-import { serial as bleSerial } from '@spotpear/web-serial-ble'
+import { serial as bleSerial, type BridgeInfo } from '@spotpear/web-serial-ble'
 import { serial as usbSerial } from 'web-serial-polyfill'
 
 export type TransportKind = 'serial' | 'usb' | 'ble'
@@ -102,10 +103,6 @@ export async function detectTransportEnv(): Promise<TransportEnv> {
   return env
 }
 
-/**
- * Pick the Web Serial implementation for this browser.
- * @returns The native `navigator.serial`, the WebUSB polyfill, or the BLE polyfill.
- */
 let currentTransport: TransportKind | null = null
 
 /**
@@ -116,9 +113,17 @@ export function getCurrentTransport(): TransportKind | null {
   return currentTransport
 }
 
-export async function selectSerialApi(): Promise<Serial> {
+/**
+ * Pick the Web Serial implementation for this browser.
+ * @param kind The transport to use (the person chose it); without it the browser's capabilities decide.
+ * @returns The native `navigator.serial`, the WebUSB polyfill, or the BLE polyfill.
+ */
+export async function selectSerialApi(kind?: TransportKind | null): Promise<Serial> {
   const env = await detectTransportEnv()
-  const transport = selectTransport(env)
+  const transport = kind ? selectTransport({ ...env, preference: kind }) : selectTransport(env)
+  if (kind && transport !== kind) {
+    throw new TransportUnavailableError(`This browser cannot connect by ${kind === 'ble' ? 'Bluetooth' : 'USB'}`)
+  }
   currentTransport = transport
   if (transport === 'serial') return navigator.serial
   if (transport === 'usb') return usbSerial as unknown as Serial
@@ -129,11 +134,37 @@ export async function selectSerialApi(): Promise<Serial> {
 /**
  * Ask the user for a port through the selected transport.
  * @param options Web Serial request options (filters).
+ * @param kind The transport the person chose; without it the browser's capabilities decide.
  * @returns The chosen port, not yet open.
  */
-export async function requestPort(options?: SerialPortRequestOptions): Promise<SerialPort> {
-  const api = await selectSerialApi()
+export async function requestPort(
+  options?: SerialPortRequestOptions,
+  kind?: TransportKind | null,
+): Promise<SerialPort> {
+  const api = await selectSerialApi(kind)
   return api.requestPort(options)
+}
+
+/** How a port reaches the board: the transport, and for Bluetooth whether a bridge sits in between. */
+export interface ConnectionInfo {
+  transport: TransportKind
+  /** Bluetooth only: `direct` when the board runs the BLE serial service itself, `bridge` through a bridge. */
+  bluetooth: { via: 'direct' | 'bridge'; name: string | null } | null
+}
+
+/**
+ * How an open port reaches the board.
+ * @param port The open port.
+ * @param transport The transport it was opened through (`getCurrentTransport()` when not given).
+ * @returns The transport and, over Bluetooth, the route and the device's name.
+ */
+export function describeConnection(port: SerialPort, transport?: TransportKind | null): ConnectionInfo {
+  const kind = transport ?? currentTransport ?? 'serial'
+  if (kind !== 'ble') return { transport: kind, bluetooth: null }
+  const bridge = (port as { getBridgeInfo?: () => BridgeInfo | null }).getBridgeInfo?.() ?? null
+  // The Nordic UART Service has no INFO: it is a board's own service (no reset lines to drive).
+  const via = bridge?.info?.mode === 'bridge' ? 'bridge' : 'direct'
+  return { transport: kind, bluetooth: { via, name: bridge?.deviceName ?? null } }
 }
 
 /**
@@ -143,7 +174,8 @@ export async function requestPort(options?: SerialPortRequestOptions): Promise<S
  * @returns The same object when it is still listed, else one whose USB ids match, else null.
  */
 export async function reacquirePort(previous: SerialPort | null | undefined): Promise<SerialPort | null> {
-  const api = await selectSerialApi()
+  // The same transport as the port was opened through: a Bluetooth board is not looked for among the USB ports.
+  const api = await selectSerialApi(currentTransport)
   const ports = await api.getPorts()
   if (previous && ports.includes(previous)) return previous
   if (!previous) return ports.length === 1 ? ports[0] : null

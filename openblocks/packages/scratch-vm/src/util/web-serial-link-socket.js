@@ -88,13 +88,13 @@ const deviceLink = () => {
 
 /**
  * One line naming the transport and the port for the hardware console, so a failing connection says what
- * it was talking to (Web Serial vs the WebUSB / BLE polyfills, USB vendor:product).
+ * it was talking to (Web Serial vs the WebUSB / BLE polyfills, USB vendor:product, a Bluetooth bridge).
  * @param {SerialPort} port - the port just opened.
- * @returns {string} e.g. `serial, USB 303a:1001`.
+ * @param {object} connection - device-link `describeConnection(port)`.
+ * @returns {string} e.g. `serial, USB 303a:1001` or `ble, direct SpotPear-BOX-3F2A`.
  */
-const describePort = port => {
-    const {getCurrentTransport} = deviceLink();
-    const transport = (getCurrentTransport && getCurrentTransport()) || 'serial';
+const describePort = (port, connection) => {
+    const {transport, bluetooth} = connection;
     let info = {};
     try {
         info = (port && port.getInfo && port.getInfo()) || {};
@@ -105,7 +105,8 @@ const describePort = port => {
     const usb = hex(info.usbVendorId) && hex(info.usbProductId) ?
         `USB ${hex(info.usbVendorId)}:${hex(info.usbProductId)}` :
         null;
-    return [transport, usb, info.bluetoothServiceClassId ? 'BLE' : null].filter(x => x).join(', ');
+    const ble = bluetooth ? [bluetooth.via, bluetooth.name].filter(x => x).join(' ') : null;
+    return [transport, usb, ble].filter(x => x).join(', ');
 };
 
 /**
@@ -196,6 +197,8 @@ class WebSerialLinkSocket {
         // actually perform; built at the first scan, kept while the board stays the same.
         this._capabilities = null;
         this._compatibility = null;
+        /** How the open port reaches the board (device-link `describeConnection`); null before a port is open. */
+        this._connection = null;
         this._uploadAbort = null;
         // Uploads and file operations run one at a time, in request order.
         this._queue = Promise.resolve();
@@ -238,7 +241,8 @@ class WebSerialLinkSocket {
 
     /**
      * Replace the port chooser (the transport's `requestPort()`) for tests.
-     * @param {?function(): Promise<SerialPort>} fn - returns the port to use; null restores the default.
+     * @param {?function({transport: ?string}): Promise<SerialPort>} fn - returns the port to use, given the transport
+     * the person chose; null restores the default.
      */
     static setPortProviderForTests (fn) {
         portProvider = fn;
@@ -288,7 +292,8 @@ class WebSerialLinkSocket {
     /**
      * Open the socket: ask for a port and open a session on it.
      * @param {object} [options] - `reusePort`: take the port the last session used when it is still granted and
-     * present, matched by its USB ids after a reset, and ask Chrome only when it is gone (decision 21).
+     * present, matched by its USB ids after a reset, and ask Chrome only when it is gone (decision 21);
+     * `transport`: `serial`, `usb` or `ble`, the way the person chose to connect (null: the browser decides).
      */
     open (options = {}) {
         if (!(this._onOpen && this._onClose && this._onError && this._handleMessage)) {
@@ -379,21 +384,25 @@ class WebSerialLinkSocket {
      * Ask the user for a port (or take the injected one), open a session on it and report `open`.
      */
     async _openSession (options = {}) {
-        const {requestPort, reacquirePort} = deviceLink();
+        const {describeConnection, requestPort, reacquirePort} = deviceLink();
         // One scan at a time on the port: wait for the previous socket to release it (decision 16).
         await portRelease;
+        const transport = options.transport || null;
         let port = null;
         if (portProvider) {
-            port = await portProvider();
+            port = await portProvider({transport});
         } else {
             if (options.reusePort && lastPort) port = await reacquirePort(lastPort).catch(() => null);
-            if (!port) port = await requestPort();
+            if (!port) port = await requestPort({}, transport);
         }
         // Closed while the chooser was up (the dialog went away): leave the port alone and report nothing.
         if (this._closeRequested) return;
         this._createSession(port);
         await this._session.open();
-        this._uploadStdout(`[link] port open: ${describePort(port)}\n`);
+        // How the board is reached (a Bluetooth bridge, or the board itself): the connect dialog shows it and
+        // knows from it whether the board software can be installed over this connection.
+        this._connection = describeConnection(port, transport);
+        this._uploadStdout(`[link] port open: ${describePort(port, this._connection)}\n`);
         this._onOpen();
     }
 
@@ -444,7 +453,7 @@ class WebSerialLinkSocket {
         this._createSession(port);
         await this._session.open();
         this._closed = false;
-        this._uploadStdout(`[link] reconnected: ${describePort(port)}\n`);
+        this._uploadStdout(`[link] reconnected: ${describePort(port, this._connection)}\n`);
     }
 
     /**
@@ -696,7 +705,7 @@ class WebSerialLinkSocket {
     _reportBoard (name) {
         this._notify('didDiscoverPeripheral', {peripheralId: DISCOVERED_PERIPHERAL_ID, name, rssi: -70});
         this._notify('boardCompatibility', Object.assign({peripheralId: DISCOVERED_PERIPHERAL_ID, name},
-            this._compatibility));
+            this._compatibility, {connection: this._connection}));
     }
 
     /**
