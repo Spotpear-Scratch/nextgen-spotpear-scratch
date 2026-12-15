@@ -30,7 +30,10 @@ const webBuilder = new ScratchWebpackConfigBuilder(common)
         },
         resolve: {
             fallback: {
-                Buffer: require.resolve('buffer/')
+                Buffer: require.resolve('buffer/'),
+                // dapjs (the micro:bit's DAPLink flasher, through device-link) requires 'buffer';
+                // device-link lies outside openblocks/, so it would not be found from there
+                buffer: require.resolve('buffer/')
             }
         },
         output: {
