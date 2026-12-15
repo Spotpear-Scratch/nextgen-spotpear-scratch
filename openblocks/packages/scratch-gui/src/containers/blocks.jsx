@@ -102,6 +102,7 @@ class Blocks extends React.Component {
             'onBlockGlowOn',
             'onBlockGlowOff',
             'handleMonitorsUpdate',
+            'defineCategoryBlocks',
             'handleExtensionAdded',
             'handleBlocksInfoUpdate',
             'handleDeviceExtensionAdded',
@@ -277,6 +278,10 @@ class Blocks extends React.Component {
         // Code editor was re-locked -> regenerate code from blocks
         if (this.props.isCodeEditorLocked && this.props.isCodeEditorLocked !== prevProps.isCodeEditorLocked) {
             this.onCodeNeedUpdate();
+        }
+        // OpenBlock / SpotPear: another board -> its Python
+        if (this.props.deviceId !== prevProps.deviceId) {
+            this.onCodeNeedUpdateDebounced();
         }
 
         // Only rerender the toolbox when the blocks are visible and the xml is
@@ -556,6 +561,13 @@ class Blocks extends React.Component {
             this.onWorkspaceMetricsChange();
         }
 
+        // OpenBlock / SpotPear: blocks of another board (kept by a change of board) are drawn with their own
+        // definitions; they are registered nowhere, so the toolbox does not offer them.
+        this.props.vm.otherBoardsInProject().forEach(({deviceId, categories}) => {
+            defineDeviceScratchBlocks(this.ScratchBlocks, this.props.vm, deviceId);
+            categories.forEach(categoryInfo => this.defineCategoryBlocks(categoryInfo));
+        });
+
         // Disable Blockly events during workspace reload. In Blockly v2, Events.fire()
         // enqueues events for async dispatch (after rendering), so the old pattern of
         // removing and re-adding the blockListener no longer prevents spurious events
@@ -605,6 +617,9 @@ class Blocks extends React.Component {
                 );
             });
         });
+        // OpenBlock / SpotPear: the Python of the workspace now shown (another sprite, or the project after a
+        // change of board).
+        this.onCodeNeedUpdateDebounced();
     }
     handleMonitorsUpdate (monitors) {
         // Update the checkboxes of the relevant monitors.
@@ -630,7 +645,18 @@ class Blocks extends React.Component {
             action: 'added',
             label: categoryInfo.id
         });
-
+        this.defineCategoryBlocks(categoryInfo);
+        // Update the toolbox with new blocks if possible
+        const toolboxXML = this.getToolboxXML();
+        if (toolboxXML) {
+            this.props.updateToolboxState(toolboxXML);
+        }
+    }
+    /**
+     * Define a category's blocks, menus and custom fields in scratch-blocks, and its colours in the theme.
+     * @param {object} categoryInfo - a category as the VM describes it (`EXTENSION_ADDED`)
+     */
+    defineCategoryBlocks (categoryInfo) {
         const defineBlocks = blockInfoArray => {
             if (blockInfoArray && blockInfoArray.length > 0) {
                 const staticBlocksJson = [];
@@ -697,11 +723,6 @@ class Blocks extends React.Component {
         this.ScratchBlocks.getMainWorkspace().setTheme(
             this.ScratchBlocks.getMainWorkspace().getTheme()
         );
-        // Update the toolbox with new blocks if possible
-        const toolboxXML = this.getToolboxXML();
-        if (toolboxXML) {
-            this.props.updateToolboxState(toolboxXML);
-        }
     }
     handleBlocksInfoUpdate (categoryInfo) {
         // @todo Later we should replace this to avoid all the warnings from redefining blocks.

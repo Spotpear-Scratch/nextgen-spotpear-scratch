@@ -661,8 +661,10 @@ const serialize = function (runtime, targetId) {
     if (device.deviceId) {
         obj.device = device;
         obj.programMode = runtime.isRealtimeMode() ? 'realtime' : 'upload';
-        // Device blocks are prefixed with the device type; they come from the device, not from an extension.
+        // Device blocks are prefixed with the device type; they come from the device, not from an extension. So do
+        // the blocks of another board that a project kept after a change of board.
         extensions.delete(device.type);
+        if (runtime.boards) runtime.boards.list().forEach(entry => extensions.delete(entry.deviceId));
         const spotpear = serializePacks(runtime); // OpenBlock / SpotPear: the block packs the project uses
         if (spotpear) obj.spotpear = spotpear;
         const wiring = serializeWiring(runtime); // OpenBlock / SpotPear: the Wiring tab's diagram

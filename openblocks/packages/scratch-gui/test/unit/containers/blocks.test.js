@@ -8,9 +8,11 @@ describe('Blocks container onWorkspaceUpdate', () => {
         instance = {
             getToolboxXML: jest.fn().mockReturnValue(null),
             onWorkspaceMetricsChange: jest.fn(),
+            onCodeNeedUpdateDebounced: jest.fn(),
+            defineCategoryBlocks: jest.fn(),
             toolboxUpdateChangeListener: jest.fn(),
             props: {
-                vm: {editingTarget: null},
+                vm: {editingTarget: null, otherBoardsInProject: () => []},
                 workspaceMetrics: {targets: {}},
                 updateToolboxState: jest.fn()
             },
@@ -61,5 +63,28 @@ describe('Blocks container onWorkspaceUpdate', () => {
 
         expect(instance.ScratchBlocks.Events.disable).toHaveBeenCalled();
         expect(instance.ScratchBlocks.Events.enable).toHaveBeenCalled();
+    });
+
+    test('the Python is made again for the workspace now shown', () => {
+        Blocks.prototype.onWorkspaceUpdate.call(instance, {xml: '<xml/>'});
+
+        expect(instance.onCodeNeedUpdateDebounced).toHaveBeenCalled();
+    });
+
+    test('the blocks of another board in the project are defined before the workspace is drawn', () => {
+        const category = {id: 'spotpear_wireless'};
+        instance.props.vm = {
+            editingTarget: null,
+            otherBoardsInProject: () => [{deviceId: 'spotpear', categories: [category]}],
+            runtime: {boards: {get: () => null}, analysisRealDeviceId: id => id}
+        };
+        let definedWhenDrawn = null;
+        instance.ScratchBlocks.clearWorkspaceAndLoadFromXml.mockImplementation(() => {
+            definedWhenDrawn = instance.defineCategoryBlocks.mock.calls.map(call => call[0]);
+        });
+
+        Blocks.prototype.onWorkspaceUpdate.call(instance, {xml: '<xml/>'});
+
+        expect(definedWhenDrawn).toEqual([category]);
     });
 });

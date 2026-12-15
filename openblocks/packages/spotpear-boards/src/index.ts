@@ -21,10 +21,14 @@ export { getBundledBoard, loadBundledBoards, svgDataUrl } from './bundled'
 export {
   type BlockMatch,
   boardOfOpcode,
+  boardOpcodes,
   hatPrefix,
+  markOtherBoards,
   matchingBlocks,
   menuShadowOpcode,
   movePinValue,
+  type OtherBoard,
+  otherBoardReason,
   type SwitchSide,
 } from './board-switch'
 export { getBundledPack, loadBundledPacks } from './bundled-packs'

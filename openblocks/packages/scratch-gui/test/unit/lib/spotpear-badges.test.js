@@ -178,6 +178,15 @@ describe('offline mode', () => {
         expect(offline.blocks.bbcmicrobit_sensor_soundLevel).toBe(lacking);
         expect(offline.blocks.spotpear_pin_setDigitalOutput.state).toBe('unknown');
     });
+    test('offlineReport leaves a block of another board as it is', () => {
+        const other = {
+            state: 'missing',
+            reasons: [{kind: 'board', text: 'Not on the BBC micro:bit: this block is from the SpotPear C3-1.44.'}],
+            requirements: []
+        };
+        const offline = offlineReport({blocks: Object.assign({spotpear_wireless_sendWirelessMessage: other}, report.blocks)});
+        expect(offline.blocks.spotpear_wireless_sendWirelessMessage).toBe(other);
+    });
     test('the badges show nothing as verified until a connect-policy verdict exists', async () => {
         const blocks = [fakeBlock('spotpear_pin_setDigitalOutput', 'ok')];
         const workspace = {

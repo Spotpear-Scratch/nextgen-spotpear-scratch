@@ -208,3 +208,64 @@ export function movePinValue(
   if (at < 0) return { value: name, moved: false }
   return { value: pinValue(toPins[at], at), moved: true }
 }
+
+/** A board the editor knows, as `markOtherBoards` reads it. */
+export interface OtherBoard {
+  id: string
+  deviceId: string
+  name: string
+  blocks: BoardBlocks
+}
+
+/**
+ * Every opcode of a board's blocks and hats.
+ * @param deviceId - the board's device id, which prefixes its block opcodes
+ * @param blocks - its resolved catalogue
+ * @returns `<deviceId>_<category>_<opcode>` for each block, and each hat's opcode
+ */
+export function boardOpcodes(deviceId: string, blocks: BoardBlocks): string[] {
+  const out = blocks.categories.flatMap((category) =>
+    blocksOf(category).map((block) => `${deviceId}_${category.id}_${block.opcode}`),
+  )
+  return out.concat((blocks.hats ?? []).map((hat) => hat.opcode))
+}
+
+/**
+ * The sentence a block of another board carries (decision 3).
+ * @param board - the name of the board in use
+ * @param other - the name of the board the block is from
+ * @returns the English sentence; the language packs translate it
+ */
+export const otherBoardReason = (board: string, other: string): string =>
+  `Not on the ${board}: this block is from the ${other}. Replace it or delete it.`
+
+/**
+ * A capability report that also knows the blocks of every other board, as cannot run (decision 3): their
+ * badge is ✗, their tooltip says which board they are from, and the upload gate (`missingOpcodes`) counts them.
+ * @param report - the report of the board in use
+ * @param boardName - that board's name
+ * @param others - the other boards the editor knows
+ * @returns a report with those blocks added
+ */
+export function markOtherBoards<R extends { blocks: Record<string, unknown> }>(
+  report: R,
+  boardName: string,
+  others: readonly OtherBoard[],
+): R {
+  const blocks: Record<string, unknown> = { ...report.blocks }
+  for (const other of others) {
+    const reason = { kind: 'board', text: otherBoardReason(boardName, other.name) }
+    for (const opcode of boardOpcodes(other.deviceId, other.blocks)) {
+      if (Object.hasOwn(blocks, opcode)) continue
+      blocks[opcode] = {
+        state: 'missing',
+        reasons: [reason],
+        requirements: [],
+        calls: [],
+        origin: { kind: 'board', id: other.id, name: other.name },
+        checkedAt: 0,
+      }
+    }
+  }
+  return { ...report, blocks }
+}

@@ -32,6 +32,8 @@ Chrome before this work:
      definition (the BOX's and the AMOLED's "when button" hats).
    - A menu that lists pins (`source: pins…`) is compared by its source, and its value is moved by decision 4.
      A menu of engine numbers keeps its value when the new board has that number.
+   - What a block says about itself without changing what it does is left out of the comparison: its `notes`
+     and the default value of each argument (the BOX and the AMOLED give some arguments other defaults).
 3. **A block that cannot move keeps the old board's opcode and is marked ✗.** It stays where it is, drawn as
    before, with the badge ✗ and "Not on the BBC micro:bit: this block is from the SpotPear C3-1.44"; it writes a
    comment instead of Python; the upload is refused and names it, until it is replaced or deleted. Choosing the
@@ -43,6 +45,8 @@ Chrome before this work:
      `pwm` for a servo, `adc` for an analog output, `digital` otherwise), the pad of the same name first;
    - never a pad the board uses itself (`board-use`), a pad the rules refuse or mark as an error, or a pad another
      moved wire already took; pads with a warning tag (strapping, console) only when nothing else fits.
+   - a bus line goes first to a pad printed for it (a pad whose note or label names SDA goes to SDA), so a bus is
+     not wired crossed on a board that has the line on more than one pad (the micro:bit's P19 and P20).
    A block that names a part ("Servo 1") follows its wire as before. A block that names a bare pin takes the pad
    its wire moved to; a pin no wire uses moves to the pin of the same name, if the new board has one. A pin
    that cannot be moved is written as the old pin's name (`IO6`), which the pin plan reports ("pin IO6 does not
@@ -59,13 +63,25 @@ Chrome before this work:
 ## How it is built
 
 - `@spotpear/boards`: `matchingBlocks(from, to)` compares two resolved catalogues and returns the opcode map
-  (blocks, menu shadows, hats) and which menus carry pins; `fitBoardWires(diagram, catalogue, rules, partId)`
-  exchanges the board part and returns the diagram, the pad map and the unattached pins.
-- VM: `vm.switchBoard(device)` runs decision 1 and returns the summary; `vm.undoBoardSwitch()` restores the
-  record it kept. The capability report lists every other known board's opcodes as `missing` with the reason, so
-  the badges, the tooltips and the upload gate need nothing new. A project that uses another board's blocks
-  loads without trying to load that board as an extension, and the GUI defines those blocks from that board's
-  catalogue so they are drawn.
-- Generator: a block of another board writes `# ✗ <block>: not on this board`.
-- GUI: the device library calls `switchBoard`; the summary dialog; the Python is regenerated when the board
-  changes.
+  (blocks, menu shadows, hats) and which menus carry pins; `movePinValue` moves a pin value by decision 4;
+  `fitBoardWires(diagram, catalogue, rules, partId)` exchanges the board part and returns the diagram, the pad
+  map and the unattached pins; `markOtherBoards(report, board, others)` adds every other board's opcodes to a
+  capability report as `missing`, with the reason "Not on the {board}: this block is from the {other}. Replace it
+  or delete it." The checker reports each pin in `unattached` (`UNATTACHED`) and does not also report it as
+  unpowered or unconnected.
+- VM: `vm.switchBoard(device)` runs decision 1, emits `BOARD_SWITCHED` with the summary and returns it;
+  `vm.undoBoardSwitch()` restores the record it kept and `vm.forgetBoardSwitch()` drops it. The capability report
+  is passed through `markOtherBoards`, so the badges, the tooltips and the upload gate need nothing new.
+  `vm.otherBoardOf(opcode)` names the board of a block left behind; `vm.otherBoardsInProject()` gives those
+  boards' categories, made without loading the board (`extensionManager.otherBoardCategories`). A project that
+  uses another board's blocks loads without trying to load that board as an extension, and a board is never
+  saved in the project's extension list.
+- Generator: `generator.otherBoard` (set by the GUI) names the blocks of another board. Such a statement writes
+  `# ✗ <opcode>: not on the <board>, it is a block of the <other>` and the stack goes on; a reporter gives `None`
+  and writes the comment before the program; a hat writes the comment and leaves its stack out.
+- GUI: device selection (`lib/boards/select-device.js`) calls `switchBoard`; the dialog
+  (`components/spotpear-board-switch`) opens on `BOARD_SWITCHED`, closing it keeps the switch; the workspace
+  defines the other boards' blocks before it is drawn, and the Python is made again when the board or the
+  workspace changes. Without a board connected, a block of another board keeps its ✗ (the other badges show
+  "?"). The Wiring tab exchanges a board it finds on the diagram with the same `fitBoardWires`. The dialog's
+  texts, the reason and the checker's sentence are in the seven language packs (machine drafts).

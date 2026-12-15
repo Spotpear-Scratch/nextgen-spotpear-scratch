@@ -677,6 +677,124 @@ class VirtualMachine extends EventEmitter {
     }
 
     /**
+     * OpenBlock / SpotPear: choose a board for the project (docs/design-board-switch.md). With another board
+     * already in use, the project follows: the blocks that exist exactly on the new board take its opcodes, the
+     * wiring diagram's board is exchanged and its wires moved to pads that fit, and pin values follow their
+     * wires. The switch can be undone with `undoBoardSwitch` until `forgetBoardSwitch`. A switch that changed
+     * the project emits `BOARD_SWITCHED` with what happened.
+     * @param {object|string} device - the device descriptor (`deviceId`, `type`, `pnpidList`) or its id
+     * @returns {Promise<?object>} what happened (`from`, `to`, `blocks`, `pins`, `wires`), or null when the
+     * project had nothing of the old board or no board was in use
+     */
+    switchBoard (device) {
+        const descriptor = typeof device === 'string' ? {deviceId: device} : device;
+        const previous = Object.assign({}, this.runtime.getDevice());
+        const boardOf = id => (id ? this.runtime.boards.get(this.runtime.analysisRealDeviceId(id)) : null);
+        const from = boardOf(previous.deviceId);
+        const to = boardOf(descriptor && descriptor.deviceId);
+        this._boardSwitch = null;
+        if (!from || !to || from.deviceId === to.deviceId) {
+            return this.extensionManager.loadDeviceURL(device).then(() => null);
+        }
+        return this._loadDeviceAndWait(device).then(() => {
+            const {summary, record} = require('./devices/board-switch').switchProject(this.runtime, from, to);
+            if (!summary) return null;
+            this._boardSwitch = Object.assign(record, {device: previous});
+            this._afterBoardSwitch(record.wiring !== this.runtime.wiring);
+            this.emit('BOARD_SWITCHED', summary);
+            return summary;
+        });
+    }
+
+    /**
+     * OpenBlock / SpotPear: the board a block belongs to when that is not the loaded board (a block a change of
+     * board left behind).
+     * @param {string} opcode - a block's opcode
+     * @returns {?object} that board's registry entry, or null for a block of the loaded board or of no board
+     */
+    otherBoardOf (opcode) {
+        const {boardOfOpcode} = require('@spotpear/boards');
+        const boards = this.runtime.boards.list();
+        const deviceId = boardOfOpcode(opcode, boards.map(entry => entry.deviceId));
+        if (!deviceId) return null;
+        const loaded = this.runtime.getDevice().deviceId;
+        const current = loaded && this.runtime.boards.get(this.runtime.analysisRealDeviceId(loaded));
+        if (current && current.deviceId === deviceId) return null;
+        return boards.find(entry => entry.deviceId === deviceId);
+    }
+
+    /**
+     * OpenBlock / SpotPear: the boards other than the loaded one whose blocks the project uses (kept after a change
+     * of board), and their categories for scratch-blocks, so the GUI can draw those blocks.
+     * @returns {Array.<{deviceId: string, categories: Array.<object>}>} one entry per such board
+     */
+    otherBoardsInProject () {
+        const found = new Set();
+        this.runtime.targets.forEach(target => {
+            if (!target.isOriginal) return;
+            Object.values(target.blocks._blocks).forEach(block => {
+                const other = this.otherBoardOf(block.opcode);
+                if (other) found.add(other.deviceId);
+            });
+        });
+        return Array.from(found, deviceId => ({
+            deviceId,
+            categories: this.extensionManager.otherBoardCategories(deviceId)
+        }));
+    }
+
+    /**
+     * OpenBlock / SpotPear: undo the last `switchBoard`: the old board, and the project's blocks and diagram as
+     * they were.
+     * @returns {Promise<boolean>} false when there is nothing to undo
+     */
+    undoBoardSwitch () {
+        const record = this._boardSwitch;
+        if (!record) return Promise.resolve(false);
+        this._boardSwitch = null;
+        return this._loadDeviceAndWait(record.device).then(() => {
+            const wiring = this.runtime.wiring;
+            require('./devices/board-switch').restoreProject(this.runtime, record);
+            this._afterBoardSwitch(wiring !== this.runtime.wiring);
+            return true;
+        });
+    }
+
+    /**
+     * OpenBlock / SpotPear: the last `switchBoard` is kept; it can no longer be undone.
+     */
+    forgetBoardSwitch () {
+        this._boardSwitch = null;
+    }
+
+    /**
+     * Load a device and settle once its blocks are registered (`DEVICE_EXTENSION_ADDED`), so a workspace that
+     * names them can be drawn.
+     * @param {object} device - the device descriptor
+     * @returns {Promise} resolves when the device's blocks are defined
+     * @private
+     */
+    _loadDeviceAndWait (device) {
+        const added = new Promise(resolve => this.runtime.once(Runtime.DEVICE_EXTENSION_ADDED, resolve));
+        return this.extensionManager.loadDeviceURL(device).then(() => added);
+    }
+
+    /**
+     * What follows a change of board in the project: the diagram handed to the GUI when it changed, the
+     * workspace drawn again, the project marked changed.
+     * @param {boolean} wiringChanged - whether the diagram changed
+     * @private
+     */
+    _afterBoardSwitch (wiringChanged) {
+        if (wiringChanged) {
+            this.runtime.emit(Runtime.WIRING_LOADED, this.runtime.wiring);
+            this.runtime.emit(Runtime.WIRING_CHANGED, this.runtime.wiring);
+        }
+        this.emitWorkspaceUpdate();
+        this.runtime.emitProjectChanged();
+    }
+
+    /**
      * OpenBlock / SpotPear: choose the variant of a board that has several (the micro:bit V1 or V2). Its pins,
      * features and API become that version's: when the board is the loaded device its blocks are built again (the
      * pin menus, the ✓ ? ✗ badges) and the capability check runs again. Emits `BOARD_VARIANT_CHANGED`.
@@ -1039,8 +1157,11 @@ class VirtualMachine extends EventEmitter {
 
         // Device blocks are prefixed with the device type; they are provided by the loaded device, not an extension.
         const deviceType = this.runtime.getDevice().type;
+        // OpenBlock / SpotPear: blocks of another board, kept after a change of board, are not an extension
+        // either (docs/design-board-switch.md decision 3).
+        const boardTypes = new Set(this.runtime.boards ? this.runtime.boards.list().map(entry => entry.deviceId) : []);
         extensions.extensionIDs.forEach(extensionID => {
-            if (extensionID === deviceType) return;
+            if (extensionID === deviceType || boardTypes.has(extensionID)) return;
             if (!this.extensionManager.isExtensionLoaded(extensionID)) {
                 const extensionURL = extensions.extensionURLs.get(extensionID) || extensionID;
                 extensionPromises.push(this.extensionManager.loadExtensionURL(extensionURL));

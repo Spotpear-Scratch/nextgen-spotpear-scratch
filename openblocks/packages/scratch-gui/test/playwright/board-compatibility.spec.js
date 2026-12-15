@@ -248,7 +248,11 @@ test.describe('Connect dialog (docs/design-connect-flow.md decisions 9-22)', () 
         await expect(page.getByTestId('board-info-popover')).toHaveCount(0);
         const report = await page.evaluate(() => window.__spotpearTestHooks.vm.runtime.capabilities.report);
         expect(report.api).toMatchObject({state: 'compatible', boardVersion: await editorApi(page), source: 'live'});
-        expect(new Set(Object.values(report.blocks).map(block => block.state))).toEqual(new Set(['ok']));
+        // The report also names every other board's blocks, as blocks that cannot run here (a project that changed
+        // board may keep some); the board's own blocks are all verified.
+        const own = Object.values(report.blocks).filter(block => !block.reasons.some(reason => reason.kind === 'board'));
+        expect(own.length).toBeGreaterThan(0);
+        expect(new Set(own.map(block => block.state))).toEqual(new Set(['ok']));
         // the toast closes by itself
         await expect(page.getByTestId('connected-toast')).toHaveCount(0, {timeout: 8000});
         expect(pageErrors).toEqual([]);

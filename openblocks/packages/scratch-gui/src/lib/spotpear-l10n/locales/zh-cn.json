@@ -253,6 +253,16 @@
         "gui.spotpearAbout.releaseNotes": "{version} 有哪些新内容",
         "gui.spotpearAbout.source": "源代码（AGPL-3.0）",
         "gui.spotpearAbout.version": "版本 {version} · 基于 Scratch、给 SpotPear 开发板用的积木编辑器",
+        "gui.spotpearBoardSwitch.keep": "保留",
+        "gui.spotpearBoardSwitch.lead": "项目现在使用 {to}，不再使用 {from}。",
+        "gui.spotpearBoardSwitch.moved": "{count, plural, other {# 个积木在 {to} 上也能运行。}}",
+        "gui.spotpearBoardSwitch.notMoved": "{to} 上没有这些积木：它们标有 ✗，在替换或删除它们之前无法上传程序。",
+        "gui.spotpearBoardSwitch.pins": "请重新选择这些引脚：{to} 上没有这个名称的引脚。",
+        "gui.spotpearBoardSwitch.title": "已更换开发板",
+        "gui.spotpearBoardSwitch.unattached": "{to} 上没有适合这些导线的焊盘，所以它们已断开。请在“接线”标签页中重新连接。",
+        "gui.spotpearBoardSwitch.unattachedWire": "{part} {pin}（原来接在 {was}）",
+        "gui.spotpearBoardSwitch.undo": "撤销更换",
+        "gui.spotpearBoardSwitch.wiresMoved": "已移到功能相同的焊盘上的导线：",
         "gui.spotpearToast.asItIs": "{board}：固件 {image}（API {api}）。",
         "gui.spotpearToast.connected": "已连接",
         "gui.spotpearToast.details": "开发板详细信息",
@@ -464,7 +474,8 @@
         "TX goes to the other part's RX.": "TX 接另一个元件的 RX。",
         "RX goes to the other part's TX.": "RX 接另一个元件的 TX。",
         "SCK goes to SCK, MOSI to MOSI and MISO to MISO on every SPI part.": "每个 SPI 元件都是 SCK 接 SCK、MOSI 接 MOSI、MISO 接 MISO。",
-        "Every SPI part needs a CS pin of its own.": "每个 SPI 元件都需要自己的 CS 引脚。"
+        "Every SPI part needs a CS pin of its own.": "每个 SPI 元件都需要自己的 CS 引脚。",
+        "{a} lost its wire when the board was changed: it was on {was} of the {board}. Wire it again.": "更换开发板时 {a} 的导线断开了：它原来接在 {board} 的 {was}。请重新连接。"
     },
     "sentences": {
         "pin {value} does not exist on this board: {choices}": "这块开发板上没有引脚 {value}：{choices}",
@@ -538,7 +549,8 @@
         "{pin} ({function})": "{pin} ({function})",
         "{board} does not have this": "{board} 没有这个功能",
         "This board says it is \"{machine}\", which is not a {board}.": "这块开发板说自己是“{machine}”，不是 {board}。",
-        "{machine}, MicroPython {version}.": "{machine}，MicroPython {version}。"
+        "{machine}, MicroPython {version}.": "{machine}，MicroPython {version}。",
+        "Not on the {board}: this block is from the {other}. Replace it or delete it.": "{board} 上没有这个积木：它属于 {other}。请替换或删除它。"
     },
     "texts": {
         "The pocket-sized computer with 25 LEDs, two buttons and a row of pins, in its V1 and V2 versions.": "口袋大小的电脑，有 25 个 LED、两个按钮和一排引脚，分 V1 和 V2 两个版本。",

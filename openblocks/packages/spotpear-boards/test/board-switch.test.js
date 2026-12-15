@@ -1,5 +1,13 @@
 import { describe, expect, test } from 'vitest'
-import { boardOfOpcode, getBundledBoard, matchingBlocks, movePinValue } from '../src/index.ts'
+import {
+  boardOfOpcode,
+  boardOpcodes,
+  getBundledBoard,
+  markOtherBoards,
+  matchingBlocks,
+  missingOpcodes,
+  movePinValue,
+} from '../src/index.ts'
 import { clone } from './helpers.js'
 
 const side = (id) => {
@@ -120,5 +128,25 @@ describe('movePinValue (decision 4)', () => {
       value: 'IO6',
       moved: false,
     })
+  })
+})
+
+describe('markOtherBoards (decision 3)', () => {
+  test("another board's blocks are missing, with the board they are from; the report's own blocks stay", () => {
+    const report = { blocks: { bbcmicrobit_console_consolePrint: { state: 'ok' } } }
+    const others = [
+      { id: 'spotpear-c3-minitv-144', deviceId: 'spotpear', name: 'SpotPear C3-1.44', blocks: c3.blocks },
+    ]
+    const marked = markOtherBoards(report, 'BBC micro:bit', others)
+    expect(marked.blocks.bbcmicrobit_console_consolePrint).toEqual({ state: 'ok' })
+    expect(marked.blocks.spotpear_pin_setDigitalOutput.state).toBe('missing')
+    expect(marked.blocks.event_whenspotpearbegin.state).toBe('missing')
+    expect(marked.blocks.spotpear_pin_setDigitalOutput.reasons[0].text).toBe(
+      'Not on the BBC micro:bit: this block is from the SpotPear C3-1.44. Replace it or delete it.',
+    )
+    expect(missingOpcodes(marked, ['spotpear_pin_setDigitalOutput', 'bbcmicrobit_console_consolePrint'])).toEqual([
+      'spotpear_pin_setDigitalOutput',
+    ])
+    expect(boardOpcodes('spotpear', c3.blocks)).toContain('event_whenspotpearbuttonpressed')
   })
 })

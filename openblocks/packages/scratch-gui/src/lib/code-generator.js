@@ -95,6 +95,22 @@ const ensurePackBlocks = (generator, vm, board) => {
 };
 
 /**
+ * What tells the generator a block of another board (one a change of board left behind): it writes a `# ✗`
+ * comment naming the block and its board instead of Python.
+ * @param {object} vm - the VM
+ * @param {?string} deviceId - the selected device
+ * @returns {function(object): ?string} block -> the comment's text, or null for a block of this board
+ */
+const otherBoardComment = (vm, deviceId) => {
+    const current = deviceId && vm.runtime.boards.get(vm.runtime.analysisRealDeviceId(deviceId));
+    const here = current ? current.manifest.name : 'this board';
+    return block => {
+        const other = vm.otherBoardOf(block.type);
+        return other ? `${block.type}: not on the ${here}, it is a block of the ${other.manifest.name}` : null;
+    };
+};
+
+/**
  * Generate code for the workspace of the current device.
  * @param {object} ScratchBlocks - scratch-blocks module
  * @param {object} workspace - Blockly workspace
@@ -111,6 +127,7 @@ const workspaceToCode = (ScratchBlocks, workspace, deviceType, vm = null, device
             ensureBoardBlocks(gen, vm, deviceId);
             // The wiring diagram: the pin behind every part a block names, the buses the wires imply.
             gen.wiring = vm ? wiringForGenerator(workspace, vm) : null;
+            gen.otherBoard = vm ? otherBoardComment(vm, deviceId) : null;
             return gen.workspaceToCode(workspace);
         }
         return '# Python generator not available in this build\n';

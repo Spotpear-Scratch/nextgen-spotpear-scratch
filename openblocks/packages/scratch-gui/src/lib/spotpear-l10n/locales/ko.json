@@ -253,6 +253,16 @@
         "gui.spotpearAbout.releaseNotes": "{version}의 새로운 점",
         "gui.spotpearAbout.source": "소스 코드(AGPL-3.0)",
         "gui.spotpearAbout.version": "버전 {version} · 스크래치를 바탕으로 만든 SpotPear 보드용 블록 편집기",
+        "gui.spotpearBoardSwitch.keep": "유지",
+        "gui.spotpearBoardSwitch.lead": "이제 이 프로젝트는 {from} 대신 {to}을(를) 사용해요.",
+        "gui.spotpearBoardSwitch.moved": "{count, plural, other {블록 #개가 {to}에서도 동작해요.}}",
+        "gui.spotpearBoardSwitch.notMoved": "{to}에는 없는 블록이에요. ✗ 표시가 붙어 있고, 바꾸거나 삭제할 때까지 프로그램을 업로드할 수 없어요.",
+        "gui.spotpearBoardSwitch.pins": "이 핀들을 다시 고르세요. {to}에는 그 이름의 핀이 없어요.",
+        "gui.spotpearBoardSwitch.title": "보드를 바꿨어요",
+        "gui.spotpearBoardSwitch.unattached": "{to}에는 이 전선에 맞는 패드가 없어서 연결이 끊어졌어요. 배선 탭에서 다시 연결하세요.",
+        "gui.spotpearBoardSwitch.unattachedWire": "{part} {pin} ({was}에 연결되어 있었어요)",
+        "gui.spotpearBoardSwitch.undo": "변경 취소",
+        "gui.spotpearBoardSwitch.wiresMoved": "같은 일을 할 수 있는 패드로 옮긴 전선:",
         "gui.spotpearToast.asItIs": "{board}: 펌웨어 {image}(API {api}).",
         "gui.spotpearToast.connected": "연결됨",
         "gui.spotpearToast.details": "보드 세부 정보",
@@ -464,7 +474,8 @@
         "TX goes to the other part's RX.": "TX는 상대 부품의 RX에 연결해요.",
         "RX goes to the other part's TX.": "RX는 상대 부품의 TX에 연결해요.",
         "SCK goes to SCK, MOSI to MOSI and MISO to MISO on every SPI part.": "모든 SPI 부품에서 SCK는 SCK에, MOSI는 MOSI에, MISO는 MISO에 연결합니다.",
-        "Every SPI part needs a CS pin of its own.": "SPI 부품마다 전용 CS 핀이 필요합니다."
+        "Every SPI part needs a CS pin of its own.": "SPI 부품마다 전용 CS 핀이 필요합니다.",
+        "{a} lost its wire when the board was changed: it was on {was} of the {board}. Wire it again.": "보드를 바꿀 때 {a}의 전선이 끊어졌어요. {board}의 {was}에 연결되어 있었어요. 다시 연결하세요."
     },
     "sentences": {
         "pin {value} does not exist on this board: {choices}": "이 보드에는 {value} 핀이 없어요: {choices}",
@@ -538,7 +549,8 @@
         "{pin} ({function})": "{pin} ({function})",
         "{board} does not have this": "{board}에는 이 기능이 없어요",
         "This board says it is \"{machine}\", which is not a {board}.": "이 보드는 \"{machine}\"(이)라고 해요. {board}이(가) 아니에요.",
-        "{machine}, MicroPython {version}.": "{machine}, MicroPython {version}."
+        "{machine}, MicroPython {version}.": "{machine}, MicroPython {version}.",
+        "Not on the {board}: this block is from the {other}. Replace it or delete it.": "{board}에는 없어요. 이 블록은 {other}의 블록이에요. 바꾸거나 삭제하세요."
     },
     "texts": {
         "The pocket-sized computer with 25 LEDs, two buttons and a row of pins, in its V1 and V2 versions.": "LED 25개, 버튼 2개, 핀 한 줄이 있는 주머니 크기의 컴퓨터. V1과 V2가 있어요.",
