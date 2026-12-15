@@ -146,6 +146,16 @@ export interface PartOutline {
   points?: [number, number][]
 }
 
+/** What one version of a board draws differently from the part as written (`variants` of a board's part). */
+export interface PartVariant {
+  /** This version's picture: an SVG file in the board's folder. */
+  art?: string
+  /** That file's text, filled in when the part is loaded. */
+  artSvg?: string
+  /** This version's body shape: the same kind of shape and the same box as the part's, so no pad moves. */
+  outline?: PartOutline
+}
+
 /** A value the user sets on a placed part (a resistor's ohms, a supply's volts). */
 export interface PartParam {
   id: string
@@ -229,6 +239,8 @@ export interface PartDefinition {
   i18n?: Record<string, PartTexts>
   /** False when the pad order was not checked against the hardware: the drawing says so. */
   layoutVerified?: boolean
+  /** A board whose versions look different: by the id of the manifest's variant, what that version draws. */
+  variants?: Record<string, PartVariant>
 }
 
 /** One cell of the type matrix. */

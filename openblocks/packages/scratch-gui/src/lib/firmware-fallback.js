@@ -28,6 +28,18 @@ const imageName = function (url) {
 };
 
 /**
+ * The file to copy onto a board's drive by hand (a micro:bit's universal .hex), on this site.
+ * @param {?object} firmware - the manifest's `firmware` (`universal.url`, relative to the manifest)
+ * @param {?string} baseUrl - the board's folder
+ * @returns {?{name: string, href: string}} the file's name and where to download it; null when the board has none
+ */
+const universalFile = function (firmware, baseUrl) {
+    const url = firmware && firmware.universal ? firmware.universal.url : null;
+    if (!url) return null;
+    return {name: imageName(url), href: /^([a-z]+:)?\/\//i.test(url) ? url : `${baseUrl || ''}${url}`};
+};
+
+/**
  * The browser's SHA-256 of some bytes.
  * @param {Uint8Array} bytes - the data
  * @returns {Promise<string>} lower-case hex
@@ -69,4 +81,4 @@ const checkChosenFiles = async function (firmware, chosen, digest = webCryptoSha
     return {ready, rows, files};
 };
 
-export {checkChosenFiles, imageName, releaseUrl};
+export {checkChosenFiles, imageName, releaseUrl, universalFile};

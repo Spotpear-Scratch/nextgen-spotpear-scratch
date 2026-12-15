@@ -64,6 +64,9 @@ const DISCOVERED_PERIPHERAL_ID = 1;
 const PORT_REACQUIRE_TIMEOUT_MS = 5000;
 // After a firmware flash the board also boots the new image, so give it longer.
 const POST_FLASH_REACQUIRE_TIMEOUT_MS = 15000;
+/** How often a board restarted by its DAPLink interface is asked for its REPL, and the pause between two tries. */
+const DAPLINK_BOOT_ATTEMPTS = 4;
+const DAPLINK_BOOT_PAUSE_MS = 500;
 // How long a board needs after a reset before its REPL answers, and how many times to try.
 
 /**
@@ -110,6 +113,8 @@ const describePort = port => {
  * @type {?function(): Promise<SerialPort>}
  */
 let portProvider = null;
+/** Tests replace the browser's WebUSB and dapjs with device-link's `fakeDaplink()`. */
+let daplinkForTests = null;
 /**
  * The port the last session opened (any socket): "Try again" after a flash reuses it instead of asking Chrome
  * for a port again (docs/design-connect-flow.md decision 21).
@@ -184,6 +189,9 @@ class WebSerialLinkSocket {
         this._openPromise = null;
         this._closed = false;
         this._firmware = null;
+        // `toLinkDescriptor` of the selected board: how a board on stock MicroPython is identified (`identity`)
+        // and whether its filesystem is flat (`filesystem`); null for the SpotPear boards.
+        this._link = null;
         // device-link `Capabilities`: what this board declares it can do to recover and what the connection can
         // actually perform; built at the first scan, kept while the board stays the same.
         this._capabilities = null;
@@ -234,6 +242,14 @@ class WebSerialLinkSocket {
      */
     static setPortProviderForTests (fn) {
         portProvider = fn;
+    }
+
+    /**
+     * Replace the board's USB interface (WebUSB and dapjs) for tests.
+     * @param {?{usb: object, dapjs: object}} fake - device-link's `fakeDaplink()`; null restores the browser's.
+     */
+    static setDaplinkForTests (fake) {
+        daplinkForTests = fake;
     }
 
     /**
@@ -447,6 +463,13 @@ class WebSerialLinkSocket {
     }
 
     /**
+     * @returns {boolean} whether the selected board's filesystem has no folders and no rename (the micro:bit).
+     */
+    _flat () {
+        return Boolean(this._link && this._link.filesystem === 'flat');
+    }
+
+    /**
      * Device-link's file operations on the current session (the helper preamble is re-installed by it after
      * every board reset).
      * @returns {Files} the file operations.
@@ -457,7 +480,7 @@ class WebSerialLinkSocket {
         }
         if (!this._files) {
             const {Files} = deviceLink();
-            this._files = new Files(this._repl);
+            this._files = new Files(this._repl, {flat: this._flat()});
         }
         return this._files;
     }
@@ -667,6 +690,16 @@ class WebSerialLinkSocket {
     }
 
     /**
+     * Report the board on the port as it was just classified: its name, then the verdict.
+     * @param {string} name - what the board calls itself (`_classifyBoard`).
+     */
+    _reportBoard (name) {
+        this._notify('didDiscoverPeripheral', {peripheralId: DISCOVERED_PERIPHERAL_ID, name, rssi: -70});
+        this._notify('boardCompatibility', Object.assign({peripheralId: DISCOVERED_PERIPHERAL_ID, name},
+            this._compatibility));
+    }
+
+    /**
      * Identify the board on the port and report it (`didDiscoverPeripheral`, `boardCompatibility`).
      * @param {object} params - the discover request.
      * @param {AbortSignal} signal - the scan's cancellation.
@@ -677,14 +710,14 @@ class WebSerialLinkSocket {
             this._capabilities = null; // a different board declares different capabilities
         }
         this._firmware = firmware;
+        if (this._flat() !== Boolean(params.link && params.link.filesystem === 'flat')) this._files = null;
+        this._link = params.link || null;
         // A scan is also how the editor recovers after the board reset: re-open the port when it came back.
         await this._ensureSession();
         if (signal.aborted) throw scanCancelled();
         const {info, name} = await this._classifyBoard(signal);
         if (signal.aborted) throw scanCancelled();
-        this._notify('didDiscoverPeripheral', {peripheralId: DISCOVERED_PERIPHERAL_ID, name, rssi: -70});
-        this._notify('boardCompatibility', Object.assign({peripheralId: DISCOVERED_PERIPHERAL_ID, name},
-            this._compatibility));
+        this._reportBoard(name);
         if (info) this._checkFirmwareVersion(info);
         return null;
     }
@@ -729,7 +762,7 @@ class WebSerialLinkSocket {
         // Leave the board in the friendly REPL so the console shows a prompt.
         if (info) await this._repl.exitRaw();
         const name = info ? info.machine : 'Unknown device (no MicroPython)';
-        this._compatibility = classifyBoard({info, api, error, diagnosis}, firmware);
+        this._compatibility = classifyBoard({info, api, error, diagnosis}, firmware, this._link);
         return {info, name};
     }
 
@@ -928,13 +961,24 @@ class WebSerialLinkSocket {
      */
     async _uploadProgram (source, drivers = [], sprites = [], sounds = []) {
         const {uploadProgram} = deviceLink();
+        const flat = this._flat();
+        if (flat) {
+            // Drivers go to /lib and assets to /assets: a filesystem without folders has neither.
+            const extras = [[drivers, 'pack drivers'], [sprites, 'sprite costumes'], [sounds, 'sounds']]
+                .filter(([list]) => list.length).map(([, what]) => what);
+            if (extras.length) {
+                throw new Error(`This board has no folders, so it cannot hold ${extras.join(', ')}: ` +
+                    'remove the blocks that need them.');
+            }
+        }
         this._uploadAbort = new AbortController();
         this._notify('setUploadAbortEnabled', true);
         let result;
         try {
             await this._ensureSession();
             // A board that stops answering is recovered and the whole upload starts again (never resumed:
-            // it writes main.py.tmp and renames on success, so the previous program stays until then).
+            // it writes main.py.tmp and renames on success, so the previous program stays until then; a flat
+            // filesystem is written in place and starts over from the first byte).
             result = await this._withRecovery(async attempt => {
                 if (this._uploadAbort.signal.aborted) return {aborted: true, bytes: 0, durationMs: 0, roundTrips: 0};
                 if (attempt > 0) this._uploadStdout(`Starting the upload again (attempt ${attempt + 1})...\n`);
@@ -944,6 +988,7 @@ class WebSerialLinkSocket {
                 if (sounds.length) await this._uploadSounds(sounds, this._uploadAbort.signal);
                 this._uploadStdout(`Uploading main.py (${source.length} bytes)...\n`);
                 return uploadProgram(this._repl, source, {
+                    filesystem: flat ? 'flat' : void 0,
                     abortSignal: this._uploadAbort.signal,
                     onStage: stage => this._uploadStage(stage),
                     onProgress: (written, total) => {
@@ -956,8 +1001,10 @@ class WebSerialLinkSocket {
             this._uploadAbort = null;
             this._notify('setUploadAbortEnabled', false);
         }
-        this._uploadStdout(result.aborted ?
-            'Upload aborted; the board restarted with its previous program.\n' :
+        const abortedText = flat ?
+            'Upload aborted; the board has no program now.\n' :
+            'Upload aborted; the board restarted with its previous program.\n';
+        this._uploadStdout(result.aborted ? abortedText :
             `Upload finished in ${(result.durationMs / 1000).toFixed(1)} s; the board restarted.\n`);
         this._notify('uploadSuccess', {aborted: result.aborted});
     }
@@ -1053,18 +1100,75 @@ class WebSerialLinkSocket {
     }
 
     /**
-     * Flash the firmware images with esptool-js through device-link, reusing the port this session holds.
-     * @param {object} firmware - firmware descriptor: either a manifest with `images: [{name, addr, url}]`
-     * or the legacy `{bootloader, partitionTable, app}` entries of `{addr, url}`, plus `flashSize`,
-     * `flashFreq`, optional `flashMode` and `version`.
-     */
-    /**
-     * Flash the board's firmware.
-     * @param {object} firmware - the board's firmware descriptor.
+     * Flash the board's firmware and identify the board again.
+     * @param {object} firmware - the board's firmware descriptor: either a manifest with `images: [{name, addr,
+     * url}]` or the legacy `{bootloader, partitionTable, app}` entries of `{addr, url}`, plus `flashSize`,
+     * `flashFreq`, optional `flashMode` and `version`; or, with `flasher: 'daplink'`, `images: [{name, url,
+     * usbBoardIds}]` of .hex files.
      * @param {?Object.<string, Uint8Array>} [files] - images the user chose (file name -> bytes) instead of
      * downloading them; checked against the descriptor's sha256 the same way.
      */
     async _flashFirmware (firmware, files = null) {
+        if (firmware.flasher === 'daplink') {
+            await this._flashThroughDaplink(firmware, files);
+        } else {
+            await this._flashWithEsptool(firmware, files);
+        }
+        this._notify('uploadSuccess', {aborted: false});
+    }
+
+    /**
+     * Install a .hex through the board's DAPLink interface chip over WebUSB (device-link `flashHex`). The serial
+     * port stays open: the interface chip keeps it while it restarts the board.
+     * @param {object} firmware - the descriptor (`images` with `usbBoardIds`).
+     * @param {?Object.<string, Uint8Array>} [files] - images the user chose instead of downloading them.
+     */
+    async _flashThroughDaplink (firmware, files = null) {
+        const {flashHex, requestDaplinkDevice, sleep} = deviceLink();
+        this._notify('setUploadAbortEnabled', false);
+        // The browser's list of USB devices needs the click that started the install: ask before the download.
+        this._uploadStdout('Looking for the board\'s USB interface...\n');
+        const fake = daplinkForTests;
+        const device = await (fake ? requestDaplinkDevice(fake.usb) : requestDaplinkDevice());
+        const chosen = fetcherForFiles(files);
+        // The interface reports after every 62 bytes it takes: the dialog hears of each percentage once.
+        let reported = -1;
+        await flashHex(device, firmware, Object.assign({
+            onLog: line => this._uploadStdout(`${line}\n`),
+            onProgress: (image, written, total) => {
+                const percent = Math.round((written / total) * 100);
+                if (percent === reported) return;
+                reported = percent;
+                this._uploadStdout(`Writing ${image}: ${percent}%\n`);
+            }
+        }, chosen ? {fetchImage: chosen} : {}, fake ? {dapjs: fake.dapjs} : {}));
+        if (!this._session) return; // nothing was scanned before: the dialog identifies the board itself
+        // What the REPL session knew of the board is gone with the old software.
+        this._files = null;
+        for (let attempt = 0; attempt < DAPLINK_BOOT_ATTEMPTS; attempt++) {
+            try {
+                await this._ensureSession({timeoutMs: POST_FLASH_REACQUIRE_TIMEOUT_MS});
+                const {name} = await this._classifyBoard();
+                if (this._compatibility.state !== 'no-firmware' || attempt === DAPLINK_BOOT_ATTEMPTS - 1) {
+                    this._uploadStdout(`[link] ${this._compatibility.reason}\n`);
+                    this._reportBoard(name);
+                    return;
+                }
+            } catch (e) {
+                log.warn(`WebSerialLinkSocket: could not probe the board after the install: ${e.message}`);
+                return;
+            }
+            // still starting: MicroPython makes its filesystem on the first start
+            await sleep(DAPLINK_BOOT_PAUSE_MS);
+        }
+    }
+
+    /**
+     * Flash the firmware images with esptool-js through device-link, reusing the port this session holds.
+     * @param {object} firmware - the descriptor.
+     * @param {?Object.<string, Uint8Array>} [files] - images the user chose instead of downloading them.
+     */
+    async _flashWithEsptool (firmware, files = null) {
         const {flash, requestPort} = deviceLink();
         await (this._openPromise ? this._openPromise.catch(() => {}) : Promise.resolve());
         if (this._session) {
@@ -1101,13 +1205,12 @@ class WebSerialLinkSocket {
             try {
                 const {name} = await this._classifyBoard();
                 this._uploadStdout(`[link] ${this._compatibility.reason}\n`);
-                this._notify('boardCompatibility', Object.assign({peripheralId: DISCOVERED_PERIPHERAL_ID, name},
-                    this._compatibility));
+                // the board's name changed with its software: report it with the verdict
+                this._reportBoard(name);
             } catch (e) {
                 log.warn(`WebSerialLinkSocket: could not probe the board after flashing: ${e.message}`);
             }
         }
-        this._notify('uploadSuccess', {aborted: false});
     }
 }
 

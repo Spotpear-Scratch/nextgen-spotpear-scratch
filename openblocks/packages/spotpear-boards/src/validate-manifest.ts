@@ -28,11 +28,15 @@ const MANIFEST_KEYS = [
   'buses',
   'engines',
   'display',
+  'variants',
 ]
+const VARIANT_KEYS = ['id', 'name', 'description', 'mcu', 'bannerPrefix', 'features', 'pins', 'without']
+/** `module` or `module.function`: what a variant's `without` may name. */
+const API_NAME = /^[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)?$/
 const DISPLAY_KEYS = ['width', 'height', 'spriteBox', 'swapGB']
 const SPRITE_BOX_KEYS = ['width', 'height']
-const CONNECTION_KEYS = ['transport', 'baudRate', 'pnpIds', 'probe', 'recovery']
-const PROBE_KEYS = ['bannerPrefix']
+const CONNECTION_KEYS = ['transport', 'baudRate', 'pnpIds', 'probe', 'recovery', 'filesystem']
+const PROBE_KEYS = ['bannerPrefix', 'identity']
 const FIRMWARE_KEYS = [
   'version',
   'built',
@@ -43,15 +47,20 @@ const FIRMWARE_KEYS = [
   'flashFreq',
   'images',
   'release',
+  'flasher',
+  'universal',
   'bootloader',
   'partitionTable',
   'app',
 ]
 const IMAGE_KEYS = ['name', 'addr', 'url', 'size', 'sha256']
+const HEX_IMAGE_KEYS = ['name', 'url', 'size', 'sha256', 'usbBoardIds']
+const UNIVERSAL_KEYS = ['url', 'size', 'sha256']
+const USB_BOARD_ID = /^[0-9a-f]{4}$/
 const LEGACY_IMAGE_KEYS = ['addr', 'url']
 const LEGACY_IMAGE_NAMES = ['bootloader', 'partitionTable', 'app'] as const
 const PYTHON_KEYS = ['module', 'imports', 'setup']
-const PIN_KEYS = ['name', 'id', 'gpio', 'note', 'capabilities', 'description']
+const PIN_KEYS = ['name', 'id', 'gpio', 'note', 'function', 'usedByBoard', 'capabilities', 'description']
 const ENGINE_KEYS = ['count', 'audio', 'sampled', 'builtin', 'implicit', 'soft']
 const BUSES_KEYS = ['i2c', 'onewire']
 const I2C_BUS_KEYS = ['bus', 'sda', 'scl', 'freq', 'soft', 'internal', 'name', 'devices']
@@ -149,7 +158,14 @@ export function validateManifest(input: unknown): ValidationResult<BoardManifest
     if (probe) {
       c.onlyKeys('manifest.connection.probe', probe, PROBE_KEYS)
       c.string('manifest.connection.probe.bannerPrefix', probe.bannerPrefix, false)
+      if (c.oneOf('manifest.connection.probe.identity', probe.identity, ['uname'], false) && !probe.bannerPrefix) {
+        c.fail(
+          'manifest.connection.probe.bannerPrefix',
+          'required when identity is "uname": it is what the board is known by',
+        )
+      }
     }
+    c.oneOf('manifest.connection.filesystem', connection.filesystem, ['flat'], false)
   }
 
   const firmware = c.object('manifest.firmware', m.firmware, false)
@@ -175,12 +191,36 @@ export function validateManifest(input: unknown): ValidationResult<BoardManifest
     for (const key of ['chip', 'flashSize', 'flashMode', 'flashFreq']) {
       c.string(`manifest.firmware.${key}`, firmware[key], false)
     }
+    c.oneOf('manifest.firmware.flasher', firmware.flasher, ['esptool', 'daplink'], false)
+    // a .hex installed through the board's DAPLink interface: no flash offsets, one image per kind of board
+    const daplink = firmware.flasher === 'daplink'
+    const usbBoardIds = new Set<string>()
+    const checkFile = (path: string, image: Record<string, unknown>): void => {
+      // size and sha256: the editor checks a downloaded image against them (docs/design-repo-migration.md 7)
+      c.number(`${path}.size`, image.size, false, { integer: true, min: 1 })
+      c.string(`${path}.sha256`, image.sha256, false, /^[0-9a-f]{64}$/, 'expected 64 lower-case hex digits')
+      c.string(`${path}.url`, image.url)
+    }
+    const checkHexImage = (path: string, value: unknown): void => {
+      const image = c.object(path, value)
+      if (!image) return
+      c.onlyKeys(path, image, HEX_IMAGE_KEYS)
+      c.string(`${path}.name`, image.name)
+      checkFile(path, image)
+      c.array(`${path}.usbBoardIds`, image.usbBoardIds, true, true)?.forEach((id, i) => {
+        if (!c.string(`${path}.usbBoardIds[${i}]`, id, true, USB_BOARD_ID, 'expected four lower-case hex digits'))
+          return
+        if (usbBoardIds.has(id as string))
+          c.fail(`${path}.usbBoardIds[${i}]`, `"${id as string}" is another image's too`)
+        usbBoardIds.add(id as string)
+      })
+    }
     const checkImage = (path: string, value: unknown, withName: boolean): void => {
+      if (daplink) return checkHexImage(path, value)
       const image = c.object(path, value)
       if (!image) return
       c.onlyKeys(path, image, withName ? IMAGE_KEYS : LEGACY_IMAGE_KEYS)
       if (withName) c.string(`${path}.name`, image.name)
-      // size and sha256: the editor checks a downloaded image against them (docs/design-repo-migration.md 7)
       c.number(`${path}.size`, image.size, false, { integer: true, min: 1 })
       c.string(`${path}.sha256`, image.sha256, false, /^[0-9a-f]{64}$/, 'expected 64 lower-case hex digits')
       const addr = image.addr
@@ -209,9 +249,21 @@ export function validateManifest(input: unknown): ValidationResult<BoardManifest
         }
       })
     }
-    for (const name of legacy) checkImage(`manifest.firmware.${name}`, firmware[name], false)
-    if (!images && legacy.length === 0) {
-      c.fail('manifest.firmware.images', 'required (or the bootloader/partitionTable/app entries)')
+    if (daplink) {
+      for (const name of legacy)
+        c.fail(`manifest.firmware.${name}`, 'not used with the daplink flasher: list `images`')
+      if (!images?.length) c.fail('manifest.firmware.images', 'required: one .hex per kind of board')
+      const universal = c.object('manifest.firmware.universal', firmware.universal, false)
+      if (universal) {
+        c.onlyKeys('manifest.firmware.universal', universal, UNIVERSAL_KEYS)
+        checkFile('manifest.firmware.universal', universal)
+      }
+    } else {
+      if (firmware.universal !== undefined) c.fail('manifest.firmware.universal', 'only with the daplink flasher')
+      for (const name of legacy) checkImage(`manifest.firmware.${name}`, firmware[name], false)
+      if (!images && legacy.length === 0) {
+        c.fail('manifest.firmware.images', 'required (or the bootloader/partitionTable/app entries)')
+      }
     }
   }
 
@@ -225,20 +277,68 @@ export function validateManifest(input: unknown): ValidationResult<BoardManifest
     c.string('manifest.python.setup', python.setup, false)
   }
 
+  const checkPin = (path: string, pin: unknown): string | null => {
+    const p = c.object(path, pin)
+    if (!p) return null
+    c.onlyKeys(path, p, PIN_KEYS)
+    const name = c.string(`${path}.name`, p.name)
+    c.number(`${path}.id`, p.id, false, { integer: true, min: 0 })
+    c.number(`${path}.gpio`, p.gpio, false, { integer: true, min: 0 })
+    c.string(`${path}.note`, p.note, false)
+    c.string(`${path}.function`, p.function, false)
+    if (c.boolean(`${path}.usedByBoard`, p.usedByBoard, false) && typeof p.function !== 'string') {
+      c.fail(`${path}.usedByBoard`, 'say in "function" what the board uses the pin for')
+    }
+    c.stringArray(`${path}.capabilities`, p.capabilities, false)
+    c.string(`${path}.description`, p.description, false)
+    return name
+  }
   const pins = c.array('manifest.pins', m.pins, false)
-  if (pins) {
-    pins.forEach((pin, i) => {
-      const p = c.object(`manifest.pins[${i}]`, pin)
-      if (!p) return
-      c.onlyKeys(`manifest.pins[${i}]`, p, PIN_KEYS)
-      c.string(`manifest.pins[${i}].name`, p.name)
-      c.number(`manifest.pins[${i}].id`, p.id, false, { integer: true, min: 0 })
-      c.number(`manifest.pins[${i}].gpio`, p.gpio, false, { integer: true, min: 0 })
-      c.string(`manifest.pins[${i}].note`, p.note, false)
-      c.stringArray(`manifest.pins[${i}].capabilities`, p.capabilities, false)
-      c.string(`manifest.pins[${i}].description`, p.description, false)
+  const pinNames = new Set<string>()
+  pins?.forEach((pin, i) => {
+    const name = checkPin(`manifest.pins[${i}]`, pin)
+    if (name !== null) pinNames.add(name)
+  })
+  const checkFeatures = (path: string, value: unknown): void => {
+    const features = c.stringArray(path, value, false)
+    features?.forEach((feature, i) => {
+      if (!isBoardFeature(feature)) {
+        c.fail(
+          `${path}[${i}]`,
+          `unknown feature "${feature}" (capabilities: ${FEATURES.join(', ')}; or an informational descriptor like "display-128x128")`,
+        )
+      }
     })
   }
+  const variants = c.array('manifest.variants', m.variants, false, true)
+  const variantIds = new Set<string>()
+  variants?.forEach((variant, i) => {
+    const path = `manifest.variants[${i}]`
+    const v = c.object(path, variant)
+    if (!v) return
+    c.onlyKeys(path, v, VARIANT_KEYS)
+    const id = c.string(`${path}.id`, v.id, true, KEBAB_ID, 'must be kebab-case (a-z, 0-9 and single hyphens)')
+    if (id !== null) {
+      if (variantIds.has(id)) c.fail(`${path}.id`, `duplicate variant "${id}"`)
+      variantIds.add(id)
+    }
+    c.string(`${path}.name`, v.name)
+    c.string(`${path}.description`, v.description, false)
+    c.string(`${path}.mcu`, v.mcu, false)
+    c.string(`${path}.bannerPrefix`, v.bannerPrefix, false)
+    checkFeatures(`${path}.features`, v.features)
+    const seen = new Set<string>()
+    c.array(`${path}.pins`, v.pins, false)?.forEach((pin, j) => {
+      const name = checkPin(`${path}.pins[${j}]`, pin)
+      if (name === null) return
+      if (!pinNames.has(name)) c.fail(`${path}.pins[${j}].name`, `"${name}" is not a pin of this board`)
+      if (seen.has(name)) c.fail(`${path}.pins[${j}].name`, `"${name}" is listed twice`)
+      seen.add(name)
+    })
+    c.stringArray(`${path}.without`, v.without, false)?.forEach((name, j) => {
+      if (!API_NAME.test(name)) c.fail(`${path}.without[${j}]`, 'expected "module" or "module.function"')
+    })
+  })
 
   const engines = c.object('manifest.engines', m.engines, false)
   if (engines) {
@@ -257,15 +357,7 @@ export function validateManifest(input: unknown): ValidationResult<BoardManifest
       implicit?.forEach((n, i) => c.number(`${path}.implicit[${i}]`, n, true, { integer: true, min: 1 }))
     }
   }
-  const features = c.stringArray('manifest.features', m.features, false)
-  features?.forEach((feature, i) => {
-    if (!isBoardFeature(feature)) {
-      c.fail(
-        `manifest.features[${i}]`,
-        `unknown feature "${feature}" (capabilities: ${FEATURES.join(', ')}; or an informational descriptor like "display-128x128")`,
-      )
-    }
-  })
+  checkFeatures('manifest.features', m.features)
 
   const buses = c.object('manifest.buses', m.buses, false)
   if (buses) {

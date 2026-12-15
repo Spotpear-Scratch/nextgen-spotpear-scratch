@@ -1,0 +1,40 @@
+@import "../../css/units.css";
+@import "../../css/colors.css";
+
+/* OpenBlock / SpotPear: the V1 | V2 switch of a board with versions. */
+.variant-switch {
+    display: flex;
+    flex: 0 0 auto;
+    height: 2rem;
+    border: 1px solid $ui-black-transparent;
+    border-radius: $form-radius;
+    overflow: hidden;
+    background: $ui-white;
+}
+
+.variant-button {
+    min-width: 2rem;
+    padding: 0 0.5rem;
+    border: 0;
+    background: transparent;
+    color: $text-primary;
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 0.75rem;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.variant-button + .variant-button {
+    border-left: 1px solid $ui-black-transparent;
+}
+
+.variant-button:hover {
+    background: $ui-tertiary;
+}
+
+.variant-button-on,
+.variant-button-on:hover {
+    background: $motion-primary;
+    color: $ui-white;
+    cursor: default;
+}

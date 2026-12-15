@@ -126,6 +126,12 @@ string.
 filesystem holding `path`. The `_dl_*` preamble
 (`DL_PREAMBLE`) is installed once per `namespaceEpoch`.
 
+`new Files(repl, { flat: true })` is for a board whose filesystem has no folders and whose
+MicroPython has no `binascii`, `os.rename` or `os.stat` (the BBC micro:bit): its preamble
+(`DL_FLAT_PREAMBLE`) uses `os.listdir`, `os.size`, `os.remove` and `open` alone, `read`
+comes back as hex, a path is a file name (`/main.py` and `main.py` are the same file), and
+`mkdir`, `rename`, `statvfs` and a path with a folder throw `FlatFilesystemError`.
+
 ### `AssetStore` (goal 5: sprites and sounds in flash)
 
 ```js
@@ -224,6 +230,12 @@ soft-reset; the promise resolves once the `soft reboot` banner has been seen. An
 removes the temporary file and still restarts the board; `result.aborted` is `true`.
 Result: `{ bytes, roundTrips, durationMs, aborted }`.
 
+`filesystem: 'flat'` uploads in place for a board without rename (see `Files`): a soft reset
+in the raw REPL first, so that the old program is not running, then `<name>` itself is
+written in 256-byte chunks and checked with `os.size`. With no temporary file, a failed or
+aborted upload removes `<name>`: the board has no program afterwards. A board that answers
+`ENOSPC` rejects with `ProgramTooLargeError`.
+
 ### Flasher
 
 - `chooseFlashStrategy(bridgeInfo)` → `{ connectMode, after, bootloaderCmd }`: `null` (USB)
@@ -240,6 +252,29 @@ flashFreq?, images: [{ name, addr, url }] }` (the legacy `{ bootloader, partitio
   asserted first, or `flashBegin(0, 0)` + `flashFinish(true)` from the stub. A failed
   `no_reset` connect logs the manual-recovery instruction and retries once. Reopen the
   session yourself afterwards.
+
+### Installing a .hex through DAPLink (`src/daplink.ts`)
+
+For a board whose interface chip is a DAPLink (the BBC micro:bit): the .hex goes over WebUSB with `dapjs`,
+not through the serial port, which may stay open.
+
+- `requestDaplinkDevice(usb = navigator.usb)` → the interface's USB device. One DAPLink device the page may
+  already use is taken; otherwise the browser's list is shown (it needs a user gesture). Throws
+  `DaplinkError` (`unavailable` without WebUSB, `choose` when nothing was picked).
+- `daplinkBoardId(device)` → the first four characters of the USB serial number (`9904` is a micro:bit V2);
+  `imageForDevice(firmware, device)` → the image whose `usbBoardIds` has it, or null.
+- `flashHex(device, { images: [{ name, url, size?, sha256?, usbBoardIds }] }, options)` →
+  `{ image, boardId, bytes }`. The image is fetched and its SHA-256 checked before the board is touched
+  (`FirmwareDownloadError`, `FirmwareIntegrityError`); then `DAPLink.connect()`, `flash()`, `disconnect()`.
+  The board restarts by itself. Options: `onLog`, `onProgress(image, written, total)` (dapjs reports after
+  every 62 bytes: thin it out before showing it), `fetchImage`, `dapjs` (inject a module; the default is
+  `import('dapjs')`). Throws `DaplinkError` with `stage` `board` (no image for this board id), `connect` or
+  `write`; `touched` is true only for `write`.
+- `fakeDaplink({ serialNumber?, failAt?, progress?, onFlashed? })` → `{ device, usb, dapjs, flashed,
+choosers }` for tests; with `onFlashed: () => board.installMicropython()` a `FakeBoard` made with
+  `micropython: false` answers as MicroPython after the install.
+
+Measured on a micro:bit V2: the 1.2 MB MicroPython v2.1.2 image takes 22 s.
 
 ### Fakes and the virtual clock
 

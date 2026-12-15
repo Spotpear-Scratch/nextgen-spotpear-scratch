@@ -100,18 +100,21 @@ export {
 export {
   engineItems,
   manifestEngines,
+  pinMenuText,
   projectPlaceholder,
   resolveMenuItems,
   toDeviceInfo,
   type ExistingEngine,
   toFirmwareDescriptor,
   toLibraryInfo,
+  toLinkDescriptor,
   vmArgumentType,
   type DeviceArgumentInfo,
   type DeviceBlockInfo,
   type DeviceCategoryInfo,
   type DeviceMenuInfo,
   type FirmwareDescriptor,
+  type LinkDescriptor,
 } from './device-info'
 export {
   computePinPlan,
@@ -181,6 +184,7 @@ export {
   type BoardMenu,
   type BoardMenuItem,
   type BoardPin,
+  type BoardVariant,
   type BoardProbe,
   type BoardProgramMode,
   type BoardPython,
@@ -195,6 +199,7 @@ export {
 } from './types'
 export { assertBlocks, validateBlocks, type ValidateBlocksOptions } from './resolve-blocks'
 export { assertManifest, validateManifest } from './validate-manifest'
+export { boardVariant, boardVariants, variantOfBanner, withVariant, withVariantApi } from './variants'
 export { BoardValidationError } from './validation'
 export {
   EDITOR_FORMAT,

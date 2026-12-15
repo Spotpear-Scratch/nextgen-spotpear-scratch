@@ -15,7 +15,9 @@ the ESP32-DevKitC-32E board and a graphical catalogue editor are later work. Dec
    or needs, its current, a signal role (`i2c.sda`, `uart.tx`, `pwm.in`), tags (`strapping`,
    `console`) and a note. Headers list the pins per side of the body, so the drawing needs no
    artwork and no coordinates. A board's GPIO numbers, firmware ids and capabilities are taken from
-   its manifest, so they are written once.
+   its manifest, so they are written once; a pin the manifest marks `usedByBoard` (a column of the
+   micro:bit's LED display, a button) gets the tag `board-use`, and a part wired to it is a warning
+   that says what the board uses the pin for. The details pane shows that use under the pin.
 2. **YAML for files people write, JSON for files programs write.** `part.yaml` and the rule sets
    are YAML 1.2 restricted to what JSON can say (no anchors, aliases, merge keys or custom tags;
    duplicate keys are errors), parsed with the `yaml` package. The diagram in the project file is
@@ -74,7 +76,9 @@ is built; `docs/TODO.md` section G says what is done.
 
 20. **A part has an outline:** `rect` (default, sized from its pads or given), `circle`
     (`diameter`) or `polygon` (`points`). Boards are not all rectangles: the S3 BOX is round.
-    The electrical checker and the saved diagram do not know about shape.
+    The electrical checker and the saved diagram do not know about shape. A board whose versions
+    look different says so in `variants`, by the id of the manifest's variant: that version's
+    `art` and `outline` (the same kind of shape, the same box). The micro:bit V1 and V2 do.
 21. **Pads are placed four ways,** one per header: `side` (an edge of a rectangle), `edge` (the
     n-th edge of a polygon), `arc` (between two angles of a circle, clockwise from the top) or
     `at` (explicit coordinates, for pads inside the body). `step` spaces the pads (default one
@@ -120,6 +124,7 @@ is built; `docs/TODO.md` section G says what is done.
 
 26. Wires about half as thick; a pad under the pointer grows, and its whole net lights up; a
     label menu chooses printed name, GPIO number or function; categories fold, with a count.
+    A board pin without a processor number (the micro:bit's) shows its name there (`P0`).
 27. **Removing:** an (X) on a catalogue card and on a placed part when the pointer is near; the
     same in a right-click menu, which a long press opens on a touch screen (Remove, Rotate, Flip,
     Duplicate; Add junction on a wire). A placed part dragged back onto the parts list is
@@ -246,7 +251,12 @@ is built; `docs/TODO.md` section G says what is done.
     - **Part names.** Every pin menu (`source: pins` or `pins:<capability>`) is filled when it
       opens. A menu of ordinary blocks lists the placed parts first: in a pack's menus the parts
       that ask for that pack ("Servo 1" in the servo blocks), in the board's menus the parts that
-      ask for none (an LED module). A part with several signal pins is listed once per pin
+      ask for none (an LED module). A bare LED has no signal pin and is listed all the same, on
+      the board pin at either end of its line, with the resistors in that line counted as part
+      of the line (pin, resistor, LED, ground; or the resistor on the ground side; or from the
+      supply through the LED to the pin). Its reference is its plus pin (`@led-1:A`) whichever
+      way round it is; between two board pins it has no pin to program. A part with several
+      signal pins is listed once per pin
       ("Driver 1 IN1"). The block stores `@<instance>:<pin>` (`@servo-1:SIG`); the pin plan and
       the generator look up the board pin on that net when they run, so moving the wire changes
       the program and not the block. A part that is placed but not wired generates `None` and

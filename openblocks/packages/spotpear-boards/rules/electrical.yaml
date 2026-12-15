@@ -112,6 +112,10 @@ tags:
     level: warning
     code: CAUTION-PIN
     message: 'Take care with {a}. {a.note}'
+  board-use:
+    level: warning
+    code: BOARD-USES-PIN
+    message: '{a} is already used by the board itself, for {a.note}. A part connected to it shares the pin: each can disturb the other.'
   flash:
     level: refuse
     code: FLASH-PIN

@@ -33,7 +33,9 @@ const DEFAULT_PAD = '#e8c55a';
 
 const STATE_COLORS = {ok: '#0fbd8c', warning: '#ffab19', source: '#4c97ff', problem: '#d93025', net: '#4c97ff'};
 
-/** How pads are labelled: with what is printed on the part, the processor's pin number, or what the pin does. */
+/**
+ * How pads are labelled: with what is printed on the part, the pin's number in a program, or what the pin does.
+ */
 const LABEL_MODES = ['printed', 'gpio', 'function'];
 
 const LABEL_INSET = 0.6;
@@ -129,10 +131,12 @@ const artUrl = part => {
  * @param {object} pin - the pin definition
  * @param {string} mode - one of LABEL_MODES
  * @param {?string} use - what the wiring uses the pin for ("SDA"), when it is known
- * @returns {string} the label; a pin without a GPIO number or a use keeps its printed name
+ * @returns {string} the label; a pin without a number or a use keeps its printed name
  */
 const padLabel = (pin, mode, use) => {
     if (mode === 'gpio' && typeof pin.gpio === 'number') return `IO${pin.gpio}`;
+    // A board whose manifest gives no processor numbers (the micro:bit): the name a program knows the pin by.
+    if (mode === 'gpio' && typeof pin.firmwareId === 'number') return pin.label;
     if (mode === 'function' && use) return use;
     return pin.silk || pin.label;
 };

@@ -13,6 +13,10 @@
  *   older          same major, board minor < manifest minor          -> warning, Reflash suggested, upload allowed
  *   compatible     equal or newer with the same major                -> nothing (an update note if the image differs)
  *
+ * A board that runs a MicroPython without the SpotPear module (the BBC micro:bit; the manifest's
+ * `connection.probe.identity: "uname"`) has no API to compare: it is `compatible` when its `os.uname().machine`
+ * starts with the manifest's banner prefix, and `unknown-build` (nothing to reflash with) when it does not.
+ *
  * Pure: no I/O, so the unit tests cover every state without a board.
  */
 
@@ -84,10 +88,12 @@ const imageNote = (info, api, expected) => {
  * `api` (the parsed `api.json`, null when the build has none), `error` (the probe / api error text, if any),
  * `diagnosis` (device-link's recovery diagnosis when the probe could not be recovered: `unreadable-port`, `port-gone`)
  * @param {?object} expected - the firmware descriptor of the manifest (`version`, `apiVersion`, `board`), or null
+ * @param {?object} link - the manifest's link descriptor (`toLinkDescriptor`: `board`, `name`, `identity`,
+ * `bannerPrefix`), or null for a board that answers `spotpear_board.info()`
  * @returns {object} `{state, reason, action, boardId, boardName, built, boardApi, manifestApi, firmwareVersion,
  * expectedVersion, updateAvailable, boardNewer, uploadBlocked, features, api}`
  */
-const classifyBoard = (found, expected) => {
+const classifyBoard = (found, expected, link = null) => {
     const info = found.info || null;
     const api = found.api || null;
     const manifestApi = (expected && expected.apiVersion) || null;
@@ -152,6 +158,28 @@ const classifyBoard = (found, expected) => {
             action: 'reflash',
             actionLabel: 'Reflash',
             uploadBlocked: true
+        });
+    }
+    if (link && link.identity === 'uname' && info.source !== 'spotpear_board') {
+        const machine = String(info.machine || '');
+        if (!link.bannerPrefix || !machine.startsWith(link.bannerPrefix)) {
+            return Object.assign(base, {
+                state: 'unknown-build',
+                reason: `This board says it is "${machine}", which is not a ${link.name}.`,
+                action: null,
+                actionLabel: null,
+                uploadBlocked: true
+            });
+        }
+        return Object.assign(base, {
+            // the banner is all this board says about itself: it is the selected board
+            boardId: link.board,
+            // its maker's MicroPython in any release is used as it is: there is no version of ours to expect
+            expectedVersion: null,
+            state: 'compatible',
+            reason: `${machine}, MicroPython ${info.version}.`,
+            action: null,
+            actionLabel: null
         });
     }
     if (!api || !api.apiVersion) {

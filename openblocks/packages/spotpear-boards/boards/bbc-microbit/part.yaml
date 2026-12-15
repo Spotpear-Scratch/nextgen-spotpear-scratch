@@ -1,0 +1,89 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# The micro:bit as a wiring part. The firmware pin ids and capabilities of the P pads come from manifest.json
+# (pins of the same name), and so does what the board itself does with a pad (`function`, shown as the pad's
+# note): that differs between V1 and V2, so it is written with the manifest's variants.
+#
+# The pads are the edge connector seen from the front (LEDs and buttons facing you), left to right, in the order
+# of the micro:bit pinout drawings for V1 and V2 (the same on both):
+#
+#   P3 P0 P4 P5 P6 P7 P1 P8 P9 P10 P11 P12 P2 P13 P14 P15 P16 3V P19 P20 GND
+#
+# The real edge has 25 strips at a 1.27 mm pitch, with 0, 1, 2, 3V and GND as wide pads with a hole, 3V on
+# three strips and GND on three. Here every pad is drawn once, a whole pitch apart, so a wire can be laid to
+# each: the drawing shows the order, not the widths. The order was compared with the micro:bit pinout drawings
+# of both versions (2026-12-15).
+#
+# The body and the picture are the board seen from the front: a black board with rounded corners and the gold
+# edge, the five wide pads with their hole and printed name, thin strips for the others. As written they are
+# the V2, whose edge has a dimple at both ends of each wide pad; `variants.v1` is the V1, with a plain edge and
+# a printed logo where the V2 has its gold touch logo. Both outlines fill the same 24 x 18 box.
+part: 1
+id: bbc-microbit
+name: BBC micro:bit
+kind: board
+category: controllers
+art: art.svg
+outline:
+  shape: polygon
+  # Clockwise from the top right corner; the runs of five points on the bottom edge (y 18 to 17.8) are the dimples.
+  # prettier-ignore
+  points: [
+      [22.6, 0], [23.14, 0.11], [23.59, 0.41], [23.89, 0.86], [24, 1.4], [24, 17], [23.92, 17.38],
+      [23.71, 17.71], [23.38, 17.92], [23, 18], [22.85, 18], [22.79, 17.86], [22.65, 17.8], [22.51, 17.86],
+      [22.45, 18], [21.55, 18], [21.49, 17.86], [21.35, 17.8], [21.21, 17.86], [21.15, 18], [19.85, 18],
+      [19.79, 17.86], [19.65, 17.8], [19.51, 17.86], [19.45, 18], [18.55, 18], [18.49, 17.86], [18.35, 17.8],
+      [18.21, 17.86], [18.15, 18], [14.85, 18], [14.79, 17.86], [14.65, 17.8], [14.51, 17.86], [14.45, 18],
+      [13.55, 18], [13.49, 17.86], [13.35, 17.8], [13.21, 17.86], [13.15, 18], [8.85, 18], [8.79, 17.86],
+      [8.65, 17.8], [8.51, 17.86], [8.45, 18], [7.55, 18], [7.49, 17.86], [7.35, 17.8], [7.21, 17.86],
+      [7.15, 18], [3.85, 18], [3.79, 17.86], [3.65, 17.8], [3.51, 17.86], [3.45, 18], [2.55, 18],
+      [2.49, 17.86], [2.35, 17.8], [2.21, 17.86], [2.15, 18], [1, 18], [0.62, 17.92], [0.29, 17.71],
+      [0.08, 17.38], [0, 17], [0, 1.4], [0.11, 0.86], [0.41, 0.41], [0.86, 0.11], [1.4, 0]
+    ]
+variants:
+  v1:
+    art: art-v1.svg
+    outline:
+      shape: polygon
+      # prettier-ignore
+      points: [
+          [22.6, 0], [23.14, 0.11], [23.59, 0.41], [23.89, 0.86], [24, 1.4], [24, 16.6], [23.89, 17.14],
+          [23.59, 17.59], [23.14, 17.89], [22.6, 18], [1.4, 18], [0.86, 17.89], [0.41, 17.59], [0.11, 17.14],
+          [0, 16.6], [0, 1.4], [0.11, 0.86], [0.41, 0.41], [0.86, 0.11], [1.4, 0]
+        ]
+pinDefaults:
+  # The nRF51822 and the nRF52833 work at the board's 3.3 V rail and are not 5 V tolerant (3.6 V absolute
+  # maximum).
+  io: { volts: 3.3, tolerates: 3.6 }
+headers:
+  - id: edge
+    at: [2, 17]
+    direction: right
+    pins: [P3, P0, P4, P5, P6, P7, P1, P8, P9, P10, P11, P12, P2, P13, P14, P15, P16, 3V, P19, P20, GND]
+pins:
+  P0: { type: io, silk: '0' }
+  P1: { type: io, silk: '1' }
+  P2: { type: io, silk: '2' }
+  P3: { type: io, silk: '3' }
+  P4: { type: io, silk: '4' }
+  P5: { type: io, silk: '5' }
+  P6: { type: io, silk: '6' }
+  P7: { type: io, silk: '7' }
+  P8: { type: io, silk: '8' }
+  P9: { type: io, silk: '9' }
+  P10: { type: io, silk: '10' }
+  P11: { type: io, silk: '11' }
+  P12: { type: io, silk: '12', tags: [caution] }
+  P13: { type: io, silk: '13' }
+  P14: { type: io, silk: '14' }
+  P15: { type: io, silk: '15' }
+  P16: { type: io, silk: '16' }
+  P19: { type: io, silk: '19' }
+  P20: { type: io, silk: '20' }
+  # How much current the 3V pad may supply differs between the versions and depends on what the board itself
+  # draws, so no `current` is stated.
+  3V: { type: power-out, volts: 3.3 }
+  GND: { type: ground }
+controls:
+  A: { kind: button, at: [4, 6.4], note: 'Button A, also on P5.' }
+  B: { kind: button, at: [20, 6.4], note: 'Button B, also on P11.' }
+  LOGO: { kind: button, at: [12, 0.95], label: logo, note: 'Touch logo: V2 only.' }

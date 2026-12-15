@@ -6,7 +6,9 @@
  * disconnect and refresh, and emits `CAPABILITY_UPDATE` with the report. Block drop and project load are
  * lookups (`report`, `stateOf`, `tooltipFor`); the upload gate (`uploadBlock`) is a lookup too.
  */
-const {blockTooltip, checkCapabilities, missingOpcodes, withCapabilityFields} = require('@spotpear/boards');
+const {
+    blockTooltip, boardVariant, checkCapabilities, missingOpcodes, withCapabilityFields
+} = require('@spotpear/boards');
 const log = require('../util/log');
 
 /**
@@ -142,7 +144,7 @@ class CapabilityChecker {
     _compute (board) {
         const packs = board ? this._packsFor(board) : [];
         const key = JSON.stringify([
-            board ? board.id : null,
+            board ? [board.id, board.variant] : null,
             this.compatibility ? [this.compatibility.state, this.compatibility.boardApi,
                 this.compatibility.firmwareVersion] : null,
             packs.map(entry => [entry.id, entry.hash, entry.placeholder ? entry.placeholder.reason : null]),
@@ -164,7 +166,11 @@ class CapabilityChecker {
                 name: board.manifest.name,
                 manifest: board.manifest,
                 blocks: board.blocks,
-                api: board.api || null
+                api: board.api || null,
+                variant: board.variant ? {
+                    name: boardVariant(board.written, board.variant).name,
+                    fullApi: board.writtenApi || null
+                } : void 0
             } : null,
             packs,
             live

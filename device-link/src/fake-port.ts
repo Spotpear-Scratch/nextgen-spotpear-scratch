@@ -175,7 +175,7 @@ export class FakeSerialPort extends EventTarget implements SerialPort {
     if (text === null) return
     const bytes = new TextEncoder().encode(text)
     const tick = (): void => {
-      if (this.state !== 'open') return
+      if (this.state !== 'open' || this.board.chatter === null) return
       this.fromBoard(bytes)
       this.clock.setTimeout(tick, this.board.chatterMs)
     }

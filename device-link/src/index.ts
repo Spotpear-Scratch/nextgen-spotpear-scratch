@@ -34,15 +34,46 @@ export {
 export {
   base64ToBytes,
   bytesToBase64,
+  DL_FLAT_PREAMBLE,
   DL_PREAMBLE,
   type FileEntry,
   Files,
+  type FilesOptions,
   type FileStat,
+  FlatFilesystemError,
+  hexToBytes,
   type Statvfs,
   uniqueEntries,
   type WriteOptions,
 } from './files'
-export { uploadProgram, UploadCheckError, type UploadOptions, type UploadResult, type UploadStage } from './upload'
+export {
+  DAPLINK_VENDOR_ID,
+  daplinkBoardId,
+  DaplinkError,
+  type DapjsLike,
+  type DapLinkLike,
+  type DaplinkStage,
+  type FakeDaplink,
+  fakeDaplink,
+  type FakeDaplinkOptions,
+  flashHex,
+  type FlashHexOptions,
+  type FlashHexResult,
+  type HexFirmware,
+  type HexImage,
+  imageForDevice,
+  requestDaplinkDevice,
+  type UsbDeviceLike,
+  type UsbLike,
+} from './daplink'
+export {
+  ProgramTooLargeError,
+  uploadProgram,
+  UploadCheckError,
+  type UploadOptions,
+  type UploadResult,
+  type UploadStage,
+} from './upload'
 export {
   ASSET_INDEX_FILE,
   ASSET_INDEX_VERSION,

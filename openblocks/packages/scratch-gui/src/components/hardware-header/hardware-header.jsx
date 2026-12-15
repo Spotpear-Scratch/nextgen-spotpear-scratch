@@ -17,6 +17,7 @@ import hideStageIcon from './icon--hide-stage.svg';
 // eslint-disable-next-line @stylistic/max-len
 import {BrowserReminder, UploadButton, RefreshButton, FilesButton} from './spotpear-buttons.jsx'; // OpenBlock / SpotPear
 import {BoardInfoPopover} from './board-info-popover.jsx'; // OpenBlock / SpotPear: the connected board's versions
+import BoardVariantSwitch from '../board-variant-switch/board-variant-switch.jsx'; // OpenBlock / SpotPear
 
 const messages = defineMessages({
     uploadMessage: {
@@ -66,6 +67,7 @@ const HardwareHeaderComponent = props => {
                 <FilesButton />{/* OpenBlock / SpotPear: the file manager, next to Upload */}
                 <BrowserReminder />{/* OpenBlock / SpotPear: a browser that cannot reach boards (TODO 24) */}
                 <BoardInfoPopover />
+                <BoardVariantSwitch className={styles.variantSwitch} />{/* OpenBlock / SpotPear: V1 | V2 */}
             </div>
             <div className={styles.stageSizeToggleGroup}>
                 <div>

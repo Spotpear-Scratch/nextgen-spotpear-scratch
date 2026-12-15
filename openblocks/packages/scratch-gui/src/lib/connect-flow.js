@@ -72,7 +72,7 @@ const versionVerdict = compatibility => {
 /** The flash's four stages (decision 19), each recognised from the flasher's log lines. */
 const FLASH_STAGES = [
     /Downloading firmware/i,
-    /Connecting to the device bootloader|Connected to ESP/i,
+    /Connecting to the device bootloader|Connected to ESP|Connecting to DAPLink/i,
     /Writing [^:]+: \d{1,3}%/,
     /Finished writing|is restarting|Hard resetting/i
 ];

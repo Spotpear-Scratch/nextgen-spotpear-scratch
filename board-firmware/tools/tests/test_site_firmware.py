@@ -97,3 +97,42 @@ def test_a_board_sharing_another_boards_image_is_checked_not_downloaded(tmp_path
     assert site_firmware.main(["--boards-dir", str(boards), "--site-dir", str(tmp_path / "s2"), "--repo", "O/r"]) == 1
     assert "example-blink: ../spotpear-c3-minitv-144/firmware/ccc0000003/micropython.bin does not match" \
         in capsys.readouterr().err
+
+
+def test_a_micro_bit_release_brings_its_hex_files_and_the_universal_one_is_checked(tmp_path, monkeypatch, capsys):
+    # the micro:bit's images are .hex files, and its manifest names a universal hex next to them
+    hexes = {"v1.hex": b":one", "v2.hex": b":two", "universal.hex": b":both"}
+    board = tmp_path / "boards" / "bbc-microbit"
+    board.mkdir(parents=True)
+    entry = lambda name: {"url": f"firmware/1.1.1_2.1.2/{name}", "sha256": hashlib.sha256(hexes[name]).hexdigest()}
+    (board / "manifest.json").write_text(json.dumps({"id": "bbc-microbit", "firmware": {
+        "version": "1.1.1_2.1.2", "flasher": "daplink", "release": "fw-bbc-microbit-1.1.1_2.1.2",
+        "images": [dict(entry("v1.hex"), name="v1"), dict(entry("v2.hex"), name="v2")],
+        "universal": entry("universal.hex")}}))
+
+    class Gh(FakeGh):
+        """Downloads the release's hex files, when the patterns ask for them."""
+
+        def __init__(self, tags, files):
+            super().__init__(tags, b"")
+            self.files = files
+
+        def __call__(self, argv, **kwargs):
+            result = super().__call__(argv, **kwargs)
+            if argv[:3] == ["gh", "release", "download"] and "*.hex" in argv:
+                import os
+                for name, data in self.files.items():
+                    with open(os.path.join(argv[argv.index("--dir") + 1], name), "wb") as f:
+                        f.write(data)
+            return result
+
+    monkeypatch.setattr(site_firmware.subprocess, "run", Gh(["fw-bbc-microbit-1.1.1_2.1.2"], dict(hexes)))
+    site = tmp_path / "site"
+    argv = ["--boards-dir", str(tmp_path / "boards"), "--site-dir", str(site), "--repo", "O/r"]
+    assert site_firmware.main(argv) == 0, capsys.readouterr().err
+    assert (site / "bbc-microbit" / "firmware" / "1.1.1_2.1.2" / "v2.hex").read_bytes() == b":two"
+
+    monkeypatch.setattr(site_firmware.subprocess, "run",
+                        Gh(["fw-bbc-microbit-1.1.1_2.1.2"], dict(hexes, **{"universal.hex": b":other"})))
+    assert site_firmware.main(argv) == 1
+    assert "universal.hex does not match the manifest" in capsys.readouterr().err

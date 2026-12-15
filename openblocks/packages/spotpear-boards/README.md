@@ -56,6 +56,9 @@ Boards reach the editor two ways:
     "baudRate": 115200,
     "pnpIds": ["USB\\VID_303A&PID_1001"], // optional, pre-filters the port picker
     "probe": { "bannerPrefix": "Spot" }, // optional, documents the os.uname().machine banner
+    // optional, for a board on its maker's own MicroPython (the micro:bit):
+    //   "probe": { "bannerPrefix": "micro:bit", "identity": "uname" }  the banner is the board's identity
+    //   "filesystem": "flat"  no folders, no rename, no binascii: the program is written into main.py
   },
   "firmware": {
     // optional: boards that can be flashed
@@ -71,6 +74,14 @@ Boards reach the editor two ways:
       { "name": "app", "addr": "0x10000", "url": "firmware/micropython.bin" },
     ],
     // the older shape {"bootloader": {addr, url}, "partitionTable": {...}, "app": {...}} is accepted too
+    //
+    // a board that takes a .hex through its DAPLink interface chip (the micro:bit) has instead:
+    //   "flasher": "daplink",
+    //   "images": [{ "name": "v2", "url": "firmware/<version>/<file>.hex", "size": 1239726, "sha256": "...",
+    //                "usbBoardIds": ["9903", "9904"] }],   which interface (first 4 characters of its USB
+    //                                                       serial number) gets this image; no "addr"
+    //   "universal": { "url": "...", "size": ..., "sha256": "..." }   one file for every version, to copy
+    //                                                                  onto the board's drive by hand
   },
   "blocks": "blocks.json", // relative to the manifest unless absolute
   "python": {
@@ -78,7 +89,10 @@ Boards reach the editor two ways:
     "imports": ["from spotpear import *"], // lines every hat block adds to the program
     "setup": "import random\n...\ninit_display()\n\n", // emitted verbatim by the `begin` hat
   },
-  "pins": [{ "name": "P0", "capabilities": ["digital", "pwm"], "description": "..." }], // optional
+  // optional; `function` is what the board itself uses the pin for, shown in pin menus as "P3 (LED Col 3)".
+  // `"usedByBoard": true` beside it says the board has something of its own on the pin (a column of its LED
+  // display, a button), not merely a bus's usual place: the Wiring tab warns when a part is wired to it
+  "pins": [{ "name": "P0", "capabilities": ["digital", "pwm"], "description": "...", "function": "..." }],
   // optional: capability features (FEATURES, below) plus the informational descriptors the firmware's
   // spotpear_board.info() reports (display-128x128, buttons-2, pins-5, fat-vfs, led, espnow, ota, assets)
   "features": ["display-128x128", "buttons-2", "gpio", "pwm", "adc", "i2c", "onewire", "wifi", "ble"],
@@ -88,8 +102,36 @@ Boards reach the editor two ways:
     "i2c": [{ "bus": 0, "sda": 6, "scl": 7, "freq": 100000, "name": "header" }],
     "onewire": { "pins": [1, 6, 21, 20] }, // GPIO numbers the OneWire search tries
   },
+  // optional: the versions of one board that differ in a few pins or parts (the micro:bit V1 and V2), below
+  "variants": [
+    { "id": "v2", "name": "V2" },
+    { "id": "v1", "name": "V1", "mcu": "nRF51822" },
+  ],
 }
 ```
+
+### Variants: one board in several versions
+
+A board sold in versions that run the same blocks lists them in `variants`; the first is the one in force until
+the person chooses another. A variant is `{id, name, description?, mcu?, bannerPrefix?, features?, pins?,
+without?}`: `id` is kebab-case and unique, `mcu` replaces the board's, `features` are added to the board's,
+`pins` overlays the board's pins by `name` (each entry must name a pin of the board, once; its `function`,
+`usedByBoard`, `description` and `capabilities` replace the board's), `without` lists what this version's firmware lacks from
+`api.json` as `module` or `module.function`, and `bannerPrefix` is the start of `os.uname().machine` on this
+version.
+
+`boardVariants(manifest)`, `boardVariant(manifest, id)` (the first when the id is unknown),
+`withVariant(manifest, id)` (the manifest of that version; give it the manifest as written),
+`withVariantApi(api, manifest, id)` (the API without what the version lacks), `variantOfBanner(manifest,
+machine)` (the id whose `bannerPrefix` starts the banner, or null), `bundledPartsFor(manifest)` (the wiring
+catalogue with the board's own part completed from that manifest, so a pad's note follows the version) and
+`pinMenuText(pin)`. The VM keeps both manifests per board (`manifest` in force, `written`) and changes version
+with `vm.setBoardVariant(deviceId, variantId)`; the editor's switch and where the choice is kept are in
+`docs/design-microbit.md`.
+
+`checkCapabilities` takes `board.variant: {name, fullApi}`: a block that the version's API cannot run but the
+whole `api.json` could gets a first reason of kind `variant` ("BBC micro:bit V1 does not have this"), which the
+editor shows as ✗ even with no board connected.
 
 `deviceId` must not contain `_` or `-`: the VM strips vendor prefixes at the first underscore
 and category ids must be letters and digits. A board's opcodes are
@@ -506,6 +548,22 @@ mapping names to files, skipping files the board already has (device-link `sound
 firmware `spotpear_sound`). One voice per board: a new sound or a note replaces what plays. The
 PDM output's tones are sine waves generated in C; the buzzer keeps its square wave.
 
+## The BBC micro:bit (`bbc-microbit`)
+
+Device id `bbcmicrobit`, variants `v2` (nRF52833) and `v1` (nRF51822). The blocks generate stock micro:bit
+MicroPython (`from microbit import *`, `music`, `radio`), not the SpotPear API; pin blocks call the helper
+`_pin(n)`, which returns `pin0` … `pin20` by number. Its `api.json` is written by hand from the micro:bit
+MicroPython documentation (no firmware is built here; `test/boards-audit.test.js` lists the boards whose API is
+hand-written). Its `firmware` block has `flasher: "daplink"`: the images are the official MicroPython .hex
+files (v1.1.1 for V1, v2.1.2 for V2), chosen by `usbBoardIds`, and `universal` is both in one file; the block
+is written by `board-firmware/tools/stage_microbit.py` from `board-firmware/microbit/sources.json`, and
+`toFirmwareDescriptor` gives the VM `{flasher, images, universal}` for it. It has no `apiVersion`. The board is
+connected to and uploaded to as it is: `connection.probe.identity: "uname"` makes a banner that starts with
+`probe.bannerPrefix` the board's identity (there is no `spotpear_board` to ask), and `connection.filesystem:
+"flat"` makes the upload write `main.py` in place. `toLinkDescriptor(manifest)` gives the VM's link these two
+facts (`{board, name, identity, bannerPrefix, filesystem}`, or null for a board that needs neither).
+`docs/design-microbit.md` has the pin table of both versions and what was measured on a real board.
+
 ## Features, badges and the capability check (design section 5)
 
 `FEATURES` is the capability vocabulary: `gpio pwm adc dac touch i2c i3c spi uart onewire i2s sd usb wifi ble
@@ -681,7 +739,8 @@ i18n:
   `open-drain`, `analog`, `passive`, `nc`. The other facts: `volts` (the level a pin supplies or drives),
   `tolerates` (the highest voltage it withstands), `needs` (`[min, max]` volts of a `power-in`), `current` (mA
   a `power-out` supplies or a `power-in` draws), `role` (a module pin's signal: `i2c.sda`, `uart.tx`, `pwm.in`,
-  `digital.out`), `caps` (a board pin's capabilities), `gpio`, `firmwareId`, `tags` (`strapping`, `console`),
+  `digital.out`), `caps` (a board pin's capabilities), `gpio`, `firmwareId`, `tags` (`strapping`, `console`,
+  `caution`; a board pin whose manifest entry says `usedByBoard` gets `board-use` by itself),
   `mustConnect`, `label`, `silk` and `note`. A pin id that is a number is written in quotes (`"34"`).
 - `pinDefaults` gives every pin of a type the same facts (`io: { volts: 3.3, tolerates: 3.6 }`): any fact of a
   pin but its `type`.
@@ -694,6 +753,11 @@ i18n:
   optional `label`, `gpio`, `note`).
 - `profiles` names bundled rule sets the part asks for besides the default one.
 - `layoutVerified: false` marks pad positions nobody checked against the hardware.
+- `variants` (boards only) says what a version of the board draws differently, by the id of the manifest's
+  variant: `variants: { v1: { art: art-v1.svg, outline: { ... } } }`. The outline is the same kind of shape as
+  the part's and fills the same box, so no pad moves. `withPartVariant(part, id)` gives the part as that
+  version draws it, and `bundledPartsFor(manifest, id)` the catalogue with it. A board's pictures are the SVG
+  files in its folder whose names start with `art`.
 
 A board's `part.yaml` sits beside its `manifest.json` and has `kind: board`. A pin named like a manifest pin
 takes `gpio`, `firmwareId`, `caps` and `note` from the manifest (`withManifestPins`), so the file only adds the

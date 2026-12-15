@@ -156,6 +156,11 @@
 }
 
 /* OpenBlock / SpotPear: the board information button and its popover */
+/* The V1 | V2 switch of a board with versions sits after the other buttons. */
+.variant-switch {
+    margin-left: 0.25rem;
+}
+
 .board-info {
     position: relative;
     display: flex;

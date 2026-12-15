@@ -752,6 +752,15 @@ class Runtime extends EventEmitter {
     }
 
     /**
+     * OpenBlock / SpotPear: another variant of a board is in force (the micro:bit V1 or V2). Payload:
+     * `{deviceId, variant}`.
+     * @constant {string}
+     */
+    static get BOARD_VARIANT_CHANGED () {
+        return 'BOARD_VARIANT_CHANGED';
+    }
+
+    /**
      * OpenBlock / SpotPear: a new capability report is available. Payload: the report (`@spotpear/boards`).
      * @constant {string}
      */

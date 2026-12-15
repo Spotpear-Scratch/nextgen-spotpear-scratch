@@ -62,10 +62,11 @@ def main(argv=None) -> int:
             out = os.path.join(a.site_dir, board_id, "firmware", version)
             os.makedirs(out, exist_ok=True)
             subprocess.run(["gh", "release", "download", tag, "--repo", a.repo, "--dir", out, "--clobber",
-                            "--pattern", "*.bin", "--pattern", "firmware.json", "--pattern", "SHA256SUMS"], check=True)
+                            "--pattern", "*.bin", "--pattern", "*.hex", "--pattern", "firmware.json",
+                            "--pattern", "SHA256SUMS"], check=True)
             print(f"  {board_id}: {tag} -> {out}")
     for board_id, fw in checks:
-        for image in fw.get("images", []):
+        for image in fw.get("images", []) + ([fw["universal"]] if fw.get("universal") else []):
             path = os.path.normpath(os.path.join(a.site_dir, board_id, image["url"]))
             if not os.path.isfile(path):
                 print(f"{board_id}: {image['url']} is not on the site", file=sys.stderr)

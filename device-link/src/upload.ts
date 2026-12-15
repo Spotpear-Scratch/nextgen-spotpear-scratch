@@ -2,10 +2,14 @@
  * Program upload: the whole file goes to the board through flow-controlled raw-paste transfers (not one
  * REPL line per round trip), lands under a temporary name, is renamed into place and the board is soft-reset
  * from the friendly REPL so the new program starts.
+ *
+ * A board with a flat filesystem (the BBC micro:bit: no `os.rename`, no folders, about 30 KB) has no temporary
+ * name to use: the file is written in place, in small pieces, and a file that is not the whole program is
+ * removed so that it never starts.
  */
 import { type Clock, realClock } from './clock'
 import { Files } from './files'
-import type { Repl } from './repl'
+import { type Repl, ReplError } from './repl'
 
 /** The stages of an upload after the board's program stopped (docs/design-connect-flow.md decision 28). */
 export type UploadStage = 'send' | 'check' | 'restart'
@@ -24,15 +28,35 @@ export class UploadCheckError extends Error {
   }
 }
 
+/** The program does not fit on the board's filesystem (a micro:bit holds about 30 KB); the board has no program now. */
+export class ProgramTooLargeError extends Error {
+  readonly path: string
+  readonly bytes: number
+  constructor(path: string, bytes: number) {
+    super(`${path} (${bytes} bytes) does not fit on the board`)
+    this.name = 'ProgramTooLargeError'
+    this.path = path
+    this.bytes = bytes
+  }
+}
+
+/** Bytes per transfer on a flat filesystem: each piece is compiled on the board, and a micro:bit V1 has a few KB of heap. */
+const FLAT_CHUNK = 256
+
 export interface UploadOptions {
   /** Destination file. Default `main.py`. */
   name?: string
+  /**
+   * `flat`: the board's filesystem has no rename and no folders (the micro:bit). The program is written in
+   * place; when the upload fails or is aborted the previous program is gone and the board is left with none.
+   */
+  filesystem?: 'flat'
   /** Called after every chunk with bytes written so far. */
   onProgress?: (written: number, total: number) => void
   abortSignal?: AbortSignal
   /** Called as each stage starts: `send` once the board's program stopped, `check`, `restart`. */
   onStage?: (stage: UploadStage) => void
-  /** Bytes per raw-paste transfer. Default 4096. */
+  /** Bytes per raw-paste transfer. Default 4096 (256 on a flat filesystem). */
   chunkSize?: number
   /** Deadline for each wait on the board. Default: the REPL's. */
   timeoutMs?: number
@@ -69,6 +93,7 @@ export async function uploadProgram(
   const started = clock.now()
   const startRoundTrips = repl.roundTrips
   const bytes = typeof source === 'string' ? new TextEncoder().encode(source) : source
+  if (options.filesystem === 'flat') return uploadInPlace(repl, name, bytes, options, clock)
 
   // Raw REPL with a soft reset: a clean heap for the transfer and no main.py started underneath us.
   await repl.enterRaw({ softReset: true, timeoutMs: options.timeoutMs })
@@ -101,6 +126,65 @@ export async function uploadProgram(
   await repl.exitRaw()
   await repl.softReset(options.restartTimeoutMs ?? 5000)
 
+  return {
+    bytes: written,
+    roundTrips: repl.roundTrips - startRoundTrips,
+    durationMs: clock.now() - started,
+    aborted,
+  }
+}
+
+/**
+ * The upload for a flat filesystem: written straight into `name`.
+ * @param repl The REPL of the board.
+ * @param name Destination file.
+ * @param bytes The program.
+ * @param options Progress, abort.
+ * @param clock The clock the duration is measured on.
+ * @returns What happened; resolves once the board has restarted.
+ */
+async function uploadInPlace(
+  repl: Repl,
+  name: string,
+  bytes: Uint8Array,
+  options: UploadOptions,
+  clock: Clock,
+): Promise<UploadResult> {
+  const started = clock.now()
+  const startRoundTrips = repl.roundTrips
+  await repl.enterRaw({ softReset: true, timeoutMs: options.timeoutMs })
+  options.onStage?.('send')
+  const files = new Files(repl, { flat: true })
+  let written = 0
+  let failure: Error | null = null
+  try {
+    written = await files.write(name, bytes, {
+      onProgress: options.onProgress,
+      abortSignal: options.abortSignal,
+      chunkSize: options.chunkSize ?? FLAT_CHUNK,
+      timeoutMs: options.timeoutMs,
+    })
+  } catch (error) {
+    // The board answered with an exception (no room left): it can still be tidied up. Anything else is a board
+    // that stopped answering, which the caller's recovery deals with.
+    if (!(error instanceof ReplError)) throw error
+    failure = /ENOSPC|Errno 28/.test(error.traceback) ? new ProgramTooLargeError(name, bytes.length) : error
+  }
+  const aborted = failure === null && written < bytes.length
+  if (failure === null && !aborted) {
+    options.onStage?.('check')
+    const found = (await files.stat(name)).size
+    if (found !== bytes.length) failure = new UploadCheckError(name, bytes.length, found)
+  }
+  if (failure !== null || aborted) {
+    // There is no previous program to fall back to, and half a program must not start.
+    await files.remove(name).catch(() => undefined)
+  } else {
+    options.onStage?.('restart')
+  }
+  await repl.exitRaw()
+  await repl.softReset(options.restartTimeoutMs ?? 5000)
+  if (failure !== null) throw failure
   return {
     bytes: written,
     roundTrips: repl.roundTrips - startRoundTrips,

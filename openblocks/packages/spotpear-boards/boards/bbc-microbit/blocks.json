@@ -1,0 +1,805 @@
+{
+  "categories": [
+    {
+      "id": "pin",
+      "name": "Pins",
+      "color1": "#4C97FF",
+      "color2": "#3373CC",
+      "color3": "#3373CC",
+      "blocks": [
+        {
+          "opcode": "setDigitalOutput",
+          "blockType": "command",
+          "text": "set digital pin [PIN] out [LEVEL]",
+          "arguments": {
+            "PIN": {
+              "type": "number",
+              "default": "0",
+              "menu": "pins"
+            },
+            "LEVEL": {
+              "type": "string",
+              "menu": "level",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "_pin(${PIN=0}).write_digital(${LEVEL=0})\n",
+            "definitions": {
+              "_pin": "def _pin(n):\n  return (pin0, pin1, pin2, pin3, pin4, pin5, pin6, pin7, pin8, pin9, pin10, pin11, pin12, pin13, pin14, pin15, pin16, None, None, pin19, pin20)[int(n)]\n"
+            }
+          }
+        },
+        {
+          "opcode": "setPwmOutput",
+          "blockType": "command",
+          "text": "set pwm pin [PIN] out [OUT]",
+          "arguments": {
+            "PIN": {
+              "type": "number",
+              "default": "0",
+              "menu": "pins"
+            },
+            "OUT": {
+              "type": "number",
+              "default": "1023",
+              "min": 0,
+              "max": 1023
+            }
+          },
+          "python": {
+            "code": "_pin(${PIN=0}).write_analog(${OUT=0})\n",
+            "definitions": {
+              "_pin": "def _pin(n):\n  return (pin0, pin1, pin2, pin3, pin4, pin5, pin6, pin7, pin8, pin9, pin10, pin11, pin12, pin13, pin14, pin15, pin16, None, None, pin19, pin20)[int(n)]\n"
+            }
+          }
+        },
+        {
+          "opcode": "readDigitalPin",
+          "blockType": "boolean",
+          "text": "read digital pin [PIN]",
+          "arguments": {
+            "PIN": {
+              "type": "number",
+              "default": "0",
+              "menu": "pins"
+            }
+          },
+          "python": {
+            "code": "_pin(${PIN=0}).read_digital()",
+            "definitions": {
+              "_pin": "def _pin(n):\n  return (pin0, pin1, pin2, pin3, pin4, pin5, pin6, pin7, pin8, pin9, pin10, pin11, pin12, pin13, pin14, pin15, pin16, None, None, pin19, pin20)[int(n)]\n"
+            }
+          }
+        },
+        {
+          "opcode": "readAnalogPin",
+          "blockType": "reporter",
+          "text": "read analog pin [PIN]",
+          "arguments": {
+            "PIN": {
+              "type": "number",
+              "default": "0",
+              "menu": "analogPins"
+            }
+          },
+          "python": {
+            "code": "_pin(${PIN=0}).read_analog()",
+            "definitions": {
+              "_pin": "def _pin(n):\n  return (pin0, pin1, pin2, pin3, pin4, pin5, pin6, pin7, pin8, pin9, pin10, pin11, pin12, pin13, pin14, pin15, pin16, None, None, pin19, pin20)[int(n)]\n"
+            }
+          }
+        },
+        {
+          "opcode": "pinTouched",
+          "blockType": "boolean",
+          "text": "pin [PIN] is touched",
+          "arguments": {
+            "PIN": {
+              "type": "number",
+              "default": "0",
+              "menu": "touchPins"
+            }
+          },
+          "python": {
+            "code": "_pin(${PIN=0}).is_touched()",
+            "definitions": {
+              "_pin": "def _pin(n):\n  return (pin0, pin1, pin2, pin3, pin4, pin5, pin6, pin7, pin8, pin9, pin10, pin11, pin12, pin13, pin14, pin15, pin16, None, None, pin19, pin20)[int(n)]\n"
+            }
+          }
+        }
+      ],
+      "menus": {
+        "pins": {
+          "acceptReporters": true,
+          "source": "pins"
+        },
+        "analogPins": {
+          "acceptReporters": true,
+          "source": "pins:adc"
+        },
+        "touchPins": {
+          "acceptReporters": true,
+          "source": "pins:touch"
+        },
+        "level": {
+          "acceptReporters": true,
+          "items": [
+            {
+              "text": "high",
+              "value": "1"
+            },
+            {
+              "text": "low",
+              "value": "0"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "display",
+      "name": "Display",
+      "color1": "#9966FF",
+      "color2": "#774DCB",
+      "color3": "#774DCB",
+      "blocks": [
+        {
+          "opcode": "showImage",
+          "blockType": "command",
+          "text": "show image [VALUE]",
+          "arguments": {
+            "VALUE": {
+              "type": "matrix",
+              "default": "0101011111111110111000100"
+            }
+          },
+          "python": {
+            "code": "display.show(Image('${VALUE:matrix=0|rows(5)}'.replace('1', '9')))\n"
+          }
+        },
+        {
+          "opcode": "showIcon",
+          "blockType": "command",
+          "text": "show icon [ICON]",
+          "arguments": {
+            "ICON": {
+              "type": "menu",
+              "menu": "icons",
+              "default": "HEART"
+            }
+          },
+          "python": {
+            "code": "display.show(Image.${ICON:field=HEART})\n"
+          }
+        },
+        {
+          "opcode": "showText",
+          "blockType": "command",
+          "text": "show [TEXT]",
+          "arguments": {
+            "TEXT": {
+              "type": "string",
+              "default": "A"
+            }
+          },
+          "python": {
+            "code": "display.show(str(${TEXT}))\n"
+          }
+        },
+        {
+          "opcode": "scrollText",
+          "blockType": "command",
+          "text": "scroll [TEXT]",
+          "arguments": {
+            "TEXT": {
+              "type": "string",
+              "default": "Hello"
+            }
+          },
+          "python": {
+            "code": "display.scroll(str(${TEXT}))\n"
+          }
+        },
+        "---",
+        {
+          "opcode": "setPixel",
+          "blockType": "command",
+          "text": "set LED x: [X] y: [Y] brightness [LEVEL]",
+          "arguments": {
+            "X": {
+              "type": "number",
+              "default": "2"
+            },
+            "Y": {
+              "type": "number",
+              "default": "2"
+            },
+            "LEVEL": {
+              "type": "number",
+              "default": "9"
+            }
+          },
+          "python": {
+            "code": "display.set_pixel(${X=0}, ${Y=0}, ${LEVEL=9})\n"
+          }
+        },
+        {
+          "opcode": "clearDisplay",
+          "blockType": "command",
+          "text": "clear display",
+          "python": {
+            "code": "display.clear()\n"
+          }
+        },
+        {
+          "opcode": "lightLevel",
+          "blockType": "reporter",
+          "text": "light level",
+          "python": {
+            "code": "display.read_light_level()"
+          }
+        }
+      ],
+      "menus": {
+        "icons": {
+          "items": [
+            {
+              "text": "heart",
+              "value": "HEART"
+            },
+            {
+              "text": "small heart",
+              "value": "HEART_SMALL"
+            },
+            {
+              "text": "happy",
+              "value": "HAPPY"
+            },
+            {
+              "text": "sad",
+              "value": "SAD"
+            },
+            {
+              "text": "angry",
+              "value": "ANGRY"
+            },
+            {
+              "text": "surprised",
+              "value": "SURPRISED"
+            },
+            {
+              "text": "yes",
+              "value": "YES"
+            },
+            {
+              "text": "no",
+              "value": "NO"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "sensor",
+      "name": "Sensor",
+      "color1": "#4CBFE6",
+      "color2": "#2E8EB8",
+      "color3": "#2E8EB8",
+      "blocks": [
+        {
+          "opcode": "buttonIsPressed",
+          "blockType": "boolean",
+          "text": "button [KEY] pressed?",
+          "arguments": {
+            "KEY": {
+              "type": "menu",
+              "menu": "keys",
+              "default": "a"
+            }
+          },
+          "python": {
+            "code": "${KEY:item}"
+          }
+        },
+        {
+          "opcode": "gestureIs",
+          "blockType": "boolean",
+          "text": "gesture is [GESTURE]?",
+          "arguments": {
+            "GESTURE": {
+              "type": "menu",
+              "menu": "gestures",
+              "default": "shake"
+            }
+          },
+          "python": {
+            "code": "${GESTURE:item}"
+          }
+        },
+        {
+          "opcode": "acceleration",
+          "blockType": "reporter",
+          "text": "acceleration [AXIS]",
+          "arguments": {
+            "AXIS": {
+              "type": "menu",
+              "menu": "axes",
+              "default": "x"
+            }
+          },
+          "python": {
+            "code": "${AXIS:item}"
+          }
+        },
+        {
+          "opcode": "compassHeading",
+          "blockType": "reporter",
+          "text": "compass heading",
+          "python": {
+            "code": "compass.heading()"
+          }
+        },
+        {
+          "opcode": "temperature",
+          "blockType": "reporter",
+          "text": "temperature",
+          "python": {
+            "code": "temperature()"
+          }
+        },
+        {
+          "opcode": "runningTime",
+          "blockType": "reporter",
+          "text": "running time in ms",
+          "python": {
+            "code": "running_time()"
+          }
+        },
+        "---",
+        {
+          "opcode": "logoTouched",
+          "blockType": "boolean",
+          "text": "logo is touched",
+          "python": {
+            "code": "pin_logo.is_touched()"
+          }
+        },
+        {
+          "opcode": "soundLevel",
+          "blockType": "reporter",
+          "text": "sound level",
+          "python": {
+            "code": "microphone.sound_level()"
+          }
+        }
+      ],
+      "menus": {
+        "keys": {
+          "items": [
+            {
+              "text": "A",
+              "value": "a",
+              "python": "button_a.is_pressed()"
+            },
+            {
+              "text": "B",
+              "value": "b",
+              "python": "button_b.is_pressed()"
+            }
+          ]
+        },
+        "gestures": {
+          "items": [
+            {
+              "text": "shake",
+              "value": "shake",
+              "python": "accelerometer.is_gesture('shake')"
+            },
+            {
+              "text": "tilt up",
+              "value": "up",
+              "python": "accelerometer.is_gesture('up')"
+            },
+            {
+              "text": "tilt down",
+              "value": "down",
+              "python": "accelerometer.is_gesture('down')"
+            },
+            {
+              "text": "tilt left",
+              "value": "left",
+              "python": "accelerometer.is_gesture('left')"
+            },
+            {
+              "text": "tilt right",
+              "value": "right",
+              "python": "accelerometer.is_gesture('right')"
+            },
+            {
+              "text": "face up",
+              "value": "faceup",
+              "python": "accelerometer.is_gesture('face up')"
+            },
+            {
+              "text": "face down",
+              "value": "facedown",
+              "python": "accelerometer.is_gesture('face down')"
+            },
+            {
+              "text": "free fall",
+              "value": "freefall",
+              "python": "accelerometer.is_gesture('freefall')"
+            }
+          ]
+        },
+        "axes": {
+          "items": [
+            {
+              "text": "x",
+              "value": "x",
+              "python": "accelerometer.get_x()"
+            },
+            {
+              "text": "y",
+              "value": "y",
+              "python": "accelerometer.get_y()"
+            },
+            {
+              "text": "z",
+              "value": "z",
+              "python": "accelerometer.get_z()"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "sound",
+      "name": "Sound",
+      "color1": "#CF63CF",
+      "color2": "#BD42BD",
+      "color3": "#BD42BD",
+      "blocks": [
+        {
+          "opcode": "playTone",
+          "blockType": "command",
+          "text": "play tone [FREQ] Hz for [MS] ms",
+          "arguments": {
+            "FREQ": {
+              "type": "number",
+              "default": "440"
+            },
+            "MS": {
+              "type": "number",
+              "default": "200"
+            }
+          },
+          "python": {
+            "code": "music.pitch(${FREQ=440}, ${MS=200})\n",
+            "imports": ["import music"]
+          }
+        },
+        {
+          "opcode": "playMelody",
+          "blockType": "command",
+          "text": "play melody [MELODY]",
+          "arguments": {
+            "MELODY": {
+              "type": "menu",
+              "menu": "melodies",
+              "default": "BIRTHDAY"
+            }
+          },
+          "python": {
+            "code": "music.play(music.${MELODY:field=BIRTHDAY})\n",
+            "imports": ["import music"]
+          }
+        },
+        {
+          "opcode": "toneStop",
+          "blockType": "command",
+          "text": "stop tone",
+          "python": {
+            "code": "music.stop()\n",
+            "imports": ["import music"]
+          }
+        },
+        "---",
+        {
+          "opcode": "setVolume",
+          "blockType": "command",
+          "text": "set volume to [VOLUME] %",
+          "arguments": {
+            "VOLUME": {
+              "type": "number",
+              "default": "60"
+            }
+          },
+          "python": {
+            "code": "set_volume(int(${VOLUME=60} * 255 / 100))\n"
+          }
+        }
+      ],
+      "menus": {
+        "melodies": {
+          "items": [
+            {
+              "text": "birthday",
+              "value": "BIRTHDAY"
+            },
+            {
+              "text": "ode to joy",
+              "value": "ODE"
+            },
+            {
+              "text": "nyan cat",
+              "value": "NYAN"
+            },
+            {
+              "text": "power up",
+              "value": "POWER_UP"
+            },
+            {
+              "text": "power down",
+              "value": "POWER_DOWN"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "wireless",
+      "name": "Wireless",
+      "color1": "#D65CD6",
+      "color2": "#BD42BD",
+      "color3": "#BD42BD",
+      "blocks": [
+        {
+          "opcode": "openWirelessCommunication",
+          "blockType": "command",
+          "text": "open wireless communication",
+          "python": {
+            "code": "radio.on()\n",
+            "imports": ["import radio"]
+          }
+        },
+        {
+          "opcode": "closeWirelessCommunication",
+          "blockType": "command",
+          "text": "close wireless communication",
+          "python": {
+            "code": "radio.off()\n",
+            "imports": ["import radio"]
+          }
+        },
+        {
+          "opcode": "sendWirelessMessage",
+          "blockType": "command",
+          "text": "send wireless message [TEXT]",
+          "arguments": {
+            "TEXT": {
+              "type": "string",
+              "default": "Hello OpenBlock"
+            }
+          },
+          "python": {
+            "code": "radio.send(str(${TEXT}))\n",
+            "imports": ["import radio"]
+          }
+        },
+        {
+          "opcode": "receiveWirelessMessage",
+          "blockType": "reporter",
+          "text": "receive wireless message",
+          "python": {
+            "code": "radio.receive()",
+            "imports": ["import radio"]
+          }
+        },
+        {
+          "opcode": "setWirelessCommunicationChannel",
+          "blockType": "command",
+          "text": "set wireless communication channel as [CH]",
+          "arguments": {
+            "CH": {
+              "type": "menu",
+              "menu": "channel",
+              "default": "7"
+            }
+          },
+          "python": {
+            "code": "radio.config(channel=${CH:field=7})\n",
+            "imports": ["import radio"]
+          }
+        }
+      ],
+      "menus": {
+        "channel": {
+          "items": [
+            {
+              "text": "0",
+              "value": "0"
+            },
+            {
+              "text": "1",
+              "value": "1"
+            },
+            {
+              "text": "2",
+              "value": "2"
+            },
+            {
+              "text": "3",
+              "value": "3"
+            },
+            {
+              "text": "4",
+              "value": "4"
+            },
+            {
+              "text": "5",
+              "value": "5"
+            },
+            {
+              "text": "6",
+              "value": "6"
+            },
+            {
+              "text": "7",
+              "value": "7"
+            },
+            {
+              "text": "8",
+              "value": "8"
+            },
+            {
+              "text": "9",
+              "value": "9"
+            },
+            {
+              "text": "10",
+              "value": "10"
+            },
+            {
+              "text": "11",
+              "value": "11"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "include": "common:console"
+    }
+  ],
+  "hats": [
+    {
+      "opcode": "event_whenbbcmicrobitbegin",
+      "blockType": "hat",
+      "text": "when micro:bit begin",
+      "python": {
+        "hat": {
+          "kind": "begin"
+        }
+      }
+    },
+    {
+      "opcode": "event_whenbbcmicrobitbuttonpressed",
+      "blockType": "hat",
+      "text": "when button [KEY_OPTION] pressed",
+      "arguments": {
+        "KEY_OPTION": {
+          "type": "menu",
+          "options": [
+            {
+              "text": "A",
+              "value": "a",
+              "python": "button_a.is_pressed()"
+            },
+            {
+              "text": "B",
+              "value": "b",
+              "python": "button_b.is_pressed()"
+            },
+            {
+              "text": "A+B",
+              "value": "ab",
+              "python": "button_a.is_pressed() and button_b.is_pressed()"
+            }
+          ]
+        }
+      },
+      "python": {
+        "hat": {
+          "kind": "poll",
+          "name": "on_button_${KEY_OPTION:field}",
+          "condition": "${KEY_OPTION:item}"
+        }
+      }
+    },
+    {
+      "opcode": "event_whenbbcmicrobitgesture",
+      "blockType": "hat",
+      "text": "when gesture [GESTURE_OPTION]",
+      "arguments": {
+        "GESTURE_OPTION": {
+          "type": "menu",
+          "options": [
+            {
+              "text": "shake",
+              "value": "shake",
+              "python": "accelerometer.was_gesture('shake')"
+            },
+            {
+              "text": "tilt up",
+              "value": "up",
+              "python": "accelerometer.was_gesture('up')"
+            },
+            {
+              "text": "tilt down",
+              "value": "down",
+              "python": "accelerometer.was_gesture('down')"
+            },
+            {
+              "text": "tilt left",
+              "value": "left",
+              "python": "accelerometer.was_gesture('left')"
+            },
+            {
+              "text": "tilt right",
+              "value": "right",
+              "python": "accelerometer.was_gesture('right')"
+            },
+            {
+              "text": "face up",
+              "value": "faceup",
+              "python": "accelerometer.was_gesture('face up')"
+            },
+            {
+              "text": "face down",
+              "value": "facedown",
+              "python": "accelerometer.was_gesture('face down')"
+            },
+            {
+              "text": "free fall",
+              "value": "freefall",
+              "python": "accelerometer.was_gesture('freefall')"
+            }
+          ]
+        }
+      },
+      "python": {
+        "hat": {
+          "kind": "poll",
+          "name": "on_gesture_${GESTURE_OPTION:field}",
+          "condition": "${GESTURE_OPTION:item}"
+        }
+      }
+    },
+    {
+      "opcode": "event_whenbbcmicrobitlogotouched",
+      "blockType": "hat",
+      "text": "when logo touched",
+      "python": {
+        "hat": {
+          "kind": "poll",
+          "name": "on_logo_touched",
+          "condition": "pin_logo.is_touched()"
+        }
+      }
+    },
+    {
+      "opcode": "event_whenbbcmicrobitloudsound",
+      "blockType": "hat",
+      "text": "when loud sound",
+      "python": {
+        "hat": {
+          "kind": "poll",
+          "name": "on_loud_sound",
+          "condition": "microphone.was_event(SoundEvent.LOUD)"
+        }
+      }
+    }
+  ]
+}

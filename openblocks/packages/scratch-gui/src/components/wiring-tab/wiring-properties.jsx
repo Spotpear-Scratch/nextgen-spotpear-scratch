@@ -8,9 +8,10 @@ import classNames from 'classnames';
 import PropTypes from 'prop-types';
 import React, {useEffect, useState} from 'react';
 import {defineMessages, useIntl} from 'react-intl';
-import {bestUnit, formatParam, paramValue} from '@spotpear/boards';
+import {BOARD_USE_TAG, bestUnit, formatParam, paramValue} from '@spotpear/boards';
 
 import {WIRE_COLORS} from '../../lib/wiring/diagram';
+import {translateText} from '../../lib/spotpear-l10n';
 import WiringIcon from './wiring-icons.jsx';
 import styles from './wiring-tab.css';
 
@@ -22,6 +23,12 @@ const messages = defineMessages({
         id: 'gui.wiring.pinFree',
         defaultMessage: 'not connected',
         description: 'Shown beside a pin that has no wire'
+    },
+    usedByBoard: {
+        id: 'gui.wiring.pinUsedByBoard',
+        defaultMessage: 'Used by the board: {use}',
+        description: 'Line under a pin of the board in the details pane: the board itself has something on ' +
+            'this pin. {use} is what, for example "LED Col 3" or "BUTTON A"'
     },
     anyUse: {
         id: 'gui.wiring.pinAnyUse',
@@ -265,6 +272,13 @@ ParamField.propTypes = {
 const MANY_PINS = 24;
 
 /**
+ * Whether the board has something of its own on a pin (a column of its LED display, a button).
+ * @param {object} pin - a pin of the board's part
+ * @returns {boolean} true when a part wired to the pin shares it with the board
+ */
+const usedByBoard = pin => (pin.tags || []).includes(BOARD_USE_TAG);
+
+/**
  * A pin capability as the menu names it: an abbreviation in capitals (I2C, PWM, ADC), a word translated.
  * @param {object} intl - react-intl
  * @param {string} capability - a capability of a board pin
@@ -471,6 +485,20 @@ const WiringProperties = props => {
                                                 </option>
                                             ))}
                                         </select>
+                                    ) : null}
+                                    {part.kind === 'board' && part.pins[id].note ? (
+                                        <span
+                                            className={classNames(styles.pinUse, {
+                                                [styles.pinUseBoard]: usedByBoard(part.pins[id])
+                                            })}
+                                            data-pin-use={id}
+                                        >
+                                            {usedByBoard(part.pins[id]) ?
+                                                intl.formatMessage(messages.usedByBoard, {
+                                                    use: translateText(part.pins[id].note, intl.locale)
+                                                }) :
+                                                translateText(part.pins[id].note, intl.locale)}
+                                        </span>
                                     ) : null}
                                 </li>
                             ))}

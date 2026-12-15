@@ -10,6 +10,7 @@ import PropTypes from 'prop-types';
 import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {defineMessages, useIntl} from 'react-intl';
 import {
+    BOARD_USE_TAG,
     buildNets,
     checkConnection,
     checkDiagram,
@@ -41,7 +42,7 @@ import {
 import {copyItems, pasteItems, readClipboard, writeClipboard} from '../../lib/wiring/clipboard';
 import {connectionLines, fileNameFor, partLines, saveDiagramPicture} from '../../lib/wiring/export';
 import {applyUpdate} from '../../lib/wiring/library';
-import {translateVerdicts} from '../../lib/spotpear-l10n';
+import {translateText, translateVerdicts} from '../../lib/spotpear-l10n';
 import PartCatalogue from './part-catalogue.jsx';
 import WiringLibrary from './wiring-library.jsx';
 import WiringCanvas from './wiring-canvas.jsx';
@@ -189,15 +190,22 @@ const WiringTab = props => {
         return pin ? `${pin.instance.name} ${pin.pin.label}` : ref;
     }, [nets]);
 
-    /** The pins of other parts on the same net, by name. */
+    /**
+     * The pins of other parts on the same net, by name; a pin the board uses itself with what for, as a pin menu
+     * names it: "BBC micro:bit P3 (LED Col 3)".
+     */
     const connectionsOf = useCallback(ref => {
         const net = nets.netOf.get(ref);
         const own = nets.pins.get(ref);
         if (!net || !own) return [];
         return net.pins
             .filter(other => nets.pins.get(other).instance.id !== own.instance.id)
-            .map(nameOfPin);
-    }, [nets, nameOfPin]);
+            .map(other => {
+                const {pin} = nets.pins.get(other);
+                const used = pin.note && (pin.tags || []).includes(BOARD_USE_TAG);
+                return used ? `${nameOfPin(other)} (${translateText(pin.note, intl.locale)})` : nameOfPin(other);
+            });
+    }, [nets, nameOfPin, intl.locale]);
 
     const checkWire = useCallback((from, to) => {
         const check = checkConnection(diagram, catalogue, rules, {from, to});

@@ -29,6 +29,12 @@ export type BoardProgramMode = 'upload' | 'realtime'
 export interface BoardProbe {
   /** Prefix of the `os.uname().machine` banner that identifies the board on the serial port. */
   bannerPrefix?: string
+  /**
+   * `uname`: the board runs a MicroPython without the SpotPear module (the BBC micro:bit's own build), so
+   * `os.uname().machine` starting with `bannerPrefix` is all that identifies it, and there is no board API
+   * version to compare. Absent: the board answers `spotpear_board.info()`.
+   */
+  identity?: 'uname'
 }
 
 /**
@@ -47,6 +53,11 @@ export interface BoardConnection {
   /** USB PnP ids used to pre-filter the port picker, e.g. `USB\\VID_303A&PID_1001`. */
   pnpIds?: string[]
   probe?: BoardProbe
+  /**
+   * `flat`: the board's filesystem has no folders and no rename, and its MicroPython no `binascii` (the BBC
+   * micro:bit). The program is written straight into `main.py`; pack drivers and assets cannot be uploaded.
+   */
+  filesystem?: 'flat'
   /** Recovery strategies this hardware supports; the link still checks each one works on the connection at hand. */
   recovery?: RecoveryStrategy[]
 }
@@ -54,18 +65,34 @@ export interface BoardConnection {
 export interface FirmwareImage {
   /** `bootloader`, `partitionTable`, `app` or any other name understood by the flasher. */
   name: string
-  /** Flash offset, a number or a `0x` hex string. */
-  addr: number | string
+  /** Flash offset, a number or a `0x` hex string. Not given for a `daplink` image: a .hex file carries its addresses. */
+  addr?: number | string
   /** Image location, relative to the manifest unless absolute (`firmware/<version>/<file>` for bundled boards). */
   url: string
   /** Size in bytes, when the stage step recorded it. */
   size?: number
   /** SHA-256 of the file (lower-case hex): the editor refuses a download that does not match it. */
   sha256?: string
+  /**
+   * `daplink` images only: the boards this .hex is for, as the first four characters of the serial number their
+   * USB interface chip reports (`9900` and `9901` a micro:bit V1, `9903` to `9906` a V2).
+   */
+  usbBoardIds?: string[]
 }
 
 /** `images` list, or the older per-image shape `{bootloader, partitionTable, app}`. */
 export interface BoardFirmware {
+  /**
+   * How the images are installed. `esptool` (the default): the ESP32 ROM bootloader over the serial port, each
+   * image at its `addr`. `daplink`: one .hex file, chosen by `usbBoardIds`, through the board's DAPLink interface
+   * chip over WebUSB (the BBC micro:bit).
+   */
+  flasher?: 'esptool' | 'daplink'
+  /**
+   * `daplink` only: one .hex that every version of the board accepts, for copying onto the board's drive by hand
+   * when the editor cannot install.
+   */
+  universal?: { url: string; size?: number; sha256?: string }
   /** Version string the running firmware reports in its banner (`... (version X)`); a mismatch prompts an update. */
   version: string
   /** Semver of the board API frozen into this image (`API_VERSION` of `spotpear.py`); packs state `requires.api` against it. */
@@ -105,6 +132,41 @@ export interface BoardPin {
   description?: string
   /** A caveat shown with the pin (`console at boot`). */
   note?: string
+  /**
+   * What the board itself does with the pin (`LED Col 1`, `BUTTON A`), as its pinout prints it; pin menus show it
+   * after the name: `P3 (LED Col 1)`.
+   */
+  function?: string
+  /**
+   * The board has something of its own on the pin (a column of its LED display, a button), which a part wired
+   * to the pin shares it with: the Wiring tab warns. Not for a pin that is merely a bus's usual place.
+   */
+  usedByBoard?: boolean
+}
+
+/**
+ * One version of a board that shares the board's entry, blocks and saved projects (the micro:bit V1 and V2):
+ * what differs from the manifest as written. `withVariant` lays it over the manifest.
+ */
+export interface BoardVariant {
+  /** Kebab-case id (`v2`), unique in the manifest. */
+  id: string
+  /** Shown on the switch (`V2`). */
+  name: string
+  description?: string
+  /** Replaces the manifest's `mcu`. */
+  mcu?: string
+  /** Prefix of the `os.uname().machine` banner that tells this variant from the others. */
+  bannerPrefix?: string
+  /** Features this variant has on top of the manifest's. */
+  features?: string[]
+  /** Pins that differ, by `name` (a pin of the manifest): the stated properties replace the manifest's. */
+  pins?: BoardPin[]
+  /**
+   * What of the board's `api.json` this variant lacks: a module (`microphone`) or one function of a module
+   * (`microbit.set_volume`). Blocks that call it carry the ✗ badge while the variant is chosen.
+   */
+  without?: string[]
 }
 
 /**
@@ -194,6 +256,8 @@ export interface BoardManifest {
   buses?: BoardBuses
   /** Engines by protocol (`i2c`, `uart`, `spi`, `pwm`, `buzzer`, `codec`, ...). */
   engines?: Record<string, BoardEngine>
+  /** The board's versions, the first being the one a new session starts with (`variants.ts`). */
+  variants?: BoardVariant[]
 }
 
 /** Argument (input or field) types a block can declare. */

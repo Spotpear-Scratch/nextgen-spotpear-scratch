@@ -580,6 +580,7 @@ $wiring-pane-width: 15rem;
 
 .pin-row {
     display: flex;
+    flex-wrap: wrap;
     gap: $space;
     padding: 0.25rem 0;
     border-bottom: 1px solid $ui-black-transparent-10;
@@ -595,6 +596,19 @@ $wiring-pane-width: 15rem;
     flex-grow: 1;
     min-width: 0;
     overflow-wrap: anywhere;
+}
+
+/* What the board says about one of its pins, on a line of its own under the pin. */
+.pin-use {
+    flex-basis: 100%;
+    margin-top: -0.25rem;
+    color: $text-primary-transparent;
+    font-size: 0.7rem;
+}
+
+/* The board itself has something on the pin. */
+.pin-use-board {
+    color: #b45309;
 }
 
 /* What a board pin is kept for. */

@@ -178,7 +178,10 @@ class VirtualMachine extends EventEmitter {
         this.runtime.on(Runtime.PACK_REMOVED, entry => {
             this.emit(Runtime.PACK_REMOVED, entry);
         });
-        this.runtime.on(Runtime.BOARD_COMPATIBILITY, info => this.emit(Runtime.BOARD_COMPATIBILITY, info));
+        this.runtime.on(Runtime.BOARD_COMPATIBILITY, info => {
+            this._followConnectedVariant(info);
+            this.emit(Runtime.BOARD_COMPATIBILITY, info);
+        });
         this.runtime.on(Runtime.CAPABILITY_UPDATE, report => this.emit(Runtime.CAPABILITY_UPDATE, report));
         this.runtime.on(Runtime.CAPABILITY_CHECKING, info => this.emit(Runtime.CAPABILITY_CHECKING, info));
         this.runtime.on(Runtime.WIRING_LOADED, diagram => this.emit(Runtime.WIRING_LOADED, diagram));
@@ -671,6 +674,39 @@ class VirtualMachine extends EventEmitter {
      */
     addBoardFromManifest (manifest, blocks, baseUrl = null, upgrades = null) {
         return this.runtime.registerBoard(manifest, blocks, baseUrl, upgrades);
+    }
+
+    /**
+     * OpenBlock / SpotPear: choose the variant of a board that has several (the micro:bit V1 or V2). Its pins,
+     * features and API become that version's: when the board is the loaded device its blocks are built again (the
+     * pin menus, the ✓ ? ✗ badges) and the capability check runs again. Emits `BOARD_VARIANT_CHANGED`.
+     * @param {string} deviceId - the board's device id
+     * @param {string} variantId - a variant of the board's manifest
+     * @returns {Promise<boolean>} true when the variant in force changed
+     */
+    setBoardVariant (deviceId, variantId) {
+        if (!this.runtime.boards.setVariant(deviceId, variantId)) return Promise.resolve(false);
+        const loaded = this.runtime.analysisRealDeviceId(this.runtime.getDevice().deviceId || '') === deviceId;
+        this.runtime.emit(Runtime.BOARD_VARIANT_CHANGED, {deviceId, variant: variantId});
+        this.emit(Runtime.BOARD_VARIANT_CHANGED, {deviceId, variant: variantId});
+        if (!loaded) return Promise.resolve(true);
+        return this.runtime.capabilities.check()
+            .then(() => this.extensionManager.refreshBlocks(true))
+            .then(() => true);
+    }
+
+    /**
+     * The connected board says which version of itself it is (the micro:bit's `os.uname().machine` names its
+     * processor): that version becomes the one in force, whatever was chosen by hand.
+     * @param {object} info - the connect policy's verdict (`deviceId`, `state`, `machine`)
+     */
+    _followConnectedVariant (info) {
+        if (!info || info.state !== 'compatible' || !info.machine) return;
+        const deviceId = this.runtime.analysisRealDeviceId(info.deviceId || '');
+        const entry = this.runtime.boards.get(deviceId);
+        if (!entry || !entry.variant) return;
+        const variant = require('@spotpear/boards').variantOfBanner(entry.written, info.machine);
+        if (variant && variant !== entry.variant) this.setBoardVariant(deviceId, variant);
     }
 
     /**

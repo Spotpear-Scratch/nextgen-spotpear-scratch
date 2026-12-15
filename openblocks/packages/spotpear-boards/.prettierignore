@@ -1,4 +1,6 @@
 /boards/**/*.bin
+# staged images and what is staged with them (board-firmware: `make stage-<BOARD>`, `make stage-microbit`)
+/boards/*/firmware
 /dist
 /test-results
 # written by board-firmware/tools/stage.py, not formatted here

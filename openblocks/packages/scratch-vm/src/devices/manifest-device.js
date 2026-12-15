@@ -1,6 +1,7 @@
 const Buffer = require('buffer').Buffer;
 const {
-    toDeviceInfo, toFirmwareDescriptor, toLibraryInfo, translateDeviceInfo, wiringMenuDefault, wiringMenuItems
+    toDeviceInfo, toFirmwareDescriptor, toLibraryInfo, toLinkDescriptor, translateDeviceInfo, wiringMenuDefault,
+    wiringMenuItems
 } = require('@spotpear/boards');
 
 const CommonPeripheral = require('./common/common-peripheral');
@@ -140,14 +141,18 @@ const spriteSettings = function (manifest) {
  * `LIBRARY_INFO` (device library metadata) and `FIRMWARE` (flash images), and `getInfo()` returning one
  * extension-metadata entry per block category. Device blocks are turned into code, not executed, so the
  * class has no block implementation methods.
- * @param {object} manifest - a validated board manifest
+ * @param {object} boardManifest - a validated board manifest (of a board with variants, the one of the variant in
+ * force; `useManifest` puts another variant's in its place)
  * @param {object} blocks - the board's validated block catalogue
  * @param {?string} baseUrl - the manifest's location or folder, to resolve the firmware image URLs
  * @returns {typeof ManifestDevice} the device class
  */
-const createManifestDeviceClass = function (manifest, blocks, baseUrl) {
+const createManifestDeviceClass = function (boardManifest, blocks, baseUrl) {
+    let manifest = boardManifest;
+    // What the device library, the port and the flasher read is the same for every variant of a board.
     const libraryInfo = toLibraryInfo(manifest);
     const firmware = toFirmwareDescriptor(manifest, baseUrl);
+    const link = toLinkDescriptor(manifest);
     const pnpidList = libraryInfo.pnpidList;
     const serialConfig = libraryInfo.serialConfig;
     const deviceOpt = {type: manifest.deviceId};
@@ -159,7 +164,7 @@ const createManifestDeviceClass = function (manifest, blocks, baseUrl) {
          * @param {string} originalDeviceId - the original id of the peripheral, like xxx_arduinoUno
          */
         constructor (runtime, deviceId, originalDeviceId) {
-            super(runtime, deviceId, originalDeviceId, pnpidList, serialConfig, deviceOpt, firmware);
+            super(runtime, deviceId, originalDeviceId, pnpidList, serialConfig, deviceOpt, firmware, link);
         }
 
         /**
@@ -207,6 +212,14 @@ const createManifestDeviceClass = function (manifest, blocks, baseUrl) {
          */
         static get MANIFEST () {
             return manifest;
+        }
+
+        /**
+         * Put the manifest of another variant of the board in force: the pins the menus list, the display box.
+         * @param {object} next - the variant's manifest (`withVariant`, @spotpear/boards)
+         */
+        static useManifest (next) {
+            manifest = next;
         }
 
         /**

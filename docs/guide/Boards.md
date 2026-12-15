@@ -3,7 +3,8 @@ _[Edit this page](https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/e
 
 # Boards
 
-Every board runs SpotPear's MicroPython software; the editor installs and updates it from the connect dialog.
+The SpotPear boards run SpotPear's MicroPython software; the editor installs and updates it from the connect
+dialog.
 The block palette changes with the board: each one shows the categories of what it has.
 
 ## C3 MiniTV (SpotPear C3-1.44)
@@ -36,6 +37,32 @@ A round 1.43" AMOLED touch screen.
 - Wi-Fi, Bluetooth, ESP-NOW.
 - Blocks: Display, Sprites, Animation, Touch, Sensors, Sound, Sound files, Microphone, Power, Board, Timers,
   Console.
+
+## BBC micro:bit (V1 and V2)
+
+The pocket-sized board with 25 LEDs. It runs the micro:bit's own MicroPython. The editor connects to the board,
+sees whether it is a V1 or a V2, and uploads your program.
+
+- **A board without MicroPython**: the connect window says "This board does not run MicroPython" and offers
+  **Install MicroPython**. The browser then shows a second list, of USB devices: choose the micro:bit (it may
+  be listed as "BBC micro:bit CMSIS-DAP" or "DAPLink"). The install takes about half a minute, the board
+  restarts, and the editor connects. This needs Chrome or Edge.
+- **If that does not work**, the window gives you one file to download. Copy it onto the drive the board shows
+  on your computer (`MICROBIT`), wait until the board restarts, and connect again. The same file suits V1 and
+  V2.
+- The MicroPython is the official one, unchanged: v1.1.1 for V1, v2.1.2 for V2. A board that already has
+  another release of it is used as it is. Installing empties the board: the program on it is removed.
+
+- The program is all the board can hold: about 20 KB, and no packs with drivers, sprites or sounds.
+- The compass block asks you to tilt the board until the display is full the first time it runs.
+
+- nRF52833 (V2) or nRF51822 (V1), a 5 × 5 LED display, two buttons (A, B), an accelerometer and a compass, radio
+  between boards; V2 adds a microphone, a speaker and a touch logo.
+- Pins P0 to P16, P19 and P20 on the edge connector. Some are used by the board itself (the LED display, the
+  buttons, SPI, I2C), and not the same ones on V1 and V2: choose **V1** or **V2** in the bar above the code,
+  and every pin menu says what each pin is used for on your board, for example "P3 (LED Col 3)".
+- With V1 chosen, the blocks that need the microphone, the touch logo or the volume control are marked ✗.
+- Blocks: Pins, Display, Sensor, Sound, Wireless, Console.
 
 ## Demo projects
 

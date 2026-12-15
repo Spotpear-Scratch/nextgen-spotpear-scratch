@@ -1,0 +1,513 @@
+{
+  "apiVersion": "1.0.0",
+  "board": "bbc-microbit",
+  "modules": {
+    "microbit": {
+      "functions": {
+        "sleep": {
+          "params": [
+            {
+              "name": "ms"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "running_time": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "temperature": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "panic": {
+          "params": [
+            {
+              "name": "n",
+              "default": 0
+            }
+          ],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "reset": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "set_volume": {
+          "params": [
+            {
+              "name": "volume"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        }
+      },
+      "classes": {
+        "Image": true
+      }
+    },
+    "display": {
+      "functions": {
+        "show": {
+          "params": [
+            {
+              "name": "image"
+            },
+            {
+              "name": "delay",
+              "default": 400
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": true
+        },
+        "scroll": {
+          "params": [
+            {
+              "name": "text"
+            },
+            {
+              "name": "delay",
+              "default": 150
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": true
+        },
+        "clear": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "set_pixel": {
+          "params": [
+            {
+              "name": "x"
+            },
+            {
+              "name": "y"
+            },
+            {
+              "name": "value"
+            }
+          ],
+          "required": 3,
+          "varargs": false,
+          "kwargs": false
+        },
+        "get_pixel": {
+          "params": [
+            {
+              "name": "x"
+            },
+            {
+              "name": "y"
+            }
+          ],
+          "required": 2,
+          "varargs": false,
+          "kwargs": false
+        },
+        "on": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "off": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "is_on": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "read_light_level": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        }
+      }
+    },
+    "button_a": {
+      "functions": {
+        "is_pressed": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "was_pressed": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "get_presses": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        }
+      }
+    },
+    "button_b": {
+      "functions": {
+        "is_pressed": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "was_pressed": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "get_presses": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        }
+      }
+    },
+    "accelerometer": {
+      "functions": {
+        "get_x": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "get_y": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "get_z": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "get_values": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "get_strength": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "current_gesture": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "is_gesture": {
+          "params": [
+            {
+              "name": "name"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "was_gesture": {
+          "params": [
+            {
+              "name": "name"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "get_gestures": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        }
+      }
+    },
+    "compass": {
+      "functions": {
+        "calibrate": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "is_calibrated": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "clear_calibration": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "heading": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "get_field_strength": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        }
+      }
+    },
+    "music": {
+      "functions": {
+        "play": {
+          "params": [
+            {
+              "name": "music"
+            },
+            {
+              "name": "pin",
+              "default": null
+            },
+            {
+              "name": "wait",
+              "default": true
+            },
+            {
+              "name": "loop",
+              "default": false
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "pitch": {
+          "params": [
+            {
+              "name": "frequency"
+            },
+            {
+              "name": "duration",
+              "default": -1
+            },
+            {
+              "name": "pin",
+              "default": null
+            },
+            {
+              "name": "wait",
+              "default": true
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "stop": {
+          "params": [
+            {
+              "name": "pin",
+              "default": null
+            }
+          ],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "set_tempo": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": true
+        },
+        "reset": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        }
+      }
+    },
+    "radio": {
+      "functions": {
+        "on": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "off": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "reset": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "config": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": true
+        },
+        "send": {
+          "params": [
+            {
+              "name": "message"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "receive": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        }
+      }
+    },
+    "microphone": {
+      "functions": {
+        "current_event": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "was_event": {
+          "params": [
+            {
+              "name": "event"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "is_event": {
+          "params": [
+            {
+              "name": "event"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "set_threshold": {
+          "params": [
+            {
+              "name": "event"
+            },
+            {
+              "name": "value"
+            }
+          ],
+          "required": 2,
+          "varargs": false,
+          "kwargs": false
+        },
+        "sound_level": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        }
+      }
+    },
+    "speaker": {
+      "functions": {
+        "on": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "off": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        }
+      }
+    },
+    "audio": {
+      "functions": {
+        "play": {
+          "params": [
+            {
+              "name": "source"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": true
+        },
+        "is_playing": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "stop": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        }
+      }
+    },
+    "pin_logo": {
+      "functions": {
+        "is_touched": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        }
+      }
+    }
+  }
+}
