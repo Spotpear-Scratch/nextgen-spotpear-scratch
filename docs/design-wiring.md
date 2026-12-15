@@ -249,7 +249,12 @@ is built; `docs/TODO.md` section G says what is done.
     - **Part names.** Every pin menu (`source: pins` or `pins:<capability>`) is filled when it
       opens. A menu of ordinary blocks lists the placed parts first: in a pack's menus the parts
       that ask for that pack ("Servo 1" in the servo blocks), in the board's menus the parts that
-      ask for none (an LED module). A part with several signal pins is listed once per pin
+      ask for none (an LED module). A bare LED has no signal pin and is listed all the same, on
+      the board pin at either end of its line, with the resistors in that line counted as part
+      of the line (pin, resistor, LED, ground; or the resistor on the ground side; or from the
+      supply through the LED to the pin). Its reference is its plus pin (`@led-1:A`) whichever
+      way round it is; between two board pins it has no pin to program. A part with several
+      signal pins is listed once per pin
       ("Driver 1 IN1"). The block stores `@<instance>:<pin>` (`@servo-1:SIG`); the pin plan and
       the generator look up the board pin on that net when they run, so moving the wire changes
       the program and not the block. A part that is placed but not wired generates `None` and

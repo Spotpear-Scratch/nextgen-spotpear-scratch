@@ -122,6 +122,60 @@ describe('part references', () => {
     const code = codeWiring(diagram, parts, rules)
     expect(wiringMenuItems(code, manifest, PINS_MENU, null)[0]).toEqual({ text: 'LED 1', value: '@led-1:SIG' })
   })
+  test('a bare LED is offered by name, on the pin that drives it through its resistor', () => {
+    const LED = { id: 'led-1', part: 'led', name: 'LED 1' }
+    const R = { id: 'r-1', part: 'resistor', name: 'R1' }
+    const pinOf = (placed, wires) => codeWiring(diagramOf(placed, wires), parts, rules).pins
+    const io7 = {
+      ref: '@led-1:A',
+      instance: 'led-1',
+      pin: 'A',
+      name: 'LED 1',
+      role: 'digital.in',
+      pack: null,
+      boardPin: '5',
+      capabilities: ['digital', 'pwm', 'i2c', 'uart', 'spi'],
+    }
+    // pin, resistor, LED, ground
+    const usual = [
+      ['board:IO7', 'r-1:A'],
+      ['r-1:B', 'led-1:A'],
+      ['led-1:K', 'board:GND'],
+    ]
+    expect(pinOf([LED, R], usual)).toEqual([io7])
+    const code = codeWiring(diagramOf([LED, R], usual), parts, rules)
+    expect(wiringMenuItems(code, manifest, PINS_MENU, null)[0]).toEqual({ text: 'LED 1', value: '@led-1:A' })
+    expect(code.reserved).toEqual({ 5: 'digital' })
+    // the resistor on the ground side, and no resistor at all (which the checker warns about)
+    const groundSide = [
+      ['board:IO7', 'led-1:A'],
+      ['led-1:K', 'r-1:A'],
+      ['r-1:B', 'board:GND'],
+    ]
+    expect(pinOf([LED, R], groundSide)).toEqual([io7])
+    const bare = [
+      ['board:IO7', 'led-1:A'],
+      ['led-1:K', 'board:GND'],
+    ]
+    expect(pinOf([LED], bare)).toEqual([io7])
+    // from the supply through the LED to the pin: the same reference, so a block keeps naming the LED
+    const fromSupply = [
+      ['board:3V3', 'r-1:A'],
+      ['r-1:B', 'led-1:A'],
+      ['led-1:K', 'board:IO7'],
+    ]
+    expect(pinOf([LED, R], fromSupply)).toEqual([io7])
+    // placed and not wired, and between two pins of the board: named, with no pin to program
+    const unwired = { ...io7, boardPin: null, capabilities: [] }
+    expect(pinOf([LED], [])).toEqual([unwired])
+    const between = [
+      ['board:IO7', 'led-1:A'],
+      ['led-1:K', 'board:IO6'],
+    ]
+    expect(pinOf([LED], between)).toEqual([unwired])
+    // a resistor and a capacitor are not something a block switches
+    expect(pinOf([R], [['board:IO7', 'r-1:A']])).toEqual([])
+  })
   test('without a diagram the menu is the board alone', () => {
     const code = codeWiring(null, parts, rules)
     expect(wiringMenuItems(code, manifest, PINS_MENU, null).map((i) => i.value)).toEqual(['1', '2', '5', '4', '3'])

@@ -201,6 +201,40 @@ test.describe('BBC micro:bit', () => {
         expect(pageErrors).toEqual([]);
     });
 
+    test('an LED wired to a pad through a resistor is a choice of the pin blocks, and the code is that pin', async ({page}) => {
+        const pageErrors = await openWithMicrobit(page, V2);
+        const choices = await page.evaluate(() => {
+            const {ScratchBlocks, vm} = window.__spotpearTestHooks;
+            vm.setWiring({
+                version: 1,
+                parts: [
+                    {id: 'board', part: 'bbc-microbit', name: 'BBC micro:bit', x: 0, y: 0},
+                    {id: 'led-1', part: 'led', name: 'LED 1', x: 30, y: 0},
+                    {id: 'r-1', part: 'resistor', name: 'Resistor 1', x: 30, y: 6}
+                ],
+                wires: [
+                    {id: 'w1', from: 'board:P1', to: 'r-1:A'},
+                    {id: 'w2', from: 'r-1:B', to: 'led-1:A'},
+                    {id: 'w3', from: 'led-1:K', to: 'board:GND'}
+                ]
+            });
+            const ws = ScratchBlocks.getMainWorkspace();
+            ws.clear();
+            const xml = '<xml xmlns="http://www.w3.org/1999/xhtml">' +
+                '<block type="event_whenbbcmicrobitbegin" x="40" y="40"><next>' +
+                '<block type="bbcmicrobit_pin_setDigitalOutput" id="led"><value name="PIN">' +
+                '<shadow type="bbcmicrobit_pin_menu_pins"><field name="pins">@led-1:A</field></shadow>' +
+                '</value></block></next></block></xml>';
+            ScratchBlocks.Xml.domToWorkspace(ScratchBlocks.utils.xml.textToDom(xml), ws);
+            const menu = ws.getBlockById('led').getInput('PIN').connection.targetBlock();
+            return menu.getField('pins').getOptions(false)
+                .map(option => option.join('='));
+        });
+        expect(choices.slice(0, 3)).toEqual(['LED 1=@led-1:A', 'P0=0', 'P1=1']);
+        await expect(page.locator('.cm-content').first()).toContainText('_pin(1).write_digital(');
+        expect(pageErrors).toEqual([]);
+    });
+
     test('the Wiring tab draws the board as its version looks, and names the pads P0 to P20', async ({page}) => {
         const pageErrors = await openWithMicrobit(page, V2);
         await page.getByText('Wiring', {exact: true}).first()

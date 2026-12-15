@@ -3,8 +3,34 @@
  * which block packs the placed parts ask for. The Code tab's pin plan and the generator read this instead of pin
  * dropdowns and enable blocks when a project has a diagram.
  */
-import { buildNets, membersOf, netAt, type NetPin } from './nets'
-import type { Catalogue, DerivedBus, Diagram, PinBinding, RuleSet, WiringBindings } from './types'
+import { buildNets, membersOf, netAt, type NetPin, type Nets } from './nets'
+import type { Catalogue, DerivedBus, Diagram, Net, PinBinding, RuleSet, WiringBindings } from './types'
+
+/** What a pin drives a part with that only lights or not (a bare LED): the role of an LED module's signal pin. */
+const SWITCHED_ROLE = 'digital.in'
+
+/**
+ * The pins a pin's line reaches when the resistors in the line are counted as part of the line.
+ * @param nets - the diagram's nets
+ * @param from - the pin the line starts at
+ * @returns the pins on its net and on the far side of every resistor on the way, those of its own part left out
+ */
+function alongLine(nets: Nets, from: NetPin): NetPin[] {
+  const seen = new Set<Net>()
+  const out: NetPin[] = []
+  const walk = (net: Net): void => {
+    if (seen.has(net)) return
+    seen.add(net)
+    for (const m of membersOf(nets, net)) {
+      if (m.instance === from.instance) continue
+      out.push(m)
+      if (m.part.element !== 'resistor') continue
+      for (const id of Object.keys(m.part.pins)) if (id !== m.pin.id) walk(netAt(nets, `${m.instance.id}:${id}`))
+    }
+  }
+  walk(netAt(nets, from.ref))
+  return out
+}
 
 /**
  * Resolves a diagram against the programmable board (the first placed part of kind `board`).
@@ -30,6 +56,32 @@ export function resolveBindings(diagram: Diagram, catalogue: Catalogue): WiringB
       instance: p.instance.id,
       pin: p.pin.id,
       role: p.pin.role,
+      boardPin: target && {
+        instance: target.instance.id,
+        pin: target.pin.id,
+        label: target.pin.label,
+        gpio: target.pin.gpio ?? null,
+        firmwareId: target.pin.firmwareId ?? null,
+      },
+    })
+  }
+
+  // A bare LED has no signal pin: the board pin at either end of its line switches it, through the resistor
+  // that belongs in that line. It is bound under its plus pin whichever end that is, so a block that names the
+  // LED still names it when it is turned round.
+  for (const instance of diagram.parts) {
+    const plus = nets.pins.get(`${instance.id}:${catalogue[instance.part]?.polarity?.plus ?? ''}`)
+    const polarity = plus?.part.polarity
+    if (!plus || !polarity?.seriesResistor || plus.pin.role !== undefined) continue
+    const minus = nets.pins.get(`${instance.id}:${polarity.minus}`)
+    const onBoard = [plus, minus].flatMap((end) =>
+      end ? alongLine(nets, end).filter((m) => m.instance.id === board?.id && m.pin.caps !== undefined) : [],
+    )
+    const target = onBoard.length === 1 ? onBoard[0] : null
+    pins.push({
+      instance: instance.id,
+      pin: plus.pin.id,
+      role: SWITCHED_ROLE,
       boardPin: target && {
         instance: target.instance.id,
         pin: target.pin.id,
