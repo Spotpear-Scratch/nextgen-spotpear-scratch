@@ -812,3 +812,76 @@
 .board-frame .flash-log {
     max-height: 9rem;
 }
+
+/* OpenBlock / SpotPear: how the board is connected, by USB cable or Bluetooth (docs/design-connect-flow.md 23-27) */
+.transport-tiles {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+}
+.transport-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.375rem;
+    padding: 1rem;
+    border: 2px solid hsla(260, 45%, 90%, 1);
+    border-radius: 0.75rem;
+    background: $ui-white;
+    color: $text-primary;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+.transport-tile:hover {
+    border-color: hsla(260, 60%, 75%, 1);
+}
+.transport-tile-selected,
+.transport-tile-selected:hover {
+    border-color: $looks-secondary;
+    background: hsla(260, 45%, 97%, 1);
+}
+.transport-tile-name {
+    font-size: 1rem;
+    font-weight: bold;
+}
+.transport-tile-text {
+    font-size: 0.8125rem;
+    line-height: 1.4;
+}
+.transport-tile-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+    margin-top: auto;
+}
+.transport-chip {
+    font-size: 0.6875rem;
+    font-weight: bold;
+    padding: 0.125rem 0.5rem;
+    border-radius: 1rem;
+    background: hsla(260, 45%, 94%, 1);
+    color: #6B45BF;
+}
+.transport-chip-last {
+    background: hsla(157, 47%, 93%, 1);
+    color: #0B7A57;
+}
+.transport-remember {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+}
+.transport-tips {
+    margin: 0.25rem 0 0;
+    padding-left: 1.25rem;
+}
+.cable-note {
+    margin: 0;
+    padding: 0.625rem 0.875rem;
+    border-radius: 0.5rem;
+    background: hsla(39, 100%, 92%, 1);
+    color: #8A5300;
+    font-size: 0.8125rem;
+}

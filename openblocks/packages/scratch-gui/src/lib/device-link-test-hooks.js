@@ -5,7 +5,7 @@
  * - `FakeSerialPort`: device-link's in-memory board behind a Web Serial port.
  * - `useFakeSerialPort(options)`: makes the VM's next connection use a fresh `FakeSerialPort` (through
  *   `WebSerialLinkSocket.setPortProviderForTests`, reached via the runtime's socket factory), keeps it as
- *   `fakePort` and returns it.
+ *   `fakePort` and returns it. What each port request asked for (`{transport}`) is kept in `portRequests`.
  * - `useFakeDaplink(options)`: makes the VM's next firmware install through a board's USB interface use
  *   device-link's `fakeDaplink` (no WebUSB, no dapjs), keeps it as `fakeDaplink` and returns it. A finished write
  *   puts MicroPython on the fake port's board, unless `options.onFlashed` says otherwise.
@@ -27,7 +27,11 @@ const installDeviceLinkTestHooks = vm => {
     const useFakeSerialPort = (options = {}) => {
         const port = new deviceLink.FakeSerialPort(options);
         const socket = vm.runtime.getScratchLinkSocket('WSERIALPORT');
-        socket.constructor.setPortProviderForTests(() => Promise.resolve(port));
+        window.__spotpearTestHooks.portRequests = [];
+        socket.constructor.setPortProviderForTests(request => {
+            window.__spotpearTestHooks.portRequests.push(request || {});
+            return Promise.resolve(port);
+        });
         window.__spotpearTestHooks.fakePort = port;
         return port;
     };

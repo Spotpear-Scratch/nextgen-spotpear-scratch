@@ -7,6 +7,7 @@ import Box from '../box/box.jsx';
 import Dots from './dots.jsx';
 import helpIcon from './icons/help.svg';
 import refreshIcon from './icons/refresh.svg'; // OpenBlock / SpotPear: retry uses the refresh glyph
+import {otherWayLabel} from './board-steps.jsx';
 
 import styles from './connection-modal.css';
 
@@ -68,6 +69,16 @@ const ErrorStep = props => (
                         id="gui.connection.error.tryagainbutton"
                     />
                 </button>
+                {/* OpenBlock / SpotPear: a board that can be reached by cable or Bluetooth: the other route */}
+                {props.isSerialport && props.onOtherWay ? (
+                    <button
+                        className={styles.connectionButton}
+                        data-testid="connect-other-way"
+                        onClick={props.onOtherWay}
+                    >
+                        {otherWayLabel(props.connectBy)}
+                    </button>
+                ) : null}
                 <button
                     className={styles.connectionButton}
                     onClick={props.onHelp}
@@ -88,10 +99,12 @@ const ErrorStep = props => (
 );
 
 ErrorStep.propTypes = {
+    connectBy: PropTypes.string,
     connectionIconURL: PropTypes.string.isRequired,
     errorMessage: PropTypes.string,
     isSerialport: PropTypes.bool,
     onHelp: PropTypes.func,
+    onOtherWay: PropTypes.func,
     onScanning: PropTypes.func
 };
 

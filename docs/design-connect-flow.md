@@ -192,3 +192,32 @@ three states: uploading, uploaded and failed.
 33. **Stop upload** replaces *Abort* (outlined, during Send only); a stopped upload says "Upload stopped; the board
     restarted with its previous program" in amber.
 34. **The log folds away** under "Show the log" (the fold-out of decision 19), every line as today.
+
+## By USB cable or Bluetooth (TODO 145; mock-up approved 2026-12-16, branch `feat/ble-connect`)
+
+The mock-up is the design canvas "Connect: USB or Bluetooth" (three artboards: the question, the Bluetooth list,
+connected over Bluetooth). device-link already reaches a board three ways (Web Serial, the WebUSB polyfill, the Web
+Bluetooth polyfill) and picked one by the browser's capabilities; the person could not choose.
+
+35. **A step before identifying asks "How is the board connected?"**, with two tiles: *USB cable* ("Fastest. Also
+    installs and updates the board software.") and *Bluetooth* ("No cable. Sending a program takes a few
+    seconds."), the one used last marked *Last used*, and *Connect with USB cable* / *Connect with Bluetooth* as
+    the primary button. The click is the user gesture the browser's port list needs.
+36. **The step appears only when the answer matters**: the browser has a cable route (Web Serial or WebUSB) and
+    Web Bluetooth, and the board can be reached over Bluetooth: its manifest has `ble-direct` (the AMOLED, the
+    BOX), or the person turned on *Settings > Bluetooth bridge > I use a Bluetooth bridge*, which offers Bluetooth
+    for every board. Elsewhere the dialog goes straight to identifying, as before, and device-link decides.
+37. **The answer is remembered per board** in the browser (`spotpear.connect.<board id>.last` and `.remember`):
+    with *Remember this for the <board>* ticked, the next connect skips the question. The way back is always on
+    screen: over Bluetooth the identify step and the error step offer *Use the USB cable instead*; by cable they
+    offer *Connect another way*, which asks again.
+38. **Over Bluetooth the identify step says what to pick**: "Pick the board in the browser's list", the name starts
+    with SpotPear, a bridge shows as SpotPear-Bridge, and two tips when it is not listed. *Show the list again*
+    opens the list once more.
+39. **A board reached straight over Bluetooth cannot be updated**: it runs only the serial service, with no reset
+    lines and no bootloader to write to. The verdict carries how the board is reached (`connection`: the transport,
+    and over Bluetooth `direct` or `bridge` with the device's name, from device-link `describeConnection`); with
+    `direct`, *Update board* and *Reflash* are disabled, *Use as it is* leads, and an amber note says installing
+    needs the USB cable. Through a bridge the update stays offered (the bridge drives the reset lines, device-link
+    `chooseFlashStrategy`). The connected step names the route: "USB cable", "Bluetooth, straight to the board ·
+    SpotPear-AMOLED-1C07" or "Bluetooth, through a bridge · …".

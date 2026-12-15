@@ -15,7 +15,8 @@ import UnavailableStep from './unavailable-step.jsx';
 import UpdatePeripheralStep from './update-peripheral-step.jsx';
 import {
     FilesReadyStep, FlashFailedStep, FlashingStep, HexInstallFailedStep, IdentifyStep, InBootloaderStep,
-    NoBrowserStep, NotBackStep, ReconnectingStep, SwitchBoardStep, UnknownBoardStep, UnknownSoftwareStep, VersionStep
+    NoBrowserStep, NotBackStep, ReconnectingStep, SwitchBoardStep, TransportStep, UnknownBoardStep, UnknownSoftwareStep,
+    VersionStep
 } from './board-steps.jsx';
 
 import styles from './connection-modal.css';
@@ -28,6 +29,7 @@ const PHASES = keyMirror({
     unavailable: null,
     updatePeripheral: null,
     // OpenBlock / SpotPear: the board flow (docs/design-connect-flow.md, board-steps.jsx)
+    transport: null, // by USB cable or Bluetooth (decisions 35-39)
     identifying: null,
     unknownSoftware: null,
     inBootloader: null,
@@ -74,16 +76,30 @@ const ConnectionModalComponent = props => {
                 <ConnectedStep
                     {...props}
                     columns={props.compatibility ? props.columns : null}
+                    connection={props.compatibility ? props.compatibility.connection : null}
                     features={props.compatibility ? props.compatibility.features : null}
                 />
             )}
             {props.phase === PHASES.error && <ErrorStep {...props} />}
             {props.phase === PHASES.unavailable && <UnavailableStep {...props} />}
             {props.phase === PHASES.updatePeripheral && <UpdatePeripheralStep {...props} />}
+            {props.phase === PHASES.transport && (
+                <TransportStep
+                    bluetoothReach={props.transportChoice.bluetoothReach}
+                    boardName={props.name}
+                    last={props.transportChoice.last}
+                    remember={props.transportChoice.remember}
+                    onCancel={props.onCancel}
+                    onChoose={props.onChooseTransport}
+                />
+            )}
             {props.phase === PHASES.identifying && (
                 <IdentifyStep
+                    connectBy={props.connectBy}
                     switchingTo={props.switchingTo}
                     onCancel={props.onCancel}
+                    onOtherWay={props.onOtherWay}
+                    onRetry={props.onScanning}
                 />
             )}
             {props.phase === PHASES.unknownSoftware && (
@@ -118,6 +134,7 @@ const ConnectionModalComponent = props => {
                     canFlash={props.canFlash && !props.stock}
                     compatibility={props.compatibility}
                     editor={props.columns.editor}
+                    needsCable={props.needsCable}
                     projectChanged={props.projectChanged}
                     projectHasBlocks={props.projectHasBlocks}
                     selectedName={props.name}
@@ -133,6 +150,7 @@ const ConnectionModalComponent = props => {
                     canFlash={props.canFlash}
                     columns={props.columns}
                     compatibility={props.compatibility}
+                    needsCable={props.needsCable}
                     verdict={props.versionVerdict}
                     onCancel={props.onCancel}
                     onFlash={props.onFlash}
@@ -206,6 +224,15 @@ const ConnectionModalComponent = props => {
 ConnectionModalComponent.propTypes = {
     // OpenBlock / SpotPear: the board flow
     canFlash: PropTypes.bool,
+    connectBy: PropTypes.oneOf(['cable', 'bluetooth']),
+    needsCable: PropTypes.bool,
+    onChooseTransport: PropTypes.func,
+    onOtherWay: PropTypes.func,
+    transportChoice: PropTypes.shape({
+        bluetoothReach: PropTypes.oneOf(['direct', 'bridge', 'both']),
+        last: PropTypes.oneOf(['cable', 'bluetooth']),
+        remember: PropTypes.bool
+    }),
     stock: PropTypes.bool,
     columns: PropTypes.object,
     compatibility: PropTypes.object,
