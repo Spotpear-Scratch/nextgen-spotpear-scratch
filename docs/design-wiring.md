@@ -15,7 +15,9 @@ the ESP32-DevKitC-32E board and a graphical catalogue editor are later work. Dec
    or needs, its current, a signal role (`i2c.sda`, `uart.tx`, `pwm.in`), tags (`strapping`,
    `console`) and a note. Headers list the pins per side of the body, so the drawing needs no
    artwork and no coordinates. A board's GPIO numbers, firmware ids and capabilities are taken from
-   its manifest, so they are written once.
+   its manifest, so they are written once; a pin the manifest marks `usedByBoard` (a column of the
+   micro:bit's LED display, a button) gets the tag `board-use`, and a part wired to it is a warning
+   that says what the board uses the pin for. The details pane shows that use under the pin.
 2. **YAML for files people write, JSON for files programs write.** `part.yaml` and the rule sets
    are YAML 1.2 restricted to what JSON can say (no anchors, aliases, merge keys or custom tags;
    duplicate keys are errors), parsed with the `yaml` package. The diagram in the project file is

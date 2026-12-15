@@ -137,6 +137,11 @@ export interface BoardPin {
    * after the name: `P3 (LED Col 1)`.
    */
   function?: string
+  /**
+   * The board has something of its own on the pin (a column of its LED display, a button), which a part wired
+   * to the pin shares it with: the Wiring tab warns. Not for a pin that is merely a bus's usual place.
+   */
+  usedByBoard?: boolean
 }
 
 /**

@@ -382,6 +382,10 @@
             "minLength": 1,
             "description": "What the board itself uses the pin for (LED Col 3, BUTTON A, I2C SCL), shown in pin menus after the name."
           },
+          "usedByBoard": {
+            "type": "boolean",
+            "description": "true when the board has something of its own on the pin (a column of its LED display, a button): a part wired to it shares the pin, and the Wiring tab warns. Needs \"function\"."
+          },
           "capabilities": {
             "type": "array",
             "items": {

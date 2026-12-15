@@ -89,7 +89,9 @@ Boards reach the editor two ways:
     "imports": ["from spotpear import *"], // lines every hat block adds to the program
     "setup": "import random\n...\ninit_display()\n\n", // emitted verbatim by the `begin` hat
   },
-  // optional; `function` is what the board itself uses the pin for, shown in pin menus as "P3 (LED Col 3)"
+  // optional; `function` is what the board itself uses the pin for, shown in pin menus as "P3 (LED Col 3)".
+  // `"usedByBoard": true` beside it says the board has something of its own on the pin (a column of its LED
+  // display, a button), not merely a bus's usual place: the Wiring tab warns when a part is wired to it
   "pins": [{ "name": "P0", "capabilities": ["digital", "pwm"], "description": "...", "function": "..." }],
   // optional: capability features (FEATURES, below) plus the informational descriptors the firmware's
   // spotpear_board.info() reports (display-128x128, buttons-2, pins-5, fat-vfs, led, espnow, ota, assets)
@@ -114,7 +116,7 @@ A board sold in versions that run the same blocks lists them in `variants`; the 
 the person chooses another. A variant is `{id, name, description?, mcu?, bannerPrefix?, features?, pins?,
 without?}`: `id` is kebab-case and unique, `mcu` replaces the board's, `features` are added to the board's,
 `pins` overlays the board's pins by `name` (each entry must name a pin of the board, once; its `function`,
-`description` and `capabilities` replace the board's), `without` lists what this version's firmware lacks from
+`usedByBoard`, `description` and `capabilities` replace the board's), `without` lists what this version's firmware lacks from
 `api.json` as `module` or `module.function`, and `bannerPrefix` is the start of `os.uname().machine` on this
 version.
 
@@ -737,7 +739,8 @@ i18n:
   `open-drain`, `analog`, `passive`, `nc`. The other facts: `volts` (the level a pin supplies or drives),
   `tolerates` (the highest voltage it withstands), `needs` (`[min, max]` volts of a `power-in`), `current` (mA
   a `power-out` supplies or a `power-in` draws), `role` (a module pin's signal: `i2c.sda`, `uart.tx`, `pwm.in`,
-  `digital.out`), `caps` (a board pin's capabilities), `gpio`, `firmwareId`, `tags` (`strapping`, `console`),
+  `digital.out`), `caps` (a board pin's capabilities), `gpio`, `firmwareId`, `tags` (`strapping`, `console`,
+  `caution`; a board pin whose manifest entry says `usedByBoard` gets `board-use` by itself),
   `mustConnect`, `label`, `silk` and `note`. A pin id that is a number is written in quotes (`"34"`).
 - `pinDefaults` gives every pin of a type the same facts (`io: { volts: 3.3, tolerates: 3.6 }`): any fact of a
   pin but its `type`.

@@ -83,7 +83,8 @@
       "name": "P5",
       "id": 5,
       "capabilities": ["digital", "pwm"],
-      "function": "BUTTON A"
+      "function": "BUTTON A",
+      "usedByBoard": true
     },
     {
       "name": "P6",
@@ -114,7 +115,8 @@
       "name": "P11",
       "id": 11,
       "capabilities": ["digital", "pwm"],
-      "function": "BUTTON B"
+      "function": "BUTTON B",
+      "usedByBoard": true
     },
     {
       "name": "P12",
@@ -170,23 +172,28 @@
       "pins": [
         {
           "name": "P3",
-          "function": "LED Col 3"
+          "function": "LED Col 3",
+          "usedByBoard": true
         },
         {
           "name": "P4",
-          "function": "LED Col 1"
+          "function": "LED Col 1",
+          "usedByBoard": true
         },
         {
           "name": "P6",
-          "function": "LED Col 4"
+          "function": "LED Col 4",
+          "usedByBoard": true
         },
         {
           "name": "P7",
-          "function": "LED Col 2"
+          "function": "LED Col 2",
+          "usedByBoard": true
         },
         {
           "name": "P10",
-          "function": "LED Col 5"
+          "function": "LED Col 5",
+          "usedByBoard": true
         }
       ]
     },
@@ -199,27 +206,33 @@
       "pins": [
         {
           "name": "P3",
-          "function": "LED Col 1"
+          "function": "LED Col 1",
+          "usedByBoard": true
         },
         {
           "name": "P4",
-          "function": "LED Col 2"
+          "function": "LED Col 2",
+          "usedByBoard": true
         },
         {
           "name": "P6",
-          "function": "LED Col 9"
+          "function": "LED Col 9",
+          "usedByBoard": true
         },
         {
           "name": "P7",
-          "function": "LED Col 8"
+          "function": "LED Col 8",
+          "usedByBoard": true
         },
         {
           "name": "P9",
-          "function": "LED Col 7"
+          "function": "LED Col 7",
+          "usedByBoard": true
         },
         {
           "name": "P10",
-          "function": "LED Col 3"
+          "function": "LED Col 3",
+          "usedByBoard": true
         }
       ],
       "without": ["microphone", "speaker", "pin_logo", "microbit.set_volume"]

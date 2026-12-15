@@ -235,6 +235,58 @@ test.describe('BBC micro:bit', () => {
         expect(pageErrors).toEqual([]);
     });
 
+    test('a part on a pad the board uses itself: a warning, and the details pane says what the board uses it for', async ({page}) => {
+        const pageErrors = await openWithMicrobit(page, V2);
+        // the diagram arrives as a loaded project's does
+        await page.evaluate(() => {
+            const {runtime} = window.__spotpearTestHooks.vm;
+            runtime.wiring = {
+                version: 1,
+                parts: [
+                    {id: 'board', part: 'bbc-microbit', name: 'BBC micro:bit', x: 0, y: 0},
+                    {id: 'led-1', part: 'led', name: 'LED 1', x: 30, y: 2},
+                    {id: 'r-1', part: 'resistor', name: 'Resistor 1', x: 30, y: 8}
+                ],
+                wires: [
+                    {id: 'w1', from: 'board:P3', to: 'led-1:A'},
+                    {id: 'w2', from: 'led-1:K', to: 'r-1:A'},
+                    {id: 'w3', from: 'r-1:B', to: 'board:GND'}
+                ]
+            };
+            runtime.emit('WIRING_LOADED', runtime.wiring);
+            runtime.emit('WIRING_CHANGED', runtime.wiring);
+        });
+        await page.getByText('Wiring', {exact: true}).first()
+            .click();
+        // P3 is a column of the V2's LED display
+        await expect(page.getByText(
+            'BBC micro:bit P3 is already used by the board itself, for LED Col 3. ' +
+            'A part connected to it shares the pin: each can disturb the other.'
+        ).first()).toBeVisible();
+
+        // the board's pins say what the board has on them; a free pin says nothing
+        await page.locator('[data-part="board"]').first()
+            .click({position: {x: 30, y: 30}});
+        await expect(page.locator('[data-pin-use="P3"]')).toHaveText('Used by the board: LED Col 3');
+        await expect(page.locator('[data-pin-use="P5"]')).toHaveText('Used by the board: BUTTON A');
+        await expect(page.locator('[data-pin-use="P13"]')).toHaveText('SPI SCK');
+        await expect(page.locator('[data-pin-use="P0"]')).toHaveCount(0);
+        await expect(page.locator('[data-pin-use="P9"]')).toHaveCount(0);
+        // on a V1, P9 is a column too and P3 is another one
+        await page.getByTestId('board-variant-switch').first()
+            .getByRole('button', {name: 'V1'})
+            .click();
+        await expect(page.locator('[data-pin-use="P9"]')).toHaveText('Used by the board: LED Col 7');
+        await expect(page.locator('[data-pin-use="P3"]')).toHaveText('Used by the board: LED Col 1');
+
+        // the LED's own pins name the pad with what the board uses it for
+        await page.locator('[data-part="led-1"]').first()
+            .click();
+        await expect(page.getByText('BBC micro:bit P3 (LED Col 1)').first()).toBeVisible();
+        await page.screenshot({path: '/tmp/claude-1000/s/825593366590/scratchpad/mbart/board-use.png'});
+        expect(pageErrors).toEqual([]);
+    });
+
     test('the Wiring tab draws the board as its version looks, and names the pads P0 to P20', async ({page}) => {
         const pageErrors = await openWithMicrobit(page, V2);
         await page.getByText('Wiring', {exact: true}).first()

@@ -70,6 +70,16 @@ drawings are plain shapes; there is no photograph and no logo in the tree.
    manifest's variant id; `withPartVariant`), and the Wiring tab draws the version the V1 | V2 switch names.
    Both outlines fill the same box, so no pad moves. The pictures are plain shapes (`art.svg`, `art-v1.svg`).
 
+   **The pads the board uses itself say so.** A manifest pin may carry `usedByBoard: true` beside its
+   `function`: the columns of the LED display (P3, P4, P6, P7, P10, and P9 on the V1) and the two buttons (P5,
+   P11) do; the SPI and I2C pads do not, for that is only where those buses usually are. Such a pad is tagged
+   `board-use` on the wiring part (`withManifestPins`), which follows the version in force. A part wired to
+   it is a warning of the electrical rules (`BOARD-USES-PIN`: "BBC micro:bit P3 is already used by the board
+   itself, for LED Col 3. A part connected to it shares the pin: each can disturb the other."), the pad has
+   the orange ring of a pad to take care with, and the details pane says "Used by the board: LED Col 3" under
+   the pin and "BBC micro:bit P3 (LED Col 3)" where a part's pin is connected to it. It is a warning and not
+   a refusal: with the display turned off (`display.off()`) the columns are free pins.
+
    **The label menu's "GPIO number" shows P0 to P20 on this board.** The manifest gives no processor numbers
    (they differ between the nRF51822 and the nRF52833, and no program uses them), so a pad is labelled with
    the name a program knows it by; "Printed name" shows 0, 1, 2 … as the board family numbers them.

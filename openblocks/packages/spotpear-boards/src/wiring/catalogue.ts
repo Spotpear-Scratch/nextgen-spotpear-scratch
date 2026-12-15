@@ -36,10 +36,13 @@ const ruleFiles = import.meta.glob<string>('../../rules/*.yaml', { eager: true, 
 /** The rule set every diagram is checked with. */
 export const DEFAULT_RULES = 'electrical'
 
+/** The tag of a pin the board has something of its own on (the manifest's `usedByBoard`); a rule set's `tags`. */
+export const BOARD_USE_TAG = 'board-use'
+
 /**
  * A board's wiring part with the facts its manifest already states: a pin named like a manifest pin takes its
  * GPIO number, firmware id, capabilities and note (else what the board does with the pin) from there, so they
- * are written once.
+ * are written once. A pin the board uses itself is tagged `board-use`.
  * @param part - the board's `part.yaml`
  * @param manifest - the board's manifest
  * @returns the part with those pins completed (values the part states itself win)
@@ -55,6 +58,7 @@ export function withManifestPins(part: PartDefinition, manifest: BoardManifest):
       firmwareId: pin.firmwareId ?? m.id ?? index,
       caps: pin.caps ?? m.capabilities ?? [],
       note: pin.note ?? m.note ?? m.function,
+      ...(m.usedByBoard && { tags: [...new Set([...(pin.tags ?? []), BOARD_USE_TAG])] }),
     }
     for (const key of ['gpio', 'note'] as const) if (pins[m.name][key] === undefined) delete pins[m.name][key]
   })

@@ -7,7 +7,9 @@ import {
   boardVariant,
   boardVariants,
   bundledPartsFor,
+  bundledRules,
   checkCapabilities,
+  checkDiagram,
   getBundledBoard,
   layoutPart,
   loadBundledParts,
@@ -217,6 +219,47 @@ describe('board variants', () => {
     // the other parts are the bundled ones, and a board without a wiring part gets the bundled catalogue
     expect(bundledPartsFor(withVariant(microbit.manifest, 'v1')).servo).toBe(loadBundledParts().servo)
     expect(bundledPartsFor(getBundledBoard('example-blink').manifest)).toBe(loadBundledParts())
+  })
+
+  test('a pad the board uses itself is tagged, and wiring a part to it is a warning that says what for', () => {
+    const part = (id) => bundledPartsFor(withVariant(microbit.manifest, id), id)['bbc-microbit']
+    const used = (id) =>
+      Object.values(part(id).pins)
+        .filter((pin) => (pin.tags ?? []).includes('board-use'))
+        .map((pin) => pin.id)
+    // the columns of the LED display and the two buttons; P9 is a column on the V1 alone
+    expect(used('v2')).toEqual(['P3', 'P4', 'P5', 'P6', 'P7', 'P10', 'P11'])
+    expect(used('v1')).toEqual(['P3', 'P4', 'P5', 'P6', 'P7', 'P9', 'P10', 'P11'])
+    // a tag the part itself gives a pad stays
+    expect(part('v2').pins.P12.tags).toEqual(['caution'])
+
+    // pin, resistor, LED, ground: the usual way to wire an LED
+    const ledOn = (pad) => ({
+      version: 1,
+      parts: [
+        { id: 'board', part: 'bbc-microbit', name: 'BBC micro:bit', x: 0, y: 0 },
+        { id: 'led-1', part: 'led', name: 'LED 1', x: 30, y: 0 },
+        { id: 'r-1', part: 'resistor', name: 'Resistor 1', x: 30, y: 6 },
+      ],
+      wires: [
+        { id: 'w1', from: `board:${pad}`, to: 'r-1:A' },
+        { id: 'w2', from: 'r-1:B', to: 'led-1:A' },
+        { id: 'w3', from: 'led-1:K', to: 'board:GND' },
+      ],
+    })
+    const found = (id, pad) =>
+      checkDiagram(ledOn(pad), bundledPartsFor(withVariant(microbit.manifest, id), id), bundledRules()).map(
+        (v) => `${v.level} ${v.code}: ${v.message}`,
+      )
+    expect(found('v2', 'P3')).toEqual([
+      'warning BOARD-USES-PIN: BBC micro:bit P3 is already used by the board itself, for LED Col 3. ' +
+        'A part connected to it shares the pin: each can disturb the other.',
+    ])
+    expect(found('v1', 'P3')[0]).toContain('for LED Col 1.')
+    expect(found('v2', 'P5')[0]).toContain('for BUTTON A.')
+    expect(found('v2', 'P0')).toEqual([])
+    expect(found('v2', 'P9')).toEqual([])
+    expect(found('v1', 'P9')[0]).toContain('BBC micro:bit P9 is already used by the board itself, for LED Col 7.')
   })
 
   test("the board's wiring part is drawn as each version looks, with every pad in the same place", () => {
@@ -434,6 +477,13 @@ describe('validateManifest: variants and pin functions', () => {
     ])
   })
 
+  test('a pin the board uses itself says so with true or false, and says what for', () => {
+    expect(errorsOf((m) => (m.pins[5].usedByBoard = 'yes'))[0]).toMatch(/^manifest\.pins\[5\]\.usedByBoard: /)
+    expect(errorsOf((m) => (m.pins[0].usedByBoard = true))).toEqual([
+      'manifest.pins[0].usedByBoard: say in "function" what the board uses the pin for',
+    ])
+    expect(errorsOf((m) => (m.pins[0].usedByBoard = false))).toEqual([])
+  })
   test("a pin's function is a text", () => {
     expect(errorsOf((m) => (m.pins[0].function = 3))[0]).toMatch(/^manifest\.pins\[0\]\.function: /)
   })
