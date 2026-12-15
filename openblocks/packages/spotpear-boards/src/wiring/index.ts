@@ -44,6 +44,7 @@ export {
   type CatalogueIndex,
   type IndexTexts,
 } from './library'
+export { BOARD_INSTANCE, type BoardFit, fitBoardWires } from './fit'
 export { buildNets, splitRef, type NetPin, type Nets } from './nets'
 export { bestUnit, formatParam, paramValue, resolvePart } from './params'
 export {
@@ -92,6 +93,7 @@ export {
   type DerivedBus,
   type Diagram,
   type DiagramPart,
+  type DiagramUnattached,
   type DiagramWire,
   type Direction,
   type HeaderSide,

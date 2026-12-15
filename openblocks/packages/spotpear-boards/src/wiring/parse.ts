@@ -813,7 +813,8 @@ export function assertRules(input: unknown, what = 'rule set'): RuleSet {
   return result.value
 }
 
-const DIAGRAM_KEYS = ['version', 'parts', 'wires', 'definitions']
+const DIAGRAM_KEYS = ['version', 'parts', 'wires', 'unattached', 'definitions']
+const UNATTACHED_KEYS = ['pin', 'was', 'board']
 const DEFINITION_KEYS = ['yaml', 'art', 'source']
 const DIAGRAM_PART_KEYS = ['id', 'part', 'version', 'name', 'x', 'y', 'rotation', 'flip', 'config', 'functions']
 const WIRE_KEYS = ['id', 'from', 'to', 'color', 'via']
@@ -894,6 +895,17 @@ export function validateDiagram(input: unknown): ValidationResult<Diagram> {
       if (via.every((p) => p !== null)) wire.via = via
     }
     diagram.wires.push(wire)
+  })
+  c.array('wiring.unattached', d.unattached, false)?.forEach((raw, i) => {
+    const path = `wiring.unattached[${i}]`
+    const u = c.object(path, raw)
+    if (!u) return
+    c.onlyKeys(path, u, UNATTACHED_KEYS)
+    const pin = c.string(`${path}.pin`, u.pin, true, WIRE_END, 'expected "<part>:<pin>"')
+    const was = c.string(`${path}.was`, u.was)
+    const board = c.string(`${path}.board`, u.board)
+    if (pin === null || was === null || board === null) return
+    diagram.unattached = [...(diagram.unattached ?? []), { pin, was, board }]
   })
   // The text of the parts' files is kept as it is; what it says is checked when the part is used.
   const definitions = c.object('wiring.definitions', d.definitions, false)

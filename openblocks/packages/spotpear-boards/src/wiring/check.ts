@@ -15,6 +15,7 @@ import type {
   Catalogue,
   CheckName,
   Diagram,
+  DiagramUnattached,
   Level,
   MatrixRule,
   Net,
@@ -154,6 +155,7 @@ const SENTENCES = {
   missingPart: '{part} uses a part ({id}) that is not in the catalogue. Replace it or remove it.',
   danglingWire: 'A wire ends on a pin that no longer exists. Remove the wire or connect it again.',
   notWired: '{part} is not wired yet.',
+  unattached: '{a} lost its wire when the board was changed: it was on {was} of the {board}. Wire it again.',
   unknownPin: 'A wire needs a pin at both ends.',
   samePin: 'A wire needs two different pins.',
   alreadyJoined: '{a} and {b} are already connected.',
@@ -443,6 +445,19 @@ function checkWhole(diagram: Diagram, ctx: Context): Verdict[] {
     })
   }
 
+  // A pin left without its wire by a change of board (docs/design-board-switch.md decision 5) is said once, as
+  // such, at the level of the finding it stands for.
+  const lost = new Map<string, DiagramUnattached>()
+  for (const entry of diagram.unattached ?? []) {
+    const p = nets.pins.get(entry.pin)
+    if (p && !leavesPart(netOf(p), p, nets)) lost.set(entry.pin, entry)
+  }
+  const replaced = new Map<string, Level>()
+  const pinFinding = (found: Verdict, p: NetPin): void => {
+    if (lost.has(p.ref)) replaced.set(p.ref, found.level)
+    else out.push(found)
+  }
+
   const powerLevel = levelOf(rules, 'unpowered-part')
   const mustLevel = levelOf(rules, 'must-connect')
   for (const instance of diagram.parts) {
@@ -464,17 +479,22 @@ function checkWhole(diagram: Diagram, ctx: Context): Verdict[] {
       const members = membersOf(nets, netOf(p))
       if (p.pin.type === 'power-in') {
         if (powerLevel && !members.some((m) => m.pin.type === 'power-out')) {
-          out.push(verdict('UNPOWERED-PART', powerLevel, SENTENCES.unpowered, [p], pinValues('a', p)))
+          pinFinding(verdict('UNPOWERED-PART', powerLevel, SENTENCES.unpowered, [p], pinValues('a', p)), p)
         }
       } else if (p.pin.type === 'ground') {
         const grounded = members.some((m) => m.instance.id !== instance.id && m.pin.type === 'ground')
         if (powerLevel && !grounded) {
-          out.push(verdict('NO-GROUND', powerLevel, SENTENCES.noGround, [p], pinValues('a', p)))
+          pinFinding(verdict('NO-GROUND', powerLevel, SENTENCES.noGround, [p], pinValues('a', p)), p)
         }
       } else if (mustLevel && (p.pin.mustConnect ?? p.pin.role !== undefined) && !leavesPart(netOf(p), p, nets)) {
-        out.push(verdict('MUST-CONNECT', mustLevel, SENTENCES.mustConnect, [p], pinValues('a', p)))
+        pinFinding(verdict('MUST-CONNECT', mustLevel, SENTENCES.mustConnect, [p], pinValues('a', p)), p)
       }
     }
+  }
+  for (const [ref, entry] of lost) {
+    const p = pinAt(nets, ref)
+    const values = { ...pinValues('a', p), was: entry.was, board: entry.board }
+    out.push(verdict('UNATTACHED', replaced.get(ref) ?? 'warning', SENTENCES.unattached, [p], values))
   }
 
   const buses = new Map<string, NetPin[]>()

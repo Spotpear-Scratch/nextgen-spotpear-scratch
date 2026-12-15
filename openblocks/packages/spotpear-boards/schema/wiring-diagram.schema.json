@@ -103,6 +103,20 @@
         }
       }
     },
+    "unattached": {
+      "type": "array",
+      "description": "The parts' pins whose wire to the board could not move when the project's board was changed (docs/design-board-switch.md decision 5). The checker warns about each until it is wired again.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["pin", "was", "board"],
+        "properties": {
+          "pin": { "$ref": "#/$defs/pinRef", "description": "The part's pin, <instance>:<pin>." },
+          "was": { "type": "string", "description": "The pad of the old board it was wired to." },
+          "board": { "type": "string", "description": "The old board's name." }
+        }
+      }
+    },
     "definitions": {
       "type": "object",
       "description": "The files of the placed parts that do not come with the editor, by part id, so the project opens without the site they came from. The text is kept as it is and checked when the part is used.",
