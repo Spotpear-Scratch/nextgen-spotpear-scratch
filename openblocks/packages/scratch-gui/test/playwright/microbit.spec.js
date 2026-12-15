@@ -200,4 +200,38 @@ test.describe('BBC micro:bit', () => {
         await expect(page.getByTestId('connect-flash')).toHaveCount(0);
         expect(pageErrors).toEqual([]);
     });
+
+    test('the Wiring tab draws the board as its version looks, and names the pads P0 to P20', async ({page}) => {
+        const pageErrors = await openWithMicrobit(page, V2);
+        await page.getByText('Wiring', {exact: true}).first()
+            .click();
+        const board = page.locator('[data-part]').first();
+        const picture = () => board.locator('image').first()
+            .getAttribute('href');
+        // the body and the pads of a part are drawn in layers of their own
+        const padTexts = async () => (await page.locator('[data-part] text').allTextContents())
+            .map(text => text.trim());
+        const versions = page.getByTestId('board-variant-switch').first();
+        // the outline is the board's: the V2 has a dimple at both ends of each of the five wide pads
+        const corners = () => board.locator('polygon').first()
+            .evaluate(shape => shape.points.length);
+
+        await expect(board.locator('image')).toHaveCount(1);
+        const v2 = await picture();
+        expect(decodeURIComponent(v2)).toContain('clipPath');
+        expect(await corners()).toBe(70);
+        // as printed: the wide pads say 0, 1 and 2
+        expect(await padTexts()).toEqual(expect.arrayContaining(['0', '1', '2', '20', '3V', 'GND']));
+        expect(await padTexts()).not.toContain('P0');
+
+        await page.locator('select').filter({hasText: 'GPIO number'})
+            .selectOption('gpio');
+        expect(await padTexts()).toEqual(expect.arrayContaining(['P0', 'P1', 'P2', 'P20', '3V', 'GND']));
+        expect(await padTexts()).not.toContain('0');
+
+        await versions.getByRole('button', {name: 'V1'}).click();
+        await expect.poll(picture).not.toBe(v2);
+        expect(await corners()).toBe(20);
+        expect(pageErrors).toEqual([]);
+    });
 });

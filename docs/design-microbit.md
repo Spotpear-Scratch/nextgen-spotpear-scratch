@@ -8,7 +8,7 @@ measured on a real board, and what it does not have yet.
 ## What exists
 
 The board `bbc-microbit` (device id `bbcmicrobit`) in `openblocks/packages/spotpear-boards/boards/bbc-microbit/`:
-`manifest.json`, `blocks.json`, `api.json`, `icon.svg`, and for the Wiring tab `part.yaml` and `art.svg`. The
+`manifest.json`, `blocks.json`, `api.json`, `icon.svg`, and for the Wiring tab `part.yaml`, `art.svg` (V2) and `art-v1.svg`. The
 drawings are plain shapes; there is no photograph and no logo in the tree.
 
 - **Blocks.** Pins (digital and PWM out, digital and analog in, touched), Display (5 × 5 image, icon, text,
@@ -55,8 +55,24 @@ drawings are plain shapes; there is no photograph and no logo in the tree.
 7. **Pin calls go through a helper**: `_pin(n)` returns `pin0` … `pin20` by number, so one block serves every
    pin and the audit can read the call.
 8. **The Wiring part has one header, the edge connector**, with the pads in their printed order and the three
-   rings (0, 1, 2), 3V and GND among them. `layoutVerified` is false: the drawing has not been compared with a
-   board. No current is stated for the 3V pad.
+   rings (0, 1, 2), 3V and GND among them. No current is stated for the 3V pad. The order (P3 P0 P4 P5 P6 P7
+   P1 P8 P9 P10 P11 P12 P2 P13 P14 P15 P16 3V P19 P20 GND, from the front, left to right) and what each
+   version uses a pad for were compared on 2026-12-15 with the micro:bit pinout drawings of V1 and V2, which
+   agree with the part and the manifest, so the part no longer says `layoutVerified: false`. The three 3V
+   strips and the three GND strips are one pad each, and every pad is a whole pitch from the next: the drawing
+   has the order of the edge, not its measures.
+
+   **It is drawn as the board looks**, from the front: a black board with rounded corners, the gold edge with
+   the five wide pads (a hole and the printed 0, 1, 2, 3V, GND above each) and a thin strip for every other
+   pad, the 5 × 5 LEDs and the two buttons. The body's outline is a polygon. The V2 has a dimple in the edge
+   at both ends of each wide pad and a gold touch logo; the V1 has a plain edge and its logo is an outline. A
+   board's `part.yaml` may say what a version draws differently (`variants: { v1: { art, outline } }`, by the
+   manifest's variant id; `withPartVariant`), and the Wiring tab draws the version the V1 | V2 switch names.
+   Both outlines fill the same box, so no pad moves. The pictures are plain shapes (`art.svg`, `art-v1.svg`).
+
+   **The label menu's "GPIO number" shows P0 to P20 on this board.** The manifest gives no processor numbers
+   (they differ between the nRF51822 and the nRF52833, and no program uses them), so a pad is labelled with
+   the name a program knows it by; "Printed name" shows 0, 1, 2 … as the board family numbers them.
 
 9. **The board is known by its banner.** `connection.probe.identity: "uname"` in the manifest says that this
    board runs its maker's MicroPython and has no `spotpear_board` module: `os.uname().machine` starting with

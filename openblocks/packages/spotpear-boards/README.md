@@ -750,6 +750,11 @@ i18n:
   optional `label`, `gpio`, `note`).
 - `profiles` names bundled rule sets the part asks for besides the default one.
 - `layoutVerified: false` marks pad positions nobody checked against the hardware.
+- `variants` (boards only) says what a version of the board draws differently, by the id of the manifest's
+  variant: `variants: { v1: { art: art-v1.svg, outline: { ... } } }`. The outline is the same kind of shape as
+  the part's and fills the same box, so no pad moves. `withPartVariant(part, id)` gives the part as that
+  version draws it, and `bundledPartsFor(manifest, id)` the catalogue with it. A board's pictures are the SVG
+  files in its folder whose names start with `art`.
 
 A board's `part.yaml` sits beside its `manifest.json` and has `kind: board`. A pin named like a manifest pin
 takes `gpio`, `firmwareId`, `caps` and `note` from the manifest (`withManifestPins`), so the file only adds the

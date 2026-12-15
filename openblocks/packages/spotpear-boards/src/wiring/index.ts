@@ -8,6 +8,7 @@ export {
   loadBundledParts,
   loadBundledRuleSets,
   withManifestPins,
+  withPartVariant,
 } from './catalogue'
 export {
   checkConnection,

@@ -45,13 +45,14 @@ const WiringTab = props => {
     // The parts that come with the editor, those of the catalogues the person added and those the project carries.
     const [catalogues, setCatalogues] = usePreference(CATALOGUES_KEY, []);
     const intl = useIntl();
-    // The board's own part says what its pads are used for, which depends on the version of the board in force.
+    // The board's own part says what its pads are used for and is drawn as the board looks; both depend on the
+    // version of the board in force.
     const {variant} = useBoardVariant(vm, deviceId);
     const board = deviceId ? vm.runtime.boards.get(vm.runtime.analysisRealDeviceId(deviceId)) : null;
     const manifestInForce = board ? board.manifest : null;
     const library = useMemo(
         () => buildLibrary(
-            manifestInForce ? bundledPartsFor(manifestInForce) : loadBundledParts(),
+            manifestInForce ? bundledPartsFor(manifestInForce, variant) : loadBundledParts(),
             loadBundledIndex(), catalogues, diagram.definitions, intl.locale
         ),
         [catalogues, diagram.definitions, intl.locale, manifestInForce, variant]

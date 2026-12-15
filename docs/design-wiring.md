@@ -74,7 +74,9 @@ is built; `docs/TODO.md` section G says what is done.
 
 20. **A part has an outline:** `rect` (default, sized from its pads or given), `circle`
     (`diameter`) or `polygon` (`points`). Boards are not all rectangles: the S3 BOX is round.
-    The electrical checker and the saved diagram do not know about shape.
+    The electrical checker and the saved diagram do not know about shape. A board whose versions
+    look different says so in `variants`, by the id of the manifest's variant: that version's
+    `art` and `outline` (the same kind of shape, the same box). The micro:bit V1 and V2 do.
 21. **Pads are placed four ways,** one per header: `side` (an edge of a rectangle), `edge` (the
     n-th edge of a polygon), `arc` (between two angles of a circle, clockwise from the top) or
     `at` (explicit coordinates, for pads inside the body). `step` spaces the pads (default one
@@ -120,6 +122,7 @@ is built; `docs/TODO.md` section G says what is done.
 
 26. Wires about half as thick; a pad under the pointer grows, and its whole net lights up; a
     label menu chooses printed name, GPIO number or function; categories fold, with a count.
+    A board pin without a processor number (the micro:bit's) shows its name there (`P0`).
 27. **Removing:** an (X) on a catalogue card and on a placed part when the pointer is near; the
     same in a right-click menu, which a long press opens on a touch screen (Remove, Rotate, Flip,
     Duplicate; Add junction on a wire). A placed part dragged back onto the parts list is

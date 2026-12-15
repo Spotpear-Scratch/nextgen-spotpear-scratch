@@ -9,6 +9,7 @@ import {
   bundledPartsFor,
   checkCapabilities,
   getBundledBoard,
+  layoutPart,
   loadBundledParts,
   resolveMenuItems,
   toFirmwareDescriptor,
@@ -17,6 +18,7 @@ import {
   variantOfBanner,
   withVariant,
   withVariantApi,
+  withPartVariant,
 } from '../src/index.ts'
 import { BOARDS_DIR, c3Manifest, clone } from './helpers.js'
 
@@ -215,6 +217,38 @@ describe('board variants', () => {
     // the other parts are the bundled ones, and a board without a wiring part gets the bundled catalogue
     expect(bundledPartsFor(withVariant(microbit.manifest, 'v1')).servo).toBe(loadBundledParts().servo)
     expect(bundledPartsFor(getBundledBoard('example-blink').manifest)).toBe(loadBundledParts())
+  })
+
+  test("the board's wiring part is drawn as each version looks, with every pad in the same place", () => {
+    const part = (id) => bundledPartsFor(withVariant(microbit.manifest, id), id)['bbc-microbit']
+    const written = loadBundledParts()['bbc-microbit']
+    // the part as written is the V2: its edge has a dimple at both ends of each of the five wide pads
+    expect(part('v2').artSvg).toBe(written.artSvg)
+    expect(part('v2').outline).toEqual(written.outline)
+    const dimples = (outline) => outline.points.filter(([, y]) => y === 17.8).length
+    expect(dimples(part('v2').outline)).toBe(10)
+    // the V1 has its own picture and a plain edge
+    expect(part('v1').art).toBe('art-v1.svg')
+    expect(part('v1').artSvg).not.toBe(written.artSvg)
+    expect(part('v1').artSvg).toMatch(/^<svg /)
+    expect(dimples(part('v1').outline)).toBe(0)
+    // the pads and keys do not move between the versions, and the body's box is the same
+    const [v2, v1] = [layoutPart(part('v2')), layoutPart(part('v1'))]
+    expect([v1.width, v1.height]).toEqual([24, 18])
+    expect([v2.width, v2.height]).toEqual([24, 18])
+    expect(v1.pins).toEqual(v2.pins)
+    expect(v1.controls).toEqual(v2.controls)
+    expect(v2.pins.P3).toMatchObject({ x: 2, y: 17, nx: 0, ny: 1 })
+    expect(v2.pins.GND).toMatchObject({ x: 22, y: 17 })
+    // the order of the edge connector, as the micro:bit pinout drawings have it for both versions
+    expect(Object.keys(v2.pins).sort((a, b) => v2.pins[a].x - v2.pins[b].x)).toEqual(
+      'P3 P0 P4 P5 P6 P7 P1 P8 P9 P10 P11 P12 P2 P13 P14 P15 P16 3V P19 P20 GND'.split(' '),
+    )
+    expect(written.layoutVerified).toBeUndefined()
+    // a version the part draws no differently, and no version at all, are the part as written
+    expect(withPartVariant(written, 'v2')).toBe(written)
+    expect(withPartVariant(written, null)).toBe(written)
+    expect(bundledPartsFor(microbit.manifest)['bbc-microbit'].artSvg).toBe(written.artSvg)
   })
 })
 

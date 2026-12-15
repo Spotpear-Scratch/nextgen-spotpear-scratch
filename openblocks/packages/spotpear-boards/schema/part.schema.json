@@ -228,6 +228,28 @@
       "type": "boolean",
       "description": "false when the pad positions were not checked against the hardware: the drawing says so."
     },
+    "variants": {
+      "type": "object",
+      "description": "A board only: what one version of the board draws differently, by the id of that variant in the board's manifest.json. The part as written is every other version.",
+      "propertyNames": {
+        "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "art": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+\\.svg$",
+            "description": "This version's picture: an SVG file beside part.yaml whose name starts with \"art\" (art-v1.svg)."
+          },
+          "outline": {
+            "$ref": "#/properties/outline",
+            "description": "This version's body shape: the same \"shape\" as the part's outline and the same box, so no pad moves."
+          }
+        }
+      }
+    },
     "i18n": {
       "type": "object",
       "description": "The part's texts in other languages, by lower-case locale (de, zh-cn). A language without an entry falls back to its base language (zh for zh-cn), then to the English texts above.",

@@ -33,6 +33,7 @@ import {
   type PartDefinition,
   type PartHeader,
   type PartOutline,
+  type PartVariant,
   type PartParam,
   type PartPin,
   type PartSource,
@@ -105,7 +106,10 @@ const PART_KEYS = [
   'layoutVerified',
   'i18n',
   'pinDefaults',
+  'variants',
 ]
+const VARIANT_KEYS = ['art', 'outline']
+const ART_FILE = /^[a-z0-9-]+\.svg$/
 const PIN_KEYS = [
   'label',
   'silk',
@@ -341,33 +345,33 @@ function checkHeader(c: Checker, path: string, raw: unknown, outline: PartOutlin
   return header
 }
 
-function checkOutline(c: Checker, raw: unknown): PartOutline | null {
-  const o = c.object('part.outline', raw)
+function checkOutline(c: Checker, raw: unknown, at = 'part.outline'): PartOutline | null {
+  const o = c.object(at, raw)
   if (!o) return null
-  c.onlyKeys('part.outline', o, OUTLINE_KEYS)
-  const shape = c.oneOf('part.outline.shape', o.shape, OUTLINE_SHAPES)
+  c.onlyKeys(at, o, OUTLINE_KEYS)
+  const shape = c.oneOf(`${at}.shape`, o.shape, OUTLINE_SHAPES)
   if (!shape) return null
   const outline: PartOutline = { shape }
   const allowed = { rect: ['width', 'height'], circle: ['diameter'], polygon: ['points'] }[shape]
   for (const key of OUTLINE_KEYS.slice(1)) {
-    if (o[key] !== undefined && !allowed.includes(key)) c.fail(`part.outline.${key}`, `a ${shape} has no "${key}"`)
+    if (o[key] !== undefined && !allowed.includes(key)) c.fail(`${at}.${key}`, `a ${shape} has no "${key}"`)
   }
   if (shape === 'rect') {
-    const width = c.number('part.outline.width', o.width, false, { min: 1 })
-    const height = c.number('part.outline.height', o.height, false, { min: 1 })
+    const width = c.number(`${at}.width`, o.width, false, { min: 1 })
+    const height = c.number(`${at}.height`, o.height, false, { min: 1 })
     if (width !== null) outline.width = width
     if (height !== null) outline.height = height
   } else if (shape === 'circle') {
-    const diameter = c.number('part.outline.diameter', o.diameter, true, { min: 1 })
+    const diameter = c.number(`${at}.diameter`, o.diameter, true, { min: 1 })
     if (diameter === null) return null
     outline.diameter = diameter
   } else {
-    const list = c.array('part.outline.points', o.points, true, true)
+    const list = c.array(`${at}.points`, o.points, true, true)
     if (!list) return null
-    const points = list.map((raw2, i) => point(c, `part.outline.points[${i}]`, raw2))
+    const points = list.map((raw2, i) => point(c, `${at}.points[${i}]`, raw2))
     if (points.some((p) => p === null)) return null
     if (points.length < 3) {
-      c.fail('part.outline.points', 'a polygon has at least three corners')
+      c.fail(`${at}.points`, 'a polygon has at least three corners')
       return null
     }
     outline.points = points.filter((p) => p !== null)
@@ -527,7 +531,7 @@ export function validatePart(input: unknown): ValidationResult<PartDefinition> {
   if (profiles) part.profiles = profiles
   const element = c.oneOf('part.element', p.element, ELEMENTS, false)
   if (element) part.element = element
-  const art = c.string('part.art', p.art, false, /^[a-z0-9-]+\.svg$/, 'expected an SVG file name such as "art.svg"')
+  const art = c.string('part.art', p.art, false, ART_FILE, 'expected an SVG file name such as "art.svg"')
   if (art !== null) part.art = art
   const layoutVerified = c.boolean('part.layoutVerified', p.layoutVerified, false)
   if (layoutVerified !== null) part.layoutVerified = layoutVerified
@@ -560,6 +564,31 @@ export function validatePart(input: unknown): ValidationResult<PartDefinition> {
 
   const outline = p.outline === undefined ? null : checkOutline(c, p.outline)
   if (outline) part.outline = outline
+
+  const variants: Record<string, PartVariant> = {}
+  for (const [variantId, raw] of Object.entries(c.object('part.variants', p.variants, false) ?? {})) {
+    const at = `part.variants.${variantId}`
+    if (kind !== 'board') {
+      c.fail('part.variants', 'only a board has versions that look different')
+      break
+    }
+    if (!KEBAB_ID.test(variantId)) c.fail(at, "expected the id of one of the board manifest's variants")
+    const v = c.object(at, raw)
+    if (!v) continue
+    c.onlyKeys(at, v, VARIANT_KEYS)
+    const variant: PartVariant = {}
+    const variantArt = c.string(`${at}.art`, v.art, false, ART_FILE, 'expected an SVG file name such as "art-v1.svg"')
+    if (variantArt !== null) variant.art = variantArt
+    const shape = v.outline === undefined ? null : checkOutline(c, v.outline, `${at}.outline`)
+    if (shape) {
+      // The rows of pads are placed on the part's outline: another kind of shape would put them elsewhere.
+      if (shape.shape !== (outline?.shape ?? 'rect')) {
+        c.fail(`${at}.outline.shape`, `expected the part's own shape (${outline?.shape ?? 'rect'})`)
+      } else variant.outline = shape
+    }
+    variants[variantId] = variant
+  }
+  if (Object.keys(variants).length) part.variants = variants
 
   const controls: Record<string, PartControl> = {}
   for (const [controlId, raw] of Object.entries(c.object('part.controls', p.controls, false) ?? {})) {
@@ -618,6 +647,15 @@ export function validatePart(input: unknown): ValidationResult<PartDefinition> {
   })
   for (const pinId of Object.keys(part.pins)) {
     if (!placed.has(pinId)) c.fail(`part.pins.${pinId}`, 'the pin is on no header, so it cannot be drawn')
+  }
+  for (const [variantId, variant] of Object.entries(variants)) {
+    const corners = variant.outline?.points?.length
+    if (corners === undefined) continue
+    part.headers.forEach((header, i) => {
+      if (header.edge !== undefined && header.edge >= corners) {
+        c.fail(`part.variants.${variantId}.outline.points`, `part.headers[${i}] sits on edge ${header.edge}`)
+      }
+    })
   }
 
   const polarity = c.object('part.polarity', p.polarity, false)

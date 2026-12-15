@@ -394,6 +394,12 @@ describe('what both accept', () => {
     expect(outline.shape).toBe('rect')
     expectAccepted('part', unsized, 'no outline')
   })
+  test('a board whose versions look different', () => {
+    const v1 = { art: 'art-v1.svg', outline: { shape: 'rect', width: 8, height: 6 } }
+    expectAccepted('part', { ...PART, kind: 'board', variants: { v1, 'rev-b': {} } }, 'a picture and a shape')
+    const triangle = { outline: { shape: 'polygon', points: POLYGON.outline.points.slice(0, 3) } }
+    expectAccepted('part', { ...POLYGON, kind: 'board', variants: { v1: triangle } }, 'another polygon')
+  })
   test('rule sets and indexes, the smallest and a full one', () => {
     expectAccepted('rules', RULES, 'full')
     expectAccepted('rules', { rules: 1, id: 'empty' }, 'smallest')
@@ -534,6 +540,20 @@ describe('what both refuse', () => {
       'a polygon with a diameter': (d) => (d.outline.diameter = 8),
     }
     expect(refusals('part', POLYGON, polygon)).toEqual(everyOne(polygon, BOTH))
+  })
+
+  test('part.yaml: the versions of a board', () => {
+    const board = { ...PART, kind: 'board', variants: { v1: { art: 'art-v1.svg', outline: { shape: 'rect' } } } }
+    const changes = {
+      'variants as a list': (d) => (d.variants = ['v1']),
+      'a version that is no object': (d) => (d.variants.v1 = 'art-v1.svg'),
+      'a version id in capitals': (d) => (d.variants.V1 = {}),
+      'an unknown property of a version': (d) => (d.variants.v1.headers = []),
+      'a picture that is no SVG file name': (d) => (d.variants.v1.art = 'v1.png'),
+      'an outline without a shape': (d) => (d.variants.v1.outline = { width: 8 }),
+      'a rectangle with a diameter': (d) => (d.variants.v1.outline.diameter = 8),
+    }
+    expect(refusals('part', board, changes)).toEqual(everyOne(changes, BOTH))
   })
 
   test('part.yaml: where a row of pads sits', () => {
@@ -828,6 +848,9 @@ describe('the schemas list what the code lists', () => {
     expect(described(SCHEMAS.part.properties.i2c)).toEqual(allowedAt('part', { i2c: zzz }, 'part.i2c'))
     expect(described(SCHEMAS.part.properties.polarity)).toEqual(allowedAt('part', { polarity: zzz }, 'part.polarity'))
     expect(described($defs.texts)).toEqual(allowedAt('part', { i18n: { de: zzz } }, 'part.i18n.de'))
+    expect(described(SCHEMAS.part.properties.variants.additionalProperties)).toEqual(
+      allowedAt('part', { kind: 'board', variants: { v1: zzz } }, 'part.variants.v1'),
+    )
   })
   test('rule set, diagram and index: the same property names at every level', () => {
     const rules = SCHEMAS.rules.properties
@@ -931,6 +954,20 @@ describe('where the two differ', () => {
     expect(refusals('part', DIODE, diode)).toEqual(everyOne(diode, ONLY_VALIDATOR))
     const polygon = { 'an edge the polygon does not have': (d) => (d.headers[0].edge = 4) }
     expect(refusals('part', POLYGON, polygon)).toEqual(everyOne(polygon, ONLY_VALIDATOR))
+    const triangle = { shape: 'polygon', points: POLYGON.outline.points.slice(0, 3) }
+    const versions = {
+      'versions of a part that is no board': (d) => (d.variants = { v1: {} }),
+      "a version with another kind of shape than the part's": (d) => {
+        d.kind = 'board'
+        d.variants = { v1: { outline: { shape: 'circle', diameter: 8 } } }
+      },
+      'a version whose polygon lacks an edge a row sits on': (d) => {
+        d.kind = 'board'
+        d.headers[1].edge = 3
+        d.variants = { v1: { outline: triangle } }
+      },
+    }
+    expect(refusals('part', POLYGON, versions)).toEqual(everyOne(versions, ONLY_VALIDATOR))
 
     const wiring = {
       'two parts with one id': (d) => (d.parts[1].id = 'board'),

@@ -105,6 +105,9 @@ describe('parts from elsewhere', () => {
   test('every bundled picture passes the check a downloaded one gets', () => {
     for (const part of Object.values(loadBundledParts())) {
       if (part.artSvg) expect([part.id, validateArt(part.artSvg)]).toEqual([part.id, null])
+      for (const [id, variant] of Object.entries(part.variants ?? {})) {
+        if (variant.artSvg) expect([part.id, id, validateArt(variant.artSvg)]).toEqual([part.id, id, null])
+      }
     }
   })
   test('a picture with script, links or references to elsewhere is refused', () => {
