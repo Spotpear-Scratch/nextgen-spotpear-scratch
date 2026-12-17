@@ -29,6 +29,13 @@
 #include "driver/i2s_pdm.h"
 #include "esp_err.h"
 
+// ESP-IDF v6 removed SOC_I2S_NUM from soc_caps.h and the i2s_port_t type: count the controllers
+// with the I2S LL driver there (as MicroPython's machine_i2s.c does) and pass the port as an int.
+#ifndef SOC_I2S_NUM
+#include "hal/i2s_periph.h"
+#define SOC_I2S_NUM I2S_LL_GET(INST_NUM)
+#endif
+
 #define PDM_BUF_FRAMES 256
 #define PDM_DESC_NUM 8
 #define PDM_BUF_BYTES (PDM_BUF_FRAMES * 2)
@@ -161,7 +168,7 @@ static mp_obj_t spotpear_pdm_start(size_t n_args, const mp_obj_t *pos_args, mp_m
     }
     spotpear_pdm_release();
 
-    i2s_chan_config_t chan_cfg = I2S_CHANNEL_DEFAULT_CONFIG((i2s_port_t)port, I2S_ROLE_MASTER);
+    i2s_chan_config_t chan_cfg = I2S_CHANNEL_DEFAULT_CONFIG(port, I2S_ROLE_MASTER);
     chan_cfg.dma_desc_num = PDM_DESC_NUM;
     chan_cfg.dma_frame_num = PDM_BUF_FRAMES;
     chan_cfg.auto_clear = true;
