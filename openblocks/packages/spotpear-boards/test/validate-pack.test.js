@@ -39,6 +39,7 @@ const goodPack = () => ({
   driver: 'sensors.py',
   blocks: 'blocks.json',
   translations: { 'zh-cn': 'translations/zh-cn.json', de: 'translations/de.json' },
+  targets: { 'spotpear-c3-minitv-144': { driver: 'esp32/sensors.py', unavailable: { sensors_tilt: 'no compass' } } },
 })
 
 describe('validatePack', () => {
@@ -86,6 +87,22 @@ describe('validatePack', () => {
     ['missing blocks', 'blocks', undefined, 'pack.blocks', 'required'],
     ['translation file', 'translations.de', 1, 'pack.translations.de', 'expected a string'],
     ['translation language', 'translations.zh-CN', 'x.json', 'pack.translations.zh-CN', 'lower case'],
+    ['target not an object', 'targets.x', 1, 'pack.targets.x', 'expected an object'],
+    ['target key', 'targets.spotpear-c3-minitv-144.extra', 1, 'pack.targets.spotpear-c3-minitv-144.extra', 'unknown'],
+    [
+      'target driver of another module',
+      'targets.spotpear-c3-minitv-144.driver',
+      'esp32/other.py',
+      'pack.targets.spotpear-c3-minitv-144.driver',
+      'same module name',
+    ],
+    [
+      'target unavailable reason',
+      'targets.spotpear-c3-minitv-144.unavailable.sensors_tilt',
+      true,
+      'pack.targets.spotpear-c3-minitv-144.unavailable.sensors_tilt',
+      'expected a string',
+    ],
   ]
   for (const [description, dotted, value, expectedPath, fragment] of BAD) {
     test(description, () => {
@@ -97,6 +114,12 @@ describe('validatePack', () => {
       expect(hit.message).toContain(fragment)
     })
   }
+
+  test("a target is for one of the pack's boards", () => {
+    const pack = { ...goodPack(), boards: ['bbc-microbit'] }
+    const hit = validatePack(pack).errors.find((e) => e.path === 'pack.targets.spotpear-c3-minitv-144')
+    expect(hit?.message).toContain('not in pack.boards')
+  })
 
   test('assertPack throws with every problem', () => {
     expect(() => assertPack({ packVersion: 1 })).toThrow(BoardValidationError)
