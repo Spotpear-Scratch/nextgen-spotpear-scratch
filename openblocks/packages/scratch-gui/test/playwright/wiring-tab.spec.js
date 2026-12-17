@@ -102,7 +102,7 @@ test.describe('The Wiring tab', () => {
         await expect(toast).toHaveAttribute('data-level', 'refuse');
         await expect(toast).toHaveAttribute('data-code', 'OVER-VOLTAGE');
         await expect(page.locator('[data-wire]')).toHaveCount(0);
-        expect(await padState(page, 'board:3V3')).toBe(null);
+        await expect.poll(() => padState(page, 'board:3V3')).toBe(null);
 
         // The pads that fit: the supply, ground and the I2C pair on IO1 and IO7.
         await wire(page, `${SENSOR}:VCC`, 'board:3V3');
