@@ -22,3 +22,9 @@ CONFIG_BT_NIMBLE_SVC_GAP_DEVICE_NAME="SpotPear"
 # carry the clock time it was built at. MicroPython's banner keeps its build date (MICROPY_BUILD_DATE, a date only).
 CONFIG_APP_COMPILE_TIME_DATE=n
 CONFIG_BOOTLOADER_COMPILE_TIME_DATE=n
+
+# Newlib, not picolibc (ESP-IDF 6's default): the SpotPear ESP ABI's function table hands newlib's functions
+# (__errno, rand, strtok, the printf family, ...) to native modules, which the editor compiles against newlib's
+# headers (the header bundle); picolibc's stdio.h also defines putc() as a macro, which breaks the runtime's
+# MicroBit.h. MicroPython's sdkconfig.base adds the nano printf format, as on IDF 5.5. A no-op on IDF 5.5.
+CONFIG_LIBC_NEWLIB=y

@@ -1,7 +1,9 @@
 # board-firmware — MicroPython + LVGL images for the SpotPear boards (WS7)
 
-The ESP32 boards on one pinned tree: upstream MicroPython 1.29.0 with the LVGL binding as a user C module
-(until 2026-12-17: lv_micropython, MicroPython 1.24.1; see [MicroPython 1.29](#micropython-129)):
+The ESP32 boards on one pinned tree: upstream MicroPython with the LVGL binding as a user C module. This branch is
+the **1.30 preview**: MicroPython master at a pinned commit with ESP-IDF 6.1.1 and GCC esp-15.2.0 (see
+[MicroPython master](#micropython-master-the-130-preview)); the released images are MicroPython 1.29.0 with ESP-IDF
+5.5.1 ([MicroPython 1.29](#micropython-129)); until 2026-12-17 they were lv_micropython, MicroPython 1.24.1:
 
 | Board | Directory | Chip | Panel | Status |
 |---|---|---|---|---|
@@ -34,6 +36,8 @@ board-firmware/
   cmodules/gc9a01/          user C module: esp_lcd_panel_io_spi (4-wire) for the 1.28 BOX's GC9A01A
   cmodules/spotpear_pdm/    user C module: the I2S PDM transmitter, sampled sound and sine tones on one pin (both images)
   cmodules/spotpear_adpcm/  user C module: IMA ADPCM block decoder + PCM gain for the sound files (both images)
+  cmodules/spotpear_lvgl_iram/
+                            LVGL's software renderer hot path in IRAM (a linker fragment), on the S3 boards
   cmodules/spotpear_codal/  the runtime for MakeCode extensions' C++ (CODAL-shaped headers in include/, C and C++),
                             its append-only function-table.txt (SpotPear ESP ABI 1) and spotpear_abi (the C3, the
                             S3 LCD BOX and the S3 AMOLED)
@@ -61,15 +65,41 @@ to `.staged/` (ignored).
 
 | What | Value |
 |---|---|
-| MicroPython | `v1.29.0` = `0fd6c573ea815774668bbb16b8e197c8822368b2` (`MICROPYTHON_TAG` / `MICROPYTHON_SHA`, from github.com/micropython/micropython) |
-| LVGL binding | `f33add088fb69b41fd01f0a9e5f3424005bf04f2` (`LV_BINDING_SHA`, github.com/lvgl/lv_binding_micropython; LVGL v9.3.0, the commit lv_micropython 1.24.1 carried), cloned into `user_modules/lv_binding_micropython` |
-| ESP-IDF | `v5.5.1` at `IDF_PATH` (default `~/TOOLS/esp/v5.5.1/esp-idf`; MicroPython 1.29 supports 5.3 to 5.5.4, 5.5.2 recommended); Python env `~/.espressif/python_env/idf5.5_py3.13_env`, CMake `~/.espressif/tools/cmake/3.30.2` |
+| MicroPython | master at `483a622c44df09ef52c32381fddf0a32d605b9fd` (`v1.30.0-preview-503-g483a622c4`; `MICROPYTHON_BRANCH` / `MICROPYTHON_SHA`, `MICROPYTHON_TAG` empty; from github.com/micropython/micropython). The released images: `v1.29.0` = `0fd6c573ea815774668bbb16b8e197c8822368b2` |
+| LVGL binding | master at `032dda4b7e8419702a4b9c4c8748a4d85d51be61` (`LV_BINDING_SHA`, github.com/lvgl/lv_binding_micropython, 2026-09-06; still LVGL v9.3.0), cloned into `user_modules/lv_binding_micropython`. It builds the same machine code as the released images' `f33add088fb69b41fd01f0a9e5f3424005bf04f2` (the commit lv_micropython 1.24.1 carried): its `LV_USE_ASSERT` and RGB565-default settings do not exist in LVGL 9.3, and its "enable optimizations" only adds the IDF's `-O2` that MicroPython already passes to user C modules. Both `patches/lv_binding/` patches still apply |
+| ESP-IDF | `v6.1.1` (`ESP_IDF_TAG`) at `IDF_PATH` (default `~/TOOLS/esp/v6.1.1/esp-idf`) with its tools in `IDF_TOOLS_PATH` (default `~/TOOLS/esp/v6.1.1/tools`): GCC `esp-15.2.0_20251204` (`ESP_GCC_VERSION`, also for the header bundles), the Python env `idf6.1_py3.<n>_env`; see [ESP-IDF](#esp-idf). The released images: `v5.5.1`, GCC `esp-14.2.0_20241119` |
 | Host build | GCC 16: `HOST_CFLAGS_EXTRA=-Wno-unterminated-string-initialization` (new -Werror warning in `py/emitinline*.c`) |
 | Parallel jobs | `JOBS` (default: the core count, at most 6). idf.py has no option for it, so the esp32 targets put `tools/ninja-jobs/ninja` first on `PATH`, which runs the real ninja with `-j $JOBS` |
 
-`make check-idf` refuses to build if `IDF_PATH` is not exactly at the tag; `make pin` checks both SHAs and the tag.
+`make check-idf` refuses to build if `IDF_PATH` is not exactly at the tag; `make pin` checks both SHAs, and the tag when
+`MICROPYTHON_TAG` names one. A pin on a branch (`MICROPYTHON_TAG` empty) fetches the commit by its SHA, one commit
+deep in a shallow clone (CI clones the branch with `--depth 1`).
 The 1.24.1 images (release `cc2a7b7c11` and before) came from lv_micropython `acfeb7b7ead9eedc636d2d82c8a8d9908ea5ffac`
 with ESP-IDF 5.2.2 and the 1.24.1 patch set (git history of `patches/`).
+
+### ESP-IDF
+
+Each ESP-IDF version gets a folder of its own, with its tools (compilers, Python env) inside it rather than in the
+shared `~/.espressif`: an IDF's `install.sh` rewrites the Python constraints file in its tools folder, which broke
+the IDF 5.5.1 environment when 6.1.1 was installed next to it there. To install 6.1.1 where the Makefile looks:
+
+```
+mkdir -p ~/TOOLS/esp/v6.1.1 && cd ~/TOOLS/esp/v6.1.1
+git clone -b v6.1.1 --depth 1 --recursive --shallow-submodules https://github.com/espressif/esp-idf.git
+IDF_TOOLS_PATH=~/TOOLS/esp/v6.1.1/tools ./esp-idf/install.sh esp32c3,esp32s3
+IDF_TOOLS_PATH=~/TOOLS/esp/v6.1.1/tools python3 ./esp-idf/tools/idf_tools.py install cmake   # optional, see below
+```
+
+`IDF_PYTHON_ENV_PATH` is then found in `IDF_TOOLS_PATH/python_env`. IDF 6.1's `install.sh` installs no CMake;
+`CMAKE_BIN` takes the one in `IDF_TOOLS_PATH/tools/cmake` if there is one, otherwise one an IDF 5.5 install left in
+`~/.espressif/tools/cmake` (3.30.2 builds 6.1.1); give `CMAKE_BIN` for any other. An IDF somewhere else is a matter of
+overrides, for example the copy used on the development machine:
+
+```
+make build-SPOTPEARC3 IDF_PATH=~/.cache/spotpear/idf/v6.1.1 IDF_TOOLS_PATH=~/.cache/spotpear/idf/tools-v6.1.1
+```
+
+(`ESP_IDF_ROOT=<dir>` moves both defaults at once when the layout is `<dir>/esp-idf` and `<dir>/tools`.)
 
 ### Patches to the pinned trees
 
@@ -82,12 +112,18 @@ build, depends on it. Each file starts with a few lines on why it exists; "1.24.
 | `0001-esp32-lvgl-forget-state-on-soft-reset.patch` (1.24.1 set: 0001) | LVGL allocates on the MicroPython heap (`LV_STDLIB_MICROPYTHON`). After a soft reboot `lv_is_initialized()` is still true while every display, screen and callback is garbage, and the next `init_display()` faults (`Guru Meditation Error: Load access fault`, reproduced on the C3 on every soft reboot after the display was used, which is what an upload does). `ports/esp32/main.c` zeroes LVGL's globals before `gc_sweep_all()`. |
 | `0002-esp32-spotpear-pdm-soft-reset.patch` (0003) | `ports/esp32/main.c` calls `spotpear_pdm_soft_reset()` in the soft-reset teardown (next to `machine_pwm_deinit_all()`): the PDM output's I2S channel and its ISR outlived the reset and the handler root pointer (not cleared by `mp_init`) pointed into the swept heap, so the first DMA callback of the next upload printed garbage into the REPL stream or rebooted the board (seen by the user 2026-09-10 uploading a second sound program). |
 | `0003-esp32-usb-serial-jtag-drain.patch` (0004; not upstream in 1.29, worth offering) | `ports/esp32/usb_serial_jtag.c`: a packet that reaches the USB-Serial-JTAG in the first ~0.45 s after a reset (the editor probing a board it has just reset, a host write left pending) sat in the RX FIFO with its interrupt already cleared; nothing ever read it, the peripheral NAKed every later packet and the board was deaf until a bootloader round trip. `usb_serial_jtag_init()` drains the FIFO once the interrupt is armed. The ISR also reads a packet when the 260-byte stdin ring buffer is full (a program that never reads stdin while the host keeps sending): the interrupt character still counts, the other bytes are dropped, so Ctrl-C always stops a program (measured on the C3 2026-09-10, TODO 74). |
-| `0004-esp32-machine-i2s-mck.patch` (0005) | `ports/esp32/machine_i2s.c` + `mpconfigport.h`: `machine.I2S(..., mck=Pin(n))` drives the I2S master clock out of a pin (`MICROPY_PY_MACHINE_I2S_MCK`). 1.29's extmod parses and prints `mck=`, but the ESP32 port still hard-codes `mclk = I2S_GPIO_UNUSED` and leaves the option off. The ES8311 of the S3 boards needs MCLK = 256 x the sample rate; without the patch every `machine.I2S(mck=...)` raises `TypeError: extra keyword arguments given` (no playback, no tone, no recording). The 1.24.1 patch also added `Q(mck)`, which 1.29 no longer needs. |
 | `0005-esp32-dupterm-before-heap-sweep.patch` (new) | `ports/esp32/main.c` empties the `os.dupterm()` slots at the start of the soft-reset teardown. The S3 boards attach BLE serial (`ble_serial.py`, a Python stream object on the heap) with `os.dupterm()` in `_boot.py`; the `MPY: soft reboot` line is written after `gc_sweep_all()`, through the freed object. 1.24.1 had the same order and got away with it (the freed block still held the object); on 1.29 the S3 LCD BOX panicked (`LoadProhibited` in `mp_os_dupterm_tx_strn`) on the soft reset of most uploads from the editor, which then timed out (found 2026-12-17). A candidate for upstream. |
-| `0006-esp32-machine-timer-repr-mode.patch` (new) | `ports/esp32/machine_timer.c`: 1.29's `Timer` printed `mode=ONE_SHOT` for a periodic timer and `mode=PERIODIC` for a one-shot one (the names are swapped in `machine_timer_print`); only the text was wrong, the timers run in the mode asked for. A candidate for upstream. |
-| `0007-spotpear-native-table-and-soft-reset-hook.patch` (new) | `py/persistentcode.c` and `ports/esp32/main.c` for `cmodules/spotpear_codal`. A board that defines `MICROPY_PORT_NATIVE_RELOC` gets the `.mpy` loader's relocation ops from `MICROPY_PORT_NATIVE_RELOC_FIRST_OP` on: 125 checks the module's SpotPear ESP ABI, and 126 adds the address of a function-table entry. 1.29 uses ops 0 to 8 and 9+n, so these are free. A board that defines `MICROPY_PORT_SOFT_RESET_HOOK` has it called before the heap is swept, which stops the runtime's timers and pin interrupts and frees what modules allocated. Boards that define neither build as before. Ours only. |
+| `0007-spotpear-native-table-and-soft-reset-hook.patch` (new) | `py/persistentcode.c` and `ports/esp32/main.c` for `cmodules/spotpear_codal`. A board that defines `MICROPY_PORT_NATIVE_RELOC` gets the `.mpy` loader's relocation ops from `MICROPY_PORT_NATIVE_RELOC_FIRST_OP` on: 125 checks the module's SpotPear ESP ABI, and 126 adds the address of a function-table entry. 1.29 and master use ops 0 to 8 and 9+n, so these are free (master's `py/persistentcode.c`, `nativeglue.h` and
+`dynruntime.h` are unchanged since 1.29; the patch applies as it is). A board that defines `MICROPY_PORT_SOFT_RESET_HOOK` has it called before the heap is swept, which stops the runtime's timers and pin interrupts and frees what modules allocated. Boards that define neither build as before. Ours only. |
 | `lv_binding/0001-lv_conf-spotpear-fonts.patch` (0002) | The font set of the images in the binding's `lv_conf.h` (docs/design-display-drawing.md, decision 11): Montserrat 14/16 (4 bpp) off, UNSCII 8/16 on, `LV_FONT_CUSTOM_DECLARE` for the three fonts of `cmodules/spotpear_fonts/`, `LV_FONT_DEFAULT` = our 2-bit Montserrat 14. |
 | `lv_binding/0002-gen_mpy-micropython-1.29-int-to-bytes.patch` (new) | `gen/gen_mpy.py`: MicroPython 1.29 replaced `mp_obj_int_to_bytes_impl()` with `mp_obj_int_to_bytes()` (other argument order, signed and overflow flags); the generated `mp_obj_get_ull()` calls the one the MicroPython version has. |
+
+Dropped with master, because upstream has them now (the numbers of the other patches are kept):
+
+| 1.29 patch | Upstream |
+|---|---|
+| `0004-esp32-machine-i2s-mck` (`machine.I2S(..., mck=Pin(n))` for the ES8311's MCLK) | `682e3f1` "esp32: Allow I2S pins to be None": `MICROPY_PY_MACHINE_I2S_MCK` on, `mck` passed to the driver |
+| `0006-esp32-machine-timer-repr-mode` (`Timer` printed the two modes swapped) | `997044d` "esp32/timer: Fix mode print" |
 
 Dropped with 1.29, because upstream has them now:
 
@@ -101,6 +137,66 @@ What lv_micropython added to upstream is now in our files: the binding as a user
 `mpconfigboard.cmake` appends `user_modules/lv_binding_micropython/micropython.cmake`) and its three settings
 (`MICROPY_ENABLE_SCHEDULER`, `MICROPY_MODULE_BUILTIN_INIT`, `MICROPY_PY_SYS_SETTRACE 0`) in each `mpconfigboard.h`.
 Its bigger default partition tables do not matter: every board has its own `partitions.csv`.
+
+### MicroPython master (the 1.30 preview)
+
+A preview branch, not staged or released (the board manifests stay on `3c7260c556`): MicroPython master at
+`483a622c44` (`os.uname().release` `1.30.0-preview`, `sys.implementation.version` `(1, 30, 0, 'preview')`) with ESP-IDF
+6.1.1 and GCC esp-15.2.0, and the board changes the IDF measurement found worth keeping. Built and tested
+2026-12-17 as `2ff062aa04`.
+
+- **Same `.mpy` format and native ABI.** `sys.implementation._mpy` is `12038` (`0x2F06`) on the C3 and `11014`
+  (`0x2B06`) on the BOX, as on 1.29 and 1.24.1. `py/persistentcode.c`, `nativeglue.h`, `dynruntime.h`,
+  `makeqstrdata.py`'s static qstrs and `tools/mpy_ld.py` are unchanged since 1.29, so `@spotpear/native-build`, patch
+  0007 and SpotPear ESP ABI 1 (190 entries) carry over as they are: `make headers-<BOARD>` from this tree and GCC
+  15.2 writes firmware descriptions equal to the committed `spotpear-esp32{c3,s3}-abi1.json`, and every module of
+  `hw-tests/natmods` rebuilds byte for byte with the new header bundles. Master's `mpy-cross` differs from 1.29's
+  only in the names of arguments without one (`MP_QSTRnull` instead of `*`, for PEP 570 positional-only parameters,
+  which it also compiles); 1.29's files load on master and the other way round (checked on the unix port), so the
+  editor keeps compiling for these boards with `@spotpear/mpy-cross` 1.29 (`compileTarget()` gives 1.29 for 1.29
+  and later) and there is no master build in the package.
+- **Newlib, not picolibc.** IDF 6 links picolibc by default; each board's sdkconfig selects newlib
+  (`CONFIG_LIBC_NEWLIB=y`): the function table hands newlib's functions to native modules compiled against newlib's
+  headers, and picolibc's `putc()` macro breaks `MicroBit.h`. The IDF measurement found newlib costs the C3 about
+  20 KB of flash and no speed.
+- **C3: FreeRTOS in IRAM** (`CONFIG_FREERTOS_IN_IRAM=y`; IDF 6 puts it in flash, which made the 24-widget redraw
+  ~7 % slower).
+- **S3 boards: LVGL's renderer hot path in IRAM** (`cmodules/spotpear_lvgl_iram`, ~20 KB of internal RAM): the
+  BOX renders the 24 widgets in 21.7 ms instead of 30.0 (without the flush). The AMOLED includes it too (built
+  only; its static internal RAM is then the BOX's).
+- `_boot.py` still runs: master runs the frozen `MICROPY_BOARD_FROZEN_BOOT_FILE`, `_boot.py` by default (0c9b385).
+- The boards' IDF 5.2.2 bootloader boots the IDF 6.1 app (app partition only written, as below).
+
+Sizes (`hw-tests/sizes.py`; static RAM from `esp_idf_size`, `.text` = code in IRAM):
+
+| Board | 1.29 + IDF 5.5.1 (`3c7260c556`) | master + IDF 6.1.1 (`2ff062aa04`) |
+|---|---|---|
+| C3: image, free in the 3 MB slot | 2,826,048 B, 319,680 B | 2,863,632 B, 282,096 B |
+| C3: static DRAM (IRAM `.text` / `.bss` / `.data`) | 148,540 B (102,212 / 32,872 / 13,456) | 145,792 B (98,000 / 34,224 / 13,568) |
+| BOX: image, free in the 4 MB slot | 2,618,688 B, 1,575,616 B | 2,727,600 B, 1,466,704 B |
+| BOX: static DIRAM (IRAM `.text` / `.bss` / `.data`) | 169,079 B (114,619 / 31,808 / 21,624) | 181,215 B (125,455 / 33,168 / 21,564) |
+| AMOLED: image, free in the 3 MB slot | 2,623,872 B, 521,856 B | 2,732,752 B, 412,976 B (2,731,584 B without the LVGL IRAM module) |
+| AMOLED: static DIRAM | 169,079 B | 181,215 B (161,115 B without the LVGL IRAM module) |
+
+On the boards (`hw-tests/run.sh <board> all`, the master image written to the running app slot and the release
+image put back afterwards): every `info`, `abi` and `natmod` check passed on both (C3 61 of 61; BOX 58 of 60,
+the two failures being the internal RAM the LVGL IRAM module takes, against `reference.json`'s 10 %), the boards'
+files unchanged. Bench, the release `3c7260c556` measured the same evening first:
+
+| | C3 `3c7260c556` | C3 master | BOX `3c7260c556` | BOX master |
+|---|---|---|---|---|
+| full redraw, 24 widgets | 100.7 ms | 105.3–105.6 ms | 64.5 ms | 54.9–56.7 ms |
+| full redraw, arc | 32.4 ms | 30.3–32.6 ms | 38.9 ms | 39.0 ms |
+| split: 24 widgets without the flush | 86.2 ms | 90.7 ms | 30.5 ms | 21.7 ms |
+| Python loop, 100k (`bench.py`) | 2,235 ms | 1,881 ms | 2,354 ms | 1,643 ms |
+| heap after boot | 105,008 B | 103,968–104,000 B | 8,152,608 B | 8,151,872 B |
+| IDF internal free after boot | 81,044 B | 81,388 B | 132,855 B | 117,355 B |
+| C3: memcpy 8 KB (`dst[:] = src`) | 0.492 ms | 0.045 ms | | |
+| BOX: `Meow.wav` played | | | | 914 ms |
+
+Master's Python is 16 % (C3) and 30 % (BOX) faster. The C3 draws 4–5 % slower than on 1.29/IDF 5.5.1 even with
+FreeRTOS back in IRAM (the render part, not the SPI flush, which is faster); the BOX draws 12–15 % faster with the
+renderer in IRAM, for 15.5 KB less internal heap.
 
 ### MicroPython 1.29
 

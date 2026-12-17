@@ -29,3 +29,5 @@ list(APPEND USER_C_MODULES ${SPOTPEAR_BOARD_REAL_DIR}/../../cmodules/spotpear_co
 # The LVGL binding is a user C module (lv_micropython added it in its esp32_common.cmake). It is cloned into the
 # MicroPython tree's user_modules/ by `make pin`; CMAKE_SOURCE_DIR is ports/esp32 there.
 list(APPEND USER_C_MODULES ${CMAKE_SOURCE_DIR}/../../user_modules/lv_binding_micropython/micropython.cmake)
+# LVGL's software renderer hot path from IRAM (cmodules/spotpear_lvgl_iram): after the binding, whose targets it edits.
+list(APPEND USER_C_MODULES ${SPOTPEAR_BOARD_REAL_DIR}/../../cmodules/spotpear_lvgl_iram/micropython.cmake)

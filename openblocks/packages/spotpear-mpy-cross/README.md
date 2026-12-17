@@ -3,11 +3,11 @@
 MicroPython's `mpy-cross` compiled to WebAssembly, so the editor can turn Python into `.mpy` files in
 the browser (and in Node), for the three MicroPython versions our boards run:
 
-| `micropython` | Boards                                          | Source                                                        | `.mpy` | Native code                                            |
-| ------------- | ----------------------------------------------- | ------------------------------------------------------------- | ------ | ------------------------------------------------------ |
-| `1.18`        | micro:bit V2 (MicroPython for micro:bit v2.1.2) | micropython v1.18 (`da4b38e`)                                 | 5      | `armv7em` (the micro:bit firmware refuses `armv7emsp`) |
-| `1.24`        | SpotPear ESP32 boards on older firmware         | lv_micropython `acfeb7b` (MicroPython 1.24.1)                 | 6.3    | `rv32imc` (C3), `xtensawin` (S3)                       |
-| `1.29`        | SpotPear ESP32 boards                           | micropython at the pin in `board-firmware/Makefile` (v1.29.0) | 6.3    | `rv32imc` (C3), `xtensawin` (S3)                       |
+| `micropython` | Boards                                              | Source                                        | `.mpy` | Native code                                            |
+| ------------- | --------------------------------------------------- | --------------------------------------------- | ------ | ------------------------------------------------------ |
+| `1.18`        | micro:bit V2 (MicroPython for micro:bit v2.1.2)     | micropython v1.18 (`da4b38e`)                 | 5      | `armv7em` (the micro:bit firmware refuses `armv7emsp`) |
+| `1.24`        | SpotPear ESP32 boards on older firmware             | lv_micropython `acfeb7b` (MicroPython 1.24.1) | 6.3    | `rv32imc` (C3), `xtensawin` (S3)                       |
+| `1.29`        | SpotPear ESP32 boards (1.29 and the master preview) | micropython v1.29.0 (`0fd6c57`)               | 6.3    | `rv32imc` (C3), `xtensawin` (S3)                       |
 
 The output is byte for byte what the native `mpy-cross` of the same version writes with the same options
 (`test/byte-identity.test.js`).
@@ -16,6 +16,11 @@ The output is byte for byte what the native `mpy-cross` of the same version writ
 cannot choose between them; the board's MicroPython version (`sys.implementation.version`) does. 1.29 compiles
 what 1.24 rejects (template strings, float constants folded by `const()`), so a board on 1.24 firmware needs
 the 1.24 build.
+
+The firmware's MicroPython master preview (1.30.0-preview, `board-firmware/Makefile`) also loads `.mpy` 6.3 with
+the same native-code ABI, and takes 1.29's files as they are; the editor gives it the 1.29 build. Master's own
+`mpy-cross` compiles a little more (positional-only parameters, PEP 570) and names internal arguments differently in
+the code info; nothing the editor generates needs that.
 
 ## Use
 
@@ -92,8 +97,8 @@ npm run check:wasm     # wasm/ matches wasm/SHA256SUMS
 - **Emscripten SDK 7.0.5**, installed in `~/.cache/spotpear/emsdk` (or `EMSDK_DIR`) if missing.
 - **MicroPython v1.18** (`da4b38e7562dfa451917f9d7f344a7f26de8c7bd`, the `lib/micropython` of
   micropython-microbit-v2 v2.1.2), **lv_micropython** `acfeb7b7ead9eedc636d2d82c8a8d9908ea5ffac` (MicroPython
-  1.24.1, what our ESP32 firmware was built from before 1.29) and **MicroPython** at `MICROPYTHON_TAG` /
-  `MICROPYTHON_SHA` from `board-firmware/Makefile` (v1.29.0), each fetched shallow into the work directory
+  1.24.1, what our ESP32 firmware was built from before 1.29) and **MicroPython v1.29.0**
+  (`0fd6c573ea815774668bbb16b8e197c8822368b2`), each fetched shallow into the work directory
   (default `~/.cache/spotpear/mpy-cross-wasm`). `JOBS` sets make's parallel jobs.
 - Neither our micro:bit firmware patch (`tools/makecode-import/firmware/`) nor the ESP32 patches
   (`board-firmware/patches/`) touch `py/` or `mpy-cross/`, so mpy-cross is built from unpatched sources.

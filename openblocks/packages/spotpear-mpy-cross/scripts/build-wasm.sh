@@ -3,7 +3,7 @@
 #
 #   1.18  micro:bit V2 (MicroPython for micro:bit v2.1.2 is built on MicroPython v1.18; .mpy version 5)
 #   1.24  our ESP32 boards on older firmware (lv_micropython acfeb7b, MicroPython 1.24.1; .mpy 6.3)
-#   1.29  our ESP32 boards (MicroPython at the pin in board-firmware/Makefile, v1.29.0; .mpy 6.3)
+#   1.29  our ESP32 boards (MicroPython v1.29.0, and the master preview, which loads the same .mpy 6.3)
 #
 # Usage: scripts/build-wasm.sh [work dir]      (default: ~/.cache/spotpear/mpy-cross-wasm)
 #
@@ -39,17 +39,12 @@ MP118_SHA=da4b38e7562dfa451917f9d7f344a7f26de8c7bd
 MP124_REPO=https://github.com/lvgl/lv_micropython.git
 MP124_SHA=acfeb7b7ead9eedc636d2d82c8a8d9908ea5ffac
 
+# MicroPython 1.29.0, the release our ESP32 firmware 1.29 images are built from. The firmware's MicroPython master
+# preview (board-firmware/Makefile) writes the same .mpy version 6.3 and loads these files, so it needs no build of
+# its own (board-firmware/README.md, "MicroPython master").
 MP129_REPO=https://github.com/micropython/micropython.git
-MP129_TAG=$(sed -n 's/^MICROPYTHON_TAG *?= *\(v[0-9][^ ]*\) *$/\1/p' "$REPO/board-firmware/Makefile")
-MP129_SHA=$(sed -n 's/^MICROPYTHON_SHA *?= *\([0-9a-f]\{40\}\) *$/\1/p' "$REPO/board-firmware/Makefile")
-if [ -z "$MP129_TAG" ] || [ -z "$MP129_SHA" ]; then
-  echo "build-wasm.sh: no MICROPYTHON_TAG or MICROPYTHON_SHA in board-firmware/Makefile" >&2
-  exit 1
-fi
-case "$MP129_TAG" in
-  v1.29.*) ;;
-  *) echo "build-wasm.sh: board-firmware/Makefile pins MicroPython $MP129_TAG, not 1.29" >&2; exit 1 ;;
-esac
+MP129_TAG=v1.29.0
+MP129_SHA=0fd6c573ea815774668bbb16b8e197c8822368b2
 
 mkdir -p "$WORK"
 

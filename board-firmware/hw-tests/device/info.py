@@ -26,7 +26,7 @@ try:
 except Exception as e:
     R("running_error", "%s: %s" % (type(e).__name__, e))
 
-# machine.Timer: the printed mode (patch 0006 swapped the names back) and that each mode fires as asked.
+# machine.Timer: the printed mode (1.29 needed patch 0006 for it; upstream since 997044d) and that each mode fires as asked.
 from machine import Timer
 
 n = [0]

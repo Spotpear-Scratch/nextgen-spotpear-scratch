@@ -18,4 +18,18 @@ elseif(DEFINED ENV{IDF_PATH})
     target_include_directories(usermod_gc9a01 INTERFACE $ENV{IDF_PATH}/components/esp_lcd/include)
 endif()
 
+# ESP-IDF v6 spread the headers esp_lcd_panel_io.h pulls in over more components (hal/lcd_types.h
+# in esp_hal_lcd, driver/parlio_types.h in esp_driver_parlio, ...). The main component does not
+# require esp_lcd, so add their include directories where they exist.
+if(DEFINED IDF_PATH)
+    set(_spotpear_idf ${IDF_PATH})
+else()
+    set(_spotpear_idf $ENV{IDF_PATH})
+endif()
+foreach(_c esp_hal_lcd esp_driver_parlio esp_hal_parlio esp_hal_gpio esp_driver_dma esp_hal_dma)
+    if(EXISTS ${_spotpear_idf}/components/${_c}/include)
+        target_include_directories(usermod_gc9a01 INTERFACE ${_spotpear_idf}/components/${_c}/include)
+    endif()
+endforeach()
+
 target_link_libraries(usermod INTERFACE usermod_gc9a01)

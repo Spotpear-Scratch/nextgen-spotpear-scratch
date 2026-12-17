@@ -1,0 +1,19 @@
+# LVGL's software renderer hot path in IRAM (see micropython.cmake). Objects of the main component,
+# libmain.a. Of lv_draw_sw_blend_to_rgb565 only the fill and masked-fill blend: its image blend
+# (about 11 KB) stays in flash.
+[mapping:spotpear_lvgl_iram]
+archive: libmain.a
+entries:
+    lv_draw_sw_blend (noflash)
+    lv_draw_sw_blend_to_rgb565:lv_draw_sw_blend_color_to_rgb565 (noflash)
+    lv_draw_sw (noflash)
+    lv_draw_sw_arc (noflash)
+    lv_draw_sw_border (noflash)
+    lv_draw_sw_fill (noflash)
+    lv_draw_sw_letter (noflash)
+    lv_draw_sw_mask (noflash)
+    lv_draw_sw_mask_rect (noflash)
+    lv_font (noflash)
+    lv_font_fmt_txt (noflash)
+    lv_area (noflash)
+    lv_string_builtin (noflash)
