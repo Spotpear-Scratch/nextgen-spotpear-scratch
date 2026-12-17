@@ -324,6 +324,23 @@ export interface HexImageDescriptor extends FirmwareFile {
   usbBoardIds: string[]
 }
 
+/**
+ * Other firmware the board can run (`manifest.firmware.alternatives`), with its images' URLs resolved: the
+ * SpotPear micro:bit firmware, which loads C++ extension modules.
+ */
+export interface FirmwareAlternativeDescriptor {
+  id: string
+  name: string
+  description?: string
+  version: string
+  release: string
+  /** The SpotPear ABI of its function table, which the board reports in `os.uname().machine`. */
+  abi?: number
+  /** The variants it runs on; every variant when absent. */
+  requires?: string[]
+  images: HexImageDescriptor[]
+}
+
 /** Firmware descriptor consumed by the VM's serial link (`uploadFirmware`). */
 export interface FirmwareDescriptor {
   version: string
@@ -346,9 +363,12 @@ export interface FirmwareDescriptor {
   images?: HexImageDescriptor[]
   /** `daplink`: the .hex to copy onto the board's drive by hand. */
   universal?: FirmwareFile
+  /** `daplink`: other firmware the board can run instead (never installed unless asked for). */
+  alternatives?: FirmwareAlternativeDescriptor[]
   [imageName: string]:
     | { addr: number; url: string; size?: number; sha256?: string }
     | HexImageDescriptor[]
+    | FirmwareAlternativeDescriptor[]
     | FirmwareFile
     | string
     | string[]
@@ -387,12 +407,26 @@ export function toFirmwareDescriptor(
   })
   if (firmware.flasher === 'daplink') {
     descriptor.flasher = 'daplink'
-    descriptor.images = (firmware.images ?? []).map((image) => ({
-      name: image.name,
-      ...file(image),
-      usbBoardIds: [...(image.usbBoardIds ?? [])],
-    }))
+    const hexImages = (images: FirmwareImage[] | undefined): HexImageDescriptor[] =>
+      (images ?? []).map((image) => ({
+        name: image.name,
+        ...file(image),
+        usbBoardIds: [...(image.usbBoardIds ?? [])],
+      }))
+    descriptor.images = hexImages(firmware.images)
     if (firmware.universal) descriptor.universal = file(firmware.universal)
+    if (firmware.alternatives?.length) {
+      descriptor.alternatives = firmware.alternatives.map((alternative) => ({
+        id: alternative.id,
+        name: alternative.name,
+        ...(alternative.description !== undefined ? { description: alternative.description } : {}),
+        version: alternative.version,
+        release: alternative.release,
+        ...(alternative.abi !== undefined ? { abi: alternative.abi } : {}),
+        ...(alternative.requires ? { requires: [...alternative.requires] } : {}),
+        images: hexImages(alternative.images),
+      }))
+    }
     return descriptor
   }
   const images: FirmwareImage[] = firmware.images ? [...firmware.images] : []

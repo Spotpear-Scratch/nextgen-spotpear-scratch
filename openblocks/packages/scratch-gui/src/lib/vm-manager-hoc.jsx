@@ -7,6 +7,7 @@ import VM from '@scratch/scratch-vm';
 import AudioEngine from 'scratch-audio';
 
 import {setProjectUnchanged} from '../reducers/project-changed';
+import {makeModuleCompiler} from './packs/compiled-upload'; // OpenBlock / SpotPear
 import {
     LoadingStates,
     getIsLoadingWithId,
@@ -34,6 +35,8 @@ const vmManagerHOC = function (WrappedComponent) {
                 this.props.vm.setCompatibilityMode(true);
                 this.props.vm.initialized = true;
                 this.props.vm.setLocale(this.props.locale, this.props.messages);
+                // OpenBlock / SpotPear: pack drivers go compiled (.mpy) where the board loads them
+                this.props.vm.setModuleCompiler(makeModuleCompiler());
             }
             if (!this.props.isPlayerOnly && !this.props.isStarted) {
                 this.props.vm.start();

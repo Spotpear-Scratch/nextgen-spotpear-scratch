@@ -12,6 +12,9 @@ import {FormattedMessage, defineMessages, injectIntl} from 'react-intl';
 import intlShape from '../../lib/intlShape.js';
 import {useCapabilities} from '../../lib/spotpear-capabilities';
 import {versionColumns} from '../../lib/connect-flow';
+import {alternativeDescriptor, spotpearFirmwareOf, spotpearFirmwareState} from '../../lib/boards/alternative-firmware';
+import {openUploadProgress} from '../../reducers/modals';
+import {setRealtimeConnection} from '../../reducers/connection-modal';
 import {VersionTable} from '../connection-modal/board-steps.jsx';
 import styles from './hardware-header.css';
 
@@ -34,12 +37,83 @@ const boardOf = (vm, deviceId) => {
     return boards && boards.get && deviceId ? boards.get(deviceId) : null;
 };
 
-const BoardInfoPopoverBase = ({intl, deviceId, peripheralName, vm}) => {
+/**
+ * The SpotPear micro:bit firmware, offered next to the official one (`firmware.alternatives`): one line on what it
+ * is for and, on a micro:bit V2 that does not run it, the button that installs it.
+ * @param {object} props - `alternative`, `state` (`spotpearFirmwareState`), `onInstall`
+ * @returns {React.ReactElement} the section
+ */
+const SpotpearFirmware = ({alternative, state, onInstall}) => (
+    <div
+        className={styles.boardInfoLine}
+        data-spotpear-firmware={state}
+    >
+        {state === 'installed' ? (
+            <FormattedMessage
+                defaultMessage="This micro:bit runs the SpotPear micro:bit firmware (SpotPear ABI {abi}): it loads MakeCode extensions with C++." // eslint-disable-line @stylistic/max-len
+                description="Board information: the micro:bit runs the SpotPear firmware"
+                id="gui.hardwareHeader.spotpearFirmware.installed"
+                values={{abi: alternative.abi}}
+            />
+        ) : (
+            <React.Fragment>
+                <FormattedMessage
+                    defaultMessage="The SpotPear micro:bit firmware {version} is MicroPython that also loads MakeCode extensions with C++. For the micro:bit V2 only." // eslint-disable-line @stylistic/max-len
+                    description="Board information: what the SpotPear micro:bit firmware is for, next to the official one" // eslint-disable-line @stylistic/max-len
+                    id="gui.hardwareHeader.spotpearFirmware.why"
+                    values={{version: alternative.version || ''}}
+                />
+                {state === 'offer' || state === 'other-abi' ? (
+                    <div
+                        className={styles.boardInfoWarning}
+                        data-testid="install-spotpear-firmware-erases"
+                    >
+                        <FormattedMessage
+                            defaultMessage="Installing erases every file on the micro:bit: the program and any files saved on it." // eslint-disable-line @stylistic/max-len
+                            description="Board information: warning before installing the SpotPear micro:bit firmware" // eslint-disable-line @stylistic/max-len
+                            id="gui.hardwareHeader.spotpearFirmware.erases"
+                        />
+                    </div>
+                ) : null}
+                {state === 'offer' || state === 'other-abi' ? (
+                    <button
+                        className={styles.boardInfoAction}
+                        data-testid="install-spotpear-firmware"
+                        type="button"
+                        onClick={onInstall}
+                    >
+                        <FormattedMessage
+                            defaultMessage="Install SpotPear micro:bit firmware"
+                            description="Board information: button that installs the SpotPear micro:bit firmware"
+                            id="gui.hardwareHeader.spotpearFirmware.install"
+                        />
+                    </button>
+                ) : null}
+            </React.Fragment>
+        )}
+    </div>
+);
+SpotpearFirmware.propTypes = {
+    alternative: PropTypes.shape({abi: PropTypes.number, version: PropTypes.string}).isRequired,
+    onInstall: PropTypes.func.isRequired,
+    state: PropTypes.string.isRequired
+};
+
+const BoardInfoPopoverBase = ({intl, deviceId, peripheralName, vm, onOpenUploadProgress, onSetRealtimeConnection}) => {
     const {compatibility} = useCapabilities(vm);
     const [open, setOpen] = useState(false);
     const handleToggle = useCallback(() => setOpen(wasOpen => !wasOpen), []);
-    if (!peripheralName || !compatibility) return null;
     const board = boardOf(vm, deviceId);
+    const alternative = spotpearFirmwareOf(board);
+    const handleInstall = useCallback(() => {
+        if (!board || !alternative) return;
+        setOpen(false);
+        vm.uploadFirmwareToPeripheral(deviceId, null, alternativeDescriptor(board, alternative));
+        onSetRealtimeConnection(false);
+        onOpenUploadProgress();
+    }, [vm, deviceId, board, alternative, onOpenUploadProgress, onSetRealtimeConnection]);
+    if (!peripheralName || !compatibility) return null;
+    const firmwareState = spotpearFirmwareState(alternative, compatibility.machine);
     const columns = versionColumns(compatibility, board ? board.manifest.firmware || null : null,
         board ? board.manifest.name : null);
     const features = compatibility.features || [];
@@ -75,6 +149,13 @@ const BoardInfoPopoverBase = ({intl, deviceId, peripheralName, vm}) => {
                             />
                         </div>
                     ) : null}
+                    {firmwareState === 'none' || firmwareState === 'not-v2' ? null : (
+                        <SpotpearFirmware
+                            alternative={alternative}
+                            state={firmwareState}
+                            onInstall={handleInstall}
+                        />
+                    )}
                 </div>
             ) : null}
         </div>
@@ -84,7 +165,18 @@ BoardInfoPopoverBase.propTypes = {
     deviceId: PropTypes.string,
     intl: intlShape.isRequired,
     peripheralName: PropTypes.string,
-    vm: PropTypes.shape({on: PropTypes.func, removeListener: PropTypes.func, runtime: PropTypes.object})
+    onOpenUploadProgress: PropTypes.func,
+    onSetRealtimeConnection: PropTypes.func,
+    vm: PropTypes.shape({
+        on: PropTypes.func,
+        removeListener: PropTypes.func,
+        runtime: PropTypes.object,
+        uploadFirmwareToPeripheral: PropTypes.func
+    })
+};
+BoardInfoPopoverBase.defaultProps = {
+    onOpenUploadProgress: () => {},
+    onSetRealtimeConnection: () => {}
 };
 
 const mapStateToProps = state => ({
@@ -92,6 +184,10 @@ const mapStateToProps = state => ({
     peripheralName: state.scratchGui.connectionModal.peripheralName,
     vm: state.scratchGui.vm
 });
-const BoardInfoPopover = injectIntl(connect(mapStateToProps)(BoardInfoPopoverBase));
+const mapDispatchToProps = dispatch => ({
+    onOpenUploadProgress: () => dispatch(openUploadProgress()),
+    onSetRealtimeConnection: connected => dispatch(setRealtimeConnection(connected))
+});
+const BoardInfoPopover = injectIntl(connect(mapStateToProps, mapDispatchToProps)(BoardInfoPopoverBase));
 
 export {BoardInfoPopover, BoardInfoPopoverBase};

@@ -64,6 +64,8 @@ const PackLibraryComponent = props => (
                     added={item.added}
                     capability={item.capability}
                     description={item.description}
+                    draft={item.draft}
+                    native={item.native}
                     iconURL={item.iconURL}
                     id={item.id}
                     key={item.id}

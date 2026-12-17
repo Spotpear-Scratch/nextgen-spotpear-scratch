@@ -8,7 +8,12 @@ Files the staging put next to the images travel with them: README.md (where the 
 LICENSE-*.txt, and the manifest's `firmware.universal` file (the BBC micro:bit, tools/stage_microbit.py).
 A release that exists already is never replaced (an image's URL must keep meaning one file).
 
-    release.py --board-dir <boards/<id>> --repo <owner/name> [--license NAME=path ...] [--dry-run]
+With --alternative ID the release is that of the manifest's `firmware.alternatives` entry ID (the SpotPear micro:bit
+firmware, tools/makecode-import/firmware/build.sh): its images, the firmware.json, README.md and LICENSE-*.txt of
+its folder, and the header bundle firmware.json names (`headers`, the .tar.gz the editor compiles extension C++
+against), each checked against its sha256.
+
+    release.py --board-dir <boards/<id>> --repo <owner/name> [--alternative ID] [--license NAME=path ...] [--dry-run]
 """
 import argparse
 import hashlib
@@ -34,12 +39,24 @@ def main(argv=None) -> int:
                     "next to the images)")
     ap.add_argument("--git-dir", help="the repository the image was built from: the release's tag is put on the "
                     "commit its version names (gh would otherwise tag the default branch's tip)")
+    ap.add_argument("--alternative", metavar="ID", help="publish the release of firmware.alternatives entry ID")
     ap.add_argument("--dry-run", action="store_true", help="check and print the gh command, publish nothing")
     a = ap.parse_args(argv)
 
     with open(os.path.join(a.board_dir, "manifest.json")) as f:
         manifest = json.load(f)
     fw = manifest.get("firmware") or {}
+    alternative = None
+    if a.alternative:
+        alternative = next((alt for alt in fw.get("alternatives") or [] if alt.get("id") == a.alternative), None)
+        if alternative is None:
+            print(f"the manifest has no firmware.alternatives entry {a.alternative}", file=sys.stderr)
+            return 1
+        if a.git_dir:
+            print("--git-dir is for the board's own firmware, not an alternative", file=sys.stderr)
+            return 1
+        fw = {"version": alternative.get("version"), "release": alternative.get("release"),
+              "images": alternative.get("images", [])}
     tag = fw.get("release")
     if not tag:
         print("the manifest has no firmware.release: stage the board first (make stage-<BOARD>)", file=sys.stderr)
@@ -74,6 +91,21 @@ def main(argv=None) -> int:
     staged_readme = os.path.join(folder, "README.md")
     if os.path.isfile(staged_readme):
         files.append(staged_readme)
+    if alternative is not None:
+        # the header bundle the editor compiles extension C++ against, named in firmware.json
+        headers = {}
+        if os.path.isfile(descriptor):
+            with open(descriptor) as f:
+                headers = json.load(f).get("headers") or {}
+        if headers:
+            path = os.path.join(folder, headers["file"])
+            if not os.path.isfile(path):
+                print(f"missing {path}: build the header bundle first", file=sys.stderr)
+                return 1
+            if sha256(path) != headers.get("sha256"):
+                print(f"{headers['file']} does not match the sha256 in firmware.json", file=sys.stderr)
+                return 1
+            files.append(path)
     staged_licences = sorted(os.path.join(folder, name) for name in os.listdir(folder)
                              if name.startswith("LICENSE-") and name.endswith(".txt"))
 
@@ -91,7 +123,13 @@ def main(argv=None) -> int:
         files.append(target)
     files += staged_licences
 
-    if fw.get("flasher") == "daplink":
+    if alternative is not None:
+        notes = (f"{manifest.get('id')}: {alternative.get('name')} {fw.get('version')}"
+                 + (f" (SpotPear ABI {alternative['abi']})" if alternative.get("abi") else "")
+                 + ". Built by SpotPear Blocks, not an official build: README.md says what it is, how it was built "
+                 "and under which licences. Install it from SpotPear Blocks when the editor offers it. SHA256SUMS lists "
+                 "every file.")
+    elif fw.get("flasher") == "daplink":
         notes = (f"{manifest.get('id')}: the official MicroPython builds, unchanged (image set {fw.get('version')}). "
                  "README.md says where each file came from. Install from SpotPear Blocks (the connect dialog), or "
                  "copy the universal .hex onto the board's drive. SHA256SUMS lists every file.")

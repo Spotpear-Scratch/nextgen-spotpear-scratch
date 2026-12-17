@@ -80,6 +80,32 @@ export interface FirmwareImage {
   usbBoardIds?: string[]
 }
 
+/**
+ * Other firmware a `daplink` board can run instead of its default (`BoardFirmware.alternatives`): the SpotPear
+ * micro:bit firmware, which loads C++ extension modules. Published in a release of its own and offered on request;
+ * the default firmware stays what the editor installs.
+ */
+export interface FirmwareAlternative {
+  /** What the editor knows the firmware by (`spotpear`). */
+  id: string
+  name: string
+  description?: string
+  /** The images' folder (`firmware/<version>/`) and the last part of `release`, so it holds no `-`. */
+  version: string
+  /** The GitHub release holding the images, `fw-<board id>-<version>`. */
+  release: string
+  /**
+   * The SpotPear ABI of the firmware's function table: a C++ extension module is linked for one ABI and the
+   * firmware refuses a module made for another. The board reports it in `os.uname().machine`, as
+   * `... (SpotPear ABI <n>)`.
+   */
+  abi?: number
+  /** The variants (`BoardVariant.id`) the firmware runs on; every variant when absent. */
+  requires?: string[]
+  /** One .hex per kind of board, shaped as the default firmware's `images`. */
+  images: FirmwareImage[]
+}
+
 /** `images` list, or the older per-image shape `{bootloader, partitionTable, app}`. */
 export interface BoardFirmware {
   /**
@@ -106,6 +132,8 @@ export interface BoardFirmware {
   images?: FirmwareImage[]
   /** The GitHub release holding these images, `fw-<board id>-<api>-<version>` (docs/design-repo-migration.md). */
   release?: string
+  /** `daplink` only: other firmware the board can run instead of this one (`FirmwareAlternative`). */
+  alternatives?: FirmwareAlternative[]
   bootloader?: Omit<FirmwareImage, 'name'>
   partitionTable?: Omit<FirmwareImage, 'name'>
   app?: Omit<FirmwareImage, 'name'>
@@ -390,7 +418,7 @@ export interface BoardHatPython {
    * `name`. The C3 uses a shared prefix for its button and timer hats.
    */
   suffixKey?: string
-  /** Import lines added when the hat is used; defaults to the manifest's `python.imports`. */
+  /** Import lines added when the hat is used, after the manifest's `python.imports`. */
   imports?: string[]
   /** `begin`: code emitted before the hat's body; defaults to the manifest's `python.setup`. */
   preamble?: string
@@ -623,6 +651,24 @@ export interface BlockPack {
   blocks: string
   /** Version 2: engines the pack adds (a sound output the Sound blocks can be routed to). */
   provides?: PackProvides
+  /**
+   * The blocks in other languages: language (`zh-cn`) -> a JSON file, relative to `pack.json` unless absolute,
+   * with the texts of the pack's blocks, categories and menus by their English text (`{"texts": {...}}`).
+   */
+  translations?: Record<string, string>
+  /**
+   * What differs on some of the pack's boards: board id -> its own driver and the blocks that do not work there.
+   * An imported MakeCode extension has a micro:bit driver (`driver`) and one for the SpotPear ESP32 boards.
+   */
+  targets?: Record<string, PackTarget>
+}
+
+/** One board's part of `pack.targets`. */
+export interface PackTarget {
+  /** The driver for this board, used in place of `driver`: the same module name, another file. */
+  driver?: string
+  /** Blocks (opcodes) that do not work on this board, with why; the editor shows them as unavailable. */
+  unavailable?: Record<string, string>
 }
 
 /** `index.json`: a list of packs at URLs, added all at once. */

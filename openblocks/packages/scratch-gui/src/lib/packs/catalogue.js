@@ -124,6 +124,13 @@ const buildPackCatalogue = (vm, defaultIcon = '') => {
             added: true,
             // a pack that came with a board leaves with the board, not from this library
             removable: entry.source !== 'board',
+            // imported from MakeCode by machine: nobody has checked it
+            draft: entry.source === 'makecode',
+            // blocks that run the extension's C++: built for a SpotPear micro:bit firmware ABI, or not built
+            native: entry.nativeBlocks && entry.nativeBlocks.length ? {
+                built: Boolean(entry.natives && entry.natives.length),
+                abi: entry.natives && entry.natives.length ? entry.natives[0].abi : null
+            } : null,
             placeholder: entry.placeholder,
             capability: entry.placeholder ?
                 {state: 'missing', reasons: [entry.placeholder.reason]} :

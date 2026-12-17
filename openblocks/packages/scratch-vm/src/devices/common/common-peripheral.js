@@ -236,12 +236,17 @@ class CommonPeripheral {
      * Reuses the serial session opened by `scan` when there is one, so the user is not asked
      * to pick the port a second time.
      * @param {?Object.<string, Uint8Array>} [files] - firmware images the user chose (file name -> bytes).
+     * @param {?object} [firmware] - the descriptor (`toFirmwareDescriptor`) of another firmware of the board's
+     * manifest to flash instead of its own (an entry of `firmware.alternatives`: the SpotPear micro:bit firmware)
      */
-    uploadFirmware (files = null) {
+    uploadFirmware (files = null, firmware = null) {
         if (!this._serialport) {
             this.scan();
         }
-        this._serialport.uploadFirmware(Object.assign({}, this.deviceOpt, {firmware: this.firmware, files}));
+        this._serialport.uploadFirmware(Object.assign({}, this.deviceOpt, {
+            firmware: firmware || this.firmware,
+            files
+        }));
     }
 
     /**

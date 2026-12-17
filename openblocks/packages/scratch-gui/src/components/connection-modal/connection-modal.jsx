@@ -109,8 +109,10 @@ const ConnectionModalComponent = props => {
                     compatibility={props.compatibility}
                     detail={props.compatibility ? props.compatibility.reason : null}
                     editor={props.columns.editor}
+                    spotpearFirmware={props.spotpearFirmware}
                     onCancel={props.onCancel}
                     onFlash={props.onFlash}
+                    onFlashSpotpear={props.onFlashSpotpear}
                 />
             )}
             {props.phase === PHASES.inBootloader && (
@@ -247,6 +249,9 @@ ConnectionModalComponent.propTypes = {
     onFirmwareFilesBack: PropTypes.func,
     onFlash: PropTypes.func,
     onFlashFiles: PropTypes.func,
+    /** The SpotPear micro:bit firmware the manifest offers next to its own (`firmware.alternatives`), if any. */
+    spotpearFirmware: PropTypes.shape({name: PropTypes.string, version: PropTypes.string}),
+    onFlashSpotpear: PropTypes.func,
     onScanning: PropTypes.func,
     onOk: PropTypes.func,
     onSaveProject: PropTypes.func,

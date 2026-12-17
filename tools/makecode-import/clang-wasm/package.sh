@@ -1,0 +1,32 @@
+#!/bin/sh
+# Package a clang.wasm built by build.sh the way the editor downloads it: clang.wasm.gz and its
+# SHA256SUMS, next to the input. Prints the pin (toolchain/clang-wasm.json) for that file.
+# For the development server, put the firmware's header bundle (spotpear-microbit-abi<n>.headers.tar.gz,
+# from @spotpear/native-build's scripts/make-headers.ts) in DIR first: SHA256SUMS lists it too.
+#
+# Usage: package.sh DIR TAG
+#   DIR  the folder holding clang.wasm (build.sh's WORK_DIR/out, or ~/.cache/spotpear/clang-wasm
+#        for the development server)
+#   TAG  the release it is published as, toolchain-clang-wasm-<llvm version>-<n>
+set -eu
+DIR=$(realpath "${1:?usage: package.sh DIR TAG}")
+TAG=${2:?usage: package.sh DIR TAG}
+LLVM=$(printf '%s' "$TAG" | sed -n 's/^toolchain-clang-wasm-\([0-9.]*\)-[0-9]*$/\1/p')
+[ -n "$LLVM" ] || { echo "TAG must look like toolchain-clang-wasm-22.1.0-1" >&2; exit 1; }
+cd "$DIR"
+[ -f clang.wasm ] || { echo "$DIR/clang.wasm not found" >&2; exit 1; }
+# -n leaves out the name and time, so the same clang.wasm always gives the same file.
+gzip -9 -n -c clang.wasm > clang.wasm.gz
+SHA=$(sha256sum clang.wasm.gz | cut -d' ' -f1)
+# Header bundles next to it (the development server's folder) are listed too: the editor checks them against it.
+sha256sum clang.wasm.gz $(ls ./*.headers.tar.gz 2>/dev/null | sed 's#^\./##') > SHA256SUMS
+SIZE=$(wc -c < clang.wasm.gz | tr -d ' ')
+cat <<END
+{
+  "tag": "$TAG",
+  "llvm": "$LLVM",
+  "file": "clang.wasm.gz",
+  "size": $SIZE,
+  "sha256": "$SHA"
+}
+END

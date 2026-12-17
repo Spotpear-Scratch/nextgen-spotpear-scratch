@@ -7,7 +7,12 @@
  * A pack's categories are appended to the selected board's device categories, so its opcodes are
  * `<deviceId>_<categoryId>_<opcode>` like the board's own.
  */
-const {assertPack, assertBlocks, clashingCategoryIds, driverModuleName, toDeviceInfo} = require('@spotpear/boards');
+const {
+    assertPack, assertBlocks, clashingCategoryIds, driverModuleName, makeTranslator, toDeviceInfo
+} = require('@spotpear/boards');
+const log = require('../util/log');
+
+const SAY_AS_IS = text => text;
 
 /** Colours of placeholder categories and blocks. */
 const PLACEHOLDER_COLORS = {color1: '#8C8C8C', color2: '#747474', color3: '#5C5C5C'};
@@ -27,7 +32,11 @@ class PackRegistry {
      * @param {object} blocks - the pack's blocks.json (parsed; includes allowed)
      * @param {object} [options] - `baseUrl` (the pack.json's location or folder), `url` (where it was added from),
      * `hash` (content hash computed by the loader), `source` (`bundled`, `url`, `project`), `icon` (svg text or
-     * data URL), `driver` (the driver's Python text)
+     * data URL), `driver` (the driver's Python text), `natives` (native modules the driver imports, built from a
+     * MakeCode extension's C++: `[{module, abi, mpy}]`), `nativeBlocks` (the opcodes that reach them),
+     * `unbuiltBlocks` (those of them that reach a module whose C++ did not compile while others did),
+     * `translations` (the pack's own texts in other languages, by lower-case language: `{zh-cn: {texts}}`),
+     * `targetDrivers` (the drivers `pack.targets` names, by file: `{'esp32/mc_x.py': text}`)
      * @returns {object} the registry entry
      */
     add (pack, blocks, options = {}) {
@@ -47,6 +56,11 @@ class PackRegistry {
             icon: options.icon || null,
             driver: options.driver || null,
             driverModule: validPack.driver ? driverModuleName(validPack.driver) : null,
+            natives: options.natives || [],
+            nativeBlocks: options.nativeBlocks || [],
+            unbuiltBlocks: options.unbuiltBlocks || [],
+            translations: options.translations || {},
+            targetDrivers: options.targetDrivers || {},
             placeholder: null,
             recorded: null,
             categoryIds: validBlocks.categories.map(category => category.id),
@@ -100,6 +114,10 @@ class PackRegistry {
             icon: null,
             driver: null,
             driverModule: null,
+            natives: [],
+            nativeBlocks: [],
+            translations: {},
+            targetDrivers: {},
             placeholder: {reason, tooltip},
             recorded: record,
             categoryIds: validBlocks.categories.map(category => category.id),
@@ -107,6 +125,47 @@ class PackRegistry {
         };
         this._packs.set(entry.id, entry);
         return entry;
+    }
+
+    /**
+     * The function that says a pack's texts in a language: the pack's own translations first (an imported
+     * MakeCode extension brings its blocks' texts), then the app's.
+     * @param {object} entry - a registry entry
+     * @param {?string} locale - the app's language (`zh-cn`)
+     * @param {?function(string): string} say - the app's translator (`runtime.sayText`)
+     * @returns {function(string): string} text -> text, the same function while the language does not change
+     */
+    sayFor (entry, locale, say) {
+        const language = String(locale || '').toLowerCase();
+        const own = entry.translations[language] || entry.translations[language.split('-')[0]];
+        const fallback = say || SAY_AS_IS;
+        if (!own) return fallback;
+        const cached = entry.sayCache;
+        if (cached && cached.own === own && cached.fallback === fallback) return cached.say;
+        const translate = makeTranslator(own);
+        const composed = text => {
+            const translated = translate(text);
+            return translated === text ? fallback(text) : translated;
+        };
+        entry.sayCache = {own, fallback, say: composed};
+        return composed;
+    }
+
+    /**
+     * A pack's driver on a board: the one its `targets` names for the board, else its own.
+     * @param {object} entry - a registry entry
+     * @param {string} boardId - the board
+     * @returns {?string} the driver's Python text, or null when the pack has none
+     */
+    driverFor (entry, boardId) {
+        const target = entry.pack.targets && entry.pack.targets[boardId];
+        if (!target || !target.driver) return entry.driver;
+        const text = entry.targetDrivers[target.driver];
+        if (typeof text !== 'string') {
+            log.warn(`pack ${entry.id}: no text for ${target.driver}, the driver of board ${boardId}`);
+            return null;
+        }
+        return text;
     }
 
     /**

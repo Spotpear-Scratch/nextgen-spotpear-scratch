@@ -33,6 +33,7 @@ describe('VMManagerHOC', () => {
         vm.attachAudioEngine = jest.fn();
         vm.setCompatibilityMode = jest.fn();
         vm.setLocale = jest.fn();
+        vm.setModuleCompiler = jest.fn();
         vm.start = jest.fn();
     });
     test('when it mounts in player mode, the vm is initialized but not started', () => {
@@ -49,6 +50,7 @@ describe('VMManagerHOC', () => {
         expect(vm.attachAudioEngine.mock.calls.length).toBe(1);
         expect(vm.setCompatibilityMode.mock.calls.length).toBe(1);
         expect(vm.setLocale.mock.calls.length).toBe(1);
+        expect(vm.setModuleCompiler).toHaveBeenCalledWith(expect.any(Function));
         expect(vm.initialized).toBe(true);
 
         // But vm should not be started automatically

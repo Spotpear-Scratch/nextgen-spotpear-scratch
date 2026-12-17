@@ -72,7 +72,25 @@
         "{board} does not have this",
         "Not on the {board}: this block is from the {other}. Replace it or delete it.",
         "This board says it is \"{machine}\", which is not a {board}.",
-        "{machine}, MicroPython {version}."
+        "{machine}, MicroPython {version}.",
+        "Needs the SpotPear micro:bit firmware (V2, SpotPear ABI {abi}): this block runs the extension's C++.",
+        "Failed: {error}",
+        "This board has no folders, so it cannot hold {what}: remove the blocks that need them.",
+        "{names} needs the SpotPear micro:bit firmware (V2, SpotPear ABI {abi}), but this board says \"{machine}\". Install that firmware from the board information (i) button, or remove the blocks that use C++.",
+        "{names} need the SpotPear micro:bit firmware (V2, SpotPear ABI {abi}), but this board says \"{machine}\". Install that firmware from the board information (i) button, or remove the blocks that use C++.",
+        "Starting the upload again (attempt {n})...",
+        "Uploading main.py ({bytes} bytes)...",
+        "Written {written} of {total} bytes",
+        "Upload finished in {seconds} s; the board restarted.",
+        "Driver {path} is up to date.",
+        "Uploading driver {path} ({bytes} bytes)...",
+        "Compiled {file} for MicroPython {version}.",
+        "Removed {path}, left over from an earlier upload.",
+        "{file} could not be compiled ({error}); it is uploaded as Python source instead.",
+        "{kind} on line {line}: {detail}",
+        "{path} on the board has {found} bytes, {sent} were sent",
+        "{path} ({bytes} bytes) does not fit on the board",
+        "This board has no folders: {path}"
     ],
     "texts": [
         "a Pins block",
@@ -113,6 +131,16 @@
         "not in the board API",
         "the board has no api.json to check the calls against",
         "Not checked yet: select a board.",
-        "not verified: connect a board to check it"
+        "not verified: connect a board to check it",
+        "Needs the SpotPear micro:bit firmware (V2): this block runs the extension's C++, which was not built. Install the firmware, connect the board, then import the extension again.",
+        "The board is not connected (the serial port went away)",
+        "A firmware flash is in progress; wait for it to finish",
+        "The board is not connected",
+        "sprite costumes",
+        "sprite costumes and sounds",
+        "Upload aborted; the board has no program now.",
+        "Upload aborted; the board restarted with its previous program.",
+        "Sprite costumes and backdrops are up to date.",
+        "Sounds are up to date."
     ]
 }

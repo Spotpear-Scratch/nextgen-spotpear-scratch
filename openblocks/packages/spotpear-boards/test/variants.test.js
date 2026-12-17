@@ -376,7 +376,68 @@ describe('firmware installed as a .hex through the DAPLink interface', () => {
       flasher: 'daplink',
       images: firmware.images.map((image) => ({ ...image, url: `static/boards/bbc-microbit/${image.url}` })),
       universal: { ...firmware.universal, url: `static/boards/bbc-microbit/${firmware.universal.url}` },
+      alternatives: firmware.alternatives.map((alternative) => ({
+        ...alternative,
+        images: alternative.images.map((image) => ({ ...image, url: `static/boards/bbc-microbit/${image.url}` })),
+      })),
     })
+  })
+
+  test('the SpotPear firmware is an alternative for the V2, in a release of its own', () => {
+    const [spotpear, ...others] = microbit.manifest.firmware.alternatives
+    expect(others).toEqual([])
+    expect(spotpear).toMatchObject({ id: 'spotpear', abi: 1, requires: ['v2'] })
+    expect(spotpear.release).toBe(`fw-bbc-microbit-${spotpear.version}`)
+    expect(spotpear.images.map((image) => [image.name, image.usbBoardIds])).toEqual([
+      ['v2', ['9903', '9904', '9905', '9906']],
+    ])
+    // the ABI is the one of the function table the firmware is built with
+    const table = fs.readFileSync(
+      path.join(BOARDS_DIR, '../../../../tools/makecode-import/firmware/function-table.txt'),
+      'utf8',
+    )
+    expect(Number(/^@abi (\d+)$/m.exec(table)[1])).toBe(spotpear.abi)
+  })
+
+  test('an alternative is checked like the default firmware', () => {
+    const alternative = (change) => (f) => change(f.alternatives[0])
+    expect(errorsOf(alternative((a) => (a.release = 'fw-bbc-microbit-spotpear')))).toEqual([
+      'manifest.firmware.alternatives[0].release: expected "fw-bbc-microbit-2.1.2_spotpear2" (fw-<board id>-<version>)',
+    ])
+    expect(errorsOf(alternative((a) => (a.version = '2.1.2-spotpear1')))).toContain(
+      "manifest.firmware.alternatives[0].version: may not hold '-' or '/'",
+    )
+    expect(errorsOf(alternative((a) => (a.images[0].url = 'firmware/1.1.1_2.1.2/x.hex')))).toEqual([
+      "manifest.firmware.alternatives[0].images[0].url: expected a file in firmware/2.1.2_spotpear2/, where the release's files go",
+    ])
+    expect(errorsOf(alternative((a) => (a.requires = ['v3'])))).toEqual([
+      'manifest.firmware.alternatives[0].requires[0]: "v3" is not one of the variants',
+    ])
+    expect(errorsOf(alternative((a) => (a.abi = 0)))[0]).toMatch(/^manifest\.firmware\.alternatives\[0\]\.abi: /)
+    expect(errorsOf(alternative((a) => (a.images[0].addr = '0x0')))).toEqual([
+      'manifest.firmware.alternatives[0].images[0].addr: unknown property (allowed: name, url, size, sha256, usbBoardIds)',
+    ])
+    expect(errorsOf(alternative((a) => a.images[0].usbBoardIds.push('9903')))).toEqual([
+      'manifest.firmware.alternatives[0].images[0].usbBoardIds[4]: "9903" is another image\'s too',
+    ])
+    expect(errorsOf(alternative((a) => (a.channel = 'beta')))[0]).toMatch(
+      /^manifest\.firmware\.alternatives\[0\]\.channel: unknown property/,
+    )
+    expect(errorsOf((f) => f.alternatives.push(clone(f.alternatives[0])))).toContain(
+      'manifest.firmware.alternatives[1].id: duplicate alternative "spotpear"',
+    )
+    expect(errorsOf((f) => (f.alternatives = []))[0]).toMatch(/^manifest\.firmware\.alternatives: /)
+    for (const change of [
+      alternative((a) => (a.version = '2.1.2-spotpear1')),
+      alternative((a) => delete a.release),
+      alternative((a) => (a.abi = 0)),
+      alternative((a) => delete a.images[0].sha256),
+      alternative((a) => (a.images[0].addr = '0x0')),
+      alternative((a) => (a.channel = 'beta')),
+      (f) => (f.alternatives = []),
+    ]) {
+      expect(schemaAccepts(change)).toBe(false)
+    }
   })
 
   test('a .hex has no flash offset and says which boards it is for', () => {
@@ -433,6 +494,10 @@ describe('firmware installed as a .hex through the DAPLink interface', () => {
     ])
     expect(errors((f) => (f.universal = { url: 'u.hex' }))).toEqual([
       ['manifest.firmware.universal: only with the daplink flasher'],
+      false,
+    ])
+    expect(errors((f) => (f.alternatives = clone(microbit.manifest.firmware.alternatives)))).toEqual([
+      ['manifest.firmware.alternatives: only with the daplink flasher'],
       false,
     ])
     expect(errors((f) => delete f.images[0].addr)).toEqual([['manifest.firmware.images[0].addr: required'], false])

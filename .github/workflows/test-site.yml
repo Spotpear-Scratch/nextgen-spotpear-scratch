@@ -37,6 +37,8 @@ jobs:
           npm --workspace @spotpear/boards run build
           npm --workspace @scratch/scratch-vm run build
           npm --workspace @spotpear/python-generator run build
+          npm --workspace @spotpear/makecode-import run build
+          npm --workspace @spotpear/native-build run build
           cd packages/scratch-gui
           NODE_ENV=production BUILD_TYPE=dev npx webpack --output-path "$GITHUB_WORKSPACE/site"
       - name: Drop the source maps
@@ -48,6 +50,10 @@ jobs:
           python3 board-firmware/tools/site_firmware.py \
             --boards-dir openblocks/packages/spotpear-boards/boards \
             --site-dir site/static/boards --repo "${{ github.repository }}"
+      - name: The C++ compiler for MakeCode extensions (the release toolchain/clang-wasm.json pins, checksum checked)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: sh toolchain/site-toolchain.sh toolchain/clang-wasm.json site/static "${{ github.repository }}"
       - uses: actions/upload-pages-artifact@v3
         with: { path: site }
 

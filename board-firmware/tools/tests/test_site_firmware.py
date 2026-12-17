@@ -136,3 +136,62 @@ def test_a_micro_bit_release_brings_its_hex_files_and_the_universal_one_is_check
                         Gh(["fw-bbc-microbit-1.1.1_2.1.2"], dict(hexes, **{"universal.hex": b":other"})))
     assert site_firmware.main(argv) == 1
     assert "universal.hex does not match the manifest" in capsys.readouterr().err
+
+
+def test_the_micro_bits_spotpear_firmware_and_its_header_bundle_come_from_their_release(tmp_path, monkeypatch, capsys):
+    # firmware.alternatives: the SpotPear micro:bit firmware (V2) next to the official one, in a release of its own
+    files = {"v2.hex": b":two", "spotpear.hex": b":abi",
+             "spotpear-microbit-abi1.headers.tar.gz": b"bundle"}
+    board = tmp_path / "boards" / "bbc-microbit"
+    board.mkdir(parents=True)
+    entry = lambda version, name: {"url": f"firmware/{version}/{name}",
+                                   "sha256": hashlib.sha256(files[name]).hexdigest()}
+    (board / "manifest.json").write_text(json.dumps({"id": "bbc-microbit", "firmware": {
+        "version": "2.1.2", "flasher": "daplink", "release": "fw-bbc-microbit-2.1.2",
+        "images": [dict(entry("2.1.2", "v2.hex"), name="v2")],
+        "alternatives": [{"id": "spotpear", "name": "SpotPear micro:bit firmware", "version": "abi1",
+                          "release": "fw-bbc-microbit-abi1", "abi": 1, "requires": ["v2"],
+                          "images": [dict(entry("abi1", "spotpear.hex"), name="v2")]}]}}))
+
+    class Gh(FakeGh):
+        """Writes each release's files into the folder asked for; records the patterns."""
+
+        def __call__(self, argv, **kwargs):
+            result = FakeGh.__call__(self, argv, **kwargs)
+            if argv[:3] == ["gh", "release", "download"]:
+                import os
+                out = argv[argv.index("--dir") + 1]
+                names = ["spotpear.hex", "spotpear-microbit-abi1.headers.tar.gz"] if argv[3].endswith("abi1") \
+                    else ["v2.hex"]
+                for name in names:
+                    with open(os.path.join(out, name), "wb") as f:
+                        f.write(files[name])
+            return result
+
+    gh = Gh(["fw-bbc-microbit-abi1", "fw-bbc-microbit-2.1.2"], b"")
+    monkeypatch.setattr(site_firmware.subprocess, "run", gh)
+    site = tmp_path / "site"
+    argv = ["--boards-dir", str(tmp_path / "boards"), "--site-dir", str(site), "--repo", "O/r", "--keep", "1"]
+    assert site_firmware.main(argv) == 0, capsys.readouterr().err
+    folder = site / "bbc-microbit" / "firmware" / "abi1"
+    assert (folder / "spotpear.hex").read_bytes() == b":abi"
+    assert (folder / "spotpear-microbit-abi1.headers.tar.gz").read_bytes() == b"bundle"
+    downloads = [c for c in gh.calls if c[:3] == ["gh", "release", "download"]]
+    assert all("*.headers.tar.gz" in c for c in downloads)
+
+    # the alternative's image is checked like the others
+    files["spotpear.hex"] = b":other"
+    assert site_firmware.main(argv) == 1
+    assert "spotpear.hex does not match the manifest" in capsys.readouterr().err
+
+
+def test_an_alternative_naming_a_missing_release_fails(tmp_path, monkeypatch, capsys):
+    boards, data = boards_dir(tmp_path)
+    path = boards / "spotpear-c3-minitv-144" / "manifest.json"
+    manifest = json.loads(path.read_text())
+    manifest["firmware"]["alternatives"] = [{"id": "x", "release": "fw-spotpear-c3-minitv-144-nope", "images": []}]
+    path.write_text(json.dumps(manifest))
+    monkeypatch.setattr(site_firmware.subprocess, "run", FakeGh(["fw-spotpear-c3-minitv-144-1.9.0-ccc0000003"], data))
+    argv = ["--boards-dir", str(boards), "--site-dir", str(tmp_path / "site"), "--repo", "O/r"]
+    assert site_firmware.main(argv) == 1
+    assert "fw-spotpear-c3-minitv-144-nope, which does not exist" in capsys.readouterr().err

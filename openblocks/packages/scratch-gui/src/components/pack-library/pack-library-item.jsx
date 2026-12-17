@@ -1,4 +1,4 @@
-import {FormattedMessage, useIntl} from 'react-intl';
+import {defineMessages, FormattedMessage, useIntl} from 'react-intl';
 import PropTypes from 'prop-types';
 import React, {useCallback} from 'react';
 import classNames from 'classnames';
@@ -11,15 +11,37 @@ import styles from './pack-library.css';
 
 const BADGES = {ok: '✓', unknown: '?', missing: '✗'};
 
+const messages = defineMessages({
+    draftTooltip: {
+        defaultMessage: 'Translated from a MakeCode extension by machine. Nobody has checked its blocks or its ' +
+            'Python yet.',
+        description: 'Tooltip of the badge on a pack card imported from MakeCode',
+        id: 'gui.packLibrary.draftTooltip'
+    },
+    nativeBuiltTooltip: {
+        defaultMessage: 'Its C++ was built in your browser for the SpotPear micro:bit firmware (V2, SpotPear ABI ' +
+            '{abi}). The blocks that run it work on a micro:bit V2 with that firmware.',
+        description: 'Tooltip of the C++ badge on an imported pack whose native modules were built',
+        id: 'gui.packLibrary.nativeBuiltTooltip'
+    },
+    nativeNeededTooltip: {
+        defaultMessage: 'Some blocks run C++, which needs the SpotPear micro:bit firmware (V2). Install it from ' +
+            'Board information (the i button next to the board), then import the extension again.',
+        description: 'Tooltip of the badge on an imported pack whose C++ was not built',
+        id: 'gui.packLibrary.nativeNeededTooltip'
+    }
+});
+
 /*
  * One card of the pack library: icon, name, description, the requirements, a capability badge (✓ / ? / ✗ with
- * its reasons as the title) and, for packs added this session, an "Added" label and a Remove control.
+ * its reasons as the title), an "imported, not checked" badge on a draft imported from MakeCode and, for packs
+ * added this session, an "Added" label and a Remove control.
  * @param {object} props - see propTypes.
  * @returns {React.ReactElement} the card.
  */
 const PackLibraryItem = props => {
-    const {added, capability, description, iconURL, id, name, onRemove, onSelect, placeholder, removable, requires,
-        url} = props;
+    const {added, capability, description, draft, iconURL, id, name, native, onRemove, onSelect, placeholder,
+        removable, requires, url} = props;
     // A bundled pack's name and description are texts of the language pack.
     const intl = useIntl();
 
@@ -91,6 +113,42 @@ const PackLibraryItem = props => {
                         </span>
                     ) : null}
                 </div>
+                {draft ? (
+                    <div
+                        className={styles.draftBadge}
+                        data-pack-draft="makecode"
+                        title={intl.formatMessage(messages.draftTooltip)}
+                    >
+                        <FormattedMessage
+                            defaultMessage="Imported, not checked"
+                            description="Badge on a pack card imported from MakeCode: a draft nobody has checked"
+                            id="gui.packLibrary.draftBadge"
+                        />
+                    </div>
+                ) : null}
+                {native ? (
+                    <div
+                        className={native.built ? styles.nativeBadge : styles.nativeNeededBadge}
+                        data-pack-native={native.built ? 'built' : 'needs-firmware'}
+                        title={native.built ?
+                            intl.formatMessage(messages.nativeBuiltTooltip, {abi: native.abi}) :
+                            intl.formatMessage(messages.nativeNeededTooltip)}
+                    >
+                        {native.built ? (
+                            <FormattedMessage
+                                defaultMessage="C++ for the SpotPear firmware"
+                                description="Badge on an imported pack whose C++ was built for the SpotPear micro:bit firmware" // eslint-disable-line @stylistic/max-len
+                                id="gui.packLibrary.nativeBuilt"
+                            />
+                        ) : (
+                            <FormattedMessage
+                                defaultMessage="Needs the SpotPear firmware"
+                                description="Badge on an imported pack whose C++ blocks need the SpotPear micro:bit firmware" // eslint-disable-line @stylistic/max-len
+                                id="gui.packLibrary.nativeNeeded"
+                            />
+                        )}
+                    </div>
+                ) : null}
                 <div className={styles.text}>
                     <span>{translateText(name, intl.locale)}</span>
                     <br />
@@ -153,9 +211,12 @@ PackLibraryItem.propTypes = {
     added: PropTypes.bool,
     capability: PropTypes.shape({state: PropTypes.string, reasons: PropTypes.arrayOf(PropTypes.string)}),
     description: PropTypes.string,
+    draft: PropTypes.bool,
     iconURL: PropTypes.string,
     id: PropTypes.string.isRequired,
     name: PropTypes.string.isRequired,
+    /** Blocks that run the extension's C++: built for a firmware ABI, or not built. */
+    native: PropTypes.shape({abi: PropTypes.number, built: PropTypes.bool}),
     onRemove: PropTypes.func,
     onSelect: PropTypes.func.isRequired,
     placeholder: PropTypes.shape({reason: PropTypes.string, tooltip: PropTypes.string}),

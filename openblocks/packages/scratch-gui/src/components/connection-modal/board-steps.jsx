@@ -929,6 +929,19 @@ const InstallMicroPythonStep = props => (
         footer={(
             <React.Fragment>
                 <StayOfflineButton onClick={props.onCancel} />
+                {props.spotpearFirmware && props.onFlashSpotpear ? (
+                    <ActionButton
+                        testId="connect-flash-spotpear"
+                        variant="secondary"
+                        onClick={props.onFlashSpotpear}
+                    >
+                        <FormattedMessage
+                            defaultMessage="Install SpotPear micro:bit firmware"
+                            description="Button that installs the SpotPear micro:bit firmware (MicroPython that loads extensions with C++) instead of the official one" // eslint-disable-line @stylistic/max-len
+                            id="gui.connection.installSpotpearFirmware"
+                        />
+                    </ActionButton>
+                ) : null}
                 <ActionButton
                     testId="connect-flash"
                     variant="primary"
@@ -964,6 +977,16 @@ const InstallMicroPythonStep = props => (
             tone="update"
         />
         <p
+            className={classNames(styles.boardStepDetail, styles.boardStepWarning)}
+            data-testid="connect-erase-warning"
+        >
+            <FormattedMessage
+                defaultMessage="Installing erases every file on the micro:bit: the program and any files saved on it. Keep a copy of what you need first." // eslint-disable-line @stylistic/max-len
+                description="Warning before installing MicroPython or the SpotPear firmware on a micro:bit: the files on the board are erased" // eslint-disable-line @stylistic/max-len
+                id="gui.connection.installMicroPython.erases"
+            />
+        </p>
+        <p
             className={styles.boardStepDetail}
             data-testid="connect-usb-hint"
         >
@@ -973,12 +996,27 @@ const InstallMicroPythonStep = props => (
                 id="gui.connection.installMicroPython.usbHint"
             />
         </p>
+        {props.spotpearFirmware && props.onFlashSpotpear ? (
+            <p
+                className={styles.boardStepDetail}
+                data-testid="connect-spotpear-firmware-hint"
+            >
+                <FormattedMessage
+                    defaultMessage="Or install the SpotPear micro:bit firmware {version}: the same MicroPython, and it also loads MakeCode extensions with C++. For the micro:bit V2 only." // eslint-disable-line @stylistic/max-len
+                    description="Why one would install the SpotPear micro:bit firmware instead of the official MicroPython (the micro:bit)" // eslint-disable-line @stylistic/max-len
+                    id="gui.connection.installSpotpearFirmware.why"
+                    values={{version: props.spotpearFirmware.version || ''}}
+                />
+            </p>
+        ) : null}
     </BoardStep>
 );
 InstallMicroPythonStep.propTypes = {
     compatibility: PropTypes.object,
     onCancel: PropTypes.func.isRequired,
-    onFlash: PropTypes.func.isRequired
+    onFlash: PropTypes.func.isRequired,
+    onFlashSpotpear: PropTypes.func,
+    spotpearFirmware: PropTypes.shape({version: PropTypes.string})
 };
 
 /** Nothing that answers like our firmware: offer the selected board's image (decision 18). */
@@ -997,8 +1035,10 @@ const UnknownSoftwareStep = props => {
         return (
             <InstallMicroPythonStep
                 compatibility={props.compatibility}
+                spotpearFirmware={props.spotpearFirmware}
                 onCancel={props.onCancel}
                 onFlash={props.onFlash}
+                onFlashSpotpear={props.onFlashSpotpear}
             />
         );
     }
@@ -1075,6 +1115,8 @@ UnknownSoftwareStep.propTypes = {
     editor: PropTypes.object.isRequired,
     onCancel: PropTypes.func.isRequired,
     onFlash: PropTypes.func.isRequired,
+    onFlashSpotpear: PropTypes.func,
+    spotpearFirmware: PropTypes.shape({version: PropTypes.string}),
     stock: PropTypes.bool
 };
 

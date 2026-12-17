@@ -391,9 +391,11 @@ class VirtualMachine extends EventEmitter {
      * Upload the realtime firmware to the device's connected peripheral.
      * @param {string} extensionId - the id of the device.
      * @param {?object} [files] - images the user chose (file name -> bytes); OpenBlock / SpotPear flash fallback
+     * @param {?object} [firmware] - another firmware of the board's manifest to install (OpenBlock / SpotPear: an
+     * entry of `firmware.alternatives`, the SpotPear micro:bit firmware), instead of its own
      */
-    uploadFirmwareToPeripheral (extensionId, files = null) {
-        this.runtime.uploadFirmwareToPeripheral(extensionId, files);
+    uploadFirmwareToPeripheral (extensionId, files = null, firmware = null) {
+        this.runtime.uploadFirmwareToPeripheral(extensionId, files, firmware);
     }
 
     /**
@@ -2264,6 +2266,16 @@ class VirtualMachine extends EventEmitter {
             }
         }
         return null;
+    }
+
+    /**
+     * OpenBlock / SpotPear: the compiler that turns pack drivers into `.mpy` files where the board loads them
+     * (devices/compiled-modules.js). The editor provides it, so the VM carries no WebAssembly.
+     * @param {?function(string, object): Promise<?{mpy: Uint8Array}>} compiler - called with a driver's source and
+     * `{micropython, march, file}`; resolves to null to send the source as it is. Null turns compiling off.
+     */
+    setModuleCompiler (compiler) {
+        this.runtime.moduleCompiler = compiler || null;
     }
 
     /**

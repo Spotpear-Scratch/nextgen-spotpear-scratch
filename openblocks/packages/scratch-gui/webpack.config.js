@@ -1,3 +1,5 @@
+const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const webpack = require('webpack');
 
@@ -20,6 +22,16 @@ const commonHtmlWebpackPluginOptions = {
     // Blank for production
     gtm_env_auth: process.env.GTM_ENV_AUTH || ''
 };
+
+// OpenBlock / SpotPear: the C++ compiler for MakeCode extensions (src/lib/packs/clang-toolchain.js). The site serves
+// the release toolchain/clang-wasm.json pins at static/toolchain/clang/<tag>/; the development server serves a local
+// build from SPOTPEAR_TOOLCHAIN_DIR (default ~/.cache/spotpear/clang-wasm, made by
+// tools/makecode-import/clang-wasm/package.sh) at the same path, checked against the SHA256SUMS there.
+const clangPin = require('../../../toolchain/clang-wasm.json');
+const devToolchainDir = process.env.SPOTPEAR_TOOLCHAIN_DIR ||
+    path.join(os.homedir(), '.cache', 'spotpear', 'clang-wasm');
+const devToolchain = process.env.NODE_ENV !== 'production' &&
+    fs.existsSync(path.join(devToolchainDir, 'clang.wasm.gz'));
 
 const cssModuleExceptions = [
     /\.raw\.css$/, // Allow for overriding CSS classes from libraries
@@ -52,7 +64,13 @@ const baseConfig = new ScratchWebpackConfigBuilder(
                 stream: require.resolve('stream-browserify')
             },
             symlinks: false
-        }
+        },
+        // OpenBlock / SpotPear: the TypeScript compiler (the MakeCode importer's lazy chunk) has a `require()` of a
+        // computed name on its Node-only path, which webpack reports on every build.
+        ignoreWarnings: [{
+            module: /[\\/]node_modules[\\/]typescript[\\/]lib[\\/]typescript\.js$/,
+            message: /Critical dependency: the request of a dependency is an expression/
+        }]
     })
     .addModuleRule({
         test: /\.[cm]?jsx?$/,
@@ -76,7 +94,8 @@ const baseConfig = new ScratchWebpackConfigBuilder(
         'process.env.DEBUG': Boolean(process.env.DEBUG),
         'process.env.GA_ID': `"${process.env.GA_ID || 'UA-000000-01'}"`,
         'process.env.GTM_ENV_AUTH': `"${process.env.GTM_ENV_AUTH || ''}"`,
-        'process.env.GTM_ID': process.env.GTM_ID ? `"${process.env.GTM_ID}"` : null
+        'process.env.GTM_ID': process.env.GTM_ID ? `"${process.env.GTM_ID}"` : null,
+        'process.env.SPOTPEAR_CLANG_PIN': JSON.stringify(Object.assign({}, clangPin, {dev: devToolchain}))
     }))
     .addPlugin(new CopyWebpackPlugin({
         patterns: [
@@ -113,9 +132,27 @@ const baseConfig = new ScratchWebpackConfigBuilder(
             {
                 from: '../../node_modules/@mediapipe/face_detection',
                 to: 'chunks/mediapipe/face_detection'
+            },
+            {
+                // OpenBlock / SpotPear: the firmware descriptions native modules link against (one per ABI)
+                from: path.join(path.dirname(require.resolve('@spotpear/native-build/package.json')), 'firmware'),
+                to: 'static/toolchain/native-build',
+                noErrorOnMissing: true
             }
         ]
     }));
+
+if (devToolchain) {
+    baseConfig.merge({
+        devServer: {
+            static: [{
+                directory: devToolchainDir,
+                publicPath: `/static/toolchain/clang/${clangPin.tag}`,
+                watch: false
+            }]
+        }
+    });
+}
 
 if (!process.env.CI) {
     baseConfig.addPlugin(new webpack.ProgressPlugin());

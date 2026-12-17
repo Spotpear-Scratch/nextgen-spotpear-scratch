@@ -59,7 +59,27 @@
       "url": "firmware/1.1.1_2.1.2/micropython-microbit-universal-v1.1.1-v2.1.2.hex",
       "size": 1875980,
       "sha256": "06790e5a2bfc09c2d4a4a7a223fb93c456a3741b17fdd65f5042b9d9c9d61c6c"
-    }
+    },
+    "alternatives": [
+      {
+        "id": "spotpear",
+        "name": "SpotPear micro:bit firmware",
+        "description": "MicroPython 2.1.2 for the micro:bit V2 with SpotPear's additions: it loads C++ extension modules built in the editor. Installing it replaces the files on the board.",
+        "version": "2.1.2_spotpear2",
+        "release": "fw-bbc-microbit-2.1.2_spotpear2",
+        "abi": 1,
+        "requires": ["v2"],
+        "images": [
+          {
+            "name": "v2",
+            "url": "firmware/2.1.2_spotpear2/micropython-microbit-v2.1.2-spotpear2.hex",
+            "size": 1273318,
+            "sha256": "c2464cef4e71357bcf18bf3928c14192d75f3dae01cdaecc94c6d1a92c72689b",
+            "usbBoardIds": ["9903", "9904", "9905", "9906"]
+          }
+        ]
+      }
+    ]
   },
   "blocks": "blocks.json",
   "python": {

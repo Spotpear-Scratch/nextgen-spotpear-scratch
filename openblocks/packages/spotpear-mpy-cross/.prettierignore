@@ -1,0 +1,4 @@
+# Built by scripts/build-wasm.sh.
+/wasm/mpy-cross-*
+# Inputs and native mpy-cross outputs, kept byte for byte.
+/test/fixtures/

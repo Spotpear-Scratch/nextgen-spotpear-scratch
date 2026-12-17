@@ -16,6 +16,18 @@ import UploadProgressComponent, {PHASES} from '../components/upload-progress/upl
 // OpenBlock / SpotPear: stages, bar, causes and Upload again (docs/design-connect-flow.md decisions 27-34)
 import {uploadCause} from '../components/upload-progress/upload-steps.jsx';
 import startUpload from '../lib/spotpear-upload';
+import {translateText} from '../lib/spotpear-l10n';
+
+/**
+ * OpenBlock / SpotPear: what the link writes to the upload log, line by line in the app's language (the VM writes
+ * English; `english.json` lists its sentences).
+ * @param {string} text - one or more lines
+ * @param {string} locale - the app's language
+ * @returns {string} the text, each line the language pack has translated
+ */
+const translateLog = (text, locale) => String(text).split(/(\r?\n)/)
+    .map(part => (part === '' || /^\r?\n$/.test(part) ? part : translateText(part, locale)))
+    .join('');
 
 const messages = defineMessages({
     uploadErrorMessage: {
@@ -35,7 +47,7 @@ const messages = defineMessages({
  * @returns {object} the state's upload fields
  */
 const freshUpload = () => ({
-    stage: 'stop', sending: null, programBytes: null, sendStarted: null, result: null, cause: null
+    stage: 'stop', sending: null, programBytes: null, sendStarted: null, result: null, cause: null, warnings: []
 });
 
 const UPLOAD_TIMEOUT_TIME = 60 * 1000; // 60s
@@ -53,6 +65,7 @@ class UploadProgress extends React.Component {
             'handleStdout',
             'handleUploadError',
             'handleUploadSuccess',
+            'handleUploadWarning',
             'handleUploadTimeout',
             'handleStopAutoClose',
             'handleRetry',
@@ -76,6 +89,7 @@ class UploadProgress extends React.Component {
         this.props.vm.addListener('PERIPHERAL_UPLOAD_BYTES', this.handleBytes); // OpenBlock / SpotPear
         this.props.vm.addListener('PERIPHERAL_UPLOAD_STDOUT', this.handleStdout);
         this.props.vm.addListener('PERIPHERAL_UPLOAD_ERROR', this.handleUploadError);
+        this.props.vm.addListener('PERIPHERAL_UPLOAD_WARNING', this.handleUploadWarning); // OpenBlock / SpotPear
         this.props.vm.addListener('PERIPHERAL_CONNECTION_LOST_ERROR', this.handleConnectionLostError);
         this.props.vm.addListener('PERIPHERAL_UPLOAD_SUCCESS', this.handleUploadSuccess);
         this.props.vm.addListener('PERIPHERAL_SET_UPLOAD_ABORT_ENABLED', this.handleSetUploadAbortEnabled);
@@ -93,6 +107,7 @@ class UploadProgress extends React.Component {
         this.props.vm.removeListener('PERIPHERAL_UPLOAD_BYTES', this.handleBytes); // OpenBlock / SpotPear
         this.props.vm.removeListener('PERIPHERAL_UPLOAD_STDOUT', this.handleStdout);
         this.props.vm.removeListener('PERIPHERAL_UPLOAD_ERROR', this.handleUploadError);
+        this.props.vm.removeListener('PERIPHERAL_UPLOAD_WARNING', this.handleUploadWarning); // OpenBlock / SpotPear
         this.props.vm.removeListener('PERIPHERAL_CONNECTION_LOST_ERROR', this.handleConnectionLostError);
         this.props.vm.removeListener('PERIPHERAL_UPLOAD_SUCCESS', this.handleUploadSuccess);
         this.props.vm.removeListener('PERIPHERAL_SET_UPLOAD_ABORT_ENABLED', this.handleSetUploadAbortEnabled);
@@ -123,7 +138,7 @@ class UploadProgress extends React.Component {
     }
     handleStdout (data) {
         this.setState(prevState => ({
-            text: prevState.text + data.message
+            text: prevState.text + translateLog(data.message, this.props.intl.locale)
         }));
         if (this.scrollableRef.current) {
             this.scrollableRef.current.scrollToBottom();
@@ -170,7 +185,7 @@ class UploadProgress extends React.Component {
         // if the upload has already succeeded, ignore late errors.
         if (this.state.phase !== PHASES.success) {
             this.setState(prevState => ({
-                text: `${prevState.text + data.message}\r\n` +
+                text: `${prevState.text + translateLog(data.message, this.props.intl.locale)}\r\n` +
                     `${this.props.intl.formatMessage(messages.uploadErrorMessage)}\r\n`,
                 phase: PHASES.error,
                 cause: uploadCause(data) // OpenBlock / SpotPear
@@ -183,6 +198,15 @@ class UploadProgress extends React.Component {
             });
             clearTimeout(this.uploadTimeout);
         }
+    }
+    /**
+     * OpenBlock / SpotPear: a sentence the person should see in the dialog itself (a pack driver that did not
+     * compile went as Python source); the dialog then stays open until closed.
+     * @param {{message: string}} data - the `uploadWarning` notification's params
+     */
+    handleUploadWarning (data) {
+        const warning = translateText(data.message, this.props.intl.locale);
+        this.setState(prev => (prev.warnings.includes(warning) ? null : {warnings: prev.warnings.concat(warning)}));
     }
     handleUploadSuccess (aborted) {
         // if aborted, don't show the success alert.
@@ -203,6 +227,13 @@ class UploadProgress extends React.Component {
             this.props.onUploadSuccess();
         }
         clearInterval(this.autoCloseInterval);
+        // OpenBlock / SpotPear: a dialog with warnings waits for the person to read them.
+        if (this.state.warnings.length) {
+            this.autoCloseInterval = null;
+            this.setState({autoCloseCount: 0});
+            clearTimeout(this.uploadTimeout);
+            return;
+        }
         this.autoCloseInterval = setInterval(() => {
             const remaining = this.state.autoCloseCount - 1000;
             this.setState({autoCloseCount: remaining});
@@ -257,6 +288,7 @@ class UploadProgress extends React.Component {
                 result={this.state.result}
                 sending={this.state.sending}
                 stage={this.state.stage}
+                warnings={this.state.warnings}
                 onRetry={this.handleRetry}
             />
         );

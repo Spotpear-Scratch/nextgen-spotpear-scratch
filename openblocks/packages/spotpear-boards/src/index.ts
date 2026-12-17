@@ -139,6 +139,7 @@ export {
   packAppliesToBoard,
   validatePack,
   validatePackIndex,
+  validatePackTranslation,
 } from './validate-pack'
 export {
   engineItems,
@@ -156,6 +157,7 @@ export {
   type DeviceBlockInfo,
   type DeviceCategoryInfo,
   type DeviceMenuInfo,
+  type FirmwareAlternativeDescriptor,
   type FirmwareDescriptor,
   type LinkDescriptor,
 } from './device-info'
@@ -207,6 +209,7 @@ export {
   type PackIndex,
   type PackPeripheral,
   type PackRequires,
+  type PackTarget,
   type BoardArgument,
   type BoardArgumentType,
   type BoardBlock,
@@ -236,6 +239,7 @@ export {
   type BoardPython,
   type BoardTransport,
   type BundledBoard,
+  type FirmwareAlternative,
   type FirmwareImage,
   type HatKind,
   type PyOrderName,

@@ -6,9 +6,11 @@ import {FormattedMessage} from 'react-intl';
 
 import log from '../lib/log.js';
 import {buildPackCatalogue, selectedBoard} from '../lib/packs/catalogue';
+import {firmwareOf, nativeTarget} from '../lib/boards/firmware-abi';
 import {bundledPackRecord, fetchPacksFromUrl, registerPackInVM} from '../lib/packs/pack-loader';
 import {deleteCachedPack, putCachedPack} from '../lib/packs/pack-store';
 import {ensureOriginConfirmed, originOf} from '../lib/packs/origins';
+import {MAKECODE_SOURCE, importMakeCodeExtension, isMakeCodeUrl} from '../lib/packs/makecode-import';
 import {setDeviceData} from '../reducers/device-data';
 import {buildDeviceCatalogue} from '../lib/boards/catalogue';
 import {connect} from 'react-redux';
@@ -21,12 +23,14 @@ import {pearAddIcon as packIcon} from '../components/spotpear-branding'; // Open
  * OpenBlock / SpotPear: the pack library, what the Extensions button opens in upload mode (TODO 39). Cards for
  * the bundled packs that apply to the selected board and for the packs added this session; selecting a card adds
  * the pack to the palette (and remembers it in this browser), "Add from URL" fetches a pack or an index of packs,
- * "Remove" forgets a pack.
+ * "Remove" forgets a pack. A GitHub URL is a MakeCode extension: it is imported into a draft pack, its report is
+ * shown, and "Add as draft" adds it with source `makecode` (marked "imported, not checked").
  */
 class PackLibrary extends React.Component {
     constructor (props) {
         super(props);
         bindAll(this, [
+            'handleAddDraft',
             'handleAddFromUrl',
             'handleChangeUrl',
             'handleCloseAddPack',
@@ -42,7 +46,12 @@ class PackLibrary extends React.Component {
             url: '',
             busy: false,
             error: null,
-            notice: null
+            notice: null,
+            // a MakeCode import waiting for "Add as draft": the record and what the dialog shows of it
+            importRecord: null,
+            importResult: null,
+            // the C++ build of an import: `{stage: 'download', received, total}` or `{stage: 'build', ...}`
+            importProgress: null
         };
     }
     componentDidMount () {
@@ -84,7 +93,15 @@ class PackLibrary extends React.Component {
                 url: record.url,
                 hash: record.hash,
                 icon: record.icon,
-                driver: record.driver
+                driver: record.driver,
+                ...(record.natives && record.natives.length ? {natives: record.natives} : {}),
+                ...(record.nativeBlocks && record.nativeBlocks.length ? {nativeBlocks: record.nativeBlocks} : {}),
+                ...(record.unbuiltBlocks && record.unbuiltBlocks.length ?
+                    {unbuiltBlocks: record.unbuiltBlocks} : {}),
+                ...(record.translations && Object.keys(record.translations).length ?
+                    {translations: record.translations} : {}),
+                ...(record.targetDrivers && Object.keys(record.targetDrivers).length ?
+                    {targetDrivers: record.targetDrivers} : {})
             };
         return (remember ? putCachedPack(stored) : Promise.resolve()).then(() => {
             const device = vm.runtime.getDevice();
@@ -132,14 +149,88 @@ class PackLibrary extends React.Component {
         this.setState({addPackVisible: true, error: null});
     }
     handleCloseAddPack () {
-        this.setState({addPackVisible: false});
+        this.setState({addPackVisible: false, importRecord: null, importResult: null});
     }
     handleChangeUrl (url) {
-        this.setState({url, error: null});
+        this.setState({url, error: null, importRecord: null, importResult: null});
+    }
+    importFromMakeCode (url) {
+        this.setState({busy: true, error: null, importRecord: null, importResult: null, importProgress: null});
+        const vm = this.props.vm;
+        const board = selectedBoard(vm);
+        importMakeCodeExtension(url, {
+            board,
+            target: nativeTarget(board, board ? firmwareOf(vm, board.id) : null),
+            onProgress: progress => {
+                if (!this.unmounted) this.setState({importProgress: progress});
+            }
+        })
+            .then(({record, report, fetched, native, requests, dependencies}) => {
+                if (this.unmounted) return;
+                this.setState({
+                    busy: false,
+                    importProgress: null,
+                    importRecord: record,
+                    importDependencies: dependencies.map(dependency => dependency.record),
+                    importResult: {
+                        report,
+                        native,
+                        requests,
+                        rateLimit: fetched.rateLimit,
+                        dependencies: dependencies.map(dependency => ({
+                            name: dependency.record.pack.name,
+                            id: dependency.record.id,
+                            report: dependency.report,
+                            native: dependency.native
+                        }))
+                    }
+                });
+            })
+            .catch(err => {
+                log.warn('Importing a MakeCode extension failed', err);
+                if (this.unmounted) return;
+                this.setState({busy: false, importProgress: null, error: err.message || String(err)});
+            });
+    }
+    handleAddDraft () {
+        const record = this.state.importRecord;
+        if (!record) return;
+        const vm = this.props.vm;
+        // The extensions it depends on first, each a draft of its own. Importing the same extension again
+        // replaces the earlier drafts.
+        const records = (this.state.importDependencies || []).concat(record);
+        records.forEach(each => {
+            const existing = vm.runtime.packs.get(each.id);
+            if (existing && existing.source === MAKECODE_SOURCE) vm.removeBlockPack(each.id);
+        });
+        this.setState({busy: true, error: null});
+        records.reduce((chain, each) => chain.then(() => this.addRecord(each)), Promise.resolve())
+            .then(() => {
+                if (this.unmounted) return;
+                this.setState({busy: false, addPackVisible: false, url: '', importRecord: null, importResult: null});
+                this.refresh(
+                    <FormattedMessage
+                        defaultMessage="Added {name} as a draft: nobody has checked it yet."
+                        description="Notice after a MakeCode extension was added as a draft pack"
+                        id="gui.packLibrary.makecode.added"
+                        values={{name: record.pack.name}}
+                    />
+                );
+            })
+            .catch(err => {
+                log.warn('Adding the MakeCode draft failed', err);
+                if (this.unmounted) return;
+                this.setState({busy: false, error: err.message || String(err)});
+                this.refresh();
+            });
     }
     handleSubmitUrl () {
         const url = this.state.url.trim();
         if (!url) return;
+        if (isMakeCodeUrl(url)) {
+            this.importFromMakeCode(url);
+            return;
+        }
         this.setState({busy: true, error: null});
         fetchPacksFromUrl(url)
             .then(({name, packs}) => ensureOriginConfirmed(originOf(url), name, this.props.confirm)
@@ -175,7 +266,11 @@ class PackLibrary extends React.Component {
                     <AddPackModal
                         busy={this.state.busy}
                         error={this.state.error}
+                        importProgress={this.state.importProgress}
+                        importResult={this.state.importResult}
+                        makecode={isMakeCodeUrl(this.state.url)}
                         url={this.state.url}
+                        onAddDraft={this.handleAddDraft}
                         onChangeUrl={this.handleChangeUrl}
                         onRequestClose={this.handleCloseAddPack}
                         onSubmit={this.handleSubmitUrl}

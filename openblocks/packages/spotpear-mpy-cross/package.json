@@ -1,0 +1,47 @@
+{
+  "name": "@spotpear/mpy-cross",
+  "version": "0.1.0",
+  "description": "MicroPython's mpy-cross compiled to WebAssembly: Python source to .mpy files in the browser, for MicroPython 1.18 (micro:bit) and 1.24 (SpotPear ESP32 boards)",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "wasm"
+  ],
+  "scripts": {
+    "build": "tsc && vite build",
+    "build:wasm": "scripts/build-wasm.sh",
+    "check:wasm": "cd wasm && sha256sum -c SHA256SUMS",
+    "clean": "rimraf dist",
+    "fixtures": "node scripts/make-fixtures.mjs",
+    "format": "prettier --write . && eslint --fix",
+    "lint": "eslint && prettier --check .",
+    "prepublishOnly": "echo \"Please publish through CI only.\" && exit 1",
+    "test": "vitest run"
+  },
+  "overrides": {
+    "vite": "npm:rolldown-vite@7.3.1"
+  },
+  "devDependencies": {
+    "eslint": "9.39.5",
+    "eslint-config-scratch": "14.1.65",
+    "globals": "16.5.0",
+    "prettier": "3.9.6",
+    "rimraf": "6.1.2",
+    "typescript": "5.9.3",
+    "unplugin-dts": "1.1.0",
+    "vite": "npm:rolldown-vite@7.3.1",
+    "vitest": "4.1.11"
+  }
+}

@@ -210,7 +210,8 @@ function hatBody(block: Block, gen: PythonGenerator): string {
 }
 
 function hatHandler(hat: BoardBlock, spec: BoardHatPython, options: DefineBoardBlocksOptions): PythonBlockHandler {
-  const imports = spec.imports ?? options.python?.imports
+  // A hat's own imports come on top of the board's: the script under it uses the board's API too.
+  const imports = [...(options.python?.imports ?? []), ...(spec.imports ?? [])]
   const items = itemMaps(hat, null)
   if (spec.kind === 'begin') {
     const preamble = spec.preamble ?? options.python?.setup ?? ''

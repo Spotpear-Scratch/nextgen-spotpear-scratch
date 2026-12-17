@@ -412,6 +412,13 @@ class Runtime extends EventEmitter {
         this.packs = new PackRegistry();
 
         /**
+         * OpenBlock / SpotPear: compiles a pack driver to a `.mpy` file for the board (devices/compiled-modules.js);
+         * the editor sets it (`vm.setModuleCompiler`), null sends drivers as Python source.
+         * @type {?function(string, object): Promise<?{mpy: Uint8Array}>}
+         */
+        this.moduleCompiler = null;
+
+        /**
          * OpenBlock / SpotPear: the project's wiring diagram (see devices/wiring), or null when it has none.
          * @type {?object}
          */
@@ -880,6 +887,15 @@ class Runtime extends EventEmitter {
      */
     static get PERIPHERAL_UPLOAD_ERROR () {
         return 'PERIPHERAL_UPLOAD_ERROR';
+    }
+
+    /**
+     * OpenBlock / SpotPear: something the person should know about an upload that still goes on (a pack driver
+     * that could not be compiled is sent as Python source): `{message, file, kind, line}`.
+     * @const {string}
+     */
+    static get PERIPHERAL_UPLOAD_WARNING () {
+        return 'PERIPHERAL_UPLOAD_WARNING';
     }
 
     /**
@@ -2033,11 +2049,12 @@ class Runtime extends EventEmitter {
      * Upload the realtime firmware to the device's connected peripheral.
      * @param {string} extensionId - the id of the device.
      * @param {?object} [files] - images the user chose (file name -> bytes); OpenBlock / SpotPear flash fallback
+     * @param {?object} [firmware] - another firmware of the board's manifest to install (`firmware.alternatives`)
      */
-    uploadFirmwareToPeripheral (extensionId, files = null) {
+    uploadFirmwareToPeripheral (extensionId, files = null, firmware = null) {
         extensionId = this.analysisRealDeviceId(extensionId);
         if (this.peripheralExtensions[extensionId]) {
-            this.peripheralExtensions[extensionId].uploadFirmware(files);
+            this.peripheralExtensions[extensionId].uploadFirmware(files, firmware);
         }
     }
 

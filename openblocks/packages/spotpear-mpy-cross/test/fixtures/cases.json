@@ -1,0 +1,310 @@
+[
+  {
+    "name": "ir_py.1.18",
+    "src": "ir_py.py",
+    "options": {
+      "micropython": "1.18"
+    }
+  },
+  {
+    "name": "pybit.1.18",
+    "src": "pybit.py",
+    "options": {
+      "micropython": "1.18"
+    }
+  },
+  {
+    "name": "spotpear_draw.1.18",
+    "src": "spotpear_draw.py",
+    "options": {
+      "micropython": "1.18"
+    }
+  },
+  {
+    "name": "spotpear_engines.1.18",
+    "src": "spotpear_engines.py",
+    "options": {
+      "micropython": "1.18"
+    }
+  },
+  {
+    "name": "spotpear_sound.1.18",
+    "src": "spotpear_sound.py",
+    "options": {
+      "micropython": "1.18"
+    }
+  },
+  {
+    "name": "spotpear_sprites.1.18",
+    "src": "spotpear_sprites.py",
+    "options": {
+      "micropython": "1.18"
+    }
+  },
+  {
+    "name": "ir_py.1.18.armv7em",
+    "src": "ir_py.py",
+    "options": {
+      "micropython": "1.18",
+      "march": "armv7em"
+    }
+  },
+  {
+    "name": "ir_viper.1.18.armv7em",
+    "src": "ir_viper.py",
+    "options": {
+      "micropython": "1.18",
+      "march": "armv7em"
+    }
+  },
+  {
+    "name": "ir_py.1.18.armv7em.native",
+    "src": "ir_py.py",
+    "options": {
+      "micropython": "1.18",
+      "march": "armv7em",
+      "emit": "native"
+    }
+  },
+  {
+    "name": "constants.1.18.armv7em",
+    "src": "constants.py",
+    "options": {
+      "micropython": "1.18",
+      "march": "armv7em"
+    }
+  },
+  {
+    "name": "constants.1.18.armv7em.native",
+    "src": "constants.py",
+    "options": {
+      "micropython": "1.18",
+      "march": "armv7em",
+      "emit": "native"
+    }
+  },
+  {
+    "name": "spotpear_engines.1.18.armv7em.native.O2",
+    "src": "spotpear_engines.py",
+    "options": {
+      "micropython": "1.18",
+      "march": "armv7em",
+      "emit": "native",
+      "optimize": 2
+    }
+  },
+  {
+    "name": "spotpear_sprites.1.18.O3",
+    "src": "spotpear_sprites.py",
+    "options": {
+      "micropython": "1.18",
+      "optimize": 3
+    }
+  },
+  {
+    "name": "ir_py.1.24",
+    "src": "ir_py.py",
+    "options": {
+      "micropython": "1.24"
+    }
+  },
+  {
+    "name": "pybit.1.24",
+    "src": "pybit.py",
+    "options": {
+      "micropython": "1.24"
+    }
+  },
+  {
+    "name": "spotpear_draw.1.24",
+    "src": "spotpear_draw.py",
+    "options": {
+      "micropython": "1.24"
+    }
+  },
+  {
+    "name": "spotpear_engines.1.24",
+    "src": "spotpear_engines.py",
+    "options": {
+      "micropython": "1.24"
+    }
+  },
+  {
+    "name": "spotpear_sound.1.24",
+    "src": "spotpear_sound.py",
+    "options": {
+      "micropython": "1.24"
+    }
+  },
+  {
+    "name": "spotpear_sprites.1.24",
+    "src": "spotpear_sprites.py",
+    "options": {
+      "micropython": "1.24"
+    }
+  },
+  {
+    "name": "ir_viper.1.24.rv32imc",
+    "src": "ir_viper.py",
+    "options": {
+      "micropython": "1.24",
+      "march": "rv32imc"
+    }
+  },
+  {
+    "name": "ir_py.1.24.rv32imc.native",
+    "src": "ir_py.py",
+    "options": {
+      "micropython": "1.24",
+      "march": "rv32imc",
+      "emit": "native"
+    }
+  },
+  {
+    "name": "constants.1.24.rv32imc",
+    "src": "constants.py",
+    "options": {
+      "micropython": "1.24",
+      "march": "rv32imc"
+    }
+  },
+  {
+    "name": "constants.1.24.rv32imc.native",
+    "src": "constants.py",
+    "options": {
+      "micropython": "1.24",
+      "march": "rv32imc",
+      "emit": "native"
+    }
+  },
+  {
+    "name": "spotpear_engines.1.24.rv32imc.native",
+    "src": "spotpear_engines.py",
+    "options": {
+      "micropython": "1.24",
+      "march": "rv32imc",
+      "emit": "native"
+    }
+  },
+  {
+    "name": "ir_viper.1.24.xtensawin",
+    "src": "ir_viper.py",
+    "options": {
+      "micropython": "1.24",
+      "march": "xtensawin"
+    }
+  },
+  {
+    "name": "ir_py.1.24.xtensawin.native",
+    "src": "ir_py.py",
+    "options": {
+      "micropython": "1.24",
+      "march": "xtensawin",
+      "emit": "native"
+    }
+  },
+  {
+    "name": "constants.1.24.xtensawin",
+    "src": "constants.py",
+    "options": {
+      "micropython": "1.24",
+      "march": "xtensawin"
+    }
+  },
+  {
+    "name": "constants.1.24.xtensawin.native",
+    "src": "constants.py",
+    "options": {
+      "micropython": "1.24",
+      "march": "xtensawin",
+      "emit": "native"
+    }
+  },
+  {
+    "name": "spotpear_engines.1.24.xtensawin.native",
+    "src": "spotpear_engines.py",
+    "options": {
+      "micropython": "1.24",
+      "march": "xtensawin",
+      "emit": "native"
+    }
+  },
+  {
+    "name": "pybit.1.24.xtensawin.viper",
+    "src": "pybit.py",
+    "options": {
+      "micropython": "1.24",
+      "march": "xtensawin",
+      "emit": "viper"
+    }
+  },
+  {
+    "name": "spotpear_sprites.1.24.O3",
+    "src": "spotpear_sprites.py",
+    "options": {
+      "micropython": "1.24",
+      "optimize": 3
+    }
+  },
+  {
+    "name": "ir_py.1.24.lib_ir_py",
+    "src": "ir_py.py",
+    "options": {
+      "micropython": "1.24",
+      "file": "lib/ir.py"
+    }
+  },
+  {
+    "name": "syntax_error.1.18",
+    "src": "syntax_error.py",
+    "options": {
+      "micropython": "1.18"
+    }
+  },
+  {
+    "name": "indent_error.1.18",
+    "src": "indent_error.py",
+    "options": {
+      "micropython": "1.18"
+    }
+  },
+  {
+    "name": "syntax_error.1.24",
+    "src": "syntax_error.py",
+    "options": {
+      "micropython": "1.24"
+    }
+  },
+  {
+    "name": "indent_error.1.24",
+    "src": "indent_error.py",
+    "options": {
+      "micropython": "1.24"
+    }
+  },
+  {
+    "name": "constants.1.24",
+    "src": "constants.py",
+    "options": {
+      "micropython": "1.24"
+    }
+  },
+  {
+    "name": "ir_py.1.18.armv7em.viper",
+    "src": "ir_py.py",
+    "options": {
+      "micropython": "1.18",
+      "march": "armv7em",
+      "emit": "viper"
+    }
+  },
+  {
+    "name": "ir_py.1.24.rv32imc.viper",
+    "src": "ir_py.py",
+    "options": {
+      "micropython": "1.24",
+      "march": "rv32imc",
+      "emit": "viper"
+    }
+  }
+]

@@ -1,0 +1,45 @@
+{
+  "name": "@spotpear/native-build",
+  "version": "0.1.0",
+  "description": "Builds a MakeCode extension's C++ into a MicroPython native module (.mpy) for the micro:bit V2, in the browser or in Node: the //% glue, clang (WebAssembly) against the CODAL headers, and MicroPython's mpy_ld linker ported to TypeScript",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "firmware"
+  ],
+  "scripts": {
+    "build": "tsc && vite build",
+    "clean": "rimraf dist",
+    "format": "prettier --write . && eslint --fix",
+    "lint": "eslint && prettier --check .",
+    "prepublishOnly": "echo \"Please publish through CI only.\" && exit 1",
+    "test": "vitest run"
+  },
+  "overrides": {
+    "vite": "npm:rolldown-vite@7.3.1"
+  },
+  "dependencies": {
+    "@bjorn3/browser_wasi_shim": "0.4.2"
+  },
+  "devDependencies": {
+    "eslint": "9.39.5",
+    "eslint-config-scratch": "14.1.65",
+    "prettier": "3.9.6",
+    "rimraf": "6.1.2",
+    "typescript": "5.9.3",
+    "unplugin-dts": "1.1.0",
+    "vite": "npm:rolldown-vite@7.3.1",
+    "vitest": "4.1.11"
+  }
+}

@@ -11,6 +11,7 @@ import {DeviceType} from '../device';
 import {deviceExtras, unselectDevice} from '../libraries/devices/index.jsx';
 import {registerCachedBoards} from './board-loader';
 import {applyStoredVariants, rememberVariants} from './variants';
+import {rememberBoardFirmware} from './firmware-abi';
 
 /**
  * @param {object} board - a registry entry from `vm.runtime.boards`
@@ -145,6 +146,8 @@ const loadDeviceCatalogue = vm => (registeredBoards(vm).length ? registerCachedB
     // The version chosen for a board with several (the micro:bit V1 or V2) is in force before anything reads it.
     .then(() => {
         rememberVariants(vm);
+        // what each board's firmware says, for building the C++ of MakeCode extensions for it
+        rememberBoardFirmware(vm);
         return applyStoredVariants(vm);
     })
     .catch(() => [])
