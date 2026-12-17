@@ -17,3 +17,8 @@ CONFIG_ESP32S3_DATA_CACHE_LINE_64B=y
 
 # BLE device name seen before ble_serial.py renames the advertisement
 CONFIG_BT_NIMBLE_SVC_GAP_DEVICE_NAME="SpotPear"
+
+# No build time in the images (the app's and the bootloader's description structures): a published image must not
+# carry the clock time it was built at. MicroPython's banner keeps its build date (MICROPY_BUILD_DATE, a date only).
+CONFIG_APP_COMPILE_TIME_DATE=n
+CONFIG_BOOTLOADER_COMPILE_TIME_DATE=n

@@ -203,3 +203,64 @@ def test_manifests_sharing_the_images_follow(tmp_path):
     assert [i["url"] for i in fw["images"]] == ["../board/" + i["url"] for i in main["images"]]
     assert [i["sha256"] for i in fw["images"]] == [i["sha256"] for i in main["images"]]
 
+
+
+def make_bundle(path, mtime=0, gzip_mtime=0):
+    """A header bundle the way make-esp.ts writes one: tar entries of mtime 0, gzip header without time or name."""
+    import gzip
+    import io
+    import tarfile
+    raw = io.BytesIO()
+    with tarfile.open(fileobj=raw, mode="w", format=tarfile.USTAR_FORMAT) as tar:
+        data = b"#define X 1\n"
+        info = tarfile.TarInfo("fw/py/x.h")
+        info.size, info.mtime = len(data), mtime
+        tar.addfile(info, io.BytesIO(data))
+    with open(path, "wb") as f:
+        with gzip.GzipFile(filename="", fileobj=f, mode="wb", mtime=gzip_mtime) as gz:
+            gz.write(raw.getvalue())
+    return path
+
+
+def test_header_bundle_staged_next_to_the_images(tmp_path, capsys):
+    b = make_build(tmp_path, "abc1234567")
+    bundle = make_bundle(tmp_path / "spotpear-esp32c3-abi1.headers.tar.gz")
+    manifest = make_manifest(tmp_path)
+    assert run_stage(tmp_path, b, manifest=manifest, previous=tmp_path / "staged",
+                     extra=["--headers", str(bundle)]) == 0
+    folder = tmp_path / "board" / "firmware" / "abc1234567"
+    assert (folder / "spotpear-esp32c3-abi1.headers.tar.gz").read_bytes() == bundle.read_bytes()
+    fw = json.loads((folder / "firmware.json").read_text())
+    assert fw["headers"] == {"file": "spotpear-esp32c3-abi1.headers.tar.gz", "size": bundle.stat().st_size,
+                             "sha256": hashlib.sha256(bundle.read_bytes()).hexdigest()}
+    # the manifest's images stay the flashable ones
+    assert [i["name"] for i in json.loads(manifest.read_text())["firmware"]["images"]] == [
+        "bootloader", "partitionTable", "app"]
+    assert "spotpear-esp32c3-abi1.headers.tar.gz" in capsys.readouterr().out
+
+
+def test_without_headers_firmware_json_names_none(tmp_path):
+    b = make_build(tmp_path, "abc1234567")
+    assert run_stage(tmp_path, b, previous=tmp_path / "staged") == 0
+    fw = json.loads((tmp_path / "board" / "firmware" / "abc1234567" / "firmware.json").read_text())
+    assert "headers" not in fw
+
+
+@pytest.mark.parametrize("mtime, gzip_mtime, said", [(1797487200, 0, "fw/py/x.h: 1797487200"),
+                                                      (0, 1797487200, "gzip header: 1797487200")])
+def test_a_header_bundle_with_file_times_is_refused(tmp_path, capsys, mtime, gzip_mtime, said):
+    b = make_build(tmp_path, "abc1234567")
+    bundle = make_bundle(tmp_path / "spotpear-esp32c3-abi1.headers.tar.gz", mtime, gzip_mtime)
+    assert run_stage(tmp_path, b, previous=tmp_path / "staged", extra=["--headers", str(bundle)]) == 1
+    err = capsys.readouterr().err
+    assert "carries file times" in err and said in err
+    assert not (tmp_path / "board" / "firmware").exists()  # refused before anything is copied
+
+
+def test_a_missing_or_broken_header_bundle_is_refused(tmp_path, capsys):
+    b = make_build(tmp_path, "abc1234567")
+    assert run_stage(tmp_path, b, extra=["--headers", str(tmp_path / "none.tar.gz")]) == 1
+    assert "run make headers-SPOTPEARC3 first" in capsys.readouterr().err
+    (tmp_path / "bad.tar.gz").write_bytes(b"not gzip")
+    assert run_stage(tmp_path, b, extra=["--headers", str(tmp_path / "bad.tar.gz")]) == 1
+    assert "not a .tar.gz" in capsys.readouterr().err

@@ -10,17 +10,22 @@ copies bootloader.bin, partition-table.bin and micropython.bin, and writes a des
 
 With --api/--api-dest the board's api.json (tools/gen_api.py) is copied next to the manifest and
 --manifest gets firmware.version, firmware.apiVersion, the flash settings and firmware.images.
+With --headers the firmware's header bundle (the .tar.gz the editor compiles MakeCode extension C++ against,
+`make headers-<BOARD>`) goes next to the images and firmware.json names it (`headers`: file, size, sha256); a
+bundle whose gzip header or tar entries carry a file time is refused (a published file carries no clock time).
 Existing files in the destination are overwritten; nothing is deleted: images of another version
 are moved to --previous-dir/previous-<version>/ (default board-firmware/.staged/<board>/, ignored
 by git) so the boards package never accumulates old images.
 """
 import argparse
+import gzip
 import hashlib
 import json
 import re
 import os
 import shutil
 import sys
+import tarfile
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -52,6 +57,28 @@ def embedded_build_date(path: str):
         data = f.read()
     m = re.search(rb"v\d+\.\d+\.\d+[^\s\x00]* on (20\d\d-\d\d-\d\d)", data)
     return m.group(1).decode("ascii") if m else None
+
+
+def bundle_times(path: str):
+    """The file times a .tar.gz carries: the gzip header's MTIME and every tar entry's mtime that is not 0, as
+    a list of "where: time" strings (empty for a bundle made with mtime 0 and gzip -n)."""
+    with open(path, "rb") as f:
+        head = f.read(10)
+    if head[:2] != b"\x1f\x8b":
+        raise ValueError(f"{path} is not a gzip file")
+    found = []
+    mtime = int.from_bytes(head[4:8], "little")
+    if mtime:
+        found.append(f"gzip header: {mtime}")
+    if head[3] & 0x08:
+        found.append("gzip header: a file name")
+    with tarfile.open(path, "r:gz") as tar:
+        for member in tar:
+            if member.mtime:
+                found.append(f"{member.name}: {member.mtime}")
+            if member.pax_headers:
+                found.append(f"{member.name}: pax header {sorted(member.pax_headers)}")
+    return found
 
 
 PRINT_WIDTH = 120  # prettier's printWidth in the boards package
@@ -140,10 +167,25 @@ def main() -> int:
                     help="a manifest.json that reuses these images (repeatable): its firmware section follows")
     ap.add_argument("--previous-dir", help="where images of another version are moved aside "
                     "(default board-firmware/.staged/<board>)")
+    ap.add_argument("--headers", help="the firmware's header bundle (.headers.tar.gz): staged next to the images "
+                    "and named in firmware.json")
     a = ap.parse_args()
     if a.api and not a.api_dest:
         print("--api needs --api-dest", file=sys.stderr)
         return 2
+    if a.headers:
+        if not os.path.isfile(a.headers):
+            print(f"missing {a.headers}: run make headers-{a.board} first", file=sys.stderr)
+            return 1
+        try:
+            times = bundle_times(a.headers)
+        except (ValueError, OSError, tarfile.TarError, EOFError, gzip.BadGzipFile) as e:
+            print(f"{a.headers}: not a .tar.gz ({e})", file=sys.stderr)
+            return 1
+        if times:
+            print(f"{a.headers} carries file times (make it with tar entries of mtime 0 and gzip -n): "
+                  + ", ".join(times[:5]) + (" ..." if len(times) > 5 else ""), file=sys.stderr)
+            return 1
 
     # The descriptor must carry the version string embedded in micropython.bin (the editor
     # compares it with the board's banner), which is the HEAD at build time; warn if HEAD moved.
@@ -224,6 +266,12 @@ def main() -> int:
         images.append({"name": name, "addr": addr_of[os.path.normpath(rel)],
                        "url": f"{a.url_prefix}/{version}/{name}", "size": os.path.getsize(src), "sha256": digest})
     images.sort(key=lambda im: im["addr"])
+    headers = None
+    if a.headers:
+        name = os.path.basename(a.headers)
+        shutil.copyfile(a.headers, os.path.join(version_dir, name))
+        with open(a.headers, "rb") as f:
+            headers = {"file": name, "size": os.path.getsize(a.headers), "sha256": hashlib.sha256(f.read()).hexdigest()}
 
     desc = {
         "version": version,
@@ -235,8 +283,9 @@ def main() -> int:
         "flashMode": settings["flash_mode"],
         "flashFreq": settings["flash_freq"],
         "images": images,
+        "headers": headers,
     }
-    for key in ("apiVersion", "built"):
+    for key in ("apiVersion", "built", "headers"):
         if desc[key] is None:
             del desc[key]
     with open(os.path.join(version_dir, "firmware.json"), "w") as f:
@@ -244,6 +293,8 @@ def main() -> int:
         f.write("\n")
     for im in images:
         print(f"  0x{im['addr']:06x}  {im['size']:>8}  {version_dir}/{im['name']}")
+    if headers:
+        print(f"  {headers['size']:>18}  {version_dir}/{headers['file']}")
     if a.api:
         os.makedirs(os.path.dirname(os.path.abspath(a.api_dest)), exist_ok=True)
         shutil.copyfile(a.api, a.api_dest)

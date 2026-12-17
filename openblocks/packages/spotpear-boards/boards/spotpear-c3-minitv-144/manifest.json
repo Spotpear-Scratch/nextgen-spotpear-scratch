@@ -22,7 +22,7 @@
     "recovery": ["reset-pulse", "reacquire"]
   },
   "firmware": {
-    "version": "4e19a2042b",
+    "version": "3c7260c556",
     "chip": "esp32c3",
     "flashSize": "16MB",
     "flashFreq": "80m",
@@ -30,29 +30,29 @@
       {
         "name": "bootloader",
         "addr": "0x0",
-        "url": "firmware/4e19a2042b/bootloader.bin",
+        "url": "firmware/3c7260c556/bootloader.bin",
         "size": 17568,
-        "sha256": "f8ce012778c845ed3badd6eab529bfdd8510dac4f86dcfab486b81c799ad28f1"
+        "sha256": "6f3eef36f516a03e7be5d6ef7046d1defd32b0f9aac2fcc7bbfb08c5be5fa995"
       },
       {
         "name": "partitionTable",
         "addr": "0x8000",
-        "url": "firmware/4e19a2042b/partition-table.bin",
+        "url": "firmware/3c7260c556/partition-table.bin",
         "size": 3072,
         "sha256": "b19931a704dc157dfcc3b0649acf6ec018db1d93bd1192e370e40f26cb5fb277"
       },
       {
         "name": "app",
         "addr": "0x10000",
-        "url": "firmware/4e19a2042b/micropython.bin",
-        "size": 2779984,
-        "sha256": "8fbd8def3b1bed2761f459b89872ac5e1a168aba552698f2c150e55f542b4e92"
+        "url": "firmware/3c7260c556/micropython.bin",
+        "size": 2826048,
+        "sha256": "b7f1b4d11989a1725de45a257b37295fcc4ce8dad065659404beb532c7e7f89d"
       }
     ],
     "apiVersion": "1.9.0",
     "flashMode": "dio",
     "built": "2026-12-17",
-    "release": "fw-spotpear-c3-minitv-144-1.9.0-4e19a2042b"
+    "release": "fw-spotpear-c3-minitv-144-1.9.0-3c7260c556"
   },
   "blocks": "blocks.json",
   "blocksVersion": 2,
