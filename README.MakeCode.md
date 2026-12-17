@@ -1058,7 +1058,7 @@ now and on later builds):
     That leaves 319,616 bytes free in the 3 MB factory partition. The runtime itself is 13.4 KB
     of code, 3.7 KB of constant data, 44 bytes of data and 1,860 bytes of `.bss`. The rest is
     what the table keeps from libc, libm and libstdc++.
-  - **S3 LCD BOX:** 2,618,352 bytes (+35,312). The runtime is 10.9 KB of code and 2.3 KB of
+  - **S3 LCD BOX:** 2,618,752 bytes (+35,712). The runtime is 10.9 KB of code and 2.3 KB of
     constant data. It uses 52 bytes of data and 1,860 bytes of `.bss`.
   - **Heap:** loading the four modules of the test below took 13,952 bytes of the C3's
     MicroPython heap (160,240 free before) and about 3 KB on the BOX.
@@ -1083,13 +1083,29 @@ now and on later builds):
   - The plain-C `features1` natmod still loads.
   - After a hard reset the display draws, and IR and sen55 still answer. `spotpear_board.info()`
     is unchanged. `main.py` and `boot.py` are byte for byte as before.
-- **On the S3 LCD BOX** (image `c65a092c3f`, an earlier 186-entry table, `box-shim1.bin`,
-  sha256 `c33476ea0b18...a6f764`, ota_0):
+- **On the S3 LCD BOX** (image `f78ac7c4e1` with the 190-entry table, `box-shim2.bin`, sha256
+  `07a76f034d4d...609812`, flashed to the running ota_0 slot; the 19 files on the board are
+  unchanged):
+  - `spotpear_abi` reports 1, 190, `xtensawin`.
   - The same IR, P0 and ds18b20 results as on the C3.
   - sen55 after `spotpear_engines.enable_i2c(1, 3, 4)`: `nan`, "Device Status Error". The BOX
     has no default I2C: without that call, `uBit.i2c` raises "I2C #1 is not enabled".
-  - `features1` loads, and the display, the IR and the sound all work.
-  - About 8.05 MB of heap is free.
+  - A probe that uses the last entries of the table answers 351 and 4, as expected:
+    `strspn`, `strcspn` and `strpbrk` give 351, and `strtok` counts 4 tokens.
+  - `features1` loads. The display, the IR and the sound all work.
+  - The modules took 4,016 bytes of heap, and 8.08 MB was free after the display was set up.
+- **In the editor** (the dev server, headless Chromium, the Pybit from the importer's fixtures):
+  - With the C3 selected and last seen with SpotPear ESP ABI 1, the import builds
+    `pybit_infrared.mpy` in the browser in 1.4 s. It is 1,284 bytes, byte for byte the module
+    tested on the C3. The report says "Built in your browser for this board (ESP32C3, SpotPear
+    ESP ABI 1)". The draft's `natives` entry names the board and `rv32imc`.
+  - On the BOX the module is 1,068 bytes, for ESP32S3 and `xtensawin`.
+  - The IR blocks are ✓. `irCallBack`, `sonar` and `trackbitStateValue` stay ✗ because they
+    use fixed micro:bit pins.
+  - Uploading to a fake C3 that states the ABI writes `/lib/mc_pybit.py`,
+    `/lib/pybit_infrared.mpy` and `main.py`.
+  - A fake C3 on an older firmware gets "Not built: ... your board runs an older firmware" and
+    no module, and the IR blocks that do not need C++ still upload.
 
 ### 6.4 Files and how to run them
 

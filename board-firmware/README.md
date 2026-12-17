@@ -173,7 +173,7 @@ The runtime's cost:
 - **C3:** the application grows from 2,779,984 to 2,826,112 bytes, leaving 319,616 free in the 3 MB partition.
   The runtime is 13.4 KB of code and 3.7 KB of constant data, with 1.9 KB of RAM. The rest is the libc, libm and
   libstdc++ functions the table keeps.
-- **S3 LCD BOX:** 2,583,040 → 2,618,352 bytes.
+- **S3 LCD BOX:** 2,583,040 → 2,618,752 bytes.
 
 Behaviour on the boards:
 - The micro:bit's pin Pn is `spotpear.PIN_MAP[n]`, looked up once per pin until a soft reset.
