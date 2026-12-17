@@ -1,0 +1,8 @@
+{
+  "tag": "toolchain-clang-wasm-riscv-22.1.0-1",
+  "backend": "riscv",
+  "llvm": "22.1.0",
+  "file": "clang.wasm.gz",
+  "size": 19254765,
+  "sha256": "93228f1c10be4a6d3f21476264e9e9b4d989aaa5aa3d97933a570b84ed25c006"
+}

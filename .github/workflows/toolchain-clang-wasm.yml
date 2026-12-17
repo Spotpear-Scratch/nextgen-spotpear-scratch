@@ -6,6 +6,7 @@ name: toolchain-clang-wasm
 #   arm     toolchain-clang-wasm-<llvm version>-<n>, pinned in toolchain/clang-wasm.json (micro:bit, MakeCode C++)
 #   xtensa  toolchain-clang-wasm-xtensa-<llvm version>-<n>, pinned in toolchain/clang-wasm-xtensa.json (ESP32-S3,
 #           Espressif's LLVM)
+#   riscv   toolchain-clang-wasm-riscv-<llvm version>-<n>, pinned in toolchain/clang-wasm-riscv.json (ESP32-C3)
 # The pin is not committed: once the release exists, copy its clang-wasm.json to the pin file, and the site
 # deploys (deploy.yml, test-site.yml) put that release's clang.wasm.gz onto the site.
 # Run by hand only; it takes about two hours on a GitHub runner.
@@ -14,10 +15,10 @@ on:
   workflow_dispatch:
     inputs:
       backend:
-        description: the back end (arm for the micro:bit, xtensa for the ESP32-S3)
+        description: the back end (arm for the micro:bit, xtensa for the ESP32-S3, riscv for the ESP32-C3)
         required: true
         type: choice
-        options: [arm, xtensa]
+        options: [arm, xtensa, riscv]
         default: arm
       build:
         description: the build number <n> of the release tag (1 for a new LLVM version)
@@ -47,6 +48,11 @@ jobs:
             tag=toolchain-clang-wasm-xtensa-$llvm-$BUILD
             echo "PIN=toolchain/clang-wasm-xtensa.json" >> "$GITHUB_ENV"
             echo "WHAT=Espressif's LLVM, Xtensa back end for the ESP32-S3" >> "$GITHUB_ENV"
+          elif [ "$BACKEND" = riscv ]; then
+            llvm=$(sed -n 's/^  # The same commit as the ARM build: LLVM \([0-9.]*\)\.$/\1/p' tools/makecode-import/clang-wasm/build.sh)
+            tag=toolchain-clang-wasm-riscv-$llvm-$BUILD
+            echo "PIN=toolchain/clang-wasm-riscv.json" >> "$GITHUB_ENV"
+            echo "WHAT=LLVM, RISC-V back end for the ESP32-C3" >> "$GITHUB_ENV"
           else
             llvm=$(sed -n 's/^  # The commit YoWASP\/clang pins .*: LLVM \([0-9.]*\)\.$/\1/p' tools/makecode-import/clang-wasm/build.sh)
             tag=toolchain-clang-wasm-$llvm-$BUILD
