@@ -27,7 +27,8 @@ for path in sys.argv[2:]:
     cmd('f=open(%r,"wb")' % name)
     for i in range(0, len(data), 48):
         out = cmd('f.write(%r)' % data[i:i + 48])
-        if 'Error' in out:
+        # Look past the echoed line: the data itself may contain the word "Error".
+        if 'Error' in out.split('\n', 1)[1]:
             raise RuntimeError(out)
     cmd('f.close()')
     out = cmd('f=open(%r,"rb");d=f.read();f.close();print(len(d),sum(d));del d' % name)

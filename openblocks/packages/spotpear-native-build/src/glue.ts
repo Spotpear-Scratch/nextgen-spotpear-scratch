@@ -1,24 +1,62 @@
 // The generated C++ bridge and MicroPython glue for a MakeCode extension's `//%` functions
-// (tools/makecode-import/cpp/build_module.py).
+// (tools/makecode-import/cpp/build_module.py did the int-only part first).
+//
+// Types a function may take and return, and the Python types they become:
+//   int-like (int, uint8_t, ..., an enum of the extension)  int
+//   bool                                                     bool
+//   float, double                                            float
+//   String, Buffer, Action, TNumber, TValue                  str, bytes/bytearray (a bytearray
+//       argument gets the changes back; a Buffer comes back as a bytearray), any callable, number,
+//       any value: converted by the SpotPear firmware's MakeCode runtime helpers
+//       (spotpear_pxt_from_mp, spotpear_pxt_to_mp and spotpear_pxt_buffer_back, entries of its
+//       function table; tools/makecode-import/firmware/spotpear/spotpear_pxtrt.h)
+// Parameters with a default value may be left out in Python; C++ then supplies the default.
 
-const SIMPLE_TYPES: Record<string, string> = {
-  int: 'int',
-  bool: 'bool',
-  void: 'void',
-  int32_t: 'int',
-  uint32_t: 'int',
-}
+type Kind = 'int' | 'bool' | 'float' | 'void' | 'value'
+
+const INT_TYPES = new Set([
+  'int',
+  'int8_t',
+  'int16_t',
+  'int32_t',
+  'uint8_t',
+  'uint16_t',
+  'uint32_t',
+  'char',
+  'signed char',
+  'unsigned char',
+  'short',
+  'unsigned short',
+  'unsigned',
+  'unsigned int',
+  'long',
+  'unsigned long',
+  'size_t',
+])
+const FLOAT_TYPES = new Set(['float', 'double', 'NUMBER'])
+/** MakeCode's value types and the spotpear_pxt_from_mp kind each is converted with (SPOTPEAR_ARG_*). */
+const VALUE_TYPES: Record<string, number> = { TValue: 0, String: 1, Buffer: 2, Action: 3, TNumber: 4 }
+const BUFFER_KIND = 2
 
 const FUNC_RE =
   /\/\/%[^\n]*\n(?:\s*\/\/%[^\n]*\n)*\s*(?<ret>[A-Za-z_][\w:]*)\s+(?<name>[A-Za-z_]\w*)\s*\((?<args>[^)]*)\)\s*\{/g
 const NAMESPACE_RE = /\bnamespace\s+(?<ns>[A-Za-z_]\w*)\s*\{/g
+const ENUM_RE = /\benum\s+(?:class\s+|struct\s+)?(?<name>[A-Za-z_]\w*)\s*(?::\s*[\w\s]+)?\{/g
+
+export interface CppArg {
+  /** The type as written (`uint8_t`, `String`, an enum's name). */
+  type: string
+  name: string
+  /** The default value as written, when the parameter has one. */
+  default?: string
+}
 
 export interface CppFunction {
   /** The C++ namespace the function is in, if any (the last one opened before it). */
   namespace: string | null
   name: string
   returns: string
-  args: { type: string; name: string }[]
+  args: CppArg[]
   /** The function's name in the Python module. */
   python: string
 }
@@ -35,12 +73,79 @@ export function snake(name: string): string {
 }
 
 /**
+ * The enums an extension declares, whose values a //% function may take or return as an int.
+ * @param texts the extension's C++ sources and headers
+ * @returns the enum names
+ */
+export function findEnums(texts: string[]): Set<string> {
+  const names = new Set<string>()
+  for (const text of texts) for (const m of text.matchAll(ENUM_RE)) names.add(m.groups?.name ?? '')
+  return names
+}
+
+function baseType(type: string): string {
+  return type
+    .replace(/^const\s+/, '')
+    .replace(/^pxt::/, '')
+    .trim()
+}
+
+function kindOf(type: string, enums: Set<string>, isReturn: boolean): Kind | null {
+  const t = baseType(type)
+  if (t === 'void') return isReturn ? 'void' : null
+  if (t === 'bool') return 'bool'
+  if (INT_TYPES.has(t) || enums.has(t)) return 'int'
+  if (FLOAT_TYPES.has(t)) return 'float'
+  if (t in VALUE_TYPES) return 'value'
+  return null
+}
+
+/**
+ * kindOf for a type findFunctions accepted.
+ * @param type the C++ type
+ * @param enums the extension's enums
+ * @param isReturn whether it is the return type
+ * @returns its kind
+ */
+function knownKind(type: string, enums: Set<string>, isReturn: boolean): Kind {
+  const kind = kindOf(type, enums, isReturn)
+  if (kind === null) throw new Error(`glue: unsupported type ${type} in a function findFunctions accepted`)
+  return kind
+}
+
+const C_TYPES: Record<Kind, string> = { int: 'int', bool: 'bool', float: 'float', void: 'void', value: 'void *' }
+
+function cType(type: string, enums: Set<string>, isReturn = false): string {
+  return C_TYPES[knownKind(type, enums, isReturn)]
+}
+
+function parseArgs(raw: string): CppArg[] {
+  const args: CppArg[] = []
+  raw = raw.trim()
+  if (!raw || raw === 'void') return args
+  for (const part of raw.split(',')) {
+    const [decl, ...rest] = part.split('=')
+    const bits = decl.trim().split(/\s+(?=[A-Za-z_]\w*$)/)
+    const arg: CppArg =
+      bits.length > 1 ? { type: bits[0].trim(), name: bits[1].trim() } : { type: bits[0].trim(), name: '' }
+    if (rest.length) arg.default = rest.join('=').trim()
+    args.push(arg)
+  }
+  return args
+}
+
+/**
  * The `//%` functions of one C++ file: those MakeCode offers to blocks and TypeScript.
  * @param file the file's name, for messages
  * @param text the C++ source
+ * @param enums the extension's enums (findEnums), taken as ints
  * @returns the functions with supported types, and the others
  */
-export function findFunctions(file: string, text: string): { found: CppFunction[]; skipped: SkippedFunction[] } {
+export function findFunctions(
+  file: string,
+  text: string,
+  enums = new Set<string>(),
+): { found: CppFunction[]; skipped: SkippedFunction[] } {
   const namespaces = [...text.matchAll(NAMESPACE_RE)].map((m) => ({ start: m.index, ns: m.groups?.ns ?? '' }))
   const found: CppFunction[] = []
   const skipped: SkippedFunction[] = []
@@ -50,16 +155,14 @@ export function findFunctions(file: string, text: string): { found: CppFunction[
     for (const n of namespaces) {
       if (n.start < m.index) namespace = n.ns
     }
-    const args: CppFunction['args'] = []
-    const raw = groups.args.trim()
-    if (raw && raw !== 'void') {
-      for (const part of raw.split(',')) {
-        const bits = part.trim().split(/\s+(?=\S+$)/)
-        args.push({ type: bits[0].trim(), name: (bits[1] ?? '').trim() })
-      }
-    }
+    const args = parseArgs(groups.args)
     const types = [groups.ret, ...args.map((a) => a.type)]
-    if (types.every((t) => t in SIMPLE_TYPES)) {
+    const supported =
+      kindOf(groups.ret, enums, true) !== null &&
+      args.every((a) => kindOf(a.type, enums, false) !== null) &&
+      // a parameter with a default is followed by others with one
+      args.every((a, i) => a.default === undefined || args.slice(i).every((b) => b.default !== undefined))
+    if (supported) {
       found.push({ namespace, name: groups.name, returns: groups.ret, args, python: snake(groups.name) })
     } else {
       skipped.push({ file, namespace, name: groups.name, types })
@@ -72,63 +175,163 @@ export function cName(module: string, fn: CppFunction): string {
   return `spotpear_${module}_${fn.python}`
 }
 
+function requiredArgs(fn: CppFunction): number {
+  const i = fn.args.findIndex((a) => a.default !== undefined)
+  return i < 0 ? fn.args.length : i
+}
+
 /**
- * bridge.cpp: includes the extension's C++ files and gives each exposed function a C name.
+ * bridge.cpp: includes the extension's C++ files and gives each exposed function a C name. Each
+ * is defined in the function's namespace, so the extension's own type names resolve.
  * @param files paths of the extension's .cpp files as the compiler sees them
  * @param module the Python module name
  * @param funcs the exposed functions
+ * @param enums the extension's enums (findEnums)
  * @returns the C++ source
  */
-export function genBridge(files: string[], module: string, funcs: CppFunction[]): string {
+export function genBridge(files: string[], module: string, funcs: CppFunction[], enums = new Set<string>()): string {
   const out = ['// Generated by @spotpear/native-build: gives each //% function a C name.', '']
   for (const f of files) out.push(`#include "${f}"`)
   out.push('')
   for (const fn of funcs) {
-    const ctype = SIMPLE_TYPES[fn.returns]
-    const params = fn.args.map((a) => `${SIMPLE_TYPES[a.type]} ${a.name}`).join(', ') || 'void'
-    const call = `${fn.namespace ? `${fn.namespace}::` : ''}${fn.name}(${fn.args.map((a) => a.name).join(', ')})`
-    const body = fn.returns === 'void' ? `${call};` : `return ${call};`
-    out.push(`extern "C" ${ctype} ${cName(module, fn)}(${params}) { ${body} }`)
+    const retKind = knownKind(fn.returns, enums, true)
+    const required = requiredArgs(fn)
+    const optional = required < fn.args.length
+    // Not the extension's own parameter names: one may hide the function or a type it names.
+    const pname = (_a: CppArg, i: number) => `a${i}`
+    const params = fn.args.map((a, i) => `${cType(a.type, enums)} ${pname(a, i)}`)
+    if (optional) params.push('int n_args')
+    const argExpr = (a: CppArg, i: number) => {
+      const kind = kindOf(a.type, enums, false)
+      if (kind === 'value') return `(${a.type})${pname(a, i)}`
+      if (enums.has(baseType(a.type))) return `static_cast<${a.type}>(${pname(a, i)})`
+      return pname(a, i)
+    }
+    const call = (n: number) => `${fn.name}(${fn.args.slice(0, n).map(argExpr).join(', ')})`
+    const ret = (n: number) => {
+      if (retKind === 'void') return `${call(n)}; return;`
+      if (retKind === 'value') return `return (void *)${call(n)};`
+      if (retKind === 'int') return `return (int)${call(n)};`
+      return `return ${call(n)};`
+    }
+    let body: string
+    if (optional) {
+      const cases = []
+      for (let n = required; n < fn.args.length; n++) cases.push(`case ${n}: ${ret(n)}`)
+      body = `switch (n_args) { ${cases.join(' ')} default: ${ret(fn.args.length)} }`
+    } else if (retKind === 'void') {
+      body = `${call(fn.args.length)};`
+    } else {
+      body = ret(fn.args.length)
+    }
+    const def = `extern "C" ${C_TYPES[retKind]} ${cName(module, fn)}(${params.join(', ') || 'void'}) { ${body} }`
+    out.push(fn.namespace ? `namespace ${fn.namespace} { ${def} }` : def)
   }
   return out.join('\n') + '\n'
 }
 
 /**
- * module.c: the MicroPython glue (py/dynruntime.h) that registers the functions.
+ * module.c: the MicroPython glue (py/dynruntime.h) that registers the functions, after running
+ * the module's static constructors (the linker puts them between __init_array_start and
+ * __init_array_end).
  * @param module the Python module name
  * @param funcs the exposed functions
+ * @param enums the extension's enums (findEnums)
  * @returns the C source
  */
-export function genGlue(module: string, funcs: CppFunction[]): string {
+export function genGlue(module: string, funcs: CppFunction[], enums = new Set<string>()): string {
   const out = [
     `// Generated by @spotpear/native-build: MicroPython glue for the ${module} native module.`,
     '#include "py/dynruntime.h"',
     '#include <stdbool.h>',
     '',
   ]
+  const usesValues = funcs.some((fn) =>
+    [fn.returns, ...fn.args.map((a) => a.type)].some((t) => kindOf(t, enums, true) === 'value'),
+  )
+  if (usesValues) {
+    out.push(
+      "// The SpotPear firmware's MakeCode runtime helpers (spotpear_pxtrt.h).",
+      'extern void *spotpear_pxt_to_mp(void *v);',
+      'extern void *spotpear_pxt_from_mp(void *obj, int kind);',
+      'extern void spotpear_pxt_buffer_back(void *obj, void *buffer);',
+      '',
+    )
+  }
   const regs: string[] = []
   for (const fn of funcs) {
     const py = fn.python
     const cfn = cName(module, fn)
-    const ctype = SIMPLE_TYPES[fn.returns]
-    const params = fn.args.map((a) => SIMPLE_TYPES[a.type]).join(', ') || 'void'
-    out.push(`extern ${ctype} ${cfn}(${params});`)
+    const retKind = knownKind(fn.returns, enums, true)
+    const kinds = fn.args.map((a) => knownKind(a.type, enums, false))
     const n = fn.args.length
-    if (n > 3) throw new Error(`${fn.name}: more than 3 arguments is not supported yet`)
-    const pyargs = Array.from({ length: n }, (_, i) => `mp_obj_t a${i}`).join(', ') || 'void'
-    const call = `${cfn}(${Array.from({ length: n }, (_, i) => `mp_obj_get_int(a${i})`).join(', ')})`
-    let body: string
-    if (fn.returns === 'void') body = `${call}; return mp_const_none;`
-    else if (fn.returns === 'bool') body = `return mp_obj_new_bool(${call});`
-    else body = `return mp_obj_new_int(${call});`
-    out.push(`STATIC mp_obj_t ${py}_py(${pyargs}) { ${body} }`)
-    out.push(`STATIC MP_DEFINE_CONST_FUN_OBJ_${n}(${py}_obj, ${py}_py);`)
+    const required = requiredArgs(fn)
+    const optional = required < n
+    const params = kinds.map((k) => C_TYPES[k])
+    if (optional) params.push('int')
+    out.push(`extern ${C_TYPES[retKind]} ${cfn}(${params.join(', ') || 'void'});`)
+    const simple = n <= 3 && !optional && !kinds.includes('value') && retKind !== 'value'
+    if (simple) {
+      // The same glue as build_module.py for int and bool functions.
+      const pyargs = Array.from({ length: n }, (_, i) => `mp_obj_t a${i}`).join(', ') || 'void'
+      const conv = (k: Kind, i: number) => (k === 'float' ? `mp_obj_get_float(a${i})` : `mp_obj_get_int(a${i})`)
+      const call = `${cfn}(${kinds.map(conv).join(', ')})`
+      let body: string
+      if (retKind === 'void') body = `${call}; return mp_const_none;`
+      else if (retKind === 'bool') body = `return mp_obj_new_bool(${call});`
+      else if (retKind === 'float') body = `return mp_obj_new_float(${call});`
+      else body = `return mp_obj_new_int(${call});`
+      out.push(`STATIC mp_obj_t ${py}_py(${pyargs}) { ${body} }`)
+      out.push(`STATIC MP_DEFINE_CONST_FUN_OBJ_${n}(${py}_obj, ${py}_py);`)
+    } else {
+      const lines = [`STATIC mp_obj_t ${py}_py(size_t n_args, const mp_obj_t *args) {`]
+      const argExprs: string[] = []
+      kinds.forEach((k, i) => {
+        const a = fn.args[i]
+        const present = i < required ? '' : `n_args > ${i} ? `
+        const absent = i < required ? '' : ` : ${k === 'value' ? 'NULL' : '0'}`
+        if (k === 'value') {
+          lines.push(
+            `    void *p${i} = ${present}spotpear_pxt_from_mp(args[${i}], ${VALUE_TYPES[baseType(a.type)]})${absent};`,
+          )
+          argExprs.push(`p${i}`)
+        } else {
+          const get = k === 'float' ? `mp_obj_get_float(args[${i}])` : `mp_obj_get_int(args[${i}])`
+          argExprs.push(`${present}${get}${absent}`)
+        }
+      })
+      if (optional) argExprs.push('n_args')
+      const call = `${cfn}(${argExprs.join(', ')})`
+      lines.push(retKind === 'void' ? `    ${call};` : `    ${C_TYPES[retKind]} r = ${call};`)
+      kinds.forEach((k, i) => {
+        if (k === 'value' && VALUE_TYPES[baseType(fn.args[i].type)] === BUFFER_KIND) {
+          lines.push(`    ${i < required ? '' : `if (n_args > ${i}) `}spotpear_pxt_buffer_back(args[${i}], p${i});`)
+        }
+      })
+      const result = {
+        void: 'mp_const_none',
+        bool: 'mp_obj_new_bool(r)',
+        int: 'mp_obj_new_int(r)',
+        float: 'mp_obj_new_float(r)',
+        value: 'spotpear_pxt_to_mp(r)',
+      }[retKind]
+      lines.push(`    return ${result};`, '}')
+      out.push(...lines)
+      out.push(`STATIC MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(${py}_obj, ${required}, ${n}, ${py}_py);`)
+    }
     out.push('')
     regs.push(`    mp_store_global(MP_QSTR_${py}, MP_OBJ_FROM_PTR(&${py}_obj));`)
   }
   out.push(
+    '// Static constructors: placed by the linker (mpy-ld.ts); none when both are the same.',
+    'extern void (*const __init_array_start[])(void);',
+    'extern void (*const __init_array_end[])(void);',
+    '',
     'mp_obj_t mpy_init(mp_obj_fun_bc_t *self, size_t n_args, size_t n_kw, mp_obj_t *args) {',
     '    MP_DYNRUNTIME_INIT_ENTRY',
+    '    for (void (*const *ctor)(void) = __init_array_start; ctor < __init_array_end; ctor++) {',
+    '        (*ctor)();',
+    '    }',
     ...regs,
     '    MP_DYNRUNTIME_INIT_EXIT',
     '}',

@@ -259,6 +259,10 @@ for (const h of readdirSync(clangHeaders).filter((f) => CLANG_HEADER.test(f))) {
 
 const raw = tar(files)
 const gz = gzipSync(raw, { level: 9 })
+// The bundle is byte-reproducible: sorted entries, fixed mode/owner/mtime in the tar, and a gzip
+// header with mtime 0 and no file name. zlib writes the build machine's OS in byte 9 (10 on
+// Windows), so it is fixed to 3 (Unix).
+gz[9] = 3
 writeFileSync(values.out, gz)
 const total = [...files.values()].reduce((n, d) => n + d.length, 0)
 console.log(`${values.out}: ${files.size} headers, ${total} bytes, ${gz.length} bytes compressed`)

@@ -3,7 +3,7 @@
 // compile both with clang against the firmware's headers, link with mpy_ld against the
 // firmware's own symbols.
 import type { Clang } from './clang.ts'
-import { findFunctions, genBridge, genGlue, type CppFunction, type SkippedFunction } from './glue.ts'
+import { findEnums, findFunctions, genBridge, genGlue, type CppFunction, type SkippedFunction } from './glue.ts'
 import { linkMpy, type ArmArch, type FunctionTable } from './mpy-ld.ts'
 import { configHeader, qstrsFromConfigHeader } from './qstr.ts'
 
@@ -45,7 +45,7 @@ export interface BuildResult {
   mpy: Uint8Array
   /** The exposed functions, with their Python names. */
   functions: CppFunction[]
-  /** Functions left out (types not supported yet) and compiler warnings. */
+  /** Functions left out (types not supported yet, or a Python name already taken) and compiler warnings. */
   warnings: string[]
   /** The generated sources, for reports and debugging. */
   sources: { bridge: string; glue: string; config: string }
@@ -77,14 +77,28 @@ export async function buildNativeModule(options: BuildOptions): Promise<BuildRes
   const cppFiles = Object.keys(cpp)
     .filter((f) => f.endsWith('.cpp'))
     .sort()
+  const enums = findEnums(Object.values(cpp))
+  const qualified = (ns: string | null, name: string) => (ns ? `${ns}::${name}` : name)
+  const warnings: string[] = []
   for (const file of cppFiles) {
-    const r = findFunctions(file, cpp[file])
-    functions.push(...r.found)
+    const r = findFunctions(file, cpp[file], enums)
+    for (const fn of r.found) {
+      // The Python module is flat: a second function with the same Python name is left out.
+      const first = functions.find((f) => f.python === fn.python)
+      if (first) {
+        warnings.push(
+          `${file}: skipped ${qualified(fn.namespace, fn.name)} (same Python name as ${qualified(first.namespace, first.name)})`,
+        )
+      } else {
+        functions.push(fn)
+      }
+    }
     skipped.push(...r.skipped)
   }
-  const warnings = skipped.map(
-    (s) =>
-      `${s.file}: skipped ${s.namespace ? `${s.namespace}::` : ''}${s.name} (types ${s.types.join(', ')} need the MakeCode helper layer)`,
+  warnings.unshift(
+    ...skipped.map(
+      (s) => `${s.file}: skipped ${qualified(s.namespace, s.name)} (types ${s.types.join(', ')}: not supported)`,
+    ),
   )
   if (!functions.length) throw new BuildError('no //% functions with supported types found')
 
@@ -92,8 +106,9 @@ export async function buildNativeModule(options: BuildOptions): Promise<BuildRes
     cppFiles.map((f) => `${SRC}/${f}`),
     module,
     functions,
+    enums,
   )
-  const glue = genGlue(module, functions)
+  const glue = genGlue(module, functions, enums)
   const config = configHeader([glue], firmware.qstrs, firmware.arch)
   const inputs: Record<string, string> = {
     '/work/bridge.cpp': bridge,

@@ -8,7 +8,17 @@ export {
 } from './build.ts'
 export { createWasiClang, type Clang, type ClangResult, type WasiClangOptions } from './clang.ts'
 export { readElf, type ElfFile, type ElfSection, type ElfSymbol, type ElfRelocation } from './elf.ts'
-export { cName, findFunctions, genBridge, genGlue, snake, type CppFunction, type SkippedFunction } from './glue.ts'
+export {
+  cName,
+  findEnums,
+  findFunctions,
+  genBridge,
+  genGlue,
+  snake,
+  type CppArg,
+  type CppFunction,
+  type SkippedFunction,
+} from './glue.ts'
 export {
   ARM_ARCHS,
   LinkError,

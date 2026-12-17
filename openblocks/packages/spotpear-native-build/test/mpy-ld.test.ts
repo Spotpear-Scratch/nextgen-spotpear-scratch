@@ -189,11 +189,23 @@ describe('linkMpy with the function table', () => {
     )
   })
 
-  test('refuses static constructors, which the loader would never run', () => {
-    // fixtures/ctor/ctor.cpp, built by clang.wasm: a global object with a constructor.
-    expect(() => linkMpy([{ name: 'ctor.o', data: fixture('ctor/ctor.o') }], options)).toThrow(
-      new LinkError('ctor.o: static constructors (global objects with a constructor) are not supported'),
-    )
+  test('links static constructors for mpy_init to run, and static variables into the text', () => {
+    // fixtures/ctor/ctor.cpp, built by clang.wasm: two global objects with a constructor, one static.
+    const r = linkMpy([{ name: 'ctor.o', data: fixture('ctor/ctor.o') }], {
+      ...options,
+      qstrs: { vals: [], objs: [] },
+    })
+    expect(r.externsUsed).toEqual(['_ZN5codal25system_timer_current_timeEv'])
+    // The static object is reached PC-relative, so .bss is placed in the text (the loader would
+    // put a separate .bss elsewhere).
+    expect(r.bssSize).toBe(0)
+    const text = r.mpy.subarray(7, 7 + r.textSize)
+    const words = new DataView(text.buffer, text.byteOffset, text.byteLength)
+    // The .init_array entry: a text-relative pointer to the constructor, Thumb bit set.
+    const pointers = relocations(r.mpy)
+      .filter((x) => x.op === 0 && x.at !== undefined)
+      .map((x) => words.getUint32((x.at ?? 0) * 4, true))
+    expect(pointers.filter((p) => p & 1 && p < r.textSize)).toHaveLength(1)
   })
 
   test('takes a table or externs, not both', () => {

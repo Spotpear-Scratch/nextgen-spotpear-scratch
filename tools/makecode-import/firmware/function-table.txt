@@ -249,3 +249,37 @@ target_reset
 target_wait_us
 vsnprintf
 wcslen
+# Appended for the MakeCode runtime helpers (spotpear/spotpear_pxt.cpp, spotpear_pxtmp.c):
+# the names and types are those of MakeCode's pxt.h; spotpear_pxt_* convert for the glue.
+_ZN3pxt8bytecodeE                                             # pxt::bytecode (runAction0..3)
+_ZN3pxt8mkStringEPKci                                         # pxt::mkString(char const*, int)
+_ZN3pxt12mkStringCoreEPKci                                    # pxt::mkStringCore(char const*, int)
+_ZN3pxt8mkBufferEPKvi                                         # pxt::mkBuffer(void const*, int)
+_ZN3pxt15registerWithDalEiiPNS_12TValueStructEi               # pxt::registerWithDal(int, int, pxt::TValueStruct*, int)
+_ZN3pxt9lastEventE                                            # pxt::lastEvent
+_ZN3pxt13registerGCPtrEPNS_12TValueStructE                    # pxt::registerGCPtr(pxt::TValueStruct*)
+_ZN3pxt15unregisterGCPtrEPNS_12TValueStructE                  # pxt::unregisterGCPtr(pxt::TValueStruct*)
+_ZN3pxt10gcAllocateEi                                         # pxt::gcAllocate(int)
+_ZN3pxt15gcAllocateArrayEi                                    # pxt::gcAllocateArray(int)
+app_alloc
+_ZN3pxt7fromIntEi                                             # pxt::fromInt(int)
+_ZN3pxt8fromUIntEj                                            # pxt::fromUInt(unsigned int)
+_ZN3pxt10fromDoubleEd                                         # pxt::fromDouble(double)
+_ZN3pxt9fromFloatEf                                           # pxt::fromFloat(float)
+_ZN3pxt8fromBoolEb                                            # pxt::fromBool(bool)
+_ZN3pxt5toIntEPNS_12TValueStructE                             # pxt::toInt(pxt::TValueStruct*)
+_ZN3pxt6toUIntEPNS_12TValueStructE                            # pxt::toUInt(pxt::TValueStruct*)
+_ZN3pxt8toDoubleEPNS_12TValueStructE                          # pxt::toDouble(pxt::TValueStruct*)
+_ZN3pxt7toFloatEPNS_12TValueStructE                           # pxt::toFloat(pxt::TValueStruct*)
+_ZN3pxt7valTypeEPNS_12TValueStructE                           # pxt::valType(pxt::TValueStruct*)
+_ZN3pxt9getConfigEii                                          # pxt::getConfig(int, int)
+_ZN3pxt22string_inline_ascii_vtE                              # pxt::string_inline_ascii_vt
+_ZN3pxt9buffer_vtE                                            # pxt::buffer_vt
+_ZN3pxt9number_vtE                                            # pxt::number_vt
+_ZN6numops8toStringEPN3pxt12TValueStructE                     # numops::toString(pxt::TValueStruct*)
+_ZN4pins12createBufferEi                                      # pins::createBuffer(int)
+_ZN5light16sendWS2812BufferEPN3pxt11BoxedBufferEi             # light::sendWS2812Buffer(pxt::BoxedBuffer*, int)
+sprintf                                                       # MicroPython's formatter (spotpear_pxtmp.c)
+spotpear_pxt_to_mp                                            # the glue: MakeCode value -> Python object
+spotpear_pxt_from_mp                                          # the glue: Python object -> MakeCode value
+spotpear_pxt_buffer_back                                      # the glue: a Buffer's changes back into a bytearray

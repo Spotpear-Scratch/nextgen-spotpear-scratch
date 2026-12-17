@@ -402,13 +402,13 @@ describe('firmware installed as a .hex through the DAPLink interface', () => {
   test('an alternative is checked like the default firmware', () => {
     const alternative = (change) => (f) => change(f.alternatives[0])
     expect(errorsOf(alternative((a) => (a.release = 'fw-bbc-microbit-spotpear')))).toEqual([
-      'manifest.firmware.alternatives[0].release: expected "fw-bbc-microbit-2.1.2_spotpear1" (fw-<board id>-<version>)',
+      'manifest.firmware.alternatives[0].release: expected "fw-bbc-microbit-2.1.2_spotpear2" (fw-<board id>-<version>)',
     ])
     expect(errorsOf(alternative((a) => (a.version = '2.1.2-spotpear1')))).toContain(
       "manifest.firmware.alternatives[0].version: may not hold '-' or '/'",
     )
     expect(errorsOf(alternative((a) => (a.images[0].url = 'firmware/1.1.1_2.1.2/x.hex')))).toEqual([
-      "manifest.firmware.alternatives[0].images[0].url: expected a file in firmware/2.1.2_spotpear1/, where the release's files go",
+      "manifest.firmware.alternatives[0].images[0].url: expected a file in firmware/2.1.2_spotpear2/, where the release's files go",
     ])
     expect(errorsOf(alternative((a) => (a.requires = ['v3'])))).toEqual([
       'manifest.firmware.alternatives[0].requires[0]: "v3" is not one of the variants',
