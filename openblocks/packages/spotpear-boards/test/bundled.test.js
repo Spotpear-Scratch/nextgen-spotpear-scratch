@@ -71,6 +71,13 @@ describe('loadBundledBoards', () => {
     expect(c3.manifest.connectionIcon).toBe('connection.svg')
   })
 
+  test('no board exchanges green and blue in sprite palettes: each firmware shows LVGL colours as they are', () => {
+    const exchanging = loadBundledBoards()
+      .filter((b) => b.manifest.display?.swapGB)
+      .map((b) => b.id)
+    expect(exchanging).toEqual([])
+  })
+
   test('example-blink is a second board with its own device id and blocks', () => {
     const blink = getBundledBoard('example-blink')
     expect(blink.manifest.deviceId).toBe('exampleblink')
