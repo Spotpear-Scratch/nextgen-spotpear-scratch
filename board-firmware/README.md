@@ -46,6 +46,8 @@ board-firmware/
   tools/stage_microbit.py   downloads and checks them, makes the universal hex, writes the provenance README
   tools/universal_hex.mjs   combines the two .hex files and checks the result against them
   tools/tests/              pytest for the tools
+  hw-tests/                 checks on real boards before a release (run.sh <board> <suite>, through the board lock;
+                            never flashes): hw-tests/README.md
   docs/                     hardware notes
 ```
 
@@ -581,6 +583,12 @@ connect/mtu/write helpers), `esp32` (partition table), `vfs_fake` (injected via 
 
 The same binary then runs upstream `tests/basics` (531 tests; `PYTHONWARNINGS=ignore` because
 CPython 3.14 prints SyntaxWarnings into the reference output of the `try_finally_*` tests).
+
+**On the boards.** [`hw-tests/`](hw-tests/README.md) checks an image on the real boards before a release: `info`
+(identity, board info, heap, timers), `abi` (SpotPear ESP ABI 1 and its function table), `natmod` (MakeCode C++ built
+as native modules: the Pybit IR, ds18b20, sen55, a plain C module) and `bench` (LVGL redraws, the Python loop, heap),
+with the reference numbers of 2026-12-17 and a pre-release checklist. Every command goes through the board lock,
+nothing is flashed, and each board's files are compared by sha256 before and after.
 
 ## Verified / not verified
 
