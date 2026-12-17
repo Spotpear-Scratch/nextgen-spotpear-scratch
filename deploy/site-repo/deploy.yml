@@ -3,8 +3,9 @@
 #
 # The editor's release workflow (release.yml in nextgen-spotpear-scratch) sends a repository_dispatch with the
 # release tag; this workflow downloads that release's site.tar.gz, adds the firmware images of every board (the
-# current one and the 5 before it, from the firmware releases) and the C++ compiler the editor's toolchain/clang-wasm.json
-# pins (from its toolchain-clang-wasm-* release), and publishes the whole site at the root URL.
+# current one and the 5 before it, from the firmware releases) and the C/C++ compilers the editor's toolchain/clang-wasm.json
+# and toolchain/clang-wasm-xtensa.json pin (from their toolchain-clang-wasm-* releases), and publishes the whole site at
+# the root URL.
 name: deploy
 
 on:
@@ -52,10 +53,12 @@ jobs:
           python3 editor/board-firmware/tools/site_firmware.py \
             --boards-dir editor/openblocks/packages/spotpear-boards/boards \
             --site-dir site/static/boards --repo "$EDITOR_REPO"
-      - name: The C++ compiler for MakeCode extensions (the release toolchain/clang-wasm.json pins, checksum checked)
+      - name: The C/C++ compilers for native modules (the releases toolchain/clang-wasm*.json pin, checksums checked)
         env:
           GH_TOKEN: ${{ github.token }}
-        run: sh editor/toolchain/site-toolchain.sh editor/toolchain/clang-wasm.json site/static "$EDITOR_REPO"
+        run: |
+          sh editor/toolchain/site-toolchain.sh editor/toolchain/clang-wasm.json site/static "$EDITOR_REPO"
+          sh editor/toolchain/site-toolchain.sh editor/toolchain/clang-wasm-xtensa.json site/static "$EDITOR_REPO"
       - uses: actions/upload-pages-artifact@v3
         with: { path: site }
 

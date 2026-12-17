@@ -1,17 +1,26 @@
 name: toolchain-clang-wasm
 
-# Builds clang as WebAssembly with the ARM back end (tools/makecode-import/clang-wasm/build.sh), the compiler the
-# editor uses for the C++ of MakeCode extensions, and publishes it as the release
-# toolchain-clang-wasm-<llvm version>-<n>: clang.wasm.gz, SHA256SUMS and clang-wasm.json (the pin).
-# It is not committed: once the release exists, copy its clang-wasm.json to toolchain/clang-wasm.json, and the
-# site deploys (deploy.yml, test-site.yml) put that release's clang.wasm.gz onto the site.
+# Builds clang as WebAssembly with one back end (tools/makecode-import/clang-wasm/build.sh), the compiler the
+# editor uses for native modules, and publishes it as a release: clang.wasm.gz, SHA256SUMS and clang-wasm.json
+# (the pin).
+#   arm     toolchain-clang-wasm-<llvm version>-<n>, pinned in toolchain/clang-wasm.json (micro:bit, MakeCode C++)
+#   xtensa  toolchain-clang-wasm-xtensa-<llvm version>-<n>, pinned in toolchain/clang-wasm-xtensa.json (ESP32-S3,
+#           Espressif's LLVM)
+# The pin is not committed: once the release exists, copy its clang-wasm.json to the pin file, and the site
+# deploys (deploy.yml, test-site.yml) put that release's clang.wasm.gz onto the site.
 # Run by hand only; it takes about two hours on a GitHub runner.
 
 on:
   workflow_dispatch:
     inputs:
+      backend:
+        description: the back end (arm for the micro:bit, xtensa for the ESP32-S3)
+        required: true
+        type: choice
+        options: [arm, xtensa]
+        default: arm
       build:
-        description: the build number <n> of toolchain-clang-wasm-<llvm version>-<n> (1 for a new LLVM version)
+        description: the build number <n> of the release tag (1 for a new LLVM version)
         required: true
         default: '1'
 
@@ -28,14 +37,25 @@ jobs:
       - name: Build tools
         run: sudo apt-get update && sudo apt-get install -y cmake ninja-build
       - name: Build clang.wasm
-        run: tools/makecode-import/clang-wasm/build.sh "$RUNNER_TEMP/clang-wasm" "$(nproc)"
+        env: { BACKEND: '${{ inputs.backend }}' }
+        run: tools/makecode-import/clang-wasm/build.sh "$RUNNER_TEMP/clang-wasm" "$(nproc)" "$BACKEND"
       - name: Package it
-        env: { BUILD: '${{ inputs.build }}' }
+        env: { BACKEND: '${{ inputs.backend }}', BUILD: '${{ inputs.build }}' }
         run: |
-          llvm=$(sed -n 's/^# The commit YoWASP\/clang pins .*: LLVM \([0-9.]*\)\.$/\1/p' tools/makecode-import/clang-wasm/build.sh)
+          if [ "$BACKEND" = xtensa ]; then
+            llvm=$(sed -n "s/^  # Espressif's release .*: LLVM \([0-9.]*\)\.$/\1/p" tools/makecode-import/clang-wasm/build.sh)
+            tag=toolchain-clang-wasm-xtensa-$llvm-$BUILD
+            echo "PIN=toolchain/clang-wasm-xtensa.json" >> "$GITHUB_ENV"
+            echo "WHAT=Espressif's LLVM, Xtensa back end for the ESP32-S3" >> "$GITHUB_ENV"
+          else
+            llvm=$(sed -n 's/^  # The commit YoWASP\/clang pins .*: LLVM \([0-9.]*\)\.$/\1/p' tools/makecode-import/clang-wasm/build.sh)
+            tag=toolchain-clang-wasm-$llvm-$BUILD
+            echo "PIN=toolchain/clang-wasm.json" >> "$GITHUB_ENV"
+            echo "WHAT=LLVM, ARM back end" >> "$GITHUB_ENV"
+          fi
           test -n "$llvm" || { echo "build.sh does not name its LLVM version"; exit 1; }
-          echo "TAG=toolchain-clang-wasm-$llvm-$BUILD" >> "$GITHUB_ENV"
-          tools/makecode-import/clang-wasm/package.sh "$RUNNER_TEMP/clang-wasm/out" "toolchain-clang-wasm-$llvm-$BUILD" \
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+          tools/makecode-import/clang-wasm/package.sh "$RUNNER_TEMP/clang-wasm/out" "$tag" \
             > "$RUNNER_TEMP/clang-wasm/out/clang-wasm.json"
           cat "$RUNNER_TEMP/clang-wasm/out/clang-wasm.json"
       - name: The release
@@ -45,4 +65,4 @@ jobs:
           cd "$RUNNER_TEMP/clang-wasm/out"
           gh release create "$TAG" clang.wasm.gz SHA256SUMS clang-wasm.json --repo "${{ github.repository }}" \
             --title "C++ compiler for the editor ($TAG)" --target "${{ github.sha }}" \
-            --notes "clang (LLVM, ARM back end) as WebAssembly, built by tools/makecode-import/clang-wasm/build.sh at ${{ github.sha }}. Copy clang-wasm.json to toolchain/clang-wasm.json to deploy it."
+            --notes "clang ($WHAT) as WebAssembly, built by tools/makecode-import/clang-wasm/build.sh at ${{ github.sha }}. Copy clang-wasm.json to $PIN to deploy it."
