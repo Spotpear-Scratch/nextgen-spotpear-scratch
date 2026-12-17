@@ -975,6 +975,19 @@ class VirtualMachine extends EventEmitter {
     }
 
     /**
+     * OpenBlock / SpotPear: a diagram made outside the Wiring tab (a kit laid out, docs/design-kits.md) replaces
+     * the project's. It is handed to the GUI as a loaded one, since the Wiring tab keeps its own copy and writes
+     * that back (`setWiring`).
+     * @param {?object} diagram - the diagram (`@spotpear/boards` `Diagram`), or null for none
+     */
+    replaceWiring (diagram) {
+        this.runtime.wiring = diagram;
+        this.runtime.emit(Runtime.WIRING_LOADED, diagram);
+        this.runtime.emit(Runtime.WIRING_CHANGED, diagram);
+        this.runtime.emitProjectChanged();
+    }
+
+    /**
      * OpenBlock / SpotPear: the project is now made from a kit (docs/design-kits.md), or from none.
      * @param {?object} kit - `{id}` of a kit of `@spotpear/boards`, or null
      */

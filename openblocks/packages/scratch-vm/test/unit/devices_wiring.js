@@ -44,6 +44,19 @@ test('setWiring keeps the diagram and marks the project changed', t => {
     t.end();
 });
 
+test('replaceWiring hands the diagram to the GUI as a loaded one and marks the project changed', t => {
+    const vm = new VirtualMachine();
+    let changed = 0;
+    const loaded = [];
+    vm.runtime.on(Runtime.PROJECT_CHANGED, () => changed++);
+    vm.on(Runtime.WIRING_LOADED, diagram => loaded.push(diagram));
+    vm.replaceWiring(DIAGRAM);
+    t.equal(vm.runtime.wiring, DIAGRAM);
+    t.same(loaded, [DIAGRAM]);
+    t.equal(changed, 1);
+    t.end();
+});
+
 test('a project is saved with its diagram and brings it back', async t => {
     const vm = new VirtualMachine();
     vm.attachStorage(makeTestStorage());

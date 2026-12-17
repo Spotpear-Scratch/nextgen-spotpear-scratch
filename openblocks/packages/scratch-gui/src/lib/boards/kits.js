@@ -133,7 +133,7 @@ const selectKit = (vm, entry) => {
             .catch(err => log.warn(`Kit ${kit.id}: pack ${id} was not added`, err))))
             .then(() => {
                 const diagram = kitDiagram(kit, loadBundledParts(), vm.runtime.wiring);
-                if (diagram) vm.setWiring(diagram);
+                if (diagram) vm.replaceWiring(diagram);
                 vm.setKit({id: kit.id});
                 vm.emit('KIT_CHOSEN', {id: kit.id});
                 return true;
