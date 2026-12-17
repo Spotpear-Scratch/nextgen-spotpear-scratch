@@ -153,8 +153,9 @@ Not checked: the SD card (no card answered in the BOX: `ESP_ERR_TIMEOUT` from `S
 slot gives), BLE direct mode from a browser, OTA, the AMOLED.
 
 If a build stops at the link with `undefined reference to mp_module_lvgl` / `mp_lv_roots`, the binding's generated
-`build-<BOARD>/lv_mp.c` is empty (seen once on 2026-12-17, two builds in a row while the machine was short of
-memory): delete that file and build again.
+`build-<BOARD>/lv_mp.c` is empty: delete that file and build again. The cause is the binding's `micropython.cmake`,
+which runs `file(WRITE ${LV_MP} "")` on every CMake reconfigure (for example after a cmake file changes); the empty
+file is then newer than its inputs, so ninja never makes it again.
 
 **Next update.** Change `MICROPYTHON_TAG` / `MICROPYTHON_SHA` (and `LV_BINDING_SHA` / `ESP_IDF_TAG` if needed),
 `make mrproper setup`, re-make each patch against the new tree (drop the ones upstream took), then `make test`, the
