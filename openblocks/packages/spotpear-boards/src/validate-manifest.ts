@@ -1,5 +1,6 @@
 import { FEATURES, isBoardFeature } from './features'
 import {
+  BOARD_STATUSES,
   RECOVERY_STRATEGIES,
   MANIFEST_VERSION,
   VARIANT_FACTS,
@@ -18,6 +19,7 @@ const MANIFEST_KEYS = [
   'mcu',
   'icon',
   'connectionIcon',
+  'status',
   'tags',
   'helpUrl',
   'learnMoreUrl',
@@ -51,7 +53,7 @@ const VARIANT_KEYS = [
 ]
 /** `module` or `module.function`: what a variant's `without` may name. */
 const API_NAME = /^[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)?$/
-const DISPLAY_KEYS = ['width', 'height', 'spriteBox', 'swapGB']
+const DISPLAY_KEYS = ['width', 'height', 'spriteBox', 'swapGB', 'monochrome']
 const SPRITE_BOX_KEYS = ['width', 'height']
 const CONNECTION_KEYS = ['transport', 'baudRate', 'pnpIds', 'probe', 'recovery', 'filesystem']
 const PROBE_KEYS = ['bannerPrefix', 'identity']
@@ -121,6 +123,8 @@ export function validateManifest(input: unknown): ValidationResult<BoardManifest
   c.string('manifest.mcu', m.mcu, false)
   c.string('manifest.icon', m.icon)
   c.string('manifest.connectionIcon', m.connectionIcon, false)
+  // a board that is not finished: the device library labels it (README, "Work-in-progress boards")
+  c.oneOf('manifest.status', m.status, BOARD_STATUSES, false)
   c.stringArray('manifest.tags', m.tags, false)
   c.string('manifest.helpUrl', m.helpUrl, false)
   c.string('manifest.learnMoreUrl', m.learnMoreUrl, false)
@@ -155,6 +159,7 @@ export function validateManifest(input: unknown): ValidationResult<BoardManifest
     c.number('manifest.display.width', display.width, true, { integer: true, min: 1 })
     c.number('manifest.display.height', display.height, true, { integer: true, min: 1 })
     c.boolean('manifest.display.swapGB', display.swapGB, false)
+    c.boolean('manifest.display.monochrome', display.monochrome, false)
     const spriteBox = c.object('manifest.display.spriteBox', display.spriteBox, false)
     if (spriteBox) {
       c.onlyKeys('manifest.display.spriteBox', spriteBox, SPRITE_BOX_KEYS)

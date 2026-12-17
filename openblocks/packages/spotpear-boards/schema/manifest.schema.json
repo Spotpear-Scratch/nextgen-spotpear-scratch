@@ -43,6 +43,10 @@
       "minLength": 1,
       "description": "Optional connection-modal illustration with a transparent background; relative to the manifest unless absolute. Bundled boards use connection.svg."
     },
+    "status": {
+      "enum": ["wip"],
+      "description": "How finished the board is. Absent: released. \"wip\": work in progress, a draft written before the board was tried (usually without a firmware release). The device library shows it with a \"Work in progress\" label; it can still be chosen."
+    },
     "tags": {
       "type": "array",
       "items": {
@@ -107,6 +111,13 @@
               "description": "uname: the board runs a MicroPython without the SpotPear module, so os.uname().machine starting with bannerPrefix is its whole identity. Needs bannerPrefix."
             }
           }
+        },
+        "recovery": {
+          "type": "array",
+          "items": {
+            "enum": ["reset-pulse", "reacquire"]
+          },
+          "description": "What the link may try when the board stops answering (docs/design-board-recovery.md): reset-pulse when the reset line is wired to the port's control signals, reacquire when the board re-enumerates on the bus after a reset. resync needs nothing and is always tried."
         },
         "filesystem": {
           "enum": ["flat"],
@@ -697,6 +708,46 @@
               }
             }
           }
+        }
+      }
+    },
+    "display": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["width", "height"],
+      "description": "The display's size and how costumes and backdrops are converted for it.",
+      "properties": {
+        "width": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "spriteBox": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["width", "height"],
+          "description": "The box sprite costumes are scaled into (default half the display).",
+          "properties": {
+            "width": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "height": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "swapGB": {
+          "type": "boolean",
+          "description": "The panel shows green and blue exchanged: the converters exchange them back."
+        },
+        "monochrome": {
+          "type": "boolean",
+          "description": "A one-colour panel (an OLED): costumes and backdrops are dithered to black and white before they are uploaded."
         }
       }
     }
