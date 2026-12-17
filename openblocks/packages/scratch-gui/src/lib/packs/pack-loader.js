@@ -64,10 +64,12 @@ const fetchImage = (imageUrl, what) => (/\.svg(\?|#|$)/i.test(imageUrl) ?
  * Turn a fetched (or bundled) pack into the record the store and the VM take.
  * @param {object} pack - validated pack.json
  * @param {object} blocks - validated (resolved) blocks
- * @param {object} extras - `{baseUrl, url, icon, driver, source}`
+ * @param {object} extras - `{baseUrl, url, icon, driver, targetDrivers, source}`
  * @returns {Promise<object>} the record with its hash
  */
-const toRecord = (pack, blocks, extras) => packHash({pack, blocks, driver: extras.driver || null})
+const toRecord = (pack, blocks, extras) => packHash({
+    pack, blocks, driver: extras.driver || null, targetDrivers: extras.targetDrivers
+})
     .then(hash => Object.assign({id: pack.id, pack, blocks, hash}, extras));
 
 /**
@@ -91,9 +93,23 @@ const fetchPackTranslations = (pack, url) => Promise.all(Object.entries(pack.tra
     .then(entries => Object.fromEntries(entries.filter(Boolean)));
 
 /**
- * Fetch and validate one pack: its pack.json, then the blocks, icon, driver and translations it points at.
+ * Fetch the drivers a pack's `targets` names for some of its boards (each file once).
+ * @param {object} pack - validated pack.json
+ * @param {string} url - the pack.json's URL
+ * @returns {Promise<object>} file -> the driver's text
+ */
+const fetchTargetDrivers = (pack, url) => {
+    const files = [...new Set(Object.values(pack.targets || {}).map(target => target.driver)
+        .filter(Boolean))];
+    return Promise.all(files.map(file => fetchText(resolveUrl(file, url), 'driver').then(text => [file, text])))
+        .then(Object.fromEntries);
+};
+
+/**
+ * Fetch and validate one pack: its pack.json, then the blocks, icon, drivers and translations it points at.
  * @param {string} packUrl - URL of a `pack.json`
- * @returns {Promise<object>} `{id, pack, blocks, baseUrl, url, hash, icon, driver, translations, source: 'url'}`
+ * @returns {Promise<object>} `{id, pack, blocks, baseUrl, url, hash, icon, driver, targetDrivers, translations,
+ * source: 'url'}`
  */
 const fetchPackFromUrl = packUrl => {
     const url = absoluteUrl(packUrl);
@@ -112,12 +128,14 @@ const fetchPackFromUrl = packUrl => {
             }),
             pack.icon ? fetchImage(resolveUrl(pack.icon, url), 'icon') : Promise.resolve(null),
             pack.driver ? fetchText(resolveUrl(pack.driver, url), 'driver') : Promise.resolve(null),
-            fetchPackTranslations(pack, url)
-        ]).then(([blocks, icon, driver, translations]) => toRecord(pack, blocks, {
+            fetchPackTranslations(pack, url),
+            fetchTargetDrivers(pack, url)
+        ]).then(([blocks, icon, driver, translations, targetDrivers]) => toRecord(pack, blocks, {
             baseUrl: manifestFolder(url),
             url,
             icon,
             driver,
+            targetDrivers,
             translations,
             source: 'url'
         }));
@@ -195,7 +213,8 @@ const registerPackInVM = (vm, record) => {
         natives: record.natives || [],
         nativeBlocks: record.nativeBlocks || [],
         unbuiltBlocks: record.unbuiltBlocks || [],
-        translations: record.translations || {}
+        translations: record.translations || {},
+        targetDrivers: record.targetDrivers || {}
     });
     return true;
 };

@@ -517,7 +517,9 @@
         "gui.packLibrary.nativeNeededTooltip": "有些积木运行 C++，需要 SpotPear micro:bit 固件（V2）。请在开发板信息（开发板旁的 i 按钮）中安装，然后重新导入扩展。",
         "gui.menuBar.packDrivers": "扩展包驱动",
         "gui.menuBar.packDriversCompiled": "开发板能加载时使用编译版 (.mpy)",
-        "gui.menuBar.packDriversSource": "始终使用 Python 源代码 (.py)"
+        "gui.menuBar.packDriversSource": "始终使用 Python 源代码 (.py)",
+        "gui.packLibrary.makecode.target.esp32": "在 SpotPear ESP32 主板上：{count} 个积木中有 {working} 个可以运行，使用它们自己的驱动",
+        "gui.packLibrary.makecode.target.leftOut": "在这些主板上省略的积木（在那里显示为 ✗）："
     },
     "findings": {
         "{a} must stay unconnected. {a.note}": "{a} 必须空着，不能连接。{a.note}",

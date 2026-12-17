@@ -78,7 +78,7 @@ const nativePart = (result, files, options) => {
 
 /**
  * A draft pack record from an import, checked like every pack.
- * @param {object} result - the import (`pack`, `blocks`, `driver`, `translations`, `report`)
+ * @param {object} result - the import (`pack`, `blocks`, `driver`, `targetDrivers`, `translations`, `report`)
  * @param {object} fetched - what was fetched (`files`, `source`)
  * @param {object} options - as importMakeCodeExtension's
  * @returns {Promise<{record: object, native: ?object}>} the record (not registered) and its C++ part
@@ -94,7 +94,12 @@ const draftOf = async (result, fetched, options) => {
     const unbuiltBlocks = built.length ? [...new Set(result.report.nativeModules
         .filter(wanted => !built.some(module => module.module === wanted.module))
         .flatMap(wanted => wanted.blocks))] : [];
-    const hash = await packHash({pack: packResult.value, blocks: blocksResult.value, driver: result.driver});
+    const hash = await packHash({
+        pack: packResult.value,
+        blocks: blocksResult.value,
+        driver: result.driver,
+        targetDrivers: result.targetDrivers
+    });
     return {
         record: {
             id: packResult.value.id,
@@ -105,6 +110,7 @@ const draftOf = async (result, fetched, options) => {
             url: fetched.source.url,
             icon: null,
             driver: result.driver,
+            targetDrivers: result.targetDrivers,
             natives: built.map(module => ({module: module.module, abi: module.abi, mpy: module.mpy})),
             nativeBlocks: result.report.nativeBlocks,
             unbuiltBlocks,

@@ -10,6 +10,7 @@
 const {
     assertPack, assertBlocks, clashingCategoryIds, driverModuleName, makeTranslator, toDeviceInfo
 } = require('@spotpear/boards');
+const log = require('../util/log');
 
 const SAY_AS_IS = text => text;
 
@@ -34,7 +35,8 @@ class PackRegistry {
      * data URL), `driver` (the driver's Python text), `natives` (native modules the driver imports, built from a
      * MakeCode extension's C++: `[{module, abi, mpy}]`), `nativeBlocks` (the opcodes that reach them),
      * `unbuiltBlocks` (those of them that reach a module whose C++ did not compile while others did),
-     * `translations` (the pack's own texts in other languages, by lower-case language: `{zh-cn: {texts}}`)
+     * `translations` (the pack's own texts in other languages, by lower-case language: `{zh-cn: {texts}}`),
+     * `targetDrivers` (the drivers `pack.targets` names, by file: `{'esp32/mc_x.py': text}`)
      * @returns {object} the registry entry
      */
     add (pack, blocks, options = {}) {
@@ -58,6 +60,7 @@ class PackRegistry {
             nativeBlocks: options.nativeBlocks || [],
             unbuiltBlocks: options.unbuiltBlocks || [],
             translations: options.translations || {},
+            targetDrivers: options.targetDrivers || {},
             placeholder: null,
             recorded: null,
             categoryIds: validBlocks.categories.map(category => category.id),
@@ -114,6 +117,7 @@ class PackRegistry {
             natives: [],
             nativeBlocks: [],
             translations: {},
+            targetDrivers: {},
             placeholder: {reason, tooltip},
             recorded: record,
             categoryIds: validBlocks.categories.map(category => category.id),
@@ -145,6 +149,23 @@ class PackRegistry {
         };
         entry.sayCache = {own, fallback, say: composed};
         return composed;
+    }
+
+    /**
+     * A pack's driver on a board: the one its `targets` names for the board, else its own.
+     * @param {object} entry - a registry entry
+     * @param {string} boardId - the board
+     * @returns {?string} the driver's Python text, or null when the pack has none
+     */
+    driverFor (entry, boardId) {
+        const target = entry.pack.targets && entry.pack.targets[boardId];
+        if (!target || !target.driver) return entry.driver;
+        const text = entry.targetDrivers[target.driver];
+        if (typeof text !== 'string') {
+            log.warn(`pack ${entry.id}: no text for ${target.driver}, the driver of board ${boardId}`);
+            return null;
+        }
+        return text;
     }
 
     /**

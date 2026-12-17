@@ -48,11 +48,15 @@ const fnv1a64 = text => {
 
 /**
  * Hash a pack's content.
- * @param {{pack: object, blocks: object, driver: ?string}} content - what the hash covers
+ * @param {{pack: object, blocks: object, driver: ?string, targetDrivers: ?object}} content - what the hash covers
+ * (the drivers `pack.targets` names, by file, only when there are any: the hash of a pack without is as it was)
  * @returns {Promise<string>} the hex digest
  */
 const packHash = content => {
-    const text = canonicalJson({pack: content.pack, blocks: content.blocks, driver: content.driver || null});
+    const targetDrivers = content.targetDrivers && Object.keys(content.targetDrivers).length ?
+        {targetDrivers: content.targetDrivers} : {};
+    const text = canonicalJson(
+        Object.assign({pack: content.pack, blocks: content.blocks, driver: content.driver || null}, targetDrivers));
     const subtle = typeof crypto !== 'undefined' && crypto.subtle;
     if (subtle && typeof subtle.digest === 'function') {
         return subtle.digest('SHA-256', utf8Bytes(text))

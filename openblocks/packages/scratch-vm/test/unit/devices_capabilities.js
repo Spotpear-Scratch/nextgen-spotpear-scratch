@@ -394,6 +394,49 @@ test('blocks that reach C++ are ✗ until a board with the SpotPear firmware the
         t.end();
     });
 
+const targetPack = () => {
+    const sensors = sensorPack();
+    sensors.pack.packVersion = 2;
+    sensors.pack.boards = ['bbc-microbit', C3];
+    sensors.pack.targets = {[C3]: {driver: 'esp32/sensors.py', unavailable: {temperature: 'needs the compass'}}};
+    return sensors;
+};
+
+test('driversForProgram: a board with a driver of its own in pack.targets gets that one, without natives', async t => {
+    const vm = await loadC3();
+    const sensors = targetPack();
+    const esp32 = 'import machine\n\ndef temperature():\n    return 2\n';
+    vm.addBlockPack(sensors.pack, sensors.blocks, {
+        driver: sensors.driver,
+        natives: [{module: 'sensors_ir', abi: 1, mpy: new Uint8Array(4)}],
+        nativeBlocks: ['temperature'],
+        targetDrivers: {'esp32/sensors.py': esp32}
+    });
+    t.same(driversForProgram(vm.runtime, C3, 'import sensors\n'),
+        [{path: '/lib/sensors.py', module: 'sensors', pack: 'test-sensors', text: esp32}]);
+    t.same(driversForProgram(vm.runtime, 'bbc-microbit', 'import sensors\n').map(d => d.path),
+        ['/lib/sensors.py', '/lib/sensors_ir.mpy'], 'the micro:bit gets the pack\'s own driver and its natives');
+    t.end();
+});
+
+test('blocks a pack\'s target lists are ✗ on that board, with why; its natives are not asked for', async t => {
+    const vm = await loadC3();
+    const sensors = targetPack();
+    vm.addBlockPack(sensors.pack, sensors.blocks, {
+        driver: sensors.driver,
+        natives: [],
+        nativeBlocks: ['temperature', 'nope'],
+        targetDrivers: {'esp32/sensors.py': sensors.driver}
+    });
+    await vm.runtime.capabilities.check();
+    const reasons = opcode => vm.runtime.capabilities.report.blocks[opcode].reasons;
+    t.equal(vm.runtime.capabilities.stateOf('spotpear_sensors_temperature'), 'missing');
+    t.same(reasons('spotpear_sensors_temperature')[0], {kind: 'board', text: 'Not on this board: needs the compass'});
+    t.notOk(reasons('spotpear_sensors_nope').some(reason => reason.kind === 'firmware'),
+        'no firmware reason: the C3 has its own driver');
+    t.end();
+});
+
 test('markNativeBlocks: only the blocks of a module that did not compile are ✗ when others did', t => {
     const report = {blocks: {
         a_s_ir: {state: 'ok', reasons: []},

@@ -33,6 +33,13 @@ const NATIVE_BUILD_FAILED = 'This block runs the extension\'s C++, which did not
     'imported (the import report has the compiler\'s messages): it cannot run.';
 
 /**
+ * @param {object} entry - a pack registry entry
+ * @param {?string} boardId - a board id
+ * @returns {object} the pack's `targets` entry for the board, `{}` when it has none
+ */
+const targetOf = (entry, boardId) => (entry.pack && entry.pack.targets && entry.pack.targets[boardId]) || {};
+
+/**
  * The native modules of a pack link against one firmware's function table: a board whose banner says another
  * `SpotPear ABI` (or none) cannot run the blocks that reach them. Known without a board when nothing was built,
  * and once a board is connected otherwise.
@@ -40,14 +47,17 @@ const NATIVE_BUILD_FAILED = 'This block runs the extension\'s C++, which did not
  * @param {string} deviceId - the loaded board's device id (pack opcodes are `<deviceId>_<category>_<opcode>`)
  * @param {Array.<object>} packs - the board's pack registry entries
  * @param {?object} compatibility - the connected board's connect-policy result (`machine`)
+ * @param {?string} boardId - the loaded board's id: a board the pack has a driver of its own for is left alone
  * @returns {object} the report, those blocks `missing` with a reason of kind `firmware`
  */
-const markNativeBlocks = (report, deviceId, packs, compatibility) => {
+const markNativeBlocks = (report, deviceId, packs, compatibility, boardId) => {
     let blocks = null;
     const match = compatibility ? /SpotPear ABI (\d+)/.exec(compatibility.machine || '') : null;
     const boardAbi = match ? parseInt(match[1], 10) : null;
     for (const entry of packs) {
         if (!entry.nativeBlocks || !entry.nativeBlocks.length) continue;
+        // A board with a driver of its own does without the native modules: its target lists what that leaves out.
+        if (targetOf(entry, boardId).driver) continue;
         const abi = entry.natives && entry.natives.length ? entry.natives[0].abi : null;
         let text = null;
         if (abi === null) text = NATIVE_NOT_BUILT;
@@ -70,6 +80,40 @@ const markNativeBlocks = (report, deviceId, packs, compatibility) => {
                     reasons: [{kind: 'firmware', text: reason}].concat(blocks[full].reasons || [])
                 });
             }
+        }
+    }
+    return blocks ? Object.assign({}, report, {blocks}) : report;
+};
+
+/**
+ * The blocks a pack's `targets` says do not work on the board (an imported MakeCode extension on an ESP32 board:
+ * the blocks that need the micro:bit's own pins, LEDs or sensors, or the extension's C++).
+ * @param {object} report - the capability report
+ * @param {string} deviceId - the loaded board's device id
+ * @param {string} boardId - the loaded board's id
+ * @param {Array.<object>} packs - the board's pack registry entries
+ * @returns {object} the report, those blocks `missing` with a reason of kind `board`
+ */
+const markTargetBlocks = (report, deviceId, boardId, packs) => {
+    let blocks = null;
+    for (const entry of packs) {
+        const unavailable = targetOf(entry, boardId).unavailable;
+        if (!unavailable) continue;
+        const keys = [];
+        for (const category of entry.blocks.categories) {
+            for (const opcode of Object.keys(unavailable)) keys.push([`${deviceId}_${category.id}_${opcode}`, opcode]);
+        }
+        for (const hat of entry.blocks.hats || []) {
+            if (unavailable[hat.opcode]) keys.push([hat.opcode, hat.opcode]);
+        }
+        for (const [full, opcode] of keys) {
+            if (!report.blocks[full]) continue;
+            blocks = blocks || Object.assign({}, report.blocks);
+            blocks[full] = Object.assign({}, blocks[full], {
+                state: 'missing',
+                reasons: [{kind: 'board', text: `Not on this board: ${unavailable[opcode]}`}]
+                    .concat(blocks[full].reasons || [])
+            });
         }
     }
     return blocks ? Object.assign({}, report, {blocks}) : report;
@@ -243,8 +287,9 @@ class CapabilityChecker {
             this.report = markOtherBoards(this.report, board.manifest.name, others);
         }
         if (board && this.runtime.packs) {
-            this.report = markNativeBlocks(this.report, board.deviceId, this.runtime.packs.forBoard(board.id),
-                this.compatibility);
+            const boardPacks = this.runtime.packs.forBoard(board.id);
+            this.report = markNativeBlocks(this.report, board.deviceId, boardPacks, this.compatibility, board.id);
+            this.report = markTargetBlocks(this.report, board.deviceId, board.id, boardPacks);
         }
         this._cacheKey = key;
         this.runtime.emit(this.runtime.constructor.CAPABILITY_UPDATE, this.report);
@@ -364,5 +409,6 @@ module.exports = CapabilityChecker;
 module.exports.withBlockBadge = withBlockBadge;
 module.exports.BLOCKING_STATES = BLOCKING_STATES;
 module.exports.markNativeBlocks = markNativeBlocks;
+module.exports.markTargetBlocks = markTargetBlocks;
 module.exports.NATIVE_NOT_BUILT = NATIVE_NOT_BUILT;
 module.exports.NATIVE_BUILD_FAILED = NATIVE_BUILD_FAILED;
