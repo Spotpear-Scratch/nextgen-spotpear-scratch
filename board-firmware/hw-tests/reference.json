@@ -1,0 +1,60 @@
+{
+  "_about": "Reference numbers for the bench suite: SpotPear ESP ABI 1 firmware (MicroPython 1.29.0, ESP-IDF 5.5.1), C3 MiniTV c65a092c3f and S3 LCD BOX f78ac7c4e1, measured with these scripts on 2026-12-17. Times in ms, memory in bytes. run.sh --tolerance PCT fails a number that is that much worse. Left out because they vary by 15 to 100 % between runs (GC, interrupts): the C3's pin write and 8 KB alloc.",
+  "c3": {
+    "heapboot": {
+      "heap_after_boot": 105008,
+      "idf_free_after_boot": 81044,
+      "idf_largest_after_boot": 49152,
+      "idf_internal_free_after_boot": 81044
+    },
+    "bench": {
+      "redraw_24_widgets_ms": 103.3,
+      "redraw_arc_ms": 31.5,
+      "python_loop_100k_ms": 2240.0,
+      "heap_free": 71680
+    },
+    "split": {
+      "24_widgets_total_ms": 101.6,
+      "24_widgets_blit_ms": 13.7,
+      "24_widgets_without_blit_ms": 87.3,
+      "arc_total_ms": 32.3,
+      "arc_blit_ms": 13.8,
+      "arc_without_blit_ms": 16.9,
+      "spi_write_8_kb_ms": 1.8,
+      "blit_1_kb_ms": 1.665,
+      "set_window_ms": 1.071,
+      "spi_write_1_b_ms": 0.044,
+      "rgb565_swap_8_kb_ms": 0.13,
+      "memcpy_8_kb_ms": 0.491,
+      "heap_free": 69040
+    }
+  },
+  "box": {
+    "heapboot": {
+      "heap_after_boot": 8152672,
+      "idf_free_after_boot": 8333959,
+      "idf_largest_after_boot": 8126464,
+      "idf_internal_free_after_boot": 132855
+    },
+    "bench": {
+      "redraw_24_widgets_ms": 63.9,
+      "redraw_arc_ms": 40.7,
+      "python_loop_100k_ms": 2356.0,
+      "heap_free": 8084992
+    },
+    "split": {
+      "24_widgets_total_ms": 64.6,
+      "24_widgets_flush_ms": 28.8,
+      "24_widgets_without_flush_ms": 30.0,
+      "arc_total_ms": 42.0,
+      "arc_flush_ms": 28.7,
+      "arc_without_flush_ms": 8.8,
+      "panel_flush_240x24_swap_ms": 2.69,
+      "panel_flush_240x24_noswap_ms": 2.49,
+      "psram_memcpy_32_kb_ms": 1.747,
+      "python_loop_100k_ms": 1476.0,
+      "heap_free": 8083632,
+      "idf_internal_free": 132855
+    }
+  }
+}

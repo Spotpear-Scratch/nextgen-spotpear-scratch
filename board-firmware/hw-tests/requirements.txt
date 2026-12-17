@@ -1,0 +1,4 @@
+# Host side of the hardware tests (run.sh / hwtest.py): a virtualenv with these, then HWT_PYTHON=<venv>/bin/python.
+# The versions the 2026-12-17 runs used.
+mpremote==1.29.0
+pyserial==3.5
