@@ -85,17 +85,23 @@ const markNativeBlocks = (report, deviceId, packs, compatibility, boardId) => {
         }
         if (!text && !unbuilt.length) continue;
         blocks = blocks || Object.assign({}, report.blocks);
+        // A category's blocks are `<deviceId>_<category>_<opcode>`; a pack's event hats keep their own opcode
+        // (`event_mcpybit_irCallBack`), as `markTargetBlocks` reads them.
+        const keys = [];
         for (const category of entry.blocks.categories) {
-            for (const opcode of entry.nativeBlocks) {
-                const full = `${deviceId}_${category.id}_${opcode}`;
-                const reason = unbuilt.includes(opcode) ? NATIVE_BUILD_FAILED : text;
-                if (!reason) continue;
-                if (!blocks[full]) continue;
-                blocks[full] = Object.assign({}, blocks[full], {
-                    state: 'missing',
-                    reasons: [{kind: 'firmware', text: reason}].concat(blocks[full].reasons || [])
-                });
-            }
+            for (const opcode of entry.nativeBlocks) keys.push([`${deviceId}_${category.id}_${opcode}`, opcode]);
+        }
+        for (const hat of entry.blocks.hats || []) {
+            if (entry.nativeBlocks.includes(hat.opcode)) keys.push([hat.opcode, hat.opcode]);
+        }
+        for (const [full, opcode] of keys) {
+            const reason = unbuilt.includes(opcode) ? NATIVE_BUILD_FAILED : text;
+            if (!reason) continue;
+            if (!blocks[full]) continue;
+            blocks[full] = Object.assign({}, blocks[full], {
+                state: 'missing',
+                reasons: [{kind: 'firmware', text: reason}].concat(blocks[full].reasons || [])
+            });
         }
     }
     return blocks ? Object.assign({}, report, {blocks}) : report;

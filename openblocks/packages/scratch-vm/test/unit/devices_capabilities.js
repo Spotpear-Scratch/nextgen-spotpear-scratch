@@ -505,6 +505,29 @@ test('markNativeBlocks: only the blocks of a module that did not compile are ✗
     t.end();
 });
 
+test('markNativeBlocks: an event hat that reaches C++ is ✗ too, under its own opcode', t => {
+    // The importer lists a MakeCode event block (the Pybit's "on IR receiving") by its hat's opcode.
+    const report = {blocks: {
+        a_s_ir: {state: 'ok', reasons: []},
+        event_s_irCallBack: {state: 'ok', reasons: []}
+    }};
+    const pack = {
+        blocks: {categories: [{id: 's'}], hats: [{opcode: 'event_s_irCallBack'}]},
+        nativeBlocks: ['event_s_irCallBack'],
+        natives: []
+    };
+    const notBuilt = markNativeBlocks(report, 'a', [pack], null);
+    t.equal(notBuilt.blocks.event_s_irCallBack.state, 'missing', 'not built: known without a board');
+    t.same(notBuilt.blocks.event_s_irCallBack.reasons[0], {kind: 'firmware', text: NATIVE_NOT_BUILT});
+    t.equal(notBuilt.blocks.a_s_ir.state, 'ok', 'the other blocks are left alone');
+    const built = Object.assign({}, pack, {natives: [{module: 'ir', abi: 1}]});
+    t.equal(markNativeBlocks(report, 'a', [built], {machine: 'micro:bit with nRF52833'})
+        .blocks.event_s_irCallBack.state, 'missing', 'built, on a board without the firmware');
+    t.equal(markNativeBlocks(report, 'a', [built], {machine: 'micro:bit with nRF52833 (SpotPear ABI 1)'}), report,
+        'on the firmware it was built for');
+    t.end();
+});
+
 test('markNativeBlocks leaves a report alone when no pack reaches C++', t => {
     const report = {blocks: {a_b_c: {state: 'ok', reasons: []}}};
     t.equal(markNativeBlocks(report, 'a', [{nativeBlocks: [], natives: []}], null), report);
