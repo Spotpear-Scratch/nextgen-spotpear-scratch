@@ -61,6 +61,7 @@ export {
   type WiredEngine,
   type WiredPinPlan,
 } from './code'
+export { joinPlug, placePlugged, plugHost, type PlugJoin, type PlugProblem } from './plugs'
 export { placedLayout, ROUTE_STEP, routeDiagram, type RouteOptions, type WireRoute } from './route'
 export {
   assertDiagram,
@@ -87,12 +88,14 @@ export {
   PART_VERSION,
   PIN_TYPES,
   RULES_VERSION,
+  VARIANT_PIN_FACTS,
   type Catalogue,
   type CheckName,
   type ControlKind,
   type DerivedBus,
   type Diagram,
   type DiagramPart,
+  type DiagramPlug,
   type DiagramUnattached,
   type DiagramWire,
   type Direction,
@@ -112,6 +115,8 @@ export {
   type PartOutline,
   type PartParam,
   type PartPin,
+  type PartVariant,
+  type PartVariantPin,
   type PinBinding,
   type PinRef,
   type PinType,

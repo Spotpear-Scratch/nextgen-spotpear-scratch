@@ -230,7 +230,7 @@
     },
     "variants": {
       "type": "object",
-      "description": "A board only: what one version of the board draws differently, by the id of that variant in the board's manifest.json. The part as written is every other version.",
+      "description": "The part's versions, by id. A board's (kind: board) say only what a version of the board draws differently (art, outline), by the id of that variant in the board's manifest.json, where the rest of a version is written; the part as written is every other version. Any other part writes each version here in full, with a name; the first is the one a new instance starts with.",
       "propertyNames": {
         "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
       },
@@ -238,14 +238,98 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Not for a board, and required otherwise: shown on the switch (V2)."
+          },
+          "description": {
+            "type": "string",
+            "description": "Not for a board: what this version is."
+          },
+          "looks": {
+            "type": "string",
+            "description": "Not for a board (its manifest says it): how to tell this version apart by looking at it, shown under its picture."
+          },
           "art": {
             "type": "string",
             "pattern": "^[a-z0-9-]+\\.svg$",
-            "description": "This version's picture: an SVG file beside part.yaml whose name starts with \"art\" (art-v1.svg)."
+            "description": "This version's picture: an SVG file beside part.yaml (art-v1.svg; a board's file names start with \"art\")."
           },
           "outline": {
             "$ref": "#/properties/outline",
             "description": "This version's body shape: the same \"shape\" as the part's outline and the same box, so no pad moves."
+          },
+          "facts": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "Not for a board: this version's memory, shown side by side with the other versions'.",
+            "properties": {
+              "ram": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "RAM in bytes."
+              },
+              "flash": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Flash in bytes."
+              }
+            }
+          },
+          "pins": {
+            "type": "object",
+            "description": "Not for a board: pins that say something else in this version, by the id of a pin in pins; the facts stated replace the part's.",
+            "propertyNames": {
+              "$ref": "#/$defs/pinId"
+            },
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "note": {
+                  "type": "string",
+                  "description": "A sentence about the pin in this version."
+                },
+                "tags": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/name"
+                  },
+                  "description": "The pin's tags in this version (board-use: the part uses the pin itself)."
+                },
+                "volts": {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "The level the pin supplies or drives in this version, in volts."
+                },
+                "tolerates": {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "The highest voltage the pin withstands in this version."
+                },
+                "current": {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "Milliamps the pin supplies or draws in this version."
+                }
+              }
+            }
+          },
+          "features": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/name"
+            },
+            "description": "Not for a board: what this version has on top of the part as written."
+          },
+          "without": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)?$"
+            },
+            "description": "Not for a board: what this version lacks that the part's pack offers, as module or module.function."
           }
         }
       }

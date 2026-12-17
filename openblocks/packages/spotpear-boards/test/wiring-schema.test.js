@@ -394,6 +394,20 @@ describe('what both accept', () => {
     expect(outline.shape).toBe('rect')
     expectAccepted('part', unsized, 'no outline')
   })
+  test('a part in two versions', () => {
+    const v2 = {
+      name: 'V2',
+      description: 'With a second sensor.',
+      looks: 'A blue board.',
+      art: 'art-v2.svg',
+      outline: { shape: 'rect', width: 8, height: 6 },
+      facts: { ram: 2048, flash: 32768 },
+      pins: { OUT: { note: 'Also the sensor.', tags: ['board-use'], volts: 5, tolerates: 5.5, current: 20 } },
+      features: ['sensor'],
+      without: ['test_part.slow', 'ir'],
+    }
+    expectAccepted('part', { ...PART, variants: { v2, v1: { name: 'V1' } } }, 'every property of a version')
+  })
   test('a board whose versions look different', () => {
     const v1 = { art: 'art-v1.svg', outline: { shape: 'rect', width: 8, height: 6 } }
     expectAccepted('part', { ...PART, kind: 'board', variants: { v1, 'rev-b': {} } }, 'a picture and a shape')
@@ -554,6 +568,17 @@ describe('what both refuse', () => {
       'a rectangle with a diameter': (d) => (d.variants.v1.outline.diameter = 8),
     }
     expect(refusals('part', board, changes)).toEqual(everyOne(changes, BOTH))
+    const part = { ...PART, variants: { v1: { name: 'V1', pins: { OUT: { volts: 5 } } } } }
+    const versions = {
+      'a version with an empty name': (d) => (d.variants.v1.name = ''),
+      'a fact that is not memory': (d) => (d.variants.v1.facts = { cpu: 64 }),
+      'a fact that is no whole number': (d) => (d.variants.v1.facts = { ram: 1.5 }),
+      'a pin fact a version cannot change': (d) => (d.variants.v1.pins.OUT.type = 'in'),
+      'a pin level from a parameter': (d) => (d.variants.v1.pins.OUT.volts = '$voltage'),
+      'a feature in capitals': (d) => (d.variants.v1.features = ['Sensor']),
+      'something lacked that is no module or function': (d) => (d.variants.v1.without = ['a.b.c']),
+    }
+    expect(refusals('part', part, versions)).toEqual(everyOne(versions, BOTH))
   })
 
   test('part.yaml: where a row of pads sits', () => {
@@ -848,8 +873,22 @@ describe('the schemas list what the code lists', () => {
     expect(described(SCHEMAS.part.properties.i2c)).toEqual(allowedAt('part', { i2c: zzz }, 'part.i2c'))
     expect(described(SCHEMAS.part.properties.polarity)).toEqual(allowedAt('part', { polarity: zzz }, 'part.polarity'))
     expect(described($defs.texts)).toEqual(allowedAt('part', { i18n: { de: zzz } }, 'part.i18n.de'))
-    expect(described(SCHEMAS.part.properties.variants.additionalProperties)).toEqual(
-      allowedAt('part', { kind: 'board', variants: { v1: zzz } }, 'part.variants.v1'),
+    const version = SCHEMAS.part.properties.variants.additionalProperties
+    expect(described(version)).toEqual(allowedAt('part', { variants: { v1: zzz } }, 'part.variants.v1'))
+    // A board's version says how it looks; the rest is its manifest's, and the schema's descriptions say so.
+    expect(allowedAt('part', { kind: 'board', variants: { v1: zzz } }, 'part.variants.v1')).toEqual([
+      'art',
+      'outline',
+    ])
+    expect(described(version.properties.pins.additionalProperties)).toEqual(
+      allowedAt(
+        'part',
+        { pins: { A: { type: 'io' } }, variants: { v1: { pins: { A: zzz } } } },
+        'part.variants.v1.pins.A',
+      ),
+    )
+    expect(described(version.properties.facts)).toEqual(
+      allowedAt('part', { variants: { v1: { facts: zzz } } }, 'part.variants.v1.facts'),
     )
   })
   test('rule set, diagram and index: the same property names at every level', () => {
@@ -956,7 +995,12 @@ describe('where the two differ', () => {
     expect(refusals('part', POLYGON, polygon)).toEqual(everyOne(polygon, ONLY_VALIDATOR))
     const triangle = { shape: 'polygon', points: POLYGON.outline.points.slice(0, 3) }
     const versions = {
-      'versions of a part that is no board': (d) => (d.variants = { v1: {} }),
+      'a version of a part that is no board without a name': (d) => (d.variants = { v1: {} }),
+      "a version's pin that is not in pins": (d) => (d.variants = { v1: { name: 'V1', pins: { NOPE: {} } } }),
+      'a version of a board with a name': (d) => {
+        d.kind = 'board'
+        d.variants = { v1: { name: 'V1' } }
+      },
       "a version with another kind of shape than the part's": (d) => {
         d.kind = 'board'
         d.variants = { v1: { outline: { shape: 'circle', diameter: 8 } } }

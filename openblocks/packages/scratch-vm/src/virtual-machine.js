@@ -631,6 +631,9 @@ class VirtualMachine extends EventEmitter {
         this.runtime.wiring = require('./devices/wiring').recordedWiring(projectJSON);
         this.runtime.emit(Runtime.WIRING_LOADED, this.runtime.wiring);
         this.runtime.emit(Runtime.WIRING_CHANGED, this.runtime.wiring);
+        // OpenBlock / SpotPear: and so does the kit it was made from
+        this.runtime.kit = require('./devices/kit').recordedKit(projectJSON);
+        this.emit('KIT_CHANGED', this.runtime.kit);
 
         if (typeof performance !== 'undefined') {
             performance.mark('scratch-vm-deserialize-start');
@@ -968,6 +971,29 @@ class VirtualMachine extends EventEmitter {
     setWiring (diagram) {
         this.runtime.wiring = diagram;
         this.runtime.emit(Runtime.WIRING_CHANGED, diagram);
+        this.runtime.emitProjectChanged();
+    }
+
+    /**
+     * OpenBlock / SpotPear: a diagram made outside the Wiring tab (a kit laid out, docs/design-kits.md) replaces
+     * the project's. It is handed to the GUI as a loaded one, since the Wiring tab keeps its own copy and writes
+     * that back (`setWiring`).
+     * @param {?object} diagram - the diagram (`@spotpear/boards` `Diagram`), or null for none
+     */
+    replaceWiring (diagram) {
+        this.runtime.wiring = diagram;
+        this.runtime.emit(Runtime.WIRING_LOADED, diagram);
+        this.runtime.emit(Runtime.WIRING_CHANGED, diagram);
+        this.runtime.emitProjectChanged();
+    }
+
+    /**
+     * OpenBlock / SpotPear: the project is now made from a kit (docs/design-kits.md), or from none.
+     * @param {?object} kit - `{id}` of a kit of `@spotpear/boards`, or null
+     */
+    setKit (kit) {
+        this.runtime.kit = kit ? {id: kit.id} : null;
+        this.emit('KIT_CHANGED', this.runtime.kit);
         this.runtime.emitProjectChanged();
     }
 

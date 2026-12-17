@@ -5,7 +5,7 @@
  * path, the way the manifest validators do.
  */
 import { isAlias, isNode, parseDocument, visit } from 'yaml'
-import type { ValidationResult } from '../types'
+import { VARIANT_FACTS, type ValidationResult } from '../types'
 import { BoardValidationError, Checker, isObject, KEBAB_ID, type JsonObject } from '../validation'
 import {
   CHECKS,
@@ -23,9 +23,11 @@ import {
   PART_VERSION,
   PIN_TYPES,
   RULES_VERSION,
+  VARIANT_PIN_FACTS,
   type CheckName,
   type Diagram,
   type DiagramPart,
+  type DiagramPlug,
   type DiagramWire,
   type Level,
   type MatrixRule,
@@ -34,6 +36,7 @@ import {
   type PartHeader,
   type PartOutline,
   type PartVariant,
+  type PartVariantPin,
   type PartParam,
   type PartPin,
   type PartSource,
@@ -108,7 +111,11 @@ const PART_KEYS = [
   'pinDefaults',
   'variants',
 ]
-const VARIANT_KEYS = ['art', 'outline']
+/** What a board's version may say in its part: how it looks. The rest of a board's version is its manifest's. */
+const BOARD_VARIANT_KEYS = ['art', 'outline']
+const VARIANT_KEYS = ['name', 'description', 'looks', 'art', 'outline', 'facts', 'pins', 'features', 'without']
+/** `module` or `module.function`: what a version's `without` may name. */
+const API_NAME = /^[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)?$/
 const ART_FILE = /^[a-z0-9-]+\.svg$/
 const PIN_KEYS = [
   'label',
@@ -566,17 +573,25 @@ export function validatePart(input: unknown): ValidationResult<PartDefinition> {
   if (outline) part.outline = outline
 
   const variants: Record<string, PartVariant> = {}
+  const variantPins: Record<string, JsonObject> = {}
   for (const [variantId, raw] of Object.entries(c.object('part.variants', p.variants, false) ?? {})) {
     const at = `part.variants.${variantId}`
-    if (kind !== 'board') {
-      c.fail('part.variants', 'only a board has versions that look different')
-      break
+    const board = kind === 'board'
+    if (!KEBAB_ID.test(variantId)) {
+      c.fail(at, board ? "expected the id of one of the board manifest's variants" : 'expected a kebab-case id')
     }
-    if (!KEBAB_ID.test(variantId)) c.fail(at, "expected the id of one of the board manifest's variants")
     const v = c.object(at, raw)
     if (!v) continue
-    c.onlyKeys(at, v, VARIANT_KEYS)
+    c.onlyKeys(at, v, board ? BOARD_VARIANT_KEYS : VARIANT_KEYS)
     const variant: PartVariant = {}
+    if (!board) {
+      const variantName = c.string(`${at}.name`, v.name)
+      if (variantName !== null) variant.name = variantName
+      for (const key of ['description', 'looks'] as const) {
+        const text = c.string(`${at}.${key}`, v[key], false)
+        if (text !== null) variant[key] = text
+      }
+    }
     const variantArt = c.string(`${at}.art`, v.art, false, ART_FILE, 'expected an SVG file name such as "art-v1.svg"')
     if (variantArt !== null) variant.art = variantArt
     const shape = v.outline === undefined ? null : checkOutline(c, v.outline, `${at}.outline`)
@@ -585,6 +600,25 @@ export function validatePart(input: unknown): ValidationResult<PartDefinition> {
       if (shape.shape !== (outline?.shape ?? 'rect')) {
         c.fail(`${at}.outline.shape`, `expected the part's own shape (${outline?.shape ?? 'rect'})`)
       } else variant.outline = shape
+    }
+    if (!board) {
+      const facts = c.object(`${at}.facts`, v.facts, false)
+      if (facts) {
+        c.onlyKeys(`${at}.facts`, facts, VARIANT_FACTS)
+        for (const fact of VARIANT_FACTS) {
+          const value = c.number(`${at}.facts.${fact}`, facts[fact], false, { integer: true, min: 0 })
+          if (value !== null) (variant.facts ??= {})[fact] = value
+        }
+      }
+      const features = names(c, `${at}.features`, v.features)
+      if (features) variant.features = features
+      const without = c.stringArray(`${at}.without`, v.without, false)
+      without?.forEach((item, i) => {
+        if (!API_NAME.test(item)) c.fail(`${at}.without[${i}]`, 'expected "module" or "module.function"')
+      })
+      if (without) variant.without = without
+      const overlay = c.object(`${at}.pins`, v.pins, false)
+      if (overlay) variantPins[variantId] = overlay
     }
     variants[variantId] = variant
   }
@@ -647,6 +681,28 @@ export function validatePart(input: unknown): ValidationResult<PartDefinition> {
   })
   for (const pinId of Object.keys(part.pins)) {
     if (!placed.has(pinId)) c.fail(`part.pins.${pinId}`, 'the pin is on no header, so it cannot be drawn')
+  }
+  // A version's pins are checked once the part's are known: each names a pin of the part.
+  for (const [variantId, overlay] of Object.entries(variantPins)) {
+    const pinsOf: Record<string, PartVariantPin> = {}
+    for (const [pinId, raw] of Object.entries(overlay)) {
+      const at = `part.variants.${variantId}.pins.${pinId}`
+      if (!Object.hasOwn(part.pins, pinId)) c.fail(at, `no pin "${pinId}" in pins`)
+      const facts = c.object(at, raw)
+      if (!facts) continue
+      c.onlyKeys(at, facts, VARIANT_PIN_FACTS)
+      const pin: PartVariantPin = {}
+      const note = c.string(`${at}.note`, facts.note, false)
+      if (note !== null) pin.note = note
+      const tags = names(c, `${at}.tags`, facts.tags)
+      if (tags) pin.tags = tags
+      for (const fact of PARAM_FACTS) {
+        const value = c.number(`${at}.${fact}`, facts[fact], false, { min: 0 })
+        if (value !== null) pin[fact] = value
+      }
+      pinsOf[pinId] = pin
+    }
+    variants[variantId].pins = pinsOf
   }
   for (const [variantId, variant] of Object.entries(variants)) {
     const corners = variant.outline?.points?.length
@@ -813,7 +869,9 @@ export function assertRules(input: unknown, what = 'rule set'): RuleSet {
   return result.value
 }
 
-const DIAGRAM_KEYS = ['version', 'parts', 'wires', 'unattached', 'definitions']
+const DIAGRAM_KEYS = ['version', 'parts', 'wires', 'plugs', 'unattached', 'definitions']
+const PLUG_KEYS = ['part', 'header', 'into']
+const SOCKET_KEYS = ['part', 'header']
 const UNATTACHED_KEYS = ['pin', 'was', 'board']
 const DEFINITION_KEYS = ['yaml', 'art', 'source']
 const DIAGRAM_PART_KEYS = ['id', 'part', 'version', 'name', 'x', 'y', 'rotation', 'flip', 'config', 'functions']
@@ -896,6 +954,41 @@ export function validateDiagram(input: unknown): ValidationResult<Diagram> {
     }
     diagram.wires.push(wire)
   })
+  // A part sits in one socket at most and a socket takes one part, so where a plugged part is drawn follows from
+  // its socket along a chain that ends (`placePlugged`).
+  const plugs: DiagramPlug[] = []
+  c.array('wiring.plugs', d.plugs, false)?.forEach((raw, i) => {
+    const path = `wiring.plugs[${i}]`
+    const p = c.object(path, raw)
+    if (!p) return
+    c.onlyKeys(path, p, PLUG_KEYS)
+    const part = c.string(`${path}.part`, p.part, true, INSTANCE_ID, 'expected letters, digits, _ or -')
+    const header = c.string(`${path}.header`, p.header, true, PIN_ID, 'expected a header id')
+    const into = c.object(`${path}.into`, p.into)
+    if (into) c.onlyKeys(`${path}.into`, into, SOCKET_KEYS)
+    const host =
+      into && c.string(`${path}.into.part`, into.part, true, INSTANCE_ID, 'expected letters, digits, _ or -')
+    const socket = into && c.string(`${path}.into.header`, into.header, true, PIN_ID, 'expected a header id')
+    if (part === null || header === null || !host || !socket) return
+    if (part === host) c.fail(`${path}.into.part`, 'a part cannot plug into itself')
+    else if (plugs.some((other) => other.part === part)) c.fail(`${path}.part`, `"${part}" is plugged in twice`)
+    else if (plugs.some((other) => other.into.part === host && other.into.header === socket)) {
+      c.fail(`${path}.into`, `the socket "${host}:${socket}" already takes a part`)
+    } else plugs.push({ part, header, into: { part: host, header: socket } })
+  })
+  for (const plug of plugs) {
+    // Following the sockets from a plugged part must end at a part that is plugged into nothing.
+    let at: DiagramPlug | undefined = plug
+    for (let steps = 0; at; steps++) {
+      if (steps > plugs.length) {
+        c.fail('wiring.plugs', `"${plug.part}" ends up plugged into itself`)
+        break
+      }
+      const host: string = at.into.part
+      at = plugs.find((other) => other.part === host)
+    }
+  }
+  if (plugs.length) diagram.plugs = plugs
   c.array('wiring.unattached', d.unattached, false)?.forEach((raw, i) => {
     const path = `wiring.unattached[${i}]`
     const u = c.object(path, raw)

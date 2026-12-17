@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { ProgramTooLargeError, ReplError, UploadCheckError, uploadProgram } from '../src/index'
+import { Files, ProgramTooLargeError, ReplError, UploadCheckError, uploadProgram, writeInPlace } from '../src/index'
 import { createRig, makeProgram } from './helpers'
 
 describe('uploadProgram', () => {
@@ -186,5 +186,57 @@ describe('uploadProgram on a flat filesystem (the micro:bit)', () => {
     expect((failure as UploadCheckError).found).toBe(makeProgram(2048).length - 3)
     expect(port.board.exists('/main.py')).toBe(false)
     expect(port.board.mode).toBe('friendly')
+  })
+})
+
+// Another top-level file of a flat filesystem (a pack driver, `pybit.py`), written by the program upload's writer.
+describe('writeInPlace on a flat filesystem (the micro:bit)', () => {
+  const microbit = { flat: true, machine: 'micro:bit with nRF52833', files: { '/main.py': 'print("old")\n' } }
+  const driver = new TextEncoder().encode(makeProgram(3 * 1024))
+
+  test('writes the file in 256-byte pieces and checks it, leaving the program and the REPL as they were', async () => {
+    const { repl, port } = await createRig(microbit)
+    await repl.enterRaw({ softReset: true })
+    const progress: number[] = []
+    let checked = 0
+    const written = await writeInPlace(new Files(repl, { flat: true }), 'pybit.py', driver, {
+      onProgress: (n) => progress.push(n),
+      onCheck: () => checked++,
+    })
+    expect(written).toBe(driver.length)
+    expect(progress.slice(0, 2)).toEqual([256, 512])
+    expect(checked).toBe(1)
+    expect(port.board.readText('/pybit.py')).toBe(new TextDecoder().decode(driver))
+    expect(port.board.readText('/main.py')).toBe('print("old")\n')
+    expect(port.board.mode).toBe('raw')
+    expect(port.board.mainRuns).toBe(0)
+  })
+
+  test('a file that does not fit is said to be too large and removed', async () => {
+    const { repl, port } = await createRig({ ...microbit, fsTotal: 2048, fsBlockSize: 128 })
+    await repl.enterRaw({ softReset: true })
+    const failure = await writeInPlace(new Files(repl, { flat: true }), 'pybit.py', driver).catch((e: unknown) => e)
+    expect(failure).toBeInstanceOf(ProgramTooLargeError)
+    expect((failure as Error).message).toBe(`pybit.py (${driver.length} bytes) does not fit on the board`)
+    expect(port.board.exists('/pybit.py')).toBe(false)
+  })
+
+  test('an aborted write and a short file are removed, so half a module is never imported', async () => {
+    const { repl, port } = await createRig(microbit)
+    await repl.enterRaw({ softReset: true })
+    const files = new Files(repl, { flat: true })
+    const controller = new AbortController()
+    const written = await writeInPlace(files, 'pybit.py', driver, {
+      abortSignal: controller.signal,
+      onProgress: (n) => {
+        if (n >= 1024) controller.abort()
+      },
+    })
+    expect(written).toBe(1024)
+    expect(port.board.exists('/pybit.py')).toBe(false)
+    port.board.loseBytesOnClose = 3
+    const failure = await writeInPlace(files, 'pybit.py', driver).catch((e: unknown) => e)
+    expect(failure).toBeInstanceOf(UploadCheckError)
+    expect(port.board.exists('/pybit.py')).toBe(false)
   })
 })

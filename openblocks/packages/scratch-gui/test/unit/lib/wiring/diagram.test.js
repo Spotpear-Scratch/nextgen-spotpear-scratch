@@ -126,6 +126,18 @@ describe('parts', () => {
         expect(removed.wires).toEqual([]);
         expect(removePart(diagram, BOARD_INSTANCE)).toBe(diagram);
     });
+    test('removing the part a board is plugged into removes the plug; other plugs stay', () => {
+        let {diagram} = addPart(ensureBoard(emptyDiagram(), catalogue, MICROBIT), catalogue, 'siyeenove-pybit');
+        const plug = {part: BOARD_INSTANCE, header: 'edge', into: {part: 'siyeenove-pybit-1', header: 'socket'}};
+        const other = {part: 'a', header: 'x', into: {part: 'b', header: 'y'}};
+        diagram = Object.assign({}, diagram, {plugs: [plug, other]});
+        expect(removePart(diagram, 'siyeenove-pybit-1').plugs).toEqual([other]);
+        const plugged = Object.assign({}, diagram, {plugs: [plug]});
+        const removed = removePart(plugged, 'siyeenove-pybit-1');
+        expect(removed.parts.map(p => p.id)).toEqual([BOARD_INSTANCE]);
+        expect(removed).not.toHaveProperty('plugs');
+        expect(removePart(plugged, BOARD_INSTANCE)).toBe(plugged);
+    });
 });
 
 describe('wires', () => {

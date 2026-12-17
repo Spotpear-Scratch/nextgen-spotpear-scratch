@@ -20,6 +20,7 @@
   "files": [
     "boards",
     "dist",
+    "kits",
     "parts",
     "rules",
     "schema"

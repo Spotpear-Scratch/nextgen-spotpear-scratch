@@ -81,9 +81,14 @@ const bundledTexts = () => {
         const versions = boards.boardVariants(board.manifest);
         const manifests = versions.length ?
             versions.map(version => boards.withVariant(board.manifest, version.id)) : [board.manifest];
-        versions.forEach(version => add(version.description));
+        versions.forEach(version => {
+            add(version.description);
+            add(version.looks); // under the version's picture in the comparison of versions (docs/design-kits.md)
+            (version.lacks || []).forEach(lack => add(lack.label));
+        });
         manifests.forEach(manifest => (manifest.pins || []).forEach(pin => {
             add(pin.function);
+            add(pin.remedy);
             if (pin.function) composed.add(boards.pinMenuText(pin));
         }));
         manifests.forEach(manifest => boards.deviceInfoTexts(boards.toDeviceInfo(manifest, board.blocks))
@@ -101,11 +106,22 @@ const bundledTexts = () => {
             .forEach(add);
         boards.hatTexts(pack.blocks).forEach(add);
     }
-    for (const part of Object.values(boards.loadBundledParts())) {
+    const parts = boards.loadBundledParts();
+    for (const part of Object.values(parts)) {
         if (part.kind !== 'board') continue;
         Object.values(part.pins).forEach(pin => add(pin.note));
         Object.values(part.controls || {}).forEach(control => add(control.note));
     }
+    // A kit's parts say in the comparison of versions what they do with the board's pins: their pins' notes.
+    // The kit's own name, description and notes carry their translations in kit.yaml.
+    for (const {kit} of boards.loadBundledKits()) {
+        (kit.parts || []).forEach(entry => {
+            const part = parts[entry.part];
+            if (part) Object.values(part.pins).forEach(pin => add(pin.note));
+        });
+    }
+    // The comparison's texts that carry no values; those with values are sentences.
+    boards.COMPARE_SENTENCES.filter(text => !text.includes('{')).forEach(add);
     return [...out];
 };
 
@@ -128,7 +144,8 @@ const englishPack = () => {
         messages,
         notes,
         findings: same(boards.findingSentences(boards.bundledRules())),
-        sentences: same(english.sentences),
+        sentences: same([...new Set([...english.sentences,
+            ...boards.COMPARE_SENTENCES.filter(text => text.includes('{'))])]),
         texts: same([...new Set([...bundledTexts(), ...english.texts])])
     };
 };

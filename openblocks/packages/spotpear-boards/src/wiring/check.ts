@@ -154,6 +154,7 @@ const SENTENCES = {
     'The parts on {a} can draw {load} mA, but it supplies about {limit} mA. Give them their own power supply.',
   missingPart: '{part} uses a part ({id}) that is not in the catalogue. Replace it or remove it.',
   danglingWire: 'A wire ends on a pin that no longer exists. Remove the wire or connect it again.',
+  plugMismatch: '{a.part} does not fit into {b.part}: the connector and the socket do not match.',
   notWired: '{part} is not wired yet.',
   unattached: '{a} lost its wire when the board was changed: it was on {was} of the {board}. Wire it again.',
   unknownPin: 'A wire needs a pin at both ends.',
@@ -442,6 +443,20 @@ function checkWhole(diagram: Diagram, ctx: Context): Verdict[] {
       pins: [wire.from, wire.to],
       parts: [],
       values: { wire: wire.id },
+    })
+  }
+
+  for (const { plug } of nets.badPlugs) {
+    const partName = (id: string): string => diagram.parts.find((p) => p.id === id)?.name ?? id
+    const values = { 'a.part': partName(plug.part), 'b.part': partName(plug.into.part) }
+    out.push({
+      code: 'PLUG-MISMATCH',
+      level: 'error',
+      message: fill(SENTENCES.plugMismatch, values),
+      template: SENTENCES.plugMismatch,
+      pins: [],
+      parts: [plug.part, plug.into.part].filter((id) => diagram.parts.some((p) => p.id === id)),
+      values,
     })
   }
 

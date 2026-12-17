@@ -134,6 +134,61 @@ export async function uploadProgram(
   }
 }
 
+/** What `writeInPlace` takes: the write's progress, abort, piece size and deadline, and the check's start. */
+export interface WriteInPlaceOptions {
+  onProgress?: (written: number, total: number) => void
+  abortSignal?: AbortSignal
+  /** Bytes per transfer. Default 256: each piece is compiled on the board. */
+  chunkSize?: number
+  timeoutMs?: number
+  /** Called once every byte was sent, before the file's size is checked. */
+  onCheck?: () => void
+}
+
+/**
+ * Write one file of a flat filesystem in place, in small pieces, and check its size. A file that is not whole
+ * (aborted, no room left, short) is removed, so nothing imports or runs half of it. The raw REPL must be entered.
+ * @param files The board's files, made with `flat: true`.
+ * @param name The file, at the top level (`main.py`, `pybit.py`).
+ * @param bytes Its contents.
+ * @param options Progress, abort, piece size.
+ * @returns The bytes written (fewer than all when aborted, the file then removed).
+ * @throws {ProgramTooLargeError} The file does not fit; it was removed.
+ * @throws {UploadCheckError} The board holds another size than was sent; it was removed.
+ * @throws {ReplError} The board raised another exception while writing; the file was removed.
+ */
+export async function writeInPlace(
+  files: Files,
+  name: string,
+  bytes: Uint8Array,
+  options: WriteInPlaceOptions = {},
+): Promise<number> {
+  let written = 0
+  let failure: Error | null = null
+  try {
+    written = await files.write(name, bytes, {
+      onProgress: options.onProgress,
+      abortSignal: options.abortSignal,
+      chunkSize: options.chunkSize ?? FLAT_CHUNK,
+      timeoutMs: options.timeoutMs,
+    })
+  } catch (error) {
+    // The board answered with an exception (no room left): it can still be tidied up. Anything else is a board
+    // that stopped answering, which the caller's recovery deals with.
+    if (!(error instanceof ReplError)) throw error
+    failure = /ENOSPC|Errno 28/.test(error.traceback) ? new ProgramTooLargeError(name, bytes.length) : error
+  }
+  const aborted = failure === null && written < bytes.length
+  if (failure === null && !aborted) {
+    options.onCheck?.()
+    const found = (await files.stat(name)).size
+    if (found !== bytes.length) failure = new UploadCheckError(name, bytes.length, found)
+  }
+  if (failure !== null || aborted) await files.remove(name).catch(() => undefined)
+  if (failure !== null) throw failure
+  return written
+}
+
 /**
  * The upload for a flat filesystem: written straight into `name`.
  * @param repl The REPL of the board.
@@ -158,30 +213,22 @@ async function uploadInPlace(
   let written = 0
   let failure: Error | null = null
   try {
-    written = await files.write(name, bytes, {
+    written = await writeInPlace(files, name, bytes, {
       onProgress: options.onProgress,
       abortSignal: options.abortSignal,
-      chunkSize: options.chunkSize ?? FLAT_CHUNK,
+      chunkSize: options.chunkSize,
       timeoutMs: options.timeoutMs,
+      onCheck: () => options.onStage?.('check'),
     })
   } catch (error) {
-    // The board answered with an exception (no room left): it can still be tidied up. Anything else is a board
-    // that stopped answering, which the caller's recovery deals with.
-    if (!(error instanceof ReplError)) throw error
-    failure = /ENOSPC|Errno 28/.test(error.traceback) ? new ProgramTooLargeError(name, bytes.length) : error
+    // The file was removed: there is no previous program to fall back to, and half a program must not start.
+    if (!(error instanceof ReplError || error instanceof ProgramTooLargeError || error instanceof UploadCheckError)) {
+      throw error
+    }
+    failure = error
   }
   const aborted = failure === null && written < bytes.length
-  if (failure === null && !aborted) {
-    options.onStage?.('check')
-    const found = (await files.stat(name)).size
-    if (found !== bytes.length) failure = new UploadCheckError(name, bytes.length, found)
-  }
-  if (failure !== null || aborted) {
-    // There is no previous program to fall back to, and half a program must not start.
-    await files.remove(name).catch(() => undefined)
-  } else {
-    options.onStage?.('restart')
-  }
+  if (failure === null && !aborted) options.onStage?.('restart')
   await repl.exitRaw()
   await repl.softReset(options.restartTimeoutMs ?? 5000)
   if (failure !== null) throw failure

@@ -1,0 +1,145 @@
+@import "../../css/colors.css";
+@import "../../css/units.css";
+
+.modal-content {
+    width: 40rem;
+}
+
+.body {
+    background: $ui-white;
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    color: $text-primary;
+    font-size: 0.875rem;
+    line-height: 1.35;
+    max-height: 75vh;
+    overflow-y: auto;
+}
+
+.kit-name {
+    font-weight: bold;
+}
+
+.kit-description {
+    color: $text-primary-transparent;
+}
+
+.cards {
+    display: flex;
+    gap: 0.75rem;
+}
+
+.card {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.75rem;
+    border: 2px solid $ui-black-transparent;
+    border-radius: 0.5rem;
+    background: $ui-white;
+    color: $text-primary;
+    font: inherit;
+    text-align: center;
+}
+
+button.card {
+    cursor: pointer;
+}
+
+.card-on {
+    border-color: $looks-secondary;
+    background: $ui-secondary;
+}
+
+.art {
+    width: 8rem;
+    height: 6rem;
+    object-fit: contain;
+}
+
+.card-name {
+    font-weight: bold;
+}
+
+.looks {
+    font-size: 0.8rem;
+}
+
+.link {
+    align-self: flex-start;
+    background: none;
+    border: none;
+    padding: 0;
+    color: $looks-secondary;
+    text-decoration: underline;
+    cursor: pointer;
+    font: inherit;
+}
+
+.table {
+    border-collapse: collapse;
+    width: 100%;
+}
+
+.table th,
+.table td {
+    border-bottom: 1px solid $ui-black-transparent;
+    padding: 0.4rem 0.5rem;
+    text-align: left;
+    vertical-align: top;
+}
+
+.table thead th {
+    font-size: 0.8rem;
+}
+
+.mark {
+    font-weight: bold;
+    margin-right: 0.3rem;
+}
+
+.ok .mark {
+    color: $extensions-primary;
+}
+
+.warn {
+    background: $ui-secondary;
+}
+
+.warn .mark {
+    color: $data-primary;
+}
+
+.missing .mark {
+    color: $red-tertiary;
+}
+
+.remedy {
+    margin-top: 0.2rem;
+    font-size: 0.8rem;
+}
+
+.same {
+    color: $text-primary-transparent;
+}
+
+.buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+}
+
+.primary {
+    padding: 0.6rem 1rem;
+    border-radius: 0.5rem;
+    font-weight: 600;
+    font-size: 0.85rem;
+    cursor: pointer;
+    background: $looks-secondary;
+    color: $ui-white;
+    border: none;
+}

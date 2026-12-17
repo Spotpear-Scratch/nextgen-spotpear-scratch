@@ -344,8 +344,9 @@ const renamePart = (diagram, id, name) => {
 };
 
 /**
- * Removes a part and its wires. The board stays: it is the editor's board, changed in the board library.
- * A junction with two wires leaves one wire behind, between the pads the two went to.
+ * Removes a part with its wires and its plugs (a board in its socket stays where it is, unplugged). The board
+ * stays: it is the editor's board, changed in the board library. A junction with two wires leaves one wire
+ * behind, between the pads the two went to.
  * @param {object} diagram - the diagram
  * @param {string} id - the instance to remove
  * @param {?object} [catalogue] - part definitions by id; without them no wires are joined
@@ -370,12 +371,18 @@ const removePart = (diagram, id, catalogue = null) => {
             else delete joined.via;
         }
     }
-    return Object.assign({}, diagram, {
+    const next = Object.assign({}, diagram, {
         parts: diagram.parts.filter(p => p.id !== id),
         wires: diagram.wires
             .map(w => (joined && w === attached[0] ? joined : w))
             .filter(w => w === joined || (!mine(w.from) && !mine(w.to)))
     });
+    if (diagram.plugs) {
+        const plugs = diagram.plugs.filter(plug => plug.part !== id && plug.into.part !== id);
+        if (plugs.length) next.plugs = plugs;
+        else delete next.plugs;
+    }
+    return next;
 };
 
 /**

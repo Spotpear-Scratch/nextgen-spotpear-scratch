@@ -41,6 +41,7 @@ const DeviceLibraryItem = props => {
         iconURL,
         id,
         internetConnectionRequired,
+        kitId,
         learnMore,
         manufactor,
         name,
@@ -78,7 +79,8 @@ const DeviceLibraryItem = props => {
 
     return (
         <button
-            id={deviceId}
+            data-kit={kitId || null}
+            id={kitId ? `${deviceId}-kit-${kitId}` : deviceId}
             className={classNames(
                 styles.libraryItem,
                 styles.featuredItem,
@@ -320,6 +322,7 @@ DeviceLibraryItem.propTypes = {
         PropTypes.node
     ]),
     deviceId: PropTypes.string,
+    kitId: PropTypes.string, // OpenBlock / SpotPear: the tile of a kit (docs/design-kits.md)
     disabled: PropTypes.bool,
     helpLink: PropTypes.string,
     hidden: PropTypes.bool,

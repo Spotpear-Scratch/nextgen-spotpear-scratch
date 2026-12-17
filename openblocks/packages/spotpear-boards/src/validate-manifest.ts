@@ -1,5 +1,11 @@
 import { FEATURES, isBoardFeature } from './features'
-import { RECOVERY_STRATEGIES, MANIFEST_VERSION, type BoardManifest, type ValidationResult } from './types'
+import {
+  RECOVERY_STRATEGIES,
+  MANIFEST_VERSION,
+  VARIANT_FACTS,
+  type BoardManifest,
+  type ValidationResult,
+} from './types'
 import { BoardValidationError, Checker, DEVICE_ID, KEBAB_ID } from './validation'
 
 const MANIFEST_KEYS = [
@@ -30,7 +36,19 @@ const MANIFEST_KEYS = [
   'display',
   'variants',
 ]
-const VARIANT_KEYS = ['id', 'name', 'description', 'mcu', 'bannerPrefix', 'features', 'pins', 'without']
+const VARIANT_KEYS = [
+  'id',
+  'name',
+  'description',
+  'looks',
+  'lacks',
+  'mcu',
+  'bannerPrefix',
+  'features',
+  'pins',
+  'without',
+  'facts',
+]
 /** `module` or `module.function`: what a variant's `without` may name. */
 const API_NAME = /^[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)?$/
 const DISPLAY_KEYS = ['width', 'height', 'spriteBox', 'swapGB']
@@ -60,7 +78,7 @@ const USB_BOARD_ID = /^[0-9a-f]{4}$/
 const LEGACY_IMAGE_KEYS = ['addr', 'url']
 const LEGACY_IMAGE_NAMES = ['bootloader', 'partitionTable', 'app'] as const
 const PYTHON_KEYS = ['module', 'imports', 'setup']
-const PIN_KEYS = ['name', 'id', 'gpio', 'note', 'function', 'usedByBoard', 'capabilities', 'description']
+const PIN_KEYS = ['name', 'id', 'gpio', 'note', 'function', 'usedByBoard', 'remedy', 'capabilities', 'description']
 const ENGINE_KEYS = ['count', 'audio', 'sampled', 'builtin', 'implicit', 'soft']
 const BUSES_KEYS = ['i2c', 'onewire']
 const I2C_BUS_KEYS = ['bus', 'sda', 'scl', 'freq', 'soft', 'internal', 'name', 'devices']
@@ -289,6 +307,7 @@ export function validateManifest(input: unknown): ValidationResult<BoardManifest
     if (c.boolean(`${path}.usedByBoard`, p.usedByBoard, false) && typeof p.function !== 'string') {
       c.fail(`${path}.usedByBoard`, 'say in "function" what the board uses the pin for')
     }
+    c.string(`${path}.remedy`, p.remedy, false)
     c.stringArray(`${path}.capabilities`, p.capabilities, false)
     c.string(`${path}.description`, p.description, false)
     return name
@@ -324,6 +343,19 @@ export function validateManifest(input: unknown): ValidationResult<BoardManifest
     }
     c.string(`${path}.name`, v.name)
     c.string(`${path}.description`, v.description, false)
+    c.string(`${path}.looks`, v.looks, false)
+    const without = Array.isArray(v.without) ? v.without : []
+    c.array(`${path}.lacks`, v.lacks, false)?.forEach((lack, j) => {
+      const at = `${path}.lacks[${j}]`
+      const l = c.object(at, lack)
+      if (!l) return
+      c.onlyKeys(at, l, ['label', 'without'])
+      c.string(`${at}.label`, l.label)
+      c.array(`${at}.without`, l.without)?.forEach((name, k) => {
+        if (!without.includes(name))
+          c.fail(`${at}.without[${k}]`, `"${String(name)}" is not in the version's without`)
+      })
+    })
     c.string(`${path}.mcu`, v.mcu, false)
     c.string(`${path}.bannerPrefix`, v.bannerPrefix, false)
     checkFeatures(`${path}.features`, v.features)
@@ -338,6 +370,11 @@ export function validateManifest(input: unknown): ValidationResult<BoardManifest
     c.stringArray(`${path}.without`, v.without, false)?.forEach((name, j) => {
       if (!API_NAME.test(name)) c.fail(`${path}.without[${j}]`, 'expected "module" or "module.function"')
     })
+    const facts = c.object(`${path}.facts`, v.facts, false)
+    if (facts) {
+      c.onlyKeys(`${path}.facts`, facts, VARIANT_FACTS)
+      for (const key of VARIANT_FACTS) c.number(`${path}.facts.${key}`, facts[key], false, { integer: true, min: 0 })
+    }
   })
 
   const engines = c.object('manifest.engines', m.engines, false)

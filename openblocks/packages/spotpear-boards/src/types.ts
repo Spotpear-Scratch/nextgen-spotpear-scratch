@@ -142,18 +142,48 @@ export interface BoardPin {
    * to the pin shares it with: the Wiring tab warns. Not for a pin that is merely a bus's usual place.
    */
   usedByBoard?: boolean
+  /**
+   * How to free a pin the board uses itself (`Turn the LED display off with display.off() to use this pin.`): an
+   * English sentence, translated where it is shown. Mostly written in a variant's `pins`, where the use is.
+   */
+  remedy?: string
+}
+
+/** The facts a version of a board or part may state (`facts`), each in bytes. */
+export const VARIANT_FACTS = ['ram', 'flash'] as const
+
+/** Facts a version of a board or part states, with units the editor knows. */
+export interface VariantFacts {
+  /** RAM in bytes. */
+  ram?: number
+  /** Flash in bytes. */
+  flash?: number
 }
 
 /**
  * One version of a board that shares the board's entry, blocks and saved projects (the micro:bit V1 and V2):
  * what differs from the manifest as written. `withVariant` lays it over the manifest.
  */
+/** A group of a version's `without` entries under one label (`BoardVariant.lacks`). */
+export interface VariantLack {
+  label: string
+  /** Entries of the version's `without`. */
+  without: string[]
+}
+
 export interface BoardVariant {
   /** Kebab-case id (`v2`), unique in the manifest. */
   id: string
   /** Shown on the switch (`V2`). */
   name: string
   description?: string
+  /** How to tell this version apart by looking at it (`Gold touch logo on the front.`), shown under its picture. */
+  looks?: string
+  /**
+   * Names for what this version is without, in words: each group gathers entries of `without` under one label
+   * (`Speaker, microphone and touch logo`), which the comparison of versions shows instead of the API names.
+   */
+  lacks?: VariantLack[]
   /** Replaces the manifest's `mcu`. */
   mcu?: string
   /** Prefix of the `os.uname().machine` banner that tells this variant from the others. */
@@ -167,6 +197,8 @@ export interface BoardVariant {
    * (`microbit.set_volume`). Blocks that call it carry the ✗ badge while the variant is chosen.
    */
   without?: string[]
+  /** Memory sizes, shown side by side where a kit asks which version the person has. */
+  facts?: VariantFacts
 }
 
 /**

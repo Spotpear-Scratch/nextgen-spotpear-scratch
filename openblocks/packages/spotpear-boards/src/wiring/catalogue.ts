@@ -120,11 +120,11 @@ export function loadBundledParts(): Catalogue {
 }
 
 /**
- * A board's wiring part as one version of the board draws it: that version's picture and body shape, where
- * the part's `variants` has them.
- * @param part - the board's part
- * @param variantId - the id of the manifest's variant in force
- * @returns the part; the part itself when it draws that version no differently
+ * A part as one of its versions is: that version's picture and body shape, and the facts its `pins` state laid
+ * over the part's pins (a board's versions state no pins: those are the manifest's, see `bundledPartsFor`).
+ * @param part - the part as written
+ * @param variantId - the id of the version in force (for a board, the manifest's variant)
+ * @returns the part; the part itself when the version is none of its own
  */
 export function withPartVariant(part: PartDefinition, variantId: string | null | undefined): PartDefinition {
   const variant =
@@ -135,6 +135,10 @@ export function withPartVariant(part: PartDefinition, variantId: string | null |
   if (variant.art !== undefined) {
     out.art = variant.art
     out.artSvg = variant.artSvg
+  }
+  if (variant.pins) {
+    out.pins = { ...part.pins }
+    for (const [pinId, facts] of Object.entries(variant.pins)) out.pins[pinId] = { ...part.pins[pinId], ...facts }
   }
   return out
 }

@@ -1,8 +1,9 @@
 /**
- * Electrical nets of a diagram: pins joined by wires, and pins a part joins inside itself (several GND pads, a
- * breadboard rail), are one node. Checks run on nets, so a short through an intermediate part is still a short.
+ * Electrical nets of a diagram: pins joined by wires, by a plug (a board in a socket, pin for pin) and pins a part
+ * joins inside itself (several GND pads, a breadboard rail), are one node. Checks run on nets, so a short through an intermediate part is still a short.
  */
 import { resolvePart } from './params'
+import { joinPlug, type PlugProblem } from './plugs'
 import type { Catalogue, Diagram, DiagramPart, Net, PartDefinition, PartPin } from './types'
 
 /** A pin of a placed part with everything the checks read. */
@@ -27,6 +28,8 @@ export interface Nets {
   missingParts: DiagramPart[]
   /** Wires with an end that names no known pin. */
   danglingWires: string[]
+  /** Plugs that cannot be made: a part or header is not there, or the two headers do not have as many pins. */
+  badPlugs: PlugProblem[]
 }
 
 /**
@@ -122,6 +125,12 @@ export function buildNets(diagram: Diagram, catalogue: Catalogue): Nets {
     if (pins.has(wire.from) && pins.has(wire.to)) union(wire.from, wire.to)
     else danglingWires.push(wire.id)
   }
+  const badPlugs: PlugProblem[] = []
+  for (const plug of diagram.plugs ?? []) {
+    const join = joinPlug(plug, diagram.parts, catalogue)
+    if ('reason' in join) badPlugs.push(join)
+    else for (const [a, b] of join.pairs) if (pins.has(a) && pins.has(b)) union(a, b)
+  }
 
   const members = new Map<string, string[]>()
   for (const ref of pins.keys()) {
@@ -139,5 +148,5 @@ export function buildNets(diagram: Diagram, catalogue: Catalogue): Nets {
     for (const ref of refs) netOf.set(ref, net)
   }
   nets.sort((a, b) => (a.id < b.id ? -1 : 1))
-  return { pins, nets, netOf, missingParts, danglingWires }
+  return { pins, nets, netOf, missingParts, danglingWires, badPlugs }
 }

@@ -1,9 +1,11 @@
 /**
  * Exchanging the board of a diagram (docs/design-board-switch.md decisions 4 and 5): every wire on a pad of the
  * old board moves to a pad of the new one that can carry what the parts on its net ask for; a wire that finds no
- * such pad is removed and the part's pin is remembered as unattached.
+ * such pad is removed and the part's pin is remembered as unattached. A plug stays when the new board has the
+ * same header with as many pins (its pads are then taken by the plug), and is removed otherwise.
  */
 import { buildNets, netAt, pinAt, splitRef, type NetPin } from './nets'
+import { joinPlug } from './plugs'
 import type {
   Catalogue,
   Diagram,
@@ -158,6 +160,23 @@ export function fitBoardWires(diagram: Diagram, catalogue: Catalogue, rules: Rul
     }
   }
 
+  // A plug of the board stays when the new board has a header that fits; the pads it joins are not free.
+  const swapped = diagram.parts.map((p) => (p === current ? { ...current, part: boardPartId } : p))
+  const onBoardPlug = (plug: { part: string; into: { part: string } }): boolean =>
+    plug.part === BOARD_INSTANCE || plug.into.part === BOARD_INSTANCE
+  const plugs = (diagram.plugs ?? []).filter(
+    (plug) => !onBoardPlug(plug) || !('reason' in joinPlug(plug, swapped, catalogue)),
+  )
+  const plugged = new Set<string>()
+  for (const plug of plugs) {
+    const join = joinPlug(plug, swapped, catalogue)
+    if ('reason' in join) continue
+    for (const end of join.pairs.flat()) {
+      const pad = onBoard(end)
+      if (pad !== null) plugged.add(pad)
+    }
+  }
+
   // Each wired pad's demand, read from the old diagram's nets.
   const pads = new Map<string, string>()
   if (oldBoard) {
@@ -172,7 +191,7 @@ export function fitBoardWires(diagram: Diagram, catalogue: Catalogue, rules: Rul
       demands.push(demandOf(pad, pin, net, rules))
     }
     demands.sort((a, b) => rank(a) - rank(b) || (a.pad < b.pad ? -1 : 1))
-    const taken = new Set<string>()
+    const taken = new Set<string>(plugged)
     for (const demand of demands) {
       const choices = candidatesFor(demand, board, taken, rules)
       if (!choices.length) continue
@@ -229,6 +248,8 @@ export function fitBoardWires(diagram: Diagram, catalogue: Catalogue, rules: Rul
     parts: diagram.parts.map((p) => (p === current ? exchanged : p)),
     wires,
   }
+  if (plugs.length) next.plugs = plugs
+  else delete next.plugs
   if (remembered.length) next.unattached = remembered
   else delete next.unattached
   return { diagram: next, pads, wired, unattached }

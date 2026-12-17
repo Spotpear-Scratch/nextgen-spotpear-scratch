@@ -9,7 +9,7 @@ import classNames from 'classnames';
 import PropTypes from 'prop-types';
 import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {defineMessages, useIntl} from 'react-intl';
-import {routeDiagram} from '@spotpear/boards';
+import {joinPlug, placePlugged, plugHost, routeDiagram} from '@spotpear/boards';
 
 import {
     artPlacement,
@@ -433,10 +433,37 @@ const WiringCanvas = props => {
     const fingers = useRef(new Map());
     const pointerWorld = useRef(null);
 
+    // A part plugged into a socket is drawn in it, so it follows its socket while that is dragged.
     const shown = useMemo(() => {
         const moved = drag ? moveParts(diagram, drag.ids, drag.dx, drag.dy) : diagram;
-        return bend ? bendWire(moved, bend.id, bend.via) : moved;
-    }, [diagram, drag, bend]);
+        return placePlugged(bend ? bendWire(moved, bend.id, bend.via) : moved, catalogue);
+    }, [diagram, drag, bend, catalogue]);
+    // A plugged part is drawn over the part it sits in, and the socket's pads under it are left out: the plugged
+    // part's pads stand for both.
+    const {drawn, covered} = useMemo(() => {
+        const plugs = shown.plugs || [];
+        const plugOf = id => plugs.find(plug => plug.part === id);
+        // How many sockets deep a part sits.
+        const depth = id => {
+            let steps = 0;
+            for (let plug = plugOf(id); plug && steps <= plugs.length; plug = plugOf(plug.into.part)) steps++;
+            return steps;
+        };
+        const hidden = {};
+        for (const plug of plugs) {
+            if ('reason' in joinPlug(plug, shown.parts, catalogue)) continue;
+            const host = shown.parts.find(p => p.id === plug.into.part);
+            const socket = catalogue[host.part].headers.find(header => header.id === plug.into.header);
+            hidden[host.id] = [...(hidden[host.id] || []), ...socket.pins];
+        }
+        return {
+            drawn: shown.parts
+                .map((instance, index) => ({instance, index, depth: depth(instance.id)}))
+                .sort((a, b) => (a.depth - b.depth) || (a.index - b.index))
+                .map(entry => entry.instance),
+            covered: hidden
+        };
+    }, [shown, catalogue]);
     const moving = Boolean(drag || bend);
     const routes = useMemo(
         () => routeDiagram(shown, catalogue, {
@@ -670,7 +697,9 @@ const WiringCanvas = props => {
             // One of several selected parts takes the others along; any other part becomes the selection.
             const grouped = severalPicked && picked.parts.includes(instance.id);
             if (!grouped) onSelect({type: 'part', id: instance.id});
-            gesture.current = {type: 'part', ids: grouped ? picked.parts : [instance.id], start: world};
+            // A part plugged into a socket moves with it: taking hold of it takes the part with the socket.
+            const ids = (grouped ? picked.parts : [instance.id]).map(id => plugHost(diagram, id));
+            gesture.current = {type: 'part', ids: ids.filter((id, i) => ids.indexOf(id) === i), start: world};
             return;
         }
         if (several) {
@@ -1046,7 +1075,7 @@ const WiringCanvas = props => {
                         height={1000}
                         fill="url(#wiring-grid)"
                     />
-                    {shown.parts.map(instance => {
+                    {drawn.map(instance => {
                         const part = catalogue[instance.part];
                         return (
                             <g
@@ -1158,7 +1187,7 @@ const WiringCanvas = props => {
                             </g>
                         );
                     })}
-                    {shown.parts.map(instance => (catalogue[instance.part] ? (
+                    {drawn.map(instance => (catalogue[instance.part] ? (
                         <g
                             key={instance.id}
                             data-part={instance.id}
@@ -1174,6 +1203,7 @@ const WiringCanvas = props => {
                                     intl.formatMessage(messages.unverified) : null}
                                 labelMode={labelMode}
                                 functions={functions}
+                                hidden={covered[instance.id]}
                                 hot={hotPin}
                                 states={padStates}
                             />

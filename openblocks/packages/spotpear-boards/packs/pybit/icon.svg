@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 186" width="300" height="186">
+  <title>Pybit robot car</title>
+  <rect width="300" height="186" rx="12" fill="#f4f6fb"/>
+  <rect x="62" y="36" width="176" height="104" rx="22" fill="#00b0ff"/>
+  <rect x="104" y="52" width="92" height="56" rx="6" fill="#2b2f3a"/>
+  <g fill="#f4c542"><circle cx="128" cy="80" r="4"/><circle cx="150" cy="80" r="4"/><circle cx="172" cy="80" r="4"/></g>
+  <g fill="#2b2f3a"><rect x="36" y="48" width="26" height="62" rx="8"/><rect x="238" y="48" width="26" height="62" rx="8"/></g>
+  <g fill="#ffffff" stroke="#2b2f3a" stroke-width="3"><circle cx="86" cy="124" r="10"/><circle cx="214" cy="124" r="10"/></g>
+  <g fill="#ff5c5c"><circle cx="122" cy="126" r="6"/><circle cx="178" cy="126" r="6"/></g>
+  <text x="150" y="172" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#575e75" text-anchor="middle">Pybit robot car</text>
+</svg>

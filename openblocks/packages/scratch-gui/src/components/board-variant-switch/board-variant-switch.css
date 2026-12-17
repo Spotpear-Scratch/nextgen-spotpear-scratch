@@ -38,3 +38,9 @@
     color: $ui-white;
     cursor: default;
 }
+
+.info-button {
+    min-width: 1.75rem;
+    font-weight: normal;
+    font-size: 0.9rem;
+}

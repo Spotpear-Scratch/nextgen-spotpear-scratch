@@ -36,6 +36,7 @@ describe('bundled parts', () => {
       'push-button',
       'resistor',
       'servo',
+      'siyeenove-pybit',
       'spotpear-c3-minitv-144',
       'spotpear-s3-lcd-128-box',
     ])

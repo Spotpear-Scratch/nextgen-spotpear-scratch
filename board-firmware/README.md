@@ -77,20 +77,34 @@ when `git apply --check -R` says it is already in). `link-boards`, and so every 
 | `0002-lvgl-fonts.patch` | The font set of both images in the binding's `lv_conf.h` (docs/design-display-drawing.md, decision 11): Montserrat 14/16 (4 bpp) off, UNSCII 8/16 on, `LV_FONT_CUSTOM_DECLARE` for the three fonts of `cmodules/spotpear_fonts/`, `LV_FONT_DEFAULT` = our 2-bit Montserrat 14. |
 | `0006-esp32-sdcard-sdmode-gpio-matrix-pins.patch` | `ports/esp32/machine_sdcard.c`: `machine.SDCard(slot=1, width=1, sck=17, cmd=18, data=(21,))` puts SD (SD/MMC) mode on any pins where the controller routes through the GPIO matrix (the ESP32-S3); 1.24.1 had no `cmd` / `data` and used the slot's default pins. A backport of the same keywords in MicroPython 1.25. The 1.28 BOX's boot passed `d0=21`, the firmware raised `TypeError: extra keyword arguments given`, `_boot.py` swallowed it and no card was ever mounted (found on the bench 2026-12-13, TODO 111). |
 | `0007-esp32-machine-timer-virtual-timers.patch` | `ports/esp32/machine_timer.c` / `.h`: `machine.Timer(-1)` is a FreeRTOS software timer of its own (the user's 2025 `esp32softtimer` commit `566a0c12a`, written for 1.26.1, ported). In 1.24.1 `Timer(-1)` was hardware timer 3, the same object for every caller: the program timers A-E, the button poll, the sound pump, the BLE serial timer and the tone feed all took it from each other, so only the last one started ran (bench 2026-12-13: a tone's stop killed the BOX's button poll). The port also: deletes the previous FreeRTOS timer on a re-init, links a virtual timer into `machine_timer_obj_head` only while it runs (collectable after `deinit()`), stops and deletes them on a soft reset, and keeps the hardware lookup from matching a virtual timer. 10 ms steps at the default CONFIG_FREERTOS_HZ (100). |
+| `0008-esp32-user-c-modules-idf-compile-options.patch` | `ports/esp32/esp32_common.cmake`: user C modules get the IDF's compile options, most importantly the optimisation level (a backport of upstream `e8a3ee034`, MicroPython 1.28). Without it everything added through `USER_C_MODULES` (all of LVGL and its binding, `cmodules/*`) was compiled with no `-O` flag and no `-ffunction-sections`: unoptimised, and nothing unused dropped at link time. Found 2026-12-17 comparing builds for the 1.29 study (`README.MakeCode.md`, section 6.3). Our images, against release `cc2a7b7c11`: C3 3,036,048 → 2,637,584 bytes (−389 KB; 508 KB of its 3 MB app partition free, was 107 KB), S3 AMOLED 2,694,896 → 2,457,360, S3 LCD BOX 2,718,368 → 2,480,848 (−232 KB each); all 850 LVGL, binding and `cmodules` compiles at `-O2`. On the C3 MiniTV (2026-12-17): a full LVGL redraw of 24 widgets 303 → 103 ms, of one arc 62 → 30 ms; Python speed and free heap unchanged; drawing, board info, Ctrl-C out of a drawing loop and native `.mpy` modules checked. On the S3 LCD BOX (same day): 24 widgets 140 → 65 ms, one arc 64 → 41 ms, a sound played, the same checks passed; the AMOLED not yet run. |
 
 ### Updating MicroPython for our boards
 
 The boards run MicroPython from the pinned lv_micropython commit (`LV_MICROPYTHON_SHA`: MicroPython 1.24.1 with
-LVGL 9.3) plus the patches above. We update it for our boards (TODO 112): move the pin to a newer lv_micropython,
-drop each patch the new MicroPython already has, re-make the others against it, then run `make test`, the board
-benches and a release. Known so far:
+LVGL 9.3) plus the patches above. We update it for our boards (TODO 112): move to a newer MicroPython, drop each patch the new
+MicroPython already has, re-make the others against it, then run `make test`, the board benches and a release.
 
-| Patch | Upstream |
+Checked against MicroPython 1.29.0 on 2026-12-17 (`README.MakeCode.md`, section 6.3):
+
+- lv_micropython never moved past 1.24.1, so the update means upstream MicroPython with the LVGL binding as a
+  user C module (lv_micropython is upstream plus three settings, `MICROPY_ENABLE_SCHEDULER`,
+  `MICROPY_MODULE_BUILTIN_INIT` and `MICROPY_PY_SYS_SETTRACE 0`, a `USER_C_MODULES` hook and bigger default
+  partitions). The binding at `LV_BINDING_SHA` builds on 1.29 after one fix in `gen/gen_mpy.py`
+  (`mp_obj_int_to_bytes_impl` became `mp_obj_int_to_bytes`).
+- 1.29 needs ESP-IDF 5.3 or later (5.5.2 recommended); we build with 5.2.2.
+- Size, like for like with patch 0008: +171 KB on a C3 at `-O2`, +111 KB on an S3. Upstream now builds RISC-V
+  boards with `-Os` (on the C3 that is 221 KB smaller than 1.24.1 + 0008, at some speed). Static RAM +12.7 KB
+  on the C3, which comes out of its MicroPython heap.
+
+| Patch | In 1.29 |
 |---|---|
-| `0006` (SD mode pins) | in MicroPython 1.25 (`cmd=`, `data=`): drop it, keep the same call |
-| `0007` (virtual timers) | ours (the user's commit on 1.26.1): re-make; worth offering upstream |
-| `0005` (I2S `mck=`) | check: the ESP32 port's `machine_i2s.c` in the new version |
-| `0001`, `0003`, `0004` | ours (soft-reset teardown, the USB-Serial-JTAG drain): re-make |
+| `0006` (SD mode pins) | yes, since 1.25 (`cmd=`, `data=`): drop it, keep the same call |
+| `0007` (virtual timers) | yes: `Timer(-1)` on `esp_timer` (micropython#19163, merged 2026-07-15, instead of the user's #18263), microsecond resolution; `value()` gives the time elapsed, not left (we do not call it): drop it |
+| `0008` (user C module flags) | yes, since 1.28: drop it |
+| `0005` (I2S `mck=`) | half: the extmod parses `mck=`, the ESP32 port still sets `mclk = I2S_GPIO_UNUSED`: re-make the ESP32 part |
+| `0004` (USB-Serial-JTAG drain) | no: re-make; worth offering upstream |
+| `0001`, `0003` | ours (soft-reset teardown): re-make |
 | `0002` | our font set in the binding's `lv_conf.h`: re-make |
 
 ## Commands
