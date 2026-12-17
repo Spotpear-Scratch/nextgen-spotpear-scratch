@@ -96,6 +96,32 @@ jobs:
       - run: npx playwright install --with-deps chromium && npx playwright test --project=chromium
         working-directory: openblocks/packages/scratch-gui
 
+  # The same browser tests in Firefox, in a job of its own so the openblocks job does not take longer: it builds
+  # what the GUI bundle needs (the packages' own tests run in the openblocks job). Firefox runs headed (its headless
+  # mode has no WebGL, which Scratch needs), under a virtual display.
+  openblocks-firefox:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci && npm run build
+        working-directory: web-serial-ble
+      - run: npm ci && npm run build
+        working-directory: device-link
+      - run: npm ci
+        working-directory: openblocks
+      - run: for p in task-herder scratch-storage scratch-svg-renderer scratch-paint scratch-render; do npm --workspace @scratch/$p run build || exit 1; done
+        working-directory: openblocks
+      - run: npm --workspace @spotpear/boards run build && npm --workspace @scratch/scratch-vm run build && npm --workspace @spotpear/python-generator run build
+        working-directory: openblocks
+      - run: npm --workspace @spotpear/mpy-cross run build && npm --workspace @spotpear/makecode-import run build && npm --workspace @spotpear/native-build run build
+        working-directory: openblocks
+      - run: npm --workspace @scratch/scratch-gui run build:dev
+        working-directory: openblocks
+      - run: npx playwright install --with-deps firefox && xvfb-run -a npx playwright test --project=firefox
+        working-directory: openblocks/packages/scratch-gui
+
   # The golden fixtures against the OLD OpenBlock generator: the vendored 2025 bundles and the frozen block snapshot
   # (block-json/spotpear.json) are committed, so no old checkout is needed (TODO 35); Node 20 for the old bundles.
   golden-harness:

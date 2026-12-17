@@ -198,6 +198,7 @@ const PartCatalogue = ({bin, catalogue, categories, onAdd, onOpenLibrary}) => {
                                     <button
                                         type="button"
                                         className={styles.catalogueItem}
+                                        data-catalogue-part={part.id}
                                         draggable
                                         aria-label={intl.formatMessage(messages.add, {name: part.name})}
                                         title={part.description}

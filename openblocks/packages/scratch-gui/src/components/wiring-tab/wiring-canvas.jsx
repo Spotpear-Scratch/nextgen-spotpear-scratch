@@ -1018,6 +1018,7 @@ const WiringCanvas = props => {
             className={classNames(styles.toolButton, {[styles.toolButtonOn]: pressed})}
             aria-label={intl.formatMessage(message)}
             aria-pressed={pressed === null ? null : pressed}
+            data-tool={name}
             title={intl.formatMessage(message)}
             disabled={!enabled}
             onClick={onClick}
