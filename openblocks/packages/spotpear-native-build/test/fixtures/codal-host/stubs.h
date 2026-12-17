@@ -5,6 +5,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <stdarg.h>
+#include <string.h>
 
 uint32_t fake_gpio[0x140 / 4];
 #define SPNRF_GPIO_REG(offset) (fake_gpio[(offset) / 4])
@@ -64,6 +65,71 @@ int spcodal_timer_event(int source, int value, uint64_t period_us, int repeat) {
     return 0;
 }
 int spcodal_timer_cancel(int source, int value) { printf("timer_cancel(%d, %d)\n", source, value); return 0; }
+int spcodal_pin_event_on(int n, int type, int source) { printf("event_on(%d, %d, %d)\n", n, type, source); return 0; }
+int spcodal_serial_write(const uint8_t *data, int len) { printf("serial(%.*s)\n", len, (const char *)data); return len; }
+int spcodal_spi_configure(int mosi, int miso, int sck, int hz, int mode) {
+    printf("spi_configure(%d, %d, %d, %d, %d)\n", mosi, miso, sck, hz, mode);
+    return 0;
+}
+// Prints what goes out; the bytes in are a0, a1, ...
+int spcodal_spi_transfer(const uint8_t *tx, int txlen, uint8_t *rx, int rxlen) {
+    printf("spi_transfer([");
+    for (int i = 0; i < txlen; i++) printf(i ? " %02x" : "%02x", tx[i]);
+    printf("], %d)\n", rxlen);
+    for (int i = 0; i < rxlen; i++) rx[i] = 0xa0 + i;
+    return 0;
+}
+// The board's filesystem: a few files in memory.
+struct FakeFile {
+    char path[64];
+    uint8_t data[4096];
+    int len;
+    bool used;
+} fake_files[8];
+FakeFile *fake_file(const char *path, bool make) {
+    for (FakeFile &f : fake_files)
+        if (f.used && strcmp(f.path, path) == 0)
+            return &f;
+    if (!make)
+        return NULL;
+    for (FakeFile &f : fake_files)
+        if (!f.used) {
+            snprintf(f.path, sizeof(f.path), "%s", path);
+            f.len = 0;
+            f.used = true;
+            return &f;
+        }
+    return NULL;
+}
+int spcodal_file_size(const char *path) {
+    FakeFile *f = fake_file(path, false);
+    return f ? f->len : -1;
+}
+int spcodal_file_read(const char *path, int offset, uint8_t *data, int len) {
+    FakeFile *f = fake_file(path, false);
+    if (!f)
+        return -1;
+    int n = offset >= f->len ? 0 : (len < f->len - offset ? len : f->len - offset);
+    memcpy(data, f->data + offset, n);
+    return n;
+}
+int spcodal_file_write(const char *path, const uint8_t *data, int len, int append) {
+    FakeFile *f = fake_file(path, true);
+    if (!append)
+        f->len = 0;
+    if (f->len + len > (int)sizeof(f->data))
+        return -28;
+    memcpy(f->data + f->len, data, len);
+    f->len += len;
+    return len;
+}
+int spcodal_file_remove(const char *path) {
+    FakeFile *f = fake_file(path, false);
+    if (!f)
+        return -2;
+    f->used = false;
+    return 0;
+}
 void spcodal_irq_off(void) { printf("irq_off\n"); }
 void spcodal_irq_on(void) { printf("irq_on\n"); }
 int spcodal_irq_is_off(void) { return 0; }

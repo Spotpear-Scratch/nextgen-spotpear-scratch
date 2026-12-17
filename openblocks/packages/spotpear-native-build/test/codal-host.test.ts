@@ -135,6 +135,69 @@ describe.skipIf(!hasGxx)('the CODAL headers on the host', () => {
     ])
   })
 
+  test("gives CODAL's and mbed's SPI the object's pins, clock and mode at each transfer", () => {
+    expect(run('spi')).toEqual([
+      'spi_configure(15, 14, 13, 4000000, 3)',
+      'spi_transfer([2c], 1)',
+      'in=a0',
+      'bits=-1002',
+      'spi_configure(2, -1, 1, 1000000, 0)',
+      'spi_transfer([01 02 03], 2)',
+      'rx=a0 a1',
+      'set_digital(108, 1)',
+    ])
+  })
+
+  test("keeps CODAL's data log in two files, read back as one CSV", () => {
+    expect(run('log')).toEqual([
+      'csv(19)=x,y,z|1,2|,3,4|5,,|',
+      'rows=3 from1=2',
+      'getRows=,3,4|5,,|',
+      'piece=z|1,2',
+      'html=0',
+      'serial(,6,',
+      ')',
+      'cleared=0',
+      'serial(w',
+      ')',
+      'serial(7',
+      ')',
+      'csv(4)=w|7|',
+    ])
+  })
+
+  test("keeps CODAL's key-value pairs in a file, with CODAL's limits", () => {
+    expect(run('storage')).toEqual([
+      'put=0',
+      'put=0',
+      'put=0',
+      'size=2 file=96',
+      'get=robot 9 -3',
+      'missing=NULL',
+      'long key=-1001',
+      'big=-1001',
+      'remove=0',
+      'again=-1012',
+      'size=1',
+      ...[20, 21, 22, 23, 24].map((i) => `full at ${i}: -1005`),
+    ])
+  })
+
+  test("keeps the time of a TimedInterruptIn's last edge from the pin's events, and stops listening", () => {
+    expect(run('timed-interrupt')).toEqual([
+      'event_on(1, 2, 101)',
+      'listen(101, 2)',
+      'listen(101, 3)',
+      'timestamp=0',
+      'timestamp=123456',
+      'get_digital(1)',
+      'timestamp=42 read=0',
+      'ignore(101, 2, the listener)',
+      'ignore(101, 3, the listener)',
+      'gone',
+    ])
+  })
+
   test("ticks a module's components from one timer event", () => {
     const out = run('component').map((l) => l.replace(/\(84, \d+/, '(84, V'))
     expect(out).toEqual([

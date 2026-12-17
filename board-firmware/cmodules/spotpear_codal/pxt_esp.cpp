@@ -23,6 +23,7 @@ MicroBit uBit;
 // MakeCode's object layouts, which spotpear_pxtmp.c reads through spotpear_pxt_kind only, and
 // which extensions compiled against the same pxt.h read inline.
 static_assert(offsetof(BoxedString, ascii.data) == 6, "BoxedString layout");
+static_assert(offsetof(RefCollection, head) == 4 && sizeof(RefCollection) == 12, "RefCollection layout");
 static_assert(offsetof(BoxedBuffer, data) == 8, "BoxedBuffer layout");
 static_assert(sizeof(BoxedNumber) == 12, "BoxedNumber layout");
 
@@ -53,6 +54,78 @@ int current_time_ms() {
 const VTable string_inline_ascii_vt = {0, ValType::String, VTABLE_MAGIC, 0, BuiltInType::BoxedString, 0, 0, {0}};
 const VTable buffer_vt = {0, ValType::Object, VTABLE_MAGIC, 0, BuiltInType::BoxedBuffer, 0, 0, {0}};
 const VTable number_vt = {0, ValType::Number, VTABLE_MAGIC, 0, BuiltInType::BoxedNumber, 0, 0, {0}};
+static const VTable collection_vt = {0, ValType::Object, VTABLE_MAGIC, 0, BuiltInType::RefCollection, 0, 0, {0}};
+
+// MakeCode's arrays (pxtbase.h's RefCollection, Segment and Array_, as pxt-common-packages' core does them): the
+// collection and its items' block are on MicroPython's heap, so the collector keeps the items while the collection
+// is reachable. An index past the end reads undefined; setting one grows the array.
+RefCollection::RefCollection() : RefObject(&collection_vt) {}
+
+void Segment::ensure(ramint_t newSize) {
+    if (newSize <= size)
+        return;
+    TValue *grown = (TValue *)gcAllocateArray(newSize * sizeof(TValue));
+    if (length)
+        memcpy(grown, data, length * sizeof(TValue));
+    memset(grown + length, 0, (newSize - length) * sizeof(TValue)); // TAG_UNDEFINED is 0
+    data = grown;
+    size = newSize;
+}
+
+void Segment::growByMin(ramint_t minSize) {
+    unsigned grown = size < 4 ? 4 : size + size / 2;
+    ensure(grown < minSize ? minSize : grown > MaxSize ? MaxSize : grown);
+}
+
+void Segment::set(unsigned i, TValue value) {
+    if (i >= MaxSize)
+        spcodal_panic(PANIC_SIZE);
+    if (i >= size)
+        growByMin(i + 1);
+    if (i >= length)
+        length = i + 1;
+    data[i] = value;
+}
+
+void Segment::setLength(unsigned newLength) {
+    if (newLength > MaxSize)
+        spcodal_panic(PANIC_SIZE);
+    ensure(newLength);
+    if (newLength < length)
+        memset(data + newLength, 0, (length - newLength) * sizeof(TValue));
+    length = newLength;
+}
+
+TValue Segment::pop() {
+    if (length == 0)
+        return DefaultValue;
+    TValue value = data[--length];
+    data[length] = DefaultValue;
+    return value;
+}
+
+TValue Segment::remove(unsigned i) {
+    if (i >= length)
+        return DefaultValue;
+    TValue value = data[i];
+    memmove(data + i, data + i + 1, (length - i - 1) * sizeof(TValue));
+    data[--length] = DefaultValue;
+    return value;
+}
+
+void Segment::insert(unsigned i, TValue value) {
+    if (i >= length) {
+        set(i, value);
+        return;
+    }
+    if (length + 1u > MaxSize)
+        spcodal_panic(PANIC_SIZE);
+    if (length >= size)
+        growByMin(length + 1);
+    memmove(data + i + 1, data + i, (length - i) * sizeof(TValue));
+    data[i] = value;
+    length++;
+}
 
 // runAction0..3 call entry 12 of the table bytecode points at; nothing else of it is used.
 static const uintptr_t spotpear_bytecode[13] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
@@ -143,6 +216,12 @@ static bool isMakeCode(TValue v, const VTable *vt) {
     return isPointer(v) && ((RefObject *)v)->vtable == vt;
 }
 
+// Whether a pointer is one of MakeCode's objects, not a Python object.
+static bool isMakeCodeObject(TValue v) {
+    return isMakeCode(v, &string_inline_ascii_vt) || isMakeCode(v, &buffer_vt) || isMakeCode(v, &number_vt) ||
+           isMakeCode(v, &collection_vt);
+}
+
 NUMBER toDouble(TNumber v) {
     if (isInt(v))
         return numValue(v);
@@ -154,7 +233,7 @@ NUMBER toDouble(TNumber v) {
         return NAN;
     if (isMakeCode(v, &number_vt))
         return ((BoxedNumber *)v)->num;
-    if (isPointer(v) && !isMakeCode(v, &string_inline_ascii_vt) && !isMakeCode(v, &buffer_vt))
+    if (isPointer(v) && !isMakeCodeObject(v))
         return spotpear_mp_to_double(v);
     return NAN;
 }
@@ -187,7 +266,7 @@ ValType valType(TValue v) {
         return ValType::Undefined;
     if (isMakeCode(v, &string_inline_ascii_vt))
         return ValType::String;
-    if (isPointer(v) && !isMakeCode(v, &buffer_vt) && spotpear_mp_is_callable(v))
+    if (isPointer(v) && !isMakeCodeObject(v) && spotpear_mp_is_callable(v))
         return ValType::Function;
     return ValType::Object;
 }
@@ -220,6 +299,70 @@ void registerWithDal(int id, int event, Action a, int flags) {
 
 } // namespace pxt
 
+namespace Array_ {
+RefCollection *mk() {
+    return NEW_GC(RefCollection);
+}
+
+int length(RefCollection *c) {
+    return c->length();
+}
+
+void setLength(RefCollection *c, int newLength) {
+    if (newLength >= 0)
+        c->setLength(newLength);
+}
+
+void push(RefCollection *c, TValue x) {
+    c->head.push(x);
+}
+
+TValue pop(RefCollection *c) {
+    return c->head.pop();
+}
+
+TValue getAt(RefCollection *c, int x) {
+    return x < 0 ? TAG_UNDEFINED : c->head.get(x);
+}
+
+void setAt(RefCollection *c, int x, TValue y) {
+    if (x >= 0)
+        c->head.set(x, y);
+}
+
+TValue removeAt(RefCollection *c, int x) {
+    return x < 0 ? TAG_UNDEFINED : c->head.remove(x);
+}
+
+void insertAt(RefCollection *c, int x, TValue value) {
+    if (x >= 0)
+        c->head.insert(x, value);
+}
+
+// JavaScript's ===: the same object, the same number or a string with the same text.
+static bool same(TValue a, TValue b) {
+    if (a == b)
+        return true;
+    ValType t = valType(a);
+    if (t != valType(b))
+        return false;
+    if (t == ValType::Number)
+        return toDouble(a) == toDouble(b);
+    if (t == ValType::String) {
+        BoxedString *x = (BoxedString *)a, *y = (BoxedString *)b;
+        return x->ascii.length == y->ascii.length && memcmp(x->ascii.data, y->ascii.data, x->ascii.length) == 0;
+    }
+    return false;
+}
+
+int indexOf(RefCollection *c, TValue x, int start) {
+    for (unsigned i = start < 0 ? 0 : start; i < c->length(); i++)
+        if (same(c->getAt(i), x))
+            return i;
+    return -1;
+}
+} // namespace Array_
+
 namespace numops {
 String toString(TValue v) {
     return (String)spotpear_pxt_to_string(v);
@@ -229,6 +372,39 @@ String toString(TValue v) {
 namespace pins {
 Buffer createBuffer(int size) {
     return mkBuffer(NULL, size);
+}
+
+// MakeCode's SPI (pxt-microbit libs/core/pins.cpp): one NRF52SPI, on P15 (MOSI), P14 (MISO) and P13 (SCK) until
+// spiPins(), 1 MHz, mode 0; back to those at a soft reset. The pins are DigitalPin ids or pin numbers.
+static NRF52SPI spi(MICROBIT_PIN_P15, MICROBIT_PIN_P14, MICROBIT_PIN_P13);
+
+NRF52SPI *allocSPI() {
+    return &spi;
+}
+
+void spiPins(int mosi, int miso, int sck) {
+    spi = NRF52SPI((PinName)mosi, (PinName)miso, (PinName)sck);
+}
+
+void spiFrequency(int frequency) {
+    spi.frequency(frequency);
+}
+
+void spiFormat(int bits, int mode) {
+    spi.format(bits, mode);
+}
+
+int spiWrite(int value) {
+    return spi.write(value);
+}
+
+void spiTransfer(Buffer command, Buffer response) {
+    if (!command && !response)
+        return;
+    if (command && response && command->length != response->length)
+        spcodal_panic(PANIC_INVALID_ARGUMENT);
+    spi.transfer(command ? command->data : NULL, command ? command->length : 0, response ? response->data : NULL,
+                 response ? response->length : 0);
 }
 } // namespace pins
 
@@ -278,6 +454,11 @@ int spotpear_pxt_kind(void *p, const void **data, size_t *len, double *num) {
         *len = ((BoxedBuffer *)v)->length;
         return SPOTPEAR_PXT_BUFFER;
     }
+    if (isMakeCode(v, &collection_vt)) {
+        *data = ((RefCollection *)v)->getData();
+        *len = ((RefCollection *)v)->length();
+        return SPOTPEAR_PXT_ARRAY;
+    }
     return SPOTPEAR_PXT_OTHER;
 }
 
@@ -297,10 +478,22 @@ void *spotpear_pxt_new_bool(int b) {
     return fromBool(b);
 }
 
+void *spotpear_pxt_new_array(void) {
+    return Array_::mk();
+}
+
+void spotpear_pxt_array_push(void *array, void *value) {
+    Array_::push((RefCollection *)array, (TValue)value);
+}
+
 void spotpear_pxt_set_last_event(int source, int value, uint64_t timestamp) {
     lastEvent = MicroBitEvent(source, value, timestamp ? timestamp : spcodal_time_us(), CREATE_ONLY);
 }
 
 void spotpear_pxt_boot(void) {}
+
+void spotpear_pxt_soft_reset(void) {
+    pins::spi = NRF52SPI(MICROBIT_PIN_P15, MICROBIT_PIN_P14, MICROBIT_PIN_P13);
+}
 
 } // extern "C"

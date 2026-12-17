@@ -622,6 +622,54 @@ class MicroBitRadio {
     int setFrequencyBand(int band) { (void)band; return Missing{"the micro:bit radio"}.fail(); }
 };
 
+// CODAL's data logger (codal-microbit-v2 MicroBitLog), on two files of the board's filesystem: MicroBitLog.h.
+enum DataFormat { HTMLHeader, HTML, CSV };
+enum class TimeStampFormat { None = 0, Milliseconds = 1, Seconds = 10, Minutes = 600, Hours = 36000, Days = 864000 };
+
+class MicroBitLog {
+  public:
+    int beginRow();
+    int endRow();
+    int logData(const char *key, const char *value);
+    int logData(ManagedString key, ManagedString value);
+    int logString(const char *s);
+    int logString(ManagedString s);
+    void setTimeStamp(TimeStampFormat format);
+    void setVisibility(bool visible) { (void)visible; }
+    void setSerialMirroring(bool enable);
+    int clear(bool fullErase = false);
+    bool isFull();
+    void invalidate() { clear(); }
+    int getDataLength(DataFormat format);
+    int readData(void *data, uint32_t index, uint32_t len, DataFormat format, uint32_t length);
+    int getNumberOfRows(uint32_t fromRowIndex = 0);
+    ManagedString getRow(int rowIndex);
+    ManagedString getRows(uint32_t fromRowIndex, int nRows);
+};
+
+// CODAL's key-value storage (codal-microbit-v2 MicroBitStorage), on a file of the board's filesystem:
+// MicroBitStorage.h.
+#define MICROBIT_STORAGE_KEY_SIZE 16
+#define MICROBIT_STORAGE_VALUE_SIZE 32
+#define MICROBIT_STORAGE_MAX_PAIRS 21
+
+struct KeyValuePair {
+    uint8_t key[MICROBIT_STORAGE_KEY_SIZE];
+    uint8_t value[MICROBIT_STORAGE_VALUE_SIZE];
+};
+
+class MicroBitStorage {
+  public:
+    int put(const char *key, uint8_t *data, int dataSize);
+    int put(ManagedString key, uint8_t *data, int dataSize);
+    // A copy, made with new (the caller deletes it), or NULL.
+    KeyValuePair *get(const char *key);
+    KeyValuePair *get(ManagedString key);
+    int remove(const char *key);
+    int remove(ManagedString key);
+    int size();
+};
+
 class MicroBit {
   public:
     MessageBus messageBus;
@@ -636,6 +684,9 @@ class MicroBit {
     MicroBitCompass compass;
     MicroBitThermometer thermometer;
     MicroBitRadio radio;
+    // Last: no state of their own, so the firmware's uBit keeps its layout for the members above.
+    MicroBitLog log;
+    MicroBitStorage storage;
 
     void sleep(uint32_t milliseconds) { spcodal_sleep_ms(milliseconds); }
     CODAL_TIMESTAMP systemTime() { return system_timer_current_time(); }
@@ -650,6 +701,13 @@ class MicroBit {
 } // namespace codal
 
 using namespace codal;
+
+// The board as a micro:bit: the firmware's (pxt_esp.cpp), which pxt.h declares too; for the files that include
+// MicroBit.h without pxt.h.
+namespace pxt {
+extern codal::MicroBit uBit;
+}
+using namespace pxt;
 
 typedef codal::Event MicroBitEvent;
 
@@ -855,6 +913,18 @@ inline int fiber_remove_idle_component(CodalComponent *c) {
 
 // mbed's classes, as the DAL's MicroBit.h reached them (V1 extensions use DigitalOut or AnalogIn with pxt.h alone).
 #include "mbed_compat.h"
+// CODAL's SPI (MakeCode's pins::allocSPI() returns one), data logger and storage.
+#include "NRF52SPI.h"
+#include "MicroBitLog.h"
+#include "MicroBitStorage.h"
+
+// MakeCode's pins::digitalWritePin as C++ extensions declare it for themselves (an int for the DigitalPin): a pin id
+// (MICROBIT_ID_IO_P0 + n) or a pin number.
+namespace pins {
+inline void digitalWritePin(int name, int value) {
+    spcodal_pin_set_digital(name, value);
+}
+} // namespace pins
 // CODAL's 5x5 font, which pxt.h reaches on the micro:bit.
 #include "BitmapFont.h"
 
