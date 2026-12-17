@@ -56,6 +56,7 @@ jobs:
         run: |
           sh toolchain/site-toolchain.sh toolchain/clang-wasm.json site/static "${{ github.repository }}"
           sh toolchain/site-toolchain.sh toolchain/clang-wasm-xtensa.json site/static "${{ github.repository }}"
+          sh toolchain/site-toolchain.sh toolchain/clang-wasm-riscv.json site/static "${{ github.repository }}"
       - uses: actions/upload-pages-artifact@v3
         with: { path: site }
 

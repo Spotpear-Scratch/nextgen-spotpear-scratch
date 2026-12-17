@@ -1,7 +1,7 @@
 {
   "name": "@spotpear/native-build",
   "version": "0.1.0",
-  "description": "Builds a MakeCode extension's C++ into a MicroPython native module (.mpy) for the micro:bit V2, and plain C modules for the ESP32-S3, in the browser or in Node: the //% glue, clang (WebAssembly) against the firmware headers, and MicroPython's mpy_ld linker ported to TypeScript",
+  "description": "Builds a MakeCode extension's C++ into a MicroPython native module (.mpy) for the micro:bit V2, and plain C modules for the ESP32-S3 and ESP32-C3, in the browser or in Node: the //% glue, clang (WebAssembly) against the firmware headers, and MicroPython's mpy_ld linker ported to TypeScript",
   "license": "Apache-2.0",
   "type": "module",
   "exports": {

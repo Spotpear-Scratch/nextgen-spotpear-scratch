@@ -38,6 +38,7 @@ export {
   type LinkResult,
 } from './mpy-ld.ts'
 export {
+  EM_RISCV,
   EM_XTENSA,
   LinkErrorV6,
   linkMpyV6,

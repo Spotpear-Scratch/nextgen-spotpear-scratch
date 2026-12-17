@@ -1,28 +1,35 @@
 // Describes one of our ESP32 firmwares for native C modules: the header bundle the browser downloads
 // (MicroPython's py/ headers of the firmware's tree, newlib's C headers from the ESP-IDF toolchain and
-// clang's freestanding headers, as a .tar.gz) and the firmware JSON (arch, static qstrs, clang flags).
+// clang's freestanding headers, as a .tar.gz, and with --lib static libraries such as make-builtins.ts's
+// compiler-rt builtins, under /lib) and the firmware JSON (arch, static qstrs, clang flags, libraries).
 // Plain C only: there is no CODAL-shaped runtime for the ESP32 yet.
 //
-// node --experimental-strip-types scripts/make-esp.ts --tree ../../../.tools/lv_micropython \
+// node --experimental-strip-types scripts/make-esp.ts --arch xtensawin --tree ../../../.tools/lv_micropython \
 //   --gcc ~/.espressif/tools/xtensa-esp-elf/esp-13.2.0_20230928/xtensa-esp-elf \
 //   --clang-headers ~/.cache/spotpear/clang-wasm-xtensa/out/clang-resource-headers \
+//   --lib libclang_rt.builtins-xtensawin.a \
 //   --name "SpotPear ESP32-S3 firmware (MicroPython 1.24.1)" \
 //   --headers spotpear-esp32s3-mp1.24.headers.tar.gz --firmware firmware/spotpear-esp32s3-mp1.24.json
+//
+// For the ESP32-C3: --arch rv32imc, the riscv32-esp-elf toolchain and clang-wasm-riscv's headers.
 //
 // The headers are those the ESP-IDF's GCC (the firmware's compiler) reaches from py/dynruntime.h and
 // the usual C headers, and every header of py/.
 import { existsSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, posix, resolve } from 'node:path'
+import { basename, join, posix, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { gzipSync } from 'node:zlib'
 import type { NatmodFirmwareInfo } from '../src/natmod.ts'
 import { configHeaderV6 } from '../src/qstr.ts'
 import { deps, tar } from './bundle.ts'
+import { espTarget } from './esp-targets.ts'
 
 const { values } = parseArgs({
   options: {
+    arch: { type: 'string', default: 'xtensawin' },
     tree: { type: 'string' },
+    lib: { type: 'string', multiple: true },
     gcc: { type: 'string' },
     'clang-headers': { type: 'string' },
     name: { type: 'string' },
@@ -32,13 +39,16 @@ const { values } = parseArgs({
 })
 if (!values.tree || !values.gcc || !values['clang-headers'] || !values.name || !values.headers || !values.firmware) {
   throw new Error(
-    'usage: make-esp.ts --tree DIR --gcc DIR --clang-headers DIR --name NAME --headers FILE.tar.gz --firmware FILE.json',
+    'usage: make-esp.ts [--arch xtensawin|rv32imc] --tree DIR --gcc DIR --clang-headers DIR [--lib F.a]... --name NAME --headers FILE.tar.gz --firmware FILE.json',
   )
 }
 const tree = resolve(values.tree)
 const gcc = resolve(values.gcc)
 const clangHeaders = resolve(values['clang-headers'])
-const newlib = [`${gcc}/xtensa-esp-elf/sys-include`, `${gcc}/xtensa-esp-elf/include`]
+const arch = values.arch === 'rv32imc' ? 'rv32imc' : 'xtensawin'
+if (values.arch !== arch) throw new Error(`--arch: xtensawin or rv32imc, not ${values.arch}`)
+const target = espTarget(arch)
+const newlib = [`${gcc}/${target.toolchain}/sys-include`, `${gcc}/${target.toolchain}/include`]
 
 const STD_C = [
   'stdint.h',
@@ -97,7 +107,7 @@ const flags = [
   '-DMP_CONFIGFILE=<probe.config.h>',
   '-DMICROPY_FLOAT_IMPL=MICROPY_FLOAT_IMPL_FLOAT',
 ]
-const compiler = `${gcc}/bin/xtensa-esp32s3-elf-gcc`
+const compiler = `${gcc}/bin/${target.gcc}`
 const found = new Set<string>()
 for (const [name, text] of [
   ['dynruntime.c', '#include "py/dynruntime.h"\n'],
@@ -118,21 +128,23 @@ for (const f of found) {
 for (const h of readdirSync(clangHeaders).filter((f) => CLANG_HEADER.test(f))) {
   files.set(`/clang/include/${h}`, readFileSync(`${clangHeaders}/${h}`))
 }
+const libraries = (values.lib ?? []).map((f) => {
+  const to = `/lib/${basename(f)}`
+  files.set(to, readFileSync(f))
+  return to
+})
 const gz = gzipSync(tar(files), { level: 9 })
 writeFileSync(values.headers, gz)
 const total = [...files.values()].reduce((n, d) => n + d.length, 0)
-console.log(`${values.headers}: ${files.size} headers, ${total} bytes, ${gz.length} bytes compressed`)
+console.log(`${values.headers}: ${files.size} files, ${total} bytes, ${gz.length} bytes compressed`)
 
 const info: NatmodFirmwareInfo = {
   name: values.name,
-  arch: 'xtensawin',
+  arch,
   qstrs,
   config: {
     cflags: [
-      // Espressif's clang (tools/makecode-import/clang-wasm/build.sh xtensa): the windowed ABI, and every
-      // call through a literal (callx8), like GCC's -mlongcalls. No -fpic: clang has none for Xtensa.
-      '--target=xtensa-esp-elf',
-      '-mcpu=esp32s3',
+      ...target.clang,
       '-nostdinc',
       '-I/fw',
       '-std=c99',
@@ -150,6 +162,7 @@ const info: NatmodFirmwareInfo = {
       '/sys/newlib',
     ],
     ...(intTypes ? {} : { intTypes }),
+    ...(libraries.length ? { libraries } : {}),
   },
 }
 writeFileSync(values.firmware, JSON.stringify(info))

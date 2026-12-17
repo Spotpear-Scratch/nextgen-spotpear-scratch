@@ -2,7 +2,8 @@
 # Put the pinned C++ compiler (clang.wasm.gz) onto the site, the way site_firmware.py puts the
 # firmware images there: a page reads it from its own site, because a release download has no
 # CORS header. The release is the one the pin file names (toolchain/clang-wasm.json for the ARM back end,
-# toolchain/clang-wasm-xtensa.json for the Xtensa one); the file must match both
+# toolchain/clang-wasm-xtensa.json for the Xtensa one, toolchain/clang-wasm-riscv.json for RISC-V); the file
+# must match both
 # the release's SHA256SUMS and the pin, or nothing is placed and the step fails. If the release
 # does not exist yet, the step warns and places nothing.
 #

@@ -1,13 +1,15 @@
 // MicroPython's native module linker for .mpy version 6 (MicroPython 1.22 and later, sub-version 3
-// from 1.23), tools/mpy_ld.py of MicroPython 1.29, for the ESP32-S3's `xtensawin` (Xtensa, windowed
-// ABI). Our ESP32 firmwares run MicroPython 1.24.1, whose .mpy format and mp_fun_table layout this is.
+// from 1.23), tools/mpy_ld.py of MicroPython 1.29, for our ESP32 boards: the ESP32-S3's `xtensawin`
+// (Xtensa, windowed ABI) and the ESP32-C3's `rv32imc` (RISC-V). The .mpy format and mp_fun_table
+// layout are the same from MicroPython 1.24 to 1.29.
 //
 // The output is byte for byte what mpy_ld.py 1.29 with tools/makecode-import/esp/mpy_ld-1.29-clang.patch
 // writes for the same objects, and for GCC's objects what the unpatched mpy_ld.py writes. The patch
-// (and so this linker) also accepts what clang (Espressif's LLVM) produces: constant data with
-// relocations in .rodata (clang has no -fpic for Xtensa; GCC's -fpic puts it in .data.rel.ro), literal
-// pool words against a section symbol with the offset in the addend (GCC keeps it in the word), l32r
-// instructions with 0xffff in their offset field (GCC leaves 0), and mpy_init at the start of the text.
+// (and so this linker) also accepts what clang (Espressif's LLVM) produces for Xtensa: constant data
+// with relocations in .rodata (clang has no -fpic for Xtensa; GCC's -fpic puts it in .data.rel.ro),
+// literal pool words against a section symbol with the offset in the addend (GCC keeps it in the
+// word), l32r instructions with 0xffff in their offset field (GCC leaves 0), and mpy_init at the start
+// of the text. For RISC-V, clang's -fpic objects need no change.
 import {
   readElf,
   SHN_UNDEF,
@@ -20,6 +22,7 @@ import {
 } from './elf.ts'
 
 export const EM_XTENSA = 94
+export const EM_RISCV = 243
 
 const MPY_VERSION = 6
 const MPY_SUB_VERSION = 3
@@ -41,9 +44,69 @@ const R_XTENSA_SLOT0_OP = 20
 const R_XTENSA_PDIFF32 = 59
 const R_XTENSA_NDIFF32 = 62
 
+const R_RISCV_32 = 1
+const R_RISCV_BRANCH = 16
+const R_RISCV_JAL = 17
+const R_RISCV_CALL = 18
+const R_RISCV_CALL_PLT = 19
+const R_RISCV_GOT_HI20 = 20
+const R_RISCV_TLS_GD_HI20 = 22
+const R_RISCV_PCREL_HI20 = 23
+const R_RISCV_PCREL_LO12_I = 24
+const R_RISCV_PCREL_LO12_S = 25
+const R_RISCV_HI20 = 26
+const R_RISCV_LO12_I = 27
+const R_RISCV_LO12_S = 28
+const R_RISCV_TPREL_HI20 = 29
+const R_RISCV_TPREL_LO12_I = 30
+const R_RISCV_TPREL_LO12_S = 31
+const R_RISCV_TPREL_ADD = 32
+const R_RISCV_ADD8 = 33
+const R_RISCV_ADD16 = 34
+const R_RISCV_ADD32 = 35
+const R_RISCV_SUB8 = 37
+const R_RISCV_SUB16 = 38
+const R_RISCV_SUB32 = 39
+const R_RISCV_GOT32_PCREL = 41
+const R_RISCV_ALIGN = 43
+const R_RISCV_RVC_BRANCH = 44
+const R_RISCV_RVC_JUMP = 45
+const R_RISCV_RELAX = 51
+const R_RISCV_SUB6 = 52
+const R_RISCV_SET6 = 53
+const R_RISCV_SET8 = 54
+const R_RISCV_SET16 = 55
+const R_RISCV_SET32 = 56
+const R_RISCV_32_PCREL = 57
+const R_RISCV_PLT32 = 59
+const R_RISCV_SET_ULEB128 = 60
+const R_RISCV_SUB_ULEB128 = 61
+const R_RISCV_TLSDESC_HI20 = 62
+const R_RISCV_TLSDESC_CALL = 65
+
 /** The .mpy v6 native architectures this linker supports, with MicroPython's numbers. */
-export const V6_ARCHS = { xtensawin: 10 } as const
+export const V6_ARCHS = { xtensawin: 10, rv32imc: 11 } as const
 export type V6Arch = keyof typeof V6_ARCHS
+
+interface ArchInfo {
+  machine: number
+  /** Relocation types that take a GOT entry (RISC-V; Xtensa's GOT comes from its literal pools). */
+  gotRelocs: number[]
+  /** Constant data in a section of its own (Xtensa) or in the text (RISC-V). */
+  separateRodata: boolean
+  /** The entry jump is written once the text is laid out (Xtensa) or before (RISC-V). */
+  delayedEntry: boolean
+}
+
+const ARCH_INFO: Record<V6Arch, ArchInfo> = {
+  xtensawin: { machine: EM_XTENSA, gotRelocs: [], separateRodata: true, delayedEntry: true },
+  rv32imc: {
+    machine: EM_RISCV,
+    gotRelocs: [R_RISCV_32, R_RISCV_GOT_HI20, R_RISCV_GOT32_PCREL],
+    separateRodata: false,
+    delayedEntry: false,
+  },
+}
 
 const WORD_SIZE = 4
 const QSTR_ENTRY_SIZE = 2
@@ -77,6 +140,8 @@ class Section {
   readonly filename: string
   addr = 0
   reloc: Reloc[] = []
+  /** The function-table word of a RISC-V memset/memmove stub: its offset and mp_fun_table index. */
+  internal?: { offset: number; index: number }
   constructor(name: string, data: Uint8Array, alignment: number, filename = '') {
     this.name = name
     this.data = data
@@ -97,6 +162,8 @@ interface Reloc {
   type: number
   addend: number
   sym: Sym
+  /** A RISC-V HI20 relocation's value, for the LO12 relocations that pair with it. */
+  computed?: number
 }
 
 interface GotEntry {
@@ -113,6 +180,7 @@ interface GotEntry {
 type MpyReloc = [base: '.text' | '.rodata', addr: number, kind: string | number]
 
 class Env {
+  readonly arch: ArchInfo
   sections: Section[] = []
   literalSections: Section[] = []
   knownSyms = new Map<string, Sym>()
@@ -128,6 +196,10 @@ class Env {
   fullRodata: number[] = []
   fullBss: number[] = []
   entryTrampolineLen = 0
+
+  constructor(arch: ArchInfo) {
+    this.arch = arch
+  }
 
   findSym(name: string): Sym {
     const s = this.knownSyms.get(name)
@@ -152,11 +224,61 @@ function asmJumpXtensa(entry: number): number[] {
   return [op & 0xff, (op >> 8) & 0xff, op >> 16]
 }
 
+// c.j entry, or auipc t6 + jalr zero, t6 further away.
+function asmJumpRiscv(entry: number): number[] {
+  if (fitSigned(11, entry)) {
+    const op =
+      0xa001 |
+      ((entry & 0x800) << 1) |
+      ((entry & 0x400) >> 2) |
+      ((entry & 0x300) << 1) |
+      ((entry & 0x80) >> 1) |
+      ((entry & 0x40) << 1) |
+      ((entry & 0x20) >> 3) |
+      ((entry & 0x10) << 7) |
+      ((entry & 0x0e) << 2)
+    return [op & 0xff, (op >> 8) & 0xff]
+  }
+  if (!fitSigned(31, entry - 8)) throw new LinkErrorV6('jumps larger than 2GiB are not supported')
+  const [upper, lower] = splitRiscvAddress(entry)
+  const out: number[] = []
+  writeU32(out, 0, (upper | 0xf97) >>> 0)
+  writeU32(out, 4, ((lower << 20) | 0xf8067) >>> 0)
+  return out
+}
+
+// A jump through the word after it, which mp_fun_table's memset or memmove fills in:
+// auipc a3, 0; c.lw a3, 8(a3); c.jr a3; .word 0. Returns the code and the word's offset.
+function asmJumpAbsWordRiscv32(): [number[], number] {
+  const rd = 13
+  const out: number[] = []
+  writeU32(out, 0, 0x17 | (rd << 7))
+  const clw = 0x4000 | (8 << 7) | ((rd - 8) << 7) | ((rd - 8) << 2)
+  const cjr = 0x8002 | (rd << 7)
+  out.push(clw & 0xff, clw >> 8, cjr & 0xff, cjr >> 8, 0, 0, 0, 0)
+  return [out, 8]
+}
+
+/**
+ * mpy_ld.py's split_riscv_address: the upper 20 bits (for lui/auipc) and lower 12 bits of a value,
+ * the upper part rounded so that the sign-extended lower part adds back to the value.
+ * @param value the address or PC-relative offset
+ * @returns [upper, lower]
+ */
+function splitRiscvAddress(value: number): [number, number] {
+  if (value < 0 && value > -2048) return [0, 4096 + value]
+  const v = (value < 0 ? 0x100000000 + value : value) >>> 0
+  let upper = (v & 0xfffff000) >>> 0
+  const lower = v & 0xfff
+  if (lower & 0x800) upper = (upper + 0x1000) >>> 0
+  return [upper, lower]
+}
+
 const isGlobal = (s: ElfSymbol): boolean => s.bind === STB_GLOBAL || s.bind === STB_WEAK
 
 function loadObjectFile(env: Env, filename: string, bytes: Uint8Array): void {
   const elf = readElf(bytes, filename)
-  if (elf.machine !== EM_XTENSA) throw new LinkErrorV6('incompatible arch')
+  if (elf.machine !== env.arch.machine) throw new LinkErrorV6('incompatible arch')
 
   const byIndex = new Map<number, Section>()
   for (const s of elf.sections) {
@@ -180,7 +302,7 @@ function loadObjectFile(env: Env, filename: string, bytes: Uint8Array): void {
     sec.reloc = entries.map((r) => ({ offset: r.offset, type: r.type, addend: r.addend ?? 0, sym: symtab[r.symbol] }))
   }
   // clang leaves constant data with relocations in .rodata; GCC's -fpic puts it in .data.rel.ro.
-  for (const sec of byIndex.values()) {
+  for (const sec of env.arch.machine === EM_XTENSA ? byIndex.values() : []) {
     if (sec.name.startsWith('.rodata') && sec.reloc.length) sec.name = `.data.rel.ro${sec.name.slice(7)}`
   }
 
@@ -238,6 +360,18 @@ function buildGotXtensa(env: Env): void {
   }
 }
 
+function buildGotGeneric(env: Env): void {
+  for (const sec of env.sections) {
+    for (const r of sec.reloc) {
+      const s = r.sym
+      if (!isGlobal(s) || !env.arch.gotRelocs.includes(r.type)) continue
+      if (s.type === STT_SECTION || !s.name) throw new LinkErrorV6(`${s.filename}: GOT entry for a section`)
+      if (env.gotEntries.has(s.name)) continue
+      env.gotEntries.set(s.name, { name: s.name, sym: s, offset: 0, linkAddr: 0, addend: 0, secName: '' })
+    }
+  }
+}
+
 function populateGot(env: Env): void {
   for (const g of env.gotEntries.values()) {
     const sym = g.sym.resolved ?? g.sym
@@ -286,6 +420,11 @@ function populateLit(env: Env): void {
 }
 
 function doRelocationText(env: Env, textAddr: number, r: Reloc): void {
+  if (env.arch.machine === EM_RISCV) doRelocationRiscv(env, textAddr, r)
+  else doRelocationXtensa(env, textAddr, r)
+}
+
+function doRelocationXtensa(env: Env, textAddr: number, r: Reloc): void {
   let s = r.sym
   const rOffset = r.offset + textAddr
   if (r.type === R_XTENSA_32 && s.bind !== STB_GLOBAL && s.bind !== STB_WEAK) {
@@ -333,19 +472,201 @@ function doRelocationText(env: Env, textAddr: number, r: Reloc): void {
   }
 }
 
+const RISCV_ADDSUB: Record<number, [size: number, bits: number, sign: number]> = {
+  [R_RISCV_ADD8]: [1, 8, 1],
+  [R_RISCV_ADD16]: [2, 16, 1],
+  [R_RISCV_ADD32]: [4, 32, 1],
+  [R_RISCV_SUB6]: [1, 6, -1],
+  [R_RISCV_SUB8]: [1, 8, -1],
+  [R_RISCV_SUB16]: [2, 16, -1],
+  [R_RISCV_SUB32]: [4, 32, -1],
+}
+const RISCV_SET: Record<number, [size: number, bits: number]> = {
+  [R_RISCV_SET6]: [1, 6],
+  [R_RISCV_SET8]: [1, 8],
+  [R_RISCV_SET16]: [2, 16],
+  [R_RISCV_SET32]: [4, 32],
+}
+const RISCV_PCREL = [
+  R_RISCV_JAL,
+  R_RISCV_RVC_BRANCH,
+  R_RISCV_RVC_JUMP,
+  R_RISCV_CALL,
+  R_RISCV_CALL_PLT,
+  R_RISCV_BRANCH,
+  R_RISCV_32_PCREL,
+  R_RISCV_PLT32,
+]
+
+function readLe(data: number[], o: number, size: number): number {
+  let v = 0
+  for (let i = size - 1; i >= 0; i--) v = v * 256 + data[o + i]
+  return v
+}
+
+function writeLe(data: number[], o: number, size: number, value: number): void {
+  for (let i = 0; i < size; i++) {
+    data[o + i] = value % 256
+    value = Math.floor(value / 256)
+  }
+}
+
+// value modulo 2**bits, as Python's `value & mask` gives it for negative values too.
+const lowBits = (value: number, bits: number): number => ((value % 2 ** bits) + 2 ** bits) % 2 ** bits
+
+// mpy_ld.py's do_relocation_text and process_riscv32_relocation for EM_RISCV.
+function doRelocationRiscv(env: Env, textAddr: number, r: Reloc): void {
+  const s = r.sym.resolved ?? r.sym
+  const t = env.fullText
+  const rOffset = r.offset + textAddr
+  const where = `${r.sym.filename}: ${r.sym.name || 'relocation'}`
+  if ([R_RISCV_TLS_GD_HI20, R_RISCV_TLSDESC_HI20, 63, 64, R_RISCV_TLSDESC_CALL].includes(r.type)) {
+    throw new LinkErrorV6(`${where}: RISC-V TLS relocation`)
+  }
+  if ([R_RISCV_TPREL_HI20, R_RISCV_TPREL_LO12_I, R_RISCV_TPREL_LO12_S, R_RISCV_TPREL_ADD].includes(r.type)) {
+    throw new LinkErrorV6(`${where}: RISC-V TP-relative relocation`)
+  }
+  if (r.type === R_RISCV_SET_ULEB128 || r.type === R_RISCV_SUB_ULEB128) {
+    throw new LinkErrorV6(`${where}: RISC-V ULEB128 relocation`)
+  }
+  // Nothing is relaxed, so these change nothing.
+  if (r.type === R_RISCV_RELAX || r.type === R_RISCV_ALIGN) return
+
+  const symAddr = (): number => {
+    if (!s.section) throw new LinkErrorV6(`${where}: symbol ${s.name} has no section`)
+    return s.section.addr + s.value
+  }
+  const gotAddr = (): number => {
+    const g = env.gotEntries.get(s.name)
+    if (!g) throw new LinkErrorV6(`${where}: no GOT entry for ${s.name}`)
+    return env.gotSection.addr + g.offset
+  }
+  const patch32 = (o: number, f: (existing: number) => number) => writeU32(t, o, f(u32(t, o)) >>> 0)
+  const patch16 = (o: number, f: (existing: number) => number) => {
+    const v = f(t[o] | (t[o + 1] << 8)) & 0xffff
+    t[o] = v & 0xff
+    t[o + 1] = v >> 8
+  }
+
+  if (r.type === R_RISCV_GOT_HI20 || r.type === R_RISCV_PCREL_HI20 || r.type === R_RISCV_HI20) {
+    // The loader puts .bss apart from the text, so code cannot reach it by its own address; mpy_ld.py
+    // links it anyway, and the module crashes (a static variable: GCC and clang reach those so).
+    const target = s.section?.name ?? ''
+    if (r.type !== R_RISCV_GOT_HI20 && (target.startsWith('.bss') || target.startsWith('.external'))) {
+      throw new LinkErrorV6(
+        target.startsWith('.bss')
+          ? `${s.filename}: fixed relocation to bss (bss variables can't be static): ${s.name || target}`
+          : `${s.filename}: fixed relocation to external symbol: ${s.name}`,
+      )
+    }
+    let reloc: number
+    if (r.type === R_RISCV_GOT_HI20) reloc = gotAddr() + r.addend - rOffset
+    else if (r.type === R_RISCV_PCREL_HI20) reloc = symAddr() + r.addend - rOffset
+    else reloc = symAddr() + r.addend
+    r.computed = reloc
+    const [upper] = splitRiscvAddress(reloc)
+    patch32(rOffset, (e) => (e & 0xfff) | upper)
+  } else if ([R_RISCV_PCREL_LO12_I, R_RISCV_PCREL_LO12_S, R_RISCV_LO12_I, R_RISCV_LO12_S].includes(r.type)) {
+    // The symbol is the label on the HI20 instruction this pairs with.
+    const parent = s.section?.reloc.find(
+      (p) => p.offset === s.value && [R_RISCV_GOT_HI20, R_RISCV_PCREL_HI20, R_RISCV_HI20].includes(p.type),
+    )
+    if (parent?.computed === undefined) {
+      throw new LinkErrorV6(`${where}: no HI20 relocation before this LO12 one (absolute addressing?)`)
+    }
+    const [, lower] = splitRiscvAddress(parent.computed)
+    if (r.type === R_RISCV_PCREL_LO12_I || r.type === R_RISCV_LO12_I) {
+      patch32(rOffset, (e) => (e & 0xfffff) | ((lower & 0xfff) << 20))
+    } else {
+      patch32(rOffset, (e) => (e & 0xfe000f80) | ((lower & 0xfe0) << 20) | ((lower & 0x1f) << 7))
+    }
+  } else if (RISCV_PCREL.includes(r.type)) {
+    const reloc = symAddr() + r.addend - rOffset
+    if (r.type === R_RISCV_RVC_BRANCH) {
+      patch16(
+        rOffset,
+        (e) =>
+          (e & 0xe383) |
+          ((reloc & 0x100) << 4) |
+          ((reloc & 0xc0) >> 1) |
+          ((reloc & 0x20) >> 3) |
+          ((reloc & 0x18) << 7) |
+          ((reloc & 0x06) << 2),
+      )
+    } else if (r.type === R_RISCV_RVC_JUMP) {
+      patch16(
+        rOffset,
+        (e) =>
+          (e & 0xe003) |
+          ((reloc & 0x800) << 1) |
+          ((reloc & 0x400) >> 2) |
+          ((reloc & 0x300) << 1) |
+          ((reloc & 0x80) >> 1) |
+          ((reloc & 0x40) << 1) |
+          ((reloc & 0x20) >> 3) |
+          ((reloc & 0x10) << 7) |
+          ((reloc & 0x0e) << 2),
+      )
+    } else if (r.type === R_RISCV_CALL || r.type === R_RISCV_CALL_PLT) {
+      // auipc + jalr
+      const [upper, lower] = splitRiscvAddress(reloc)
+      patch32(rOffset, (e) => (e & 0xfff) | upper)
+      patch32(rOffset + 4, (e) => (e & 0xfffff) | (lower << 20))
+    } else if (r.type === R_RISCV_BRANCH) {
+      patch32(
+        rOffset,
+        (e) =>
+          (e & 0x01fff07f) |
+          ((reloc & 0x1000) << 19) |
+          ((reloc & 0x800) >> 4) |
+          ((reloc & 0x7e0) << 20) |
+          ((reloc & 0x1e) << 7),
+      )
+    } else if (r.type === R_RISCV_JAL) {
+      patch32(
+        rOffset,
+        (e) =>
+          (e & 0xfff) |
+          ((reloc & 0x100000) << 11) |
+          (reloc & 0xff000) |
+          ((reloc & 0x800) << 9) |
+          ((reloc & 0x7fe) << 20),
+      )
+    } else {
+      // R_RISCV_32_PCREL, R_RISCV_PLT32: the distance from here.
+      writeU32(t, rOffset, reloc >>> 0)
+    }
+  } else if (r.type in RISCV_ADDSUB) {
+    // Label differences, e.g. in jump tables.
+    const [size, bits, sign] = RISCV_ADDSUB[r.type]
+    const value = symAddr() + r.addend
+    const existing = readLe(t, rOffset, size)
+    const low = lowBits(lowBits(existing, bits) + value * sign, bits)
+    writeLe(t, rOffset, size, existing - lowBits(existing, bits) + low)
+  } else if (r.type in RISCV_SET) {
+    const [size, bits] = RISCV_SET[r.type]
+    const value = symAddr() + r.addend
+    const existing = readLe(t, rOffset, size)
+    writeLe(t, rOffset, size, existing - lowBits(existing, bits) + lowBits(value, bits))
+  } else {
+    throw new LinkErrorV6(`${where}: unsupported RISC-V relocation type ${r.type}`)
+  }
+}
+
 function doRelocationData(env: Env, textAddr: number, r: Reloc): void {
   const s = r.sym.resolved ?? r.sym
   const rOffset = r.offset + textAddr
-  if (r.type !== R_XTENSA_32) {
+  if (r.type !== (env.arch.machine === EM_RISCV ? R_RISCV_32 : R_XTENSA_32)) {
     throw new LinkErrorV6(`${s.filename}: unsupported data relocation type ${r.type} for ${s.name}`)
   }
   const sec = s.section
   if (!sec) throw new LinkErrorV6(`${s.filename}: data relocation to ${s.name}, which has no section`)
   if (rOffset % WORD_SIZE) throw new LinkErrorV6(`unaligned data relocation at ${rOffset}`)
   const addr = sec.addr + s.value + r.addend
+  const data = env.arch.separateRodata ? env.fullRodata : env.fullText
   let kind: string | number
   if (['.text', '.rodata', '.data.rel.ro', '.bss'].some((p) => sec.name.startsWith(p))) {
-    writeU32(env.fullRodata, rOffset, (u32(env.fullRodata, rOffset) + addr) >>> 0)
+    writeU32(data, rOffset, (u32(data, rOffset) + addr) >>> 0)
     kind = sec.name
   } else if (sec.name === '.external.mp_fun_table') {
     if (addr !== 0) throw new LinkErrorV6(`${s.filename}: offset into ${s.name}`)
@@ -353,7 +674,7 @@ function doRelocationData(env: Env, textAddr: number, r: Reloc): void {
   } else {
     throw new LinkErrorV6(`${s.filename}: data relocation to section ${sec.name} (${s.name})`)
   }
-  env.mpyRelocs.push(['.rodata', rOffset, kind])
+  env.mpyRelocs.push([env.arch.separateRodata ? '.rodata' : '.text', rOffset, kind])
 }
 
 function generateEntryPointJump(env: Env): number[] {
@@ -361,18 +682,28 @@ function generateEntryPointJump(env: Env): number[] {
   if (!entry.section) throw new LinkErrorV6('mpy_init has no section')
   const address = entry.section.addr + entry.value
   const alignment = entry.section.alignment
+  // mpy_ld.py 1.29 leaves the jump out when mpy_init is at 0; for Xtensa (its address is only known
+  // once laid out, after the jump) the clang patch keeps it.
+  if (address === 0 && !env.arch.delayedEntry) return []
+  const asmJump = env.arch.machine === EM_RISCV ? asmJumpRiscv : asmJumpXtensa
   for (let gap = alignment; ; gap += alignment) {
-    const jump = asmJumpXtensa(address + gap)
+    const jump = asmJump(address + gap)
     if (jump.length <= gap) return [...jump, ...new Array<number>(gap - jump.length).fill(0)]
   }
 }
 
 function linkObjects(env: Env, nQstrVals: number): void {
-  buildGotXtensa(env)
+  const xtensa = env.arch.machine === EM_XTENSA
+  if (xtensa) buildGotXtensa(env)
+  else buildGotGeneric(env)
   env.gotSection = new Section('GOT', new Uint8Array(env.gotEntries.size * WORD_SIZE), WORD_SIZE)
-  env.sections.unshift(env.gotSection)
-  env.litSection = new Section('LIT', new Uint8Array(env.litEntries.size * WORD_SIZE), WORD_SIZE)
-  env.sections.splice(1, 0, env.litSection)
+  if (xtensa) {
+    env.sections.unshift(env.gotSection)
+    env.litSection = new Section('LIT', new Uint8Array(env.litEntries.size * WORD_SIZE), WORD_SIZE)
+    env.sections.splice(1, 0, env.litSection)
+  } else {
+    env.sections.push(env.gotSection)
+  }
   const qstrTable = new Section('.external.qstr_table', new Uint8Array(nQstrVals * QSTR_ENTRY_SIZE), QSTR_ENTRY_SIZE)
   const objTable = new Section('.external.obj_table', new Uint8Array(0), WORD_SIZE)
 
@@ -389,7 +720,18 @@ function linkObjects(env: Env, nQstrVals: number): void {
       sym.section = funTableSection
       sym.funTableOffset = FUN_TABLE[sym.name]
     } else if (['memset', 'memcpy', 'memmove'].includes(sym.name)) {
-      // Through the GOT, to mp_fun_table's memset and memmove (populateGot).
+      // Xtensa: through the GOT, to mp_fun_table's memset and memmove (populateGot). RISC-V calls
+      // a stub that jumps through a word of its own, which the loader fills from mp_fun_table.
+      if (xtensa) continue
+      const n = sym.name === 'memset' ? 'memset' : 'memmove'
+      let section = env.sections.find((s) => s.name === `.internal.${n}`)
+      if (!section) {
+        const [code, offset] = asmJumpAbsWordRiscv32()
+        section = new Section(`.internal.${n}`, new Uint8Array(code), WORD_SIZE, '<internal>')
+        section.internal = { offset, index: n === 'memset' ? MP_FUN_TABLE_MEMSET : MP_FUN_TABLE_MEMMOVE }
+        env.sections.splice(1, 0, section)
+      }
+      sym.section = section
     } else errors.push(`${sym.filename}: undefined symbol: ${sym.name}`)
   }
   if (errors.length) throw new LinkErrorV6(errors.join('\n'))
@@ -399,7 +741,8 @@ function linkObjects(env: Env, nQstrVals: number): void {
   env.fullText = jump
   for (const sec of env.sections) {
     let data: number[]
-    if (sec.name.startsWith('.rodata') || sec.name.startsWith('.data.rel.ro')) data = env.fullRodata
+    if (env.arch.separateRodata && (sec.name.startsWith('.rodata') || sec.name.startsWith('.data.rel.ro')))
+      data = env.fullRodata
     else if (sec.name.startsWith('.bss')) data = env.fullBss
     else data = env.fullText
     sec.addr = alignTo(data.length, sec.alignment)
@@ -408,9 +751,10 @@ function linkObjects(env: Env, nQstrVals: number): void {
   }
 
   populateGot(env)
-  populateLit(env)
+  if (xtensa) populateLit(env)
 
   for (const sec of env.sections) {
+    if (sec.internal) env.mpyRelocs.push(['.text', sec.addr + sec.internal.offset, sec.internal.index])
     for (const r of sec.reloc) {
       if (sec.name.startsWith('.text') || sec.name.startsWith('.rodata')) doRelocationText(env, sec.addr, r)
       else if (sec.name.startsWith('.data.rel.ro')) doRelocationData(env, sec.addr, r)
@@ -568,7 +912,8 @@ function resolveArchives(archives: ArchiveMember[][], symbols: string[]): Archiv
           if (provided.has(d) && !m.weak.has(d)) throw new LinkErrorV6(`multiple definitions for ${d}`)
           provided.add(d)
         }
-        for (const u of m.undefs) if (!m.weak.has(u) && !provided.has(u)) stack.push(u)
+        // Sorted, as for the objects' symbols: mpy_ld.py takes them in its sets' changing order.
+        for (const u of [...m.undefs].sort()) if (!m.weak.has(u) && !provided.has(u)) stack.push(u)
       }
       break
     }
@@ -577,14 +922,15 @@ function resolveArchives(archives: ArchiveMember[][], symbols: string[]): Archiv
 }
 
 /**
- * Link Xtensa ELF objects into a native .mpy (version 6), like mpy_ld.py 1.29 (with the clang patch).
+ * Link Xtensa or RISC-V ELF objects into a native .mpy (version 6), like mpy_ld.py 1.29 (with the
+ * clang patch).
  * @param objects the objects, in link order
  * @param options arch, qstrs and libraries
  * @returns the .mpy and what went into it
  */
 export function linkMpyV6(objects: { name: string; data: Uint8Array }[], options: LinkOptionsV6): LinkResultV6 {
   if (!(options.arch in V6_ARCHS)) throw new LinkErrorV6(`unsupported arch ${options.arch}`)
-  const env = new Env()
+  const env = new Env(ARCH_INFO[options.arch])
   for (const o of objects) loadObjectFile(env, o.name, o.data)
   const libraryObjects: string[] = []
   if (options.libraries?.length) {
@@ -600,10 +946,18 @@ export function linkMpyV6(objects: { name: string; data: Uint8Array }[], options
   const { qstrVals } = options
   linkObjects(env, qstrVals.length)
 
-  // The entry jump, now that mpy_init's address is known.
-  const jump = generateEntryPointJump(env)
-  if (jump.length !== env.entryTrampolineLen) throw new LinkErrorV6('entry jump changed size')
-  env.fullText.splice(0, jump.length, ...jump)
+  if (env.arch.delayedEntry) {
+    // The entry jump, now that mpy_init's address is known.
+    const jump = generateEntryPointJump(env)
+    if (jump.length !== env.entryTrampolineLen) throw new LinkErrorV6('entry jump changed size')
+    env.fullText.splice(0, jump.length, ...jump)
+  } else {
+    // The jump was made for mpy_init's offset in its section, as if that section came first.
+    const entry = env.findSym('mpy_init')
+    if (entry.section?.addr !== env.entryTrampolineLen) {
+      throw new LinkErrorV6('mpy_init must be in the text of the first object')
+    }
+  }
 
   const out = new MpyWriter()
   out.writeBytes(['M'.charCodeAt(0), MPY_VERSION, (V6_ARCHS[options.arch] << 2) | MPY_SUB_VERSION, MP_SMALL_INT_BITS])
@@ -628,7 +982,8 @@ export function linkMpyV6(objects: { name: string; data: Uint8Array }[], options
     let kind: number
     if (typeof rawKind === 'number') kind = 9 + rawKind
     else if (rawKind.startsWith('.text')) kind = 0
-    else if (rawKind.startsWith('.rodata') || rawKind.startsWith('.data.rel.ro')) kind = 1
+    else if (rawKind.startsWith('.rodata') || rawKind.startsWith('.data.rel.ro'))
+      kind = env.arch.separateRodata ? 1 : 0
     else if (rawKind.startsWith('.bss')) kind = 2
     else if (rawKind === 'mp_native_qstr_table') kind = 6
     else if (rawKind === 'mp_native_obj_table') kind = 7

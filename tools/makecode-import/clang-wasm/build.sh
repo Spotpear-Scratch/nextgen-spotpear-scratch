@@ -3,6 +3,7 @@
 # to native MicroPython modules in the browser (README.MakeCode.md, section 5.3):
 #   arm     the ARM back end (Cortex-M4 objects for the micro:bit), from YoWASP's LLVM fork
 #   xtensa  the Xtensa back end (ESP32-S3 objects, windowed ABI), from Espressif's LLVM fork
+#   riscv   the RISC-V back end (ESP32-C3 objects, rv32imc/ilp32), from YoWASP's LLVM fork
 # One back end per file keeps the browser's download small.
 #
 # @yowasp/clang on npm only has the WebAssembly back end (`clang --print-targets` lists wasm32
@@ -13,9 +14,11 @@
 # Upstream LLVM's Xtensa back end is experimental and its clang knows no Xtensa CPU, ABI or
 # floating-point arguments (section 6.3, 2026-12-17), so the Xtensa build takes Espressif's fork
 # (the LLVM behind ESP-IDF's esp-clang) at a release of the same LLVM version, with YoWASP's WASI
-# patch (llvm-wasi-yowasp.patch) on top.
+# patch (llvm-wasi-yowasp.patch) on top. RISC-V is a full upstream target, and the ESP32-C3 needs
+# nothing from Espressif's fork (its RISC-V changes are for the ESP32-P4's vector extension), so
+# the RISC-V build takes the same source as the ARM one.
 #
-# Usage: build.sh WORK_DIR [JOBS] [arm|xtensa]
+# Usage: build.sh WORK_DIR [JOBS] [arm|xtensa|riscv]
 # Output: WORK_DIR/out/clang.wasm and WORK_DIR/out/clang-resource-headers/ (clang's own headers).
 # Use a separate WORK_DIR per back end.
 # Needs: git, curl, patch, cmake (3.28 or later), ninja, a host C++ compiler; about 4 GB of disk and
@@ -23,7 +26,7 @@
 set -eu
 HERE=$(dirname "$(realpath "$0")")
 
-WORK=$(realpath "${1:?usage: build.sh WORK_DIR [JOBS] [arm|xtensa]}")
+WORK=$(realpath "${1:?usage: build.sh WORK_DIR [JOBS] [arm|xtensa|riscv]}")
 JOBS=${2:-$(nproc)}
 ARCH=${3:-arm}
 case "$ARCH" in
@@ -34,6 +37,15 @@ arm)
   TARGETS=${TARGETS:-ARM}
   EXPERIMENTAL_TARGETS=
   DEFAULT_TRIPLE=thumbv7em-none-eabi
+  PATCHES=
+  ;;
+riscv)
+  LLVM_REPO=https://github.com/YoWASP/llvm-project.git
+  # The same commit as the ARM build: LLVM 22.1.0.
+  LLVM_COMMIT=97196c8eeb1d495fa43bb8af2fb26af5ef5b89fb
+  TARGETS=RISCV
+  EXPERIMENTAL_TARGETS=
+  DEFAULT_TRIPLE=riscv32-unknown-elf
   PATCHES=
   ;;
 xtensa)
@@ -47,7 +59,7 @@ xtensa)
   PATCHES=llvm-wasi-yowasp.patch
   ;;
 *)
-  echo "build.sh: unknown back end $ARCH (arm or xtensa)" >&2
+  echo "build.sh: unknown back end $ARCH (arm, xtensa or riscv)" >&2
   exit 1
   ;;
 esac
