@@ -82,6 +82,12 @@ export interface PythonGenerator extends CodeGenerator, OrderAliases {
    * before `workspaceToCode`.
    */
   wiring: GeneratorWiring | null
+  /**
+   * Names the blocks of another board (a project that changed board keeps the blocks with no match): returns the
+   * text of the `# ✗` comment such a block writes instead of its Python, or null for a block of this board. Null
+   * (the default) when every block is the board's.
+   */
+  otherBoard: ((block: Block) => string | null) | null
   /** The Blockly namespace this generator was built against. */
   Blockly: BlocklyNamespace
   /** The order enum, for convenience. */
@@ -269,6 +275,7 @@ function definePythonGeneratorClass(Blockly: BlocklyNamespace): PythonGeneratorC
     declare firstLoop: boolean
     declare beginHatTypes: Set<string>
     wiring: GeneratorWiring | null = null
+    otherBoard: ((block: Block) => string | null) | null = null
     declare nameDB_: Names
     declare imports_: Bucket
     declare customFunctions_: Bucket
@@ -453,7 +460,9 @@ function definePythonGeneratorClass(Blockly: BlocklyNamespace): PythonGeneratorC
     }
 
     /**
-     * Old `blockToCode` ran `check_` before generating anything.
+     * Old `blockToCode` ran `check_` before generating anything. A block of another board (`otherBoard`) writes a
+     * `# ✗` comment: a reporter gives `None`, a statement goes on with the blocks after it, and a hat leaves out
+     * its stack, which would otherwise run at the top of the program.
      * @param block - block to generate code for
      * @param thisOnly - true to generate code for only this statement
      * @returns the block's code, or `''` for a block `check_` rejects
@@ -461,6 +470,15 @@ function definePythonGeneratorClass(Blockly: BlocklyNamespace): PythonGeneratorC
     override blockToCode(block: Block | null, thisOnly?: boolean): string | [string, number] {
       if (block && !this.check_(block)) {
         return ''
+      }
+      const other = block && this.otherBoard?.(block)
+      if (block && other) {
+        const comment = `# ✗ ${other}\n`
+        if (block.outputConnection) {
+          this.setups_[`otherBoard_${block.id}`] = comment.trimEnd()
+          return ['None', PyOrder.ATOMIC]
+        }
+        return this.scrub_(block, comment, block.previousConnection === null ? true : thisOnly)
       }
       return super.blockToCode(block, thisOnly)
     }

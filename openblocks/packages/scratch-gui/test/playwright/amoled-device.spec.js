@@ -23,13 +23,20 @@ const dismissModals = async page => {
     await expect(overlay).toHaveCount(0);
 };
 
-/** Read the code editor's text via the CodeMirror view rather than the DOM. */
+/**
+ * Read the code editor's text via the CodeMirror view rather than the DOM.
+ * @param page
+ */
 const readCodeEditor = page => page.evaluate(() => {
     const hooks = window.__spotpearTestHooks;
     return hooks && hooks.codeEditorView ? hooks.codeEditorView.state.doc.toString() : null;
 });
 
-/** Load Blockly XML into the main workspace and return the count of top blocks. */
+/**
+ * Load Blockly XML into the main workspace and return the count of top blocks.
+ * @param page
+ * @param xml
+ */
 const loadWorkspaceXml = (page, xml) => page.evaluate(xmlText => {
     const {ScratchBlocks} = window.__spotpearTestHooks;
     const ws = ScratchBlocks.getMainWorkspace();
@@ -106,7 +113,8 @@ test.describe('SpotPear S3 AMOLED board', () => {
         await page.waitForFunction(() => window.__spotpearTestHooks && window.__spotpearTestHooks.codeEditorView);
         const flyoutTypes = () => page.evaluate(() => {
             const {ScratchBlocks} = window.__spotpearTestHooks;
-            return ScratchBlocks.getMainWorkspace().getFlyout().getWorkspace()
+            return ScratchBlocks.getMainWorkspace().getFlyout()
+                .getWorkspace()
                 .getTopBlocks(false)
                 .map(block => block.type);
         });

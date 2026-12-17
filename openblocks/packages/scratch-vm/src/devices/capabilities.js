@@ -7,7 +7,7 @@
  * lookups (`report`, `stateOf`, `tooltipFor`); the upload gate (`uploadBlock`) is a lookup too.
  */
 const {
-    blockTooltip, boardVariant, checkCapabilities, missingOpcodes, withCapabilityFields
+    blockTooltip, boardOfOpcode, boardVariant, checkCapabilities, markOtherBoards, missingOpcodes, withCapabilityFields
 } = require('@spotpear/boards');
 const log = require('../util/log');
 
@@ -148,7 +148,8 @@ class CapabilityChecker {
             this.compatibility ? [this.compatibility.state, this.compatibility.boardApi,
                 this.compatibility.firmwareVersion] : null,
             packs.map(entry => [entry.id, entry.hash, entry.placeholder ? entry.placeholder.reason : null]),
-            this.probe ? this.probe.at : null
+            this.probe ? this.probe.at : null,
+            this.runtime.boards ? this.runtime.boards.list().map(entry => entry.deviceId) : []
         ]);
         if (this.report && key === this._cacheKey) return this.report;
         const live = this.compatibility ? {
@@ -175,6 +176,19 @@ class CapabilityChecker {
             packs,
             live
         });
+        // A project that changed board keeps the blocks that do not exist on the new one: they cannot run here
+        // (docs/design-board-switch.md decision 3).
+        if (board && this.runtime.boards) {
+            const others = this.runtime.boards.list()
+                .filter(entry => entry.deviceId !== board.deviceId)
+                .map(entry => ({
+                    id: entry.id,
+                    deviceId: entry.deviceId,
+                    name: entry.manifest.name,
+                    blocks: entry.blocks
+                }));
+            this.report = markOtherBoards(this.report, board.manifest.name, others);
+        }
         this._cacheKey = key;
         this.runtime.emit(this.runtime.constructor.CAPABILITY_UPDATE, this.report);
         return this.report;
@@ -266,10 +280,11 @@ class CapabilityChecker {
     }
 
     _blockName (opcode) {
-        const board = this.board();
-        if (board) {
-            const prefix = `${board.deviceId}_`;
-            if (opcode.startsWith(prefix)) return opcode.slice(prefix.length).replace('_', ': ');
+        // The board in use's blocks, and those of another board a project kept after a change of board.
+        const ids = this.runtime.boards ? this.runtime.boards.list().map(entry => entry.deviceId) : [];
+        const deviceId = boardOfOpcode(opcode, ids);
+        if (deviceId && opcode.startsWith(`${deviceId}_`)) {
+            return opcode.slice(deviceId.length + 1).replace('_', ': ');
         }
         return opcode;
     }

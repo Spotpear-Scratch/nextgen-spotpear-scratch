@@ -89,7 +89,8 @@ const installPaletteMinWidth = (ScratchBlocks, flyout = null) => {
     const target = flyout || (ScratchBlocks && ScratchBlocks.VerticalFlyout && ScratchBlocks.VerticalFlyout.prototype);
     // An own-property check: a prototype install must not stop an instance install (the instance inherits the flag).
     const installed = target && Object.prototype.hasOwnProperty.call(target, 'spotpearPaletteMinWidth');
-    if (!target || installed || typeof target.reflowInternal_ !== 'function' || typeof target.getWidth !== 'function') return false;
+    if (!target || installed) return false;
+    if (typeof target.reflowInternal_ !== 'function' || typeof target.getWidth !== 'function') return false;
     const original = target.reflowInternal_;
     const originalGetWidth = target.getWidth;
     // scratch-blocks' continuous flyout reports its width through getWidth(), not the width_ field: the

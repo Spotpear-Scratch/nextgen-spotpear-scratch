@@ -38,7 +38,8 @@ const getDeviceDisplay = (vm, deviceId) => {
  * The sprite conversion settings of the current board (`display.spriteBox`, `display.swapGB` of its manifest).
  * @param {VM} vm - the VM.
  * @param {string} deviceId - the device id.
- * @returns {{box: {width: number, height: number}, swapGB: boolean}} the settings (64 x 64, no exchange without a manifest).
+ * @returns {{box: {width: number, height: number}, swapGB: boolean}} the settings (64 x 64, no exchange without a
+ * manifest).
  */
 const getDeviceSprites = (vm, deviceId) => {
     const fallback = {box: {width: 64, height: 64}, swapGB: false};

@@ -205,6 +205,30 @@ class ExtensionManager {
     }
 
     /**
+     * OpenBlock / SpotPear: the categories of a board that is not the loaded device, prepared and converted for
+     * scratch-blocks, so blocks a project kept from that board can be drawn (docs/design-board-switch.md
+     * decision 3). Nothing is registered: the blocks stay out of the toolbox and the runtime, and no peripheral
+     * is made for the board.
+     * @param {string} deviceId - the board's device id
+     * @returns {Array.<object>} the categories (`CategoryInfo`), empty for an unknown board
+     */
+    otherBoardCategories (deviceId) {
+        const entry = this.runtime.boards.get(deviceId);
+        if (!entry) return [];
+        const serviceName = `device_other_${entry.deviceId}`;
+        let device = dispatch.services[serviceName];
+        if (!device) {
+            // The device's methods without its constructor, which would open a peripheral for the board.
+            device = Object.create(entry.DeviceClass.prototype);
+            device.runtime = this.runtime;
+            dispatch.setServiceSync(serviceName, device);
+        }
+        const categories = device.buildInfo().map(category => this._prepareCategoryInfo(
+            serviceName, Object.assign({}, category, {id: `${entry.deviceId}_${category.id}`})));
+        return this.runtime.otherBoardCategories(categories);
+    }
+
+    /**
      * OpenBlock / SpotPear: the object of the loaded device (its `getInfo()` and menu methods).
      * @returns {?object} the device, or null when none is loaded
      */

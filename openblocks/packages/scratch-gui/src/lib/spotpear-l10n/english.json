@@ -70,6 +70,7 @@
         "{name} not found on GPIO {pins} (no ROM of family {family})",
         "{pin} ({function})",
         "{board} does not have this",
+        "Not on the {board}: this block is from the {other}. Replace it or delete it.",
         "This board says it is \"{machine}\", which is not a {board}.",
         "{machine}, MicroPython {version}."
     ],

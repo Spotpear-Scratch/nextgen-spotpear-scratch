@@ -1,0 +1,66 @@
+@import "../../css/colors.css";
+@import "../../css/units.css";
+
+.modal-content {
+    width: 34rem;
+}
+
+.body {
+    background: $ui-white;
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    color: $text-primary;
+    font-size: 0.875rem;
+    line-height: 1.35;
+    max-height: 70vh;
+    overflow-y: auto;
+}
+
+.lead {
+    font-weight: bold;
+}
+
+.heading {
+    margin-bottom: 0.3rem;
+}
+
+.problem {
+    background: $ui-secondary;
+    border-left: 0.25rem solid $error-primary;
+    border-radius: 0.5rem;
+    padding: 0.6rem 0.8rem;
+}
+
+.list {
+    margin: 0;
+    padding-left: 1.2rem;
+}
+
+.buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+}
+
+.primary,
+.secondary {
+    padding: 0.6rem 1rem;
+    border-radius: 0.5rem;
+    font-weight: 600;
+    font-size: 0.85rem;
+    cursor: pointer;
+}
+
+.primary {
+    background: $looks-secondary;
+    color: $ui-white;
+    border: none;
+}
+
+.secondary {
+    background: $ui-white;
+    color: $looks-secondary;
+    border: 1px solid $looks-secondary;
+}

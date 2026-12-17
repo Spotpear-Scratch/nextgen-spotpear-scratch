@@ -22,7 +22,11 @@ const selectC3 = async page => {
     await page.waitForFunction(() => window.__spotpearTestHooks && window.__spotpearTestHooks.codeEditorView);
 };
 
-/** Load XML into the main workspace. */
+/**
+ * Load XML into the main workspace.
+ * @param page
+ * @param xml
+ */
 const loadXml = (page, xml) => page.evaluate(xmlText => {
     const {ScratchBlocks} = window.__spotpearTestHooks;
     const ws = ScratchBlocks.getMainWorkspace();
@@ -31,10 +35,16 @@ const loadXml = (page, xml) => page.evaluate(xmlText => {
     return ws.getTopBlocks(false).length;
 }, xml);
 
-/** The options a dropdown offers when it opens, and its current value: a field of the block or of its input's shadow. */
+/**
+ * The options a dropdown offers when it opens, and its current value: a field of the block or of its input's shadow.
+ * @param page
+ * @param blockType
+ * @param argument
+ */
 const dropdown = (page, blockType, argument) => page.evaluate(([type, arg]) => {
     const {ScratchBlocks} = window.__spotpearTestHooks;
-    const block = ScratchBlocks.getMainWorkspace().getAllBlocks(false).find(b => b.type === type);
+    const block = ScratchBlocks.getMainWorkspace().getAllBlocks(false)
+        .find(b => b.type === type);
     if (!block) return null;
     let field = block.getField(arg);
     if (!field) {

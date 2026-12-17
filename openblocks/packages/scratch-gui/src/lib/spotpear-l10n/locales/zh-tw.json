@@ -253,6 +253,16 @@
         "gui.spotpearAbout.releaseNotes": "{version} 的新功能",
         "gui.spotpearAbout.source": "原始碼（AGPL-3.0）",
         "gui.spotpearAbout.version": "版本 {version} · 以 Scratch 為基礎、給 SpotPear 開發板用的積木編輯器",
+        "gui.spotpearBoardSwitch.keep": "保留",
+        "gui.spotpearBoardSwitch.lead": "專案現在使用 {to}，不再使用 {from}。",
+        "gui.spotpearBoardSwitch.moved": "{count, plural, other {# 個積木在 {to} 上也能執行。}}",
+        "gui.spotpearBoardSwitch.notMoved": "{to} 上沒有這些積木：它們標有 ✗，在替換或刪除它們之前無法上傳程式。",
+        "gui.spotpearBoardSwitch.pins": "請重新選擇這些腳位：{to} 上沒有這個名稱的腳位。",
+        "gui.spotpearBoardSwitch.title": "已更換開發板",
+        "gui.spotpearBoardSwitch.unattached": "{to} 上沒有適合這些導線的焊墊，所以它們已斷開。請在「接線」分頁中重新連接。",
+        "gui.spotpearBoardSwitch.unattachedWire": "{part} {pin}（原本接在 {was}）",
+        "gui.spotpearBoardSwitch.undo": "復原更換",
+        "gui.spotpearBoardSwitch.wiresMoved": "已移到功能相同的焊墊上的導線：",
         "gui.spotpearToast.asItIs": "{board}：韌體 {image}（API {api}）。",
         "gui.spotpearToast.connected": "已連線",
         "gui.spotpearToast.details": "開發板詳細資訊",
@@ -464,7 +474,8 @@
         "TX goes to the other part's RX.": "TX 接另一個元件的 RX。",
         "RX goes to the other part's TX.": "RX 接另一個元件的 TX。",
         "SCK goes to SCK, MOSI to MOSI and MISO to MISO on every SPI part.": "每個 SPI 元件都是 SCK 接 SCK、MOSI 接 MOSI、MISO 接 MISO。",
-        "Every SPI part needs a CS pin of its own.": "每個 SPI 元件都需要自己的 CS 腳位。"
+        "Every SPI part needs a CS pin of its own.": "每個 SPI 元件都需要自己的 CS 腳位。",
+        "{a} lost its wire when the board was changed: it was on {was} of the {board}. Wire it again.": "更換開發板時 {a} 的導線斷開了：它原本接在 {board} 的 {was}。請重新連接。"
     },
     "sentences": {
         "pin {value} does not exist on this board: {choices}": "這塊開發板上沒有腳位 {value}：{choices}",
@@ -538,7 +549,8 @@
         "{pin} ({function})": "{pin} ({function})",
         "{board} does not have this": "{board} 沒有這個功能",
         "This board says it is \"{machine}\", which is not a {board}.": "這塊開發板說自己是「{machine}」，不是 {board}。",
-        "{machine}, MicroPython {version}.": "{machine}，MicroPython {version}。"
+        "{machine}, MicroPython {version}.": "{machine}，MicroPython {version}。",
+        "Not on the {board}: this block is from the {other}. Replace it or delete it.": "{board} 上沒有這個積木：它屬於 {other}。請替換或刪除它。"
     },
     "texts": {
         "The pocket-sized computer with 25 LEDs, two buttons and a row of pins, in its V1 and V2 versions.": "口袋大小的電腦，有 25 顆 LED、兩個按鈕和一排腳位，分 V1 和 V2 兩個版本。",

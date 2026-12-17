@@ -1155,6 +1155,27 @@ class Runtime extends EventEmitter {
     }
 
     /**
+     * OpenBlock / SpotPear: categories converted for scratch-blocks as a device's are, but registered nowhere: the
+     * blocks of a board other than the loaded one, which a project kept after a change of board, are drawn but
+     * never run.
+     * @param {Array.<ExtensionMetadata>} categories - prepared category metadata (see ExtensionManager)
+     * @returns {Array.<CategoryInfo>} the converted categories
+     */
+    otherBoardCategories (categories) {
+        return categories.map(category => {
+            const categoryInfo = this._createCategoryInfo(category);
+            const primitives = this._primitives;
+            const hats = this._hats;
+            this._primitives = Object.assign({}, primitives);
+            this._hats = Object.assign({}, hats);
+            this._fillExtensionCategory(categoryInfo, category);
+            this._primitives = primitives;
+            this._hats = hats;
+            return categoryInfo;
+        });
+    }
+
+    /**
      * OpenBlock / SpotPear: add categories to the current device (a block pack added while the device is loaded).
      * `EXTENSION_ADDED` is emitted per category, as for the device's own categories, so the GUI defines the
      * blocks and rebuilds the toolbox.

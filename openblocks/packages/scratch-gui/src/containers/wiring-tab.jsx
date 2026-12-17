@@ -78,9 +78,9 @@ const WiringTab = props => {
     const rules = useMemo(() => bundledRules(profiles ? profiles.split(',') : []), [profiles]);
 
     useEffect(() => {
-        const settled = ensureBoard(diagram, catalogue, boardPartId);
+        const settled = ensureBoard(diagram, catalogue, boardPartId, rules);
         if (settled !== diagram) onSettle(settled);
-    }, [diagram, catalogue, boardPartId, onSettle]);
+    }, [diagram, catalogue, boardPartId, onSettle, rules]);
 
     useEffect(() => {
         if (source !== 'user') return;

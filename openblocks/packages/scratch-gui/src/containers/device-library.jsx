@@ -62,7 +62,8 @@ class DeviceLibrary extends React.PureComponent {
 
     requestLoadDevice (device) {
         const id = device.deviceId;
-        // OpenBlock / SpotPear: the connect dialog's board switch loads devices the same way (lib/boards/select-device.js)
+        // OpenBlock / SpotPear: the connect dialog's board switch loads devices the same way
+        // (lib/boards/select-device.js)
         return selectDevice(this.props.vm, device).then(loaded => {
             if (!loaded) return;
             this.props.onDeviceSelected(id);

@@ -91,6 +91,19 @@ class ConnectionModal extends React.Component {
         // the board's verdict arrived during this flash (the link sends it with, or before, the success)
         this.verdictSeen = false;
     }
+    componentDidMount () {
+        this.props.vm.on('PERIPHERAL_CONNECTED', this.handleConnected);
+        this.props.vm.on('PERIPHERAL_REQUEST_ERROR', this.handleError);
+        if (this.state.boardFlow) {
+            this.props.vm.on('BOARD_COMPATIBILITY', this.handleBoardCompatibility);
+            this.props.vm.on('PERIPHERAL_LIST_UPDATE', this.handlePeripheralListUpdate);
+            this.props.vm.on('PERIPHERAL_SCAN_TIMEOUT', this.handleScanTimeout);
+            this.props.vm.on('PERIPHERAL_UPLOAD_STDOUT', this.handleFlashStdout);
+            this.props.vm.on('PERIPHERAL_UPLOAD_ERROR', this.handleFlashError);
+            this.props.vm.on('PERIPHERAL_UPLOAD_SUCCESS', this.handleFlashSuccess);
+            if (this.state.phase === PHASES.identifying) this.startIdentify();
+        }
+    }
     componentDidUpdate () {
         const {switching} = this.state;
         if (!switching) return;
@@ -105,7 +118,11 @@ class ConnectionModal extends React.Component {
             this.setState({switching: Object.assign({}, switching, {stage: 'device'})});
             selectDevice(this.props.vm, switching.target).then(loaded => {
                 if (!loaded) {
-                    this.setState({phase: PHASES.error, errorMessage: 'Could not load the board profile', switching: null});
+                    this.setState({
+                        phase: PHASES.error,
+                        errorMessage: 'Could not load the board profile',
+                        switching: null
+                    });
                 }
             });
             return;
@@ -122,19 +139,6 @@ class ConnectionModal extends React.Component {
                 compatibility: null,
                 switching: null
             }, () => this.startIdentify());
-        }
-    }
-    componentDidMount () {
-        this.props.vm.on('PERIPHERAL_CONNECTED', this.handleConnected);
-        this.props.vm.on('PERIPHERAL_REQUEST_ERROR', this.handleError);
-        if (this.state.boardFlow) {
-            this.props.vm.on('BOARD_COMPATIBILITY', this.handleBoardCompatibility);
-            this.props.vm.on('PERIPHERAL_LIST_UPDATE', this.handlePeripheralListUpdate);
-            this.props.vm.on('PERIPHERAL_SCAN_TIMEOUT', this.handleScanTimeout);
-            this.props.vm.on('PERIPHERAL_UPLOAD_STDOUT', this.handleFlashStdout);
-            this.props.vm.on('PERIPHERAL_UPLOAD_ERROR', this.handleFlashError);
-            this.props.vm.on('PERIPHERAL_UPLOAD_SUCCESS', this.handleFlashSuccess);
-            if (this.state.phase === PHASES.identifying) this.startIdentify();
         }
     }
     componentWillUnmount () {
@@ -253,7 +257,10 @@ class ConnectionModal extends React.Component {
         this.setState({phase: PHASES.flashing, flashLines: [], flashPercent: 0, flashStage: 0});
         this.props.vm.uploadFirmwareToPeripheral(this.state.peripheralExtensionId);
     }
-    /** The flash fallback: check the firmware files the user chose (the file input's change) against the manifest. */
+    /**
+     * The flash fallback: check the firmware files the user chose (the file input's change) against the manifest.
+     * @param event
+     */
     handleChooseFirmwareFiles (event) {
         const files = Array.from(event.target.files || []);
         event.target.value = ''; // choosing the same files again still fires a change
@@ -280,14 +287,16 @@ class ConnectionModal extends React.Component {
         if (this.state.phase !== PHASES.flashing) return;
         // the upload console event carries `{message}` (the link's uploadStdout notification)
         const text = data && typeof data === 'object' ? data.message : data;
-        const lines = String(text || '').split(/\r?\n/).filter(line => line.length);
+        const lines = String(text || '').split(/\r?\n/)
+            .filter(line => line.length);
         if (!lines.length) return;
-        const percent = lines.map(flashPercentOf).filter(value => value !== null).pop();
+        const percents = lines.map(flashPercentOf).filter(value => value !== null);
+        const percent = percents.length ? percents[percents.length - 1] : null;
         const stages = lines.map(flashStageOf).filter(value => value !== null);
         const stage = Math.max(-1, ...stages);
         this.setState(state => ({
             flashLines: state.flashLines.concat(lines).slice(-FLASH_LOG_LINES),
-            flashPercent: percent === undefined ? state.flashPercent : percent,
+            flashPercent: percent === null ? state.flashPercent : percent,
             flashStage: Math.max(state.flashStage, stage)
         }));
     }
@@ -482,7 +491,8 @@ class ConnectionModal extends React.Component {
         const board = this.selectedBoard();
         const manifestFirmware = board ? board.manifest.firmware || null : null;
         const {compatibility} = this.state;
-        const columns = versionColumns(compatibility, manifestFirmware, this.state.extension && this.state.extension.name);
+        const extensionName = this.state.extension && this.state.extension.name;
+        const columns = versionColumns(compatibility, manifestFirmware, extensionName);
         const switchTarget = compatibility && compatibility.boardId ? this.findBoard(compatibility.boardId) : null;
         const failure = this.state.flashFailure;
         // a board on its maker's own MicroPython (the micro:bit): what is installed is MicroPython, not ours

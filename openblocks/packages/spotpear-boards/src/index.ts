@@ -18,6 +18,19 @@
 export { BOUNDED_NUMBER_TYPES, boundedNumberType, type BoundedNumberType } from './argument-types'
 export { assertBlockSet, getBundledBlockSet, hasIncludes, loadBundledBlockSets } from './block-sets'
 export { getBundledBoard, loadBundledBoards, svgDataUrl } from './bundled'
+export {
+  type BlockMatch,
+  boardOfOpcode,
+  boardOpcodes,
+  hatPrefix,
+  markOtherBoards,
+  matchingBlocks,
+  menuShadowOpcode,
+  movePinValue,
+  type OtherBoard,
+  otherBoardReason,
+  type SwitchSide,
+} from './board-switch'
 export { getBundledPack, loadBundledPacks } from './bundled-packs'
 export {
   BADGE_FIELD,

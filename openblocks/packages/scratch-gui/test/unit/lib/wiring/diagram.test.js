@@ -1,4 +1,4 @@
-import {loadBundledParts} from '@spotpear/boards';
+import {bundledRules, loadBundledParts} from '@spotpear/boards';
 import {
     BOARD_INSTANCE,
     addPart,
@@ -26,6 +26,8 @@ import {wirePath} from '../../../../src/lib/wiring/wire-path';
 const catalogue = loadBundledParts();
 const C3 = 'spotpear-c3-minitv-144';
 const S3 = 'spotpear-s3-lcd-128-box';
+const MICROBIT = 'bbc-microbit';
+const rules = bundledRules([]);
 
 const withBoard = () => ensureBoard(emptyDiagram(), catalogue, C3);
 
@@ -40,18 +42,25 @@ describe('ensureBoard', () => {
         expect(ensureBoard(diagram, catalogue, null)).toBe(diagram);
         expect(ensureBoard(diagram, catalogue, 'no-such-board')).toBe(diagram);
     });
-    test('exchanges the board and drops the wires to pads the new one lacks', () => {
+    test('exchanges the board and moves the wires to pads of the new one that can do the same', () => {
         let diagram = addPart(withBoard(), catalogue, 'servo').diagram;
         diagram = addWire(diagram, 'board:IO6', 'servo-1:SIG', '#f5b700').diagram;
         diagram = addWire(diagram, 'board:GND', 'servo-1:GND', '#2b2b2b').diagram;
-        const exchanged = ensureBoard(diagram, catalogue, S3);
+        const exchanged = ensureBoard(diagram, catalogue, S3, rules);
         expect(exchanged.parts[0]).toMatchObject({id: BOARD_INSTANCE, part: S3, name: catalogue[S3].name});
-        expect(exchanged.wires.map(w => w.from)).toEqual(['board:GND']);
+        expect(exchanged.wires.map(w => [w.from, w.to])).toEqual([['board:P14', 'servo-1:SIG'], ['board:GND', 'servo-1:GND']]);
         expect(exchanged.parts[1]).toBe(diagram.parts[1]);
+    });
+    test('a wire nothing on the new board fits is left off and remembered', () => {
+        let diagram = addPart(withBoard(), catalogue, 'servo').diagram;
+        diagram = addWire(diagram, 'board:5V', 'servo-1:V+', '#e0392b').diagram;
+        const exchanged = ensureBoard(diagram, catalogue, MICROBIT, rules);
+        expect(exchanged.wires).toEqual([]);
+        expect(exchanged.unattached).toEqual([{pin: 'servo-1:V+', was: '5V', board: catalogue[C3].name}]);
     });
     test('keeps a name the user gave the board', () => {
         const diagram = renamePart(withBoard(), BOARD_INSTANCE, 'My robot');
-        expect(ensureBoard(diagram, catalogue, S3).parts[0].name).toBe('My robot');
+        expect(ensureBoard(diagram, catalogue, S3, rules).parts[0].name).toBe('My robot');
     });
 });
 
@@ -179,6 +188,6 @@ describe('setPinFunction', () => {
     test('a board with a pin kept is worth saving; another board starts without the old one\'s choices', () => {
         const kept = setPinFunction(withBoard(), BOARD_INSTANCE, 'IO6', 'i2c');
         expect(diagramToSave(kept)).toBe(kept);
-        expect(ensureBoard(kept, catalogue, S3).parts[0].functions).toBeUndefined();
+        expect(ensureBoard(kept, catalogue, S3, rules).parts[0].functions).toBeUndefined();
     });
 });

@@ -342,10 +342,24 @@ export interface PartSource {
   source?: string
 }
 
+/**
+ * A part's pin whose wire to the board could not move when the board was changed (docs/design-board-switch.md
+ * decision 5): the checker warns about it until it is wired again.
+ */
+export interface DiagramUnattached {
+  /** `<instance>:<pin>` of the part's pin. */
+  pin: string
+  /** The pad of the old board it was wired to. */
+  was: string
+  /** The old board's name. */
+  board: string
+}
 export interface Diagram {
   version: typeof DIAGRAM_VERSION
   parts: DiagramPart[]
   wires: DiagramWire[]
+  /** The parts' pins left without their wire by a change of board. */
+  unattached?: DiagramUnattached[]
   /**
    * The definitions of the placed parts that do not come with the editor, by part id, so the project opens
    * without the site they came from.

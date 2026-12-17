@@ -5,7 +5,7 @@
  */
 import classNames from 'classnames';
 import PropTypes from 'prop-types';
-import React, {useState} from 'react';
+import React, {useCallback, useState} from 'react';
 import {connect} from 'react-redux';
 import {FormattedMessage, defineMessages, injectIntl} from 'react-intl';
 
@@ -37,6 +37,7 @@ const boardOf = (vm, deviceId) => {
 const BoardInfoPopoverBase = ({intl, deviceId, peripheralName, vm}) => {
     const {compatibility} = useCapabilities(vm);
     const [open, setOpen] = useState(false);
+    const handleToggle = useCallback(() => setOpen(wasOpen => !wasOpen), []);
     if (!peripheralName || !compatibility) return null;
     const board = boardOf(vm, deviceId);
     const columns = versionColumns(compatibility, board ? board.manifest.firmware || null : null,
@@ -49,7 +50,7 @@ const BoardInfoPopoverBase = ({intl, deviceId, peripheralName, vm}) => {
                 data-testid="board-info-button"
                 title={intl.formatMessage(messages.boardInfo)}
                 type="button"
-                onClick={() => setOpen(!open)}
+                onClick={handleToggle}
             >
                 {'i'}
             </button>

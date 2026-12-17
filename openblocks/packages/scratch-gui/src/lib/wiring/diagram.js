@@ -3,7 +3,7 @@
  * wires between their pins, and the edits the tab makes to them. Every function returns a new diagram; nothing
  * here knows about React or the VM. Positions are in pin pitches (one unit = the distance between two pads).
  */
-import {flipLayout, formatParam, layoutPart, paramValue, rotateLayout} from '@spotpear/boards';
+import {fitBoardWires, flipLayout, formatParam, layoutPart, paramValue, rotateLayout} from '@spotpear/boards';
 
 /** The instance id of the programmable board: the board chosen in the editor, placed without being asked for. */
 const BOARD_INSTANCE = 'board';
@@ -123,31 +123,17 @@ const boundsOf = (diagram, catalogue) => {
 
 /**
  * Makes the diagram's board the one chosen in the editor: placed when missing, exchanged when another board is
- * there (wires to pads the new board does not have are dropped).
+ * there. Wires to the old board move to pads of the new one that can do the same (`fitBoardWires`); a wire
+ * nothing fits is left off, and the part's pin is remembered in `unattached` for the checker to name.
  * @param {object} diagram - the diagram
  * @param {object} catalogue - part definitions by id
  * @param {?string} boardPartId - the chosen board's part id, or null when it has no part definition
+ * @param {object} rules - the rule set in force (what each pin role needs of a pad)
  * @returns {object} the diagram, the same object when nothing had to change
  */
-const ensureBoard = (diagram, catalogue, boardPartId) => {
-    const boardPart = boardPartId ? catalogue[boardPartId] : null;
-    if (!boardPart) return diagram;
-    const current = diagram.parts.find(p => p.id === BOARD_INSTANCE);
-    if (current && current.part === boardPartId) return diagram;
-    if (!current) {
-        const board = {id: BOARD_INSTANCE, part: boardPartId, name: boardPart.name, x: 4, y: 3};
-        return Object.assign({}, diagram, {parts: [board, ...diagram.parts]});
-    }
-    const renamed = catalogue[current.part] && current.name !== catalogue[current.part].name;
-    // What the pins were kept for belongs to the board that leaves.
-    const {functions, ...kept} = current; // eslint-disable-line no-unused-vars
-    const board = Object.assign(kept, {part: boardPartId, name: renamed ? current.name : boardPart.name});
-    const gone = ref => ref.startsWith(`${BOARD_INSTANCE}:`) && !boardPart.pins[ref.slice(BOARD_INSTANCE.length + 1)];
-    return Object.assign({}, diagram, {
-        parts: diagram.parts.map(p => (p === current ? board : p)),
-        wires: diagram.wires.filter(w => !gone(w.from) && !gone(w.to))
-    });
-};
+const ensureBoard = (diagram, catalogue, boardPartId, rules) => (
+    boardPartId ? fitBoardWires(diagram, catalogue, rules, boardPartId).diagram : diagram
+);
 
 const numbered = (taken, make) => {
     for (let n = 1; ; n++) {
