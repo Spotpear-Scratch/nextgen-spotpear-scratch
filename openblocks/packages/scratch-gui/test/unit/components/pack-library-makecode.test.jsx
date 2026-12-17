@@ -132,6 +132,26 @@ describe('the C++ part of the report', () => {
         expect(render({state: 'v1', abi: null, error: null, modules}).textContent).toContain('not on a V1');
     });
 
+    test('an ESP32 board: built for its chip, or why not (older firmware, not seen yet)', () => {
+        const modules = [{module: 'pybit_infrared', functions: ['ir_code']}];
+        const built = render({
+            state: 'built',
+            abi: 1,
+            kind: 'esp',
+            boardId: 'spotpear-c3-minitv-144',
+            chip: 'esp32c3',
+            error: null,
+            modules: [{module: 'pybit_infrared', abi: 1, size: 4321, functions: ['ir_code'], missing: []}]
+        });
+        expect(built.textContent).toContain('Built in your browser for this board (ESP32C3, SpotPear ESP ABI 1)');
+        expect(built.textContent).not.toContain('micro:bit');
+        const old = render({state: 'esp-runtime', abi: null, error: null, modules});
+        expect(old.textContent).toContain('the ESP32 runtime for MakeCode C++');
+        expect(old.textContent).not.toContain('To install it');
+        expect(render({state: 'esp-unknown', abi: null, error: null, modules}).textContent)
+            .toContain('this board has not been connected yet');
+    });
+
     test('in part: the modules that built, the one that did not, and its compiler messages', () => {
         const section = render({
             state: 'partial',
@@ -195,6 +215,12 @@ describe('PackLibraryItem', () => {
         expect(needed.textContent).toBe('Needs the SpotPear firmware');
         expect(renderWithIntl(<PackLibraryItem {...props} />).container.querySelector('[data-pack-native]'))
             .toBeNull();
+        const esp = renderWithIntl(<PackLibraryItem
+            {...props}
+            native={{built: true, abi: 1, esp: true}}
+        />).container.querySelector('[data-pack-native]');
+        expect(esp.getAttribute('data-pack-native')).toBe('built');
+        expect(esp.getAttribute('title')).toContain('SpotPear ESP ABI 1');
     });
 
 

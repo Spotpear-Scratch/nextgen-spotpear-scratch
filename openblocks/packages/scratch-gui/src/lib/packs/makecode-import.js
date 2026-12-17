@@ -4,8 +4,10 @@
  * needs is loaded on the first import); the draft is checked like any pack before it is offered.
  *
  * An extension with C++ gets its native modules built too (native-modules.js) when the board is a micro:bit V2 on
- * the SpotPear firmware (`firmware-abi.js`); otherwise the draft keeps the blocks that reach C++ and says they
- * need that firmware.
+ * the SpotPear firmware, or an ESP32 board whose SpotPear firmware has the ESP32 runtime for MakeCode C++
+ * (`firmware-abi.js`); otherwise the draft keeps the blocks that reach C++ and says they need that firmware. The
+ * modules built for an ESP32 board go with the pack's driver for that board (`natives` entries with `board`), and
+ * its blocks that reach them are no longer marked as not on that board.
  */
 import {validateBlocks, validatePack} from '@spotpear/boards';
 import {importFromGitHub, parseGitHubUrl} from '@spotpear/makecode-import';
@@ -55,7 +57,16 @@ const nativePart = (result, files, options) => {
         });
     }
     const build = options.buildNative || buildNativeModules;
-    return build({report: result.report, files, abi: target.abi, board: options.board, onProgress: options.onProgress})
+    // An ESP32 board's build says which board and chip it is for.
+    const esp = target.kind === 'esp' ? {kind: 'esp', boardId: target.boardId, chip: target.chip} : {};
+    return build({
+        report: result.report,
+        files,
+        abi: target.abi,
+        target,
+        board: options.board,
+        onProgress: options.onProgress
+    })
         .then(modules => {
             const failed = modules.filter(native => native.error);
             let state = 'built';
@@ -63,6 +74,7 @@ const nativePart = (result, files, options) => {
             return {
                 state,
                 abi: target.abi,
+                ...esp,
                 modules,
                 error: failed.length ? failed.map(native => `${native.module}: ${native.error}`).join('\n') : null
             };
@@ -70,10 +82,37 @@ const nativePart = (result, files, options) => {
         .catch(err => ({
             state: 'failed',
             abi: target.abi,
+            ...esp,
             modules: wanted.map(native => ({module: native.module, functions: native.functions})),
             error: err.message || String(err),
             code: err.code || null
         }));
+};
+
+/**
+ * The pack with an ESP32 board's blocks that reach the built native modules no longer marked as not on that board
+ * (the importer marks every block that reaches C++ on the ESP32 boards; esp32.ts).
+ * @param {object} pack - the checked pack
+ * @param {string} boardId - the ESP32 board the modules were built for
+ * @param {Array<object>} wanted - the import report's `nativeModules` (`module`, `blocks`)
+ * @param {Array<object>} built - the modules built
+ * @returns {object} the pack, a copy when its target changed
+ */
+const withNativesOnBoard = (pack, boardId, wanted, built) => {
+    const target = pack.targets && pack.targets[boardId];
+    if (!target || !target.unavailable) return pack;
+    const unavailable = Object.assign({}, target.unavailable);
+    for (const module of built) {
+        const blocks = (wanted.find(native => native.module === module.module) || {blocks: []}).blocks;
+        const reason = `(native module ${module.module})`;
+        for (const opcode of blocks) {
+            if (String(unavailable[opcode] || '').includes(reason)) delete unavailable[opcode];
+        }
+    }
+    const next = Object.assign({}, target);
+    if (Object.keys(unavailable).length) next.unavailable = unavailable;
+    else delete next.unavailable;
+    return Object.assign({}, pack, {targets: Object.assign({}, pack.targets, {[boardId]: next})});
 };
 
 /**
@@ -90,12 +129,16 @@ const draftOf = async (result, fetched, options) => {
     if (!blocksResult.ok) throw new PackLoadError(validationMessage('blocks', blocksResult), blocksResult.errors);
     const native = await nativePart(result, fetched.files, options);
     const built = native ? native.modules.filter(module => module.mpy) : [];
-    // When some modules compiled, the blocks of the others are marked on their own.
-    const unbuiltBlocks = built.length ? [...new Set(result.report.nativeModules
+    const espBoard = native && native.kind === 'esp' ? native.boardId : null;
+    // When some modules compiled, the blocks of the others are marked on their own (the micro:bit's: an ESP32
+    // board's stay in its target's `unavailable`).
+    const unbuiltBlocks = built.length && !espBoard ? [...new Set(result.report.nativeModules
         .filter(wanted => !built.some(module => module.module === wanted.module))
         .flatMap(wanted => wanted.blocks))] : [];
+    const pack = espBoard ? withNativesOnBoard(packResult.value, espBoard, result.report.nativeModules, built) :
+        packResult.value;
     const hash = await packHash({
-        pack: packResult.value,
+        pack,
         blocks: blocksResult.value,
         driver: result.driver,
         targetDrivers: result.targetDrivers
@@ -103,7 +146,7 @@ const draftOf = async (result, fetched, options) => {
     return {
         record: {
             id: packResult.value.id,
-            pack: packResult.value,
+            pack,
             blocks: blocksResult.value,
             hash,
             baseUrl: fetched.source.url,
@@ -111,7 +154,12 @@ const draftOf = async (result, fetched, options) => {
             icon: null,
             driver: result.driver,
             targetDrivers: result.targetDrivers,
-            natives: built.map(module => ({module: module.module, abi: module.abi, mpy: module.mpy})),
+            natives: built.map(module => ({
+                module: module.module,
+                abi: module.abi,
+                ...(module.board ? {board: module.board, arch: module.arch} : {}),
+                mpy: module.mpy
+            })),
             nativeBlocks: result.report.nativeBlocks,
             unbuiltBlocks,
             translations: result.translations,

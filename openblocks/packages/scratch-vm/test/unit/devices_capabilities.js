@@ -419,6 +419,56 @@ test('driversForProgram: a board with a driver of its own in pack.targets gets t
     t.end();
 });
 
+test('driversForProgram: the natives built for an ESP32 board go with that board\'s driver', async t => {
+    const vm = await loadC3();
+    const sensors = targetPack();
+    const esp32 = 'import machine\n\ndef temperature():\n    return _native("sensors_ir").temperature()\n';
+    const mpy = new Uint8Array([77, 6, 11, 31]);
+    vm.addBlockPack(sensors.pack, sensors.blocks, {
+        driver: sensors.driver,
+        natives: [
+            {module: 'sensors_ir', abi: 1, mpy: new Uint8Array(4)},
+            {module: 'sensors_ir', abi: 1, board: C3, arch: 'rv32imc', mpy}
+        ],
+        nativeBlocks: ['temperature'],
+        targetDrivers: {'esp32/sensors.py': esp32}
+    });
+    t.same(driversForProgram(vm.runtime, C3, 'import sensors\n'), [
+        {path: '/lib/sensors.py', module: 'sensors', pack: 'test-sensors', text: esp32},
+        {path: '/lib/sensors_ir.mpy', module: 'sensors_ir', pack: 'test-sensors', bytes: mpy, abi: 1, esp: true}
+    ]);
+    t.same(driversForProgram(vm.runtime, 'bbc-microbit', 'import sensors\n').map(d => d.esp),
+        [void 0, void 0], 'the micro:bit gets its own natives');
+    t.end();
+});
+
+test('blocks that reach natives built for an ESP32 board need a firmware with the ESP32 runtime', async t => {
+    const vm = await loadC3();
+    const sensors = targetPack();
+    vm.addBlockPack(sensors.pack, sensors.blocks, {
+        driver: sensors.driver,
+        natives: [{module: 'sensors_ir', abi: 1, board: C3, arch: 'rv32imc', mpy: new Uint8Array(4)}],
+        nativeBlocks: ['nope'],
+        targetDrivers: {'esp32/sensors.py': sensors.driver}
+    });
+    const opcode = 'spotpear_sensors_nope';
+    const firmwareReason = () => (vm.runtime.capabilities.report.blocks[opcode].reasons
+        .find(reason => reason.kind === 'firmware') || {}).text;
+    await vm.runtime.capabilities.check();
+    t.notOk(firmwareReason(), 'not known before a board is connected');
+    connectFake(vm, {state: 'compatible', machine: 'Spotpear C3-1.44 MiniTV (version 4e19a2042b) with ESP32C3'}, {});
+    await vm.runtime.capabilities.check();
+    t.equal(firmwareReason(), 'Needs a SpotPear firmware with the ESP32 runtime for MakeCode C++ (SpotPear ESP ' +
+        'ABI 1): this block runs the extension\'s C++.');
+    connectFake(vm, {
+        state: 'compatible',
+        machine: 'Spotpear C3-1.44 MiniTV (version c65a092c3f) with ESP32C3 (SpotPear ESP ABI 1)'
+    }, {});
+    await vm.runtime.capabilities.check();
+    t.notOk(firmwareReason(), 'the board has the runtime');
+    t.end();
+});
+
 test('blocks a pack\'s target lists are ✗ on that board, with why; its natives are not asked for', async t => {
     const vm = await loadC3();
     const sensors = targetPack();

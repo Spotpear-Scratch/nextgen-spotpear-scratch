@@ -136,7 +136,7 @@ describe('the Pybit extension (siyeenove/pxt_pybit)', async () => {
     expect(esp32).toContain('import spotpear_engines')
     expect(esp32).not.toContain('from microbit import')
     expect(esp32).toContain('pin13 = _Wired(13)')
-    expect(esp32).toContain('return _no_native("pybit_infrared").ir_code()')
+    expect(esp32).toContain('return _native("pybit_infrared").ir_code()')
     const unavailable = result.pack.targets['spotpear-s3-lcd-128-box'].unavailable
     expect(unavailable.sonar).toMatch(/pin P13 directly/)
     expect(unavailable.event_mcpybit_irCallBack).toMatch(/pin P9 directly/)

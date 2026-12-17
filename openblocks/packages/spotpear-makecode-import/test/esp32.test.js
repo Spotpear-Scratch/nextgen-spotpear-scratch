@@ -112,7 +112,7 @@ namespace pulse {
     expect(result.pack.targets['spotpear-c3-minitv-144'].unavailable[hat]).toMatch(/micro:bit's pins/)
   })
 
-  test("the extension's C++ needs the ESP32 runtime", async () => {
+  test("the extension's C++ needs the board's native module", async () => {
     const result = await importExtension(
       extension({
         'shims.d.ts': `
@@ -123,7 +123,9 @@ declare namespace robot {
       }),
       { typescript: ts },
     )
-    expect(result.pack.targets['spotpear-c3-minitv-144'].unavailable.turnLeft).toMatch(/ESP32 runtime/)
-    expect(result.targetDrivers['esp32/mc_robot.py']).toContain('return _no_native("robot").turn_left()')
+    expect(result.pack.targets['spotpear-c3-minitv-144'].unavailable.turnLeft).toMatch(
+      /ESP32 runtime for MakeCode C\+\+ \(SpotPear ESP ABI\)/,
+    )
+    expect(result.targetDrivers['esp32/mc_robot.py']).toContain('return _native("robot").turn_left()')
   })
 })

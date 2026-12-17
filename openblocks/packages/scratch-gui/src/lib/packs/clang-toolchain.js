@@ -2,11 +2,14 @@
  * OpenBlock / SpotPear: the files the browser compiles a MakeCode extension's C++ with, all from the editor's own
  * site and only when an import has C++:
  *
- * - clang.wasm.gz (about 18 MB): the release toolchain/clang-wasm.json pins, put on the site by the deploy
- *   (toolchain/site-toolchain.sh) at `static/toolchain/clang/<tag>/`; checked against the pin's SHA-256;
- * - the firmware's header bundle (`spotpear-microbit-abi<n>.headers.tar.gz`), next to the SpotPear micro:bit
- *   firmware's images, checked against the `SHA256SUMS` of its release;
- * - the firmware's description (`spotpear-microbit-abi<n>.json`, from `@spotpear/native-build`).
+ * - clang.wasm.gz (about 18 MB): the release toolchain/clang-wasm.json pins (the ARM back end, for the micro:bit;
+ *   toolchain/clang-wasm-xtensa.json and clang-wasm-riscv.json for the ESP32-S3 and ESP32-C3 boards), put on the
+ *   site by the deploy (toolchain/site-toolchain.sh) at `static/toolchain/clang/<tag>/`; checked against the
+ *   pin's SHA-256;
+ * - the firmware's header bundle (`spotpear-microbit-abi<n>.headers.tar.gz`, `spotpear-esp32c3-abi<n>...` for an
+ *   ESP32 board), next to the firmware's images, checked against the `SHA256SUMS` of its release;
+ * - the firmware's description (`spotpear-microbit-abi<n>.json`, `spotpear-esp32c3-abi<n>.json`..., from
+ *   `@spotpear/native-build`).
  *
  * The two downloads are kept in the Cache API once checked, so they are fetched once per browser. The development
  * server serves a locally built clang.wasm.gz (tools/makecode-import/clang-wasm/package.sh) at the same path and
@@ -30,12 +33,16 @@ class ToolchainError extends Error {
 }
 
 /**
- * The pin the build injects (toolchain/clang-wasm.json, plus `dev` on the development server).
+ * The pin the build injects for a back end (toolchain/clang-wasm.json for `arm`, clang-wasm-xtensa.json and
+ * clang-wasm-riscv.json, plus `dev` on the development server).
+ * @param {string} [backend] - `arm` (default), `xtensa` or `riscv`
  * @returns {?object} `{tag, llvm, file, size, sha256, dev}`, or null in a build without one (tests)
  */
-const builtInPin = () => {
+const builtInPin = (backend = 'arm') => {
     try {
-        return process.env.SPOTPEAR_CLANG_PIN || null;
+        if (backend === 'arm') return process.env.SPOTPEAR_CLANG_PIN || null;
+        const pins = process.env.SPOTPEAR_CLANG_PINS || {};
+        return pins[backend] || null;
     } catch (error) {
         return null;
     }
@@ -201,12 +208,17 @@ const clangFolder = pin => `static/toolchain/clang/${pin.tag}/`;
 
 /**
  * Load clang.wasm: downloaded once, checked, unpacked.
- * @param {object} [options] - `pin` (default: the build's), `fetch`, `caches`, `crypto`, `onProgress`
+ * @param {object} [options] - `backend` (`arm`, the default, `xtensa` or `riscv`), `pin` (default: the build's
+ * for the back end), `fetch`, `caches`, `crypto`, `onProgress`
  * @returns {Promise<Uint8Array>} the WebAssembly
  */
 const loadClangWasm = async (options = {}) => {
-    const pin = options.pin || builtInPin();
-    if (!pin || !pin.tag) throw new ToolchainError('missing', 'This editor was built without a C++ compiler.');
+    const pin = options.pin || builtInPin(options.backend);
+    if (!pin || !pin.tag) {
+        throw new ToolchainError('missing', options.backend && options.backend !== 'arm' ?
+            `This editor was built without a C++ compiler for ${options.backend}.` :
+            'This editor was built without a C++ compiler.');
+    }
     const env = {
         fetch: options.fetch || ((...args) => fetch(...args)),
         caches: 'caches' in options ? options.caches : (typeof caches === 'undefined' ? null : caches),
@@ -220,11 +232,21 @@ const loadClangWasm = async (options = {}) => {
 };
 
 /**
- * The header bundle of the SpotPear micro:bit firmware for an ABI.
+ * The name of a firmware's files for native modules: `spotpear-microbit-abi<n>` for the micro:bit,
+ * `spotpear-<chip>-abi<n>` for an ESP32 board.
  * @param {number} abi - the firmware's ABI
+ * @param {?object} [target] - the build target (`nativeTarget` of firmware-abi.js: `chip` for an ESP32 board)
+ * @returns {string} the name, without extension
+ */
+const firmwareFileName = (abi, target) => `spotpear-${target && target.chip ? target.chip : 'microbit'}-abi${abi}`;
+
+/**
+ * The header bundle of the SpotPear firmware for an ABI.
+ * @param {number} abi - the firmware's ABI
+ * @param {?object} [target] - the build target (`chip` for an ESP32 board)
  * @returns {string} its file name
  */
-const headerBundleName = abi => `spotpear-microbit-abi${abi}.headers.tar.gz`;
+const headerBundleName = (abi, target) => `${firmwareFileName(abi, target)}.headers.tar.gz`;
 
 /**
  * Where the firmware's header bundle is: next to the images of the manifest's alternative with that ABI.
@@ -243,21 +265,39 @@ const firmwareFolder = (firmware, boardBaseUrl, abi) => {
 };
 
 /**
- * Load the header bundle of the SpotPear micro:bit firmware (still gzipped: native-build unpacks it).
- * @param {object} options - `abi`, `firmware` and `boardBaseUrl` (the board's), `pin`, `fetch`, `caches`,
- * `crypto`, `onProgress`
+ * Where an ESP32 board's header bundle is: next to the images of its own firmware (the manifest's `firmware`).
+ * @param {?object} firmware - the board manifest's `firmware` (`images`)
+ * @param {string} boardBaseUrl - the board's folder
+ * @returns {?string} the folder's URL, ending in `/`; null when the manifest has no images
+ */
+const espFirmwareFolder = (firmware, boardBaseUrl) => {
+    const image = ((firmware && firmware.images) || []).find(entry => entry && entry.url);
+    if (!image) return null;
+    const url = String(image.url);
+    const dir = url.slice(0, url.lastIndexOf('/') + 1);
+    return /^([a-z]+:)?\/\//i.test(dir) ? dir : `${boardBaseUrl || ''}${dir}`;
+};
+
+/**
+ * Load the header bundle of a SpotPear firmware (still gzipped: native-build unpacks it).
+ * @param {object} options - `abi`, `target` (`nativeTarget`: an ESP32 board's has `kind` `esp`, `chip` and
+ * `backend`), `firmware` and `boardBaseUrl` (the board's), `pin`, `fetch`, `caches`, `crypto`, `onProgress`
  * @returns {Promise<Uint8Array>} the .tar.gz
  */
 const loadHeaderBundle = async options => {
-    const pin = options.pin || builtInPin();
+    const esp = options.target && options.target.kind === 'esp';
+    const pin = options.pin || builtInPin(esp ? options.target.backend : 'arm');
     const fetchImpl = options.fetch || ((...args) => fetch(...args));
-    const name = headerBundleName(options.abi);
+    const name = headerBundleName(options.abi, options.target);
     // The development server serves the locally built bundle with the compiler.
-    const folder = pin && pin.dev ? clangFolder(pin) : firmwareFolder(options.firmware, options.boardBaseUrl,
-        options.abi);
+    let folder;
+    if (pin && pin.dev) folder = clangFolder(pin);
+    else if (esp) folder = espFirmwareFolder(options.firmware, options.boardBaseUrl);
+    else folder = firmwareFolder(options.firmware, options.boardBaseUrl, options.abi);
     if (!folder) {
-        throw new ToolchainError('missing', `This editor has no SpotPear micro:bit firmware with ABI ${
-            options.abi}.`);
+        throw new ToolchainError('missing', esp ?
+            `This editor has no ${options.target.chip} firmware with SpotPear ESP ABI ${options.abi}.` :
+            `This editor has no SpotPear micro:bit firmware with ABI ${options.abi}.`);
     }
     const env = {
         fetch: fetchImpl,
@@ -269,14 +309,15 @@ const loadHeaderBundle = async options => {
 };
 
 /**
- * Load the description of the SpotPear micro:bit firmware a native module links against.
+ * Load the description of the SpotPear firmware a native module links against.
  * @param {number} abi - the ABI
- * @param {object} [options] - `fetch`
+ * @param {object} [options] - `target` (`chip` for an ESP32 board), `fetch`
  * @returns {Promise<object>} the `FirmwareInfo` of `@spotpear/native-build`
  */
 const loadFirmwareInfo = async (abi, options = {}) => {
     const fetchImpl = options.fetch || ((...args) => fetch(...args));
-    const response = await get(`static/toolchain/native-build/spotpear-microbit-abi${abi}.json`, fetchImpl);
+    const response = await get(`static/toolchain/native-build/${firmwareFileName(abi, options.target)}.json`,
+        fetchImpl);
     return response.json();
 };
 
@@ -284,7 +325,9 @@ export {
     TOOLCHAIN_CACHE,
     ToolchainError,
     builtInPin,
+    espFirmwareFolder,
     fetchVerified,
+    firmwareFileName,
     firmwareFolder,
     gunzip,
     headerBundleName,

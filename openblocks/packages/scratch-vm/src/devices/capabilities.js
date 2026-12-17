@@ -41,7 +41,8 @@ const targetOf = (entry, boardId) => (entry.pack && entry.pack.targets && entry.
 
 /**
  * The native modules of a pack link against one firmware's function table: a board whose banner says another
- * `SpotPear ABI` (or none) cannot run the blocks that reach them. Known without a board when nothing was built,
+ * `SpotPear ABI` (or none; `SpotPear ESP ABI` for the modules built for an ESP32 board) cannot run the blocks that
+ * reach them. Known without a board when nothing was built,
  * and once a board is connected otherwise.
  * @param {object} report - the capability report
  * @param {string} deviceId - the loaded board's device id (pack opcodes are `<deviceId>_<category>_<opcode>`)
@@ -54,19 +55,34 @@ const markNativeBlocks = (report, deviceId, packs, compatibility, boardId) => {
     let blocks = null;
     const match = compatibility ? /SpotPear ABI (\d+)/.exec(compatibility.machine || '') : null;
     const boardAbi = match ? parseInt(match[1], 10) : null;
+    const espMatch = compatibility ? /SpotPear ESP ABI (\d+)/.exec(compatibility.machine || '') : null;
+    const boardEspAbi = espMatch ? parseInt(espMatch[1], 10) : null;
     for (const entry of packs) {
         if (!entry.nativeBlocks || !entry.nativeBlocks.length) continue;
-        // A board with a driver of its own does without the native modules: its target lists what that leaves out.
-        if (targetOf(entry, boardId).driver) continue;
-        const abi = entry.natives && entry.natives.length ? entry.natives[0].abi : null;
+        let abi;
         let text = null;
-        if (abi === null) text = NATIVE_NOT_BUILT;
-        else if (compatibility && boardAbi !== abi) {
-            text = `Needs the SpotPear micro:bit firmware (V2, SpotPear ABI ${abi}): this block runs the ` +
-                'extension\'s C++.';
+        let unbuilt = [];
+        if (targetOf(entry, boardId).driver) {
+            // A board with a driver of its own (an ESP32 board) runs the modules built for it, if any (without,
+            // its target lists the blocks as not on the board), on a firmware with the ESP32 runtime.
+            const natives = (entry.natives || []).filter(native => native.board === boardId);
+            if (!natives.length) continue;
+            abi = natives[0].abi;
+            if (compatibility && boardEspAbi !== abi) {
+                text = 'Needs a SpotPear firmware with the ESP32 runtime for MakeCode C++ (SpotPear ESP ABI ' +
+                    `${abi}): this block runs the extension's C++.`;
+            }
+        } else {
+            const natives = (entry.natives || []).filter(native => !native.board);
+            abi = natives.length ? natives[0].abi : null;
+            if (abi === null) text = NATIVE_NOT_BUILT;
+            else if (compatibility && boardAbi !== abi) {
+                text = `Needs the SpotPear micro:bit firmware (V2, SpotPear ABI ${abi}): this block runs the ` +
+                    'extension\'s C++.';
+            }
+            // The blocks of the modules that did not compile, when others did.
+            unbuilt = abi === null ? [] : (entry.unbuiltBlocks || []);
         }
-        // The blocks of the modules that did not compile, when others did.
-        const unbuilt = abi === null ? [] : (entry.unbuiltBlocks || []);
         if (!text && !unbuilt.length) continue;
         blocks = blocks || Object.assign({}, report.blocks);
         for (const category of entry.blocks.categories) {
@@ -244,7 +260,7 @@ class CapabilityChecker {
             this.compatibility ? [this.compatibility.state, this.compatibility.boardApi,
                 this.compatibility.firmwareVersion, this.compatibility.machine] : null,
             packs.map(entry => [entry.id, entry.hash, entry.placeholder ? entry.placeholder.reason : null,
-                entry.natives.map(native => native.abi)]),
+                entry.natives.map(native => [native.abi, native.board || null])]),
             this.probe ? this.probe.at : null,
             this.runtime.boards ? this.runtime.boards.list().map(entry => entry.deviceId) : []
         ]);

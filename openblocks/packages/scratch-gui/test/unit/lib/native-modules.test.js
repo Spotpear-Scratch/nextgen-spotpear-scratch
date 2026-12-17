@@ -44,7 +44,7 @@ test('the C++ files go to every module; the result says what each module lacks',
     expect(d.loadHeaderBundle).toHaveBeenCalledWith(expect.objectContaining({
         abi: 1, firmware: board.manifest.firmware, boardBaseUrl: 'static/boards/bbc-microbit/'
     }));
-    expect(d.loadFirmwareInfo).toHaveBeenCalledWith(1);
+    expect(d.loadFirmwareInfo).toHaveBeenCalledWith(1, {target: null});
     const job = run.mock.calls[0][0];
     expect(job.jobs).toEqual([{module: 'pybit_infrared', cpp: {'IR.cpp': files['IR.cpp'], 'ir.h': files['ir.h']}}]);
     expect(job.firmware).toEqual({name: 'spotpear-microbit-abi1', arch: 'armv7em'});
@@ -70,4 +70,36 @@ test('a module that does not compile carries the compiler\'s message', async () 
     ]);
     const modules = await buildNativeModules({report, files, abi: 1, board, deps: deps(run)});
     expect(modules).toEqual([{module: 'pybit_infrared', error: 'clang failed', log: ''}]);
+});
+
+test('for an ESP32 board: its chip\'s clang.wasm, headers and firmware; the modules name the board', async () => {
+    const run = jest.fn(() => Promise.resolve([
+        {module: 'pybit_infrared', mpy: new Uint8Array(5), functions: ['ir_code', 'read_bits'], warnings: []}
+    ]));
+    const d = deps(run);
+    const target = {
+        state: 'ready',
+        abi: 1,
+        kind: 'esp',
+        boardId: 'spotpear-c3-minitv-144',
+        arch: 'rv32imc',
+        chip: 'esp32c3',
+        backend: 'riscv'
+    };
+    const c3 = {manifest: {firmware: {}}, baseUrl: 'static/boards/spotpear-c3-minitv-144/'};
+    const modules = await buildNativeModules({report, files, abi: 1, target, board: c3, deps: d});
+    expect(d.loadClangWasm).toHaveBeenCalledWith(expect.objectContaining({backend: 'riscv'}));
+    expect(d.loadHeaderBundle).toHaveBeenCalledWith(expect.objectContaining({abi: 1, target}));
+    expect(d.loadFirmwareInfo).toHaveBeenCalledWith(1, {target});
+    expect(modules).toEqual([{
+        module: 'pybit_infrared',
+        abi: 1,
+        board: 'spotpear-c3-minitv-144',
+        arch: 'rv32imc',
+        mpy: new Uint8Array(5),
+        size: 5,
+        functions: ['ir_code', 'read_bits'],
+        missing: [],
+        warnings: []
+    }]);
 });

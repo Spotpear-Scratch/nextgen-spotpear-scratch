@@ -24,6 +24,12 @@ const messages = defineMessages({
         description: 'Tooltip of the C++ badge on an imported pack whose native modules were built',
         id: 'gui.packLibrary.nativeBuiltTooltip'
     },
+    nativeBuiltEspTooltip: {
+        defaultMessage: 'Its C++ was built in your browser for an ESP32 board whose SpotPear firmware has the ESP32 ' +
+            'runtime for MakeCode C++ (SpotPear ESP ABI {abi}). The blocks that run it work on that board.',
+        description: 'Tooltip of the C++ badge on an imported pack whose native modules were built for an ESP32 board',
+        id: 'gui.packLibrary.nativeBuiltEspTooltip'
+    },
     nativeNeededTooltip: {
         defaultMessage: 'Some blocks run C++, which needs the SpotPear micro:bit firmware (V2). Install it from ' +
             'Board information (the i button next to the board), then import the extension again.',
@@ -131,7 +137,8 @@ const PackLibraryItem = props => {
                         className={native.built ? styles.nativeBadge : styles.nativeNeededBadge}
                         data-pack-native={native.built ? 'built' : 'needs-firmware'}
                         title={native.built ?
-                            intl.formatMessage(messages.nativeBuiltTooltip, {abi: native.abi}) :
+                            intl.formatMessage(native.esp ? messages.nativeBuiltEspTooltip :
+                                messages.nativeBuiltTooltip, {abi: native.abi}) :
                             intl.formatMessage(messages.nativeNeededTooltip)}
                     >
                         {native.built ? (
@@ -216,7 +223,7 @@ PackLibraryItem.propTypes = {
     id: PropTypes.string.isRequired,
     name: PropTypes.string.isRequired,
     /** Blocks that run the extension's C++: built for a firmware ABI, or not built. */
-    native: PropTypes.shape({abi: PropTypes.number, built: PropTypes.bool}),
+    native: PropTypes.shape({abi: PropTypes.number, built: PropTypes.bool, esp: PropTypes.bool}),
     onRemove: PropTypes.func,
     onSelect: PropTypes.func.isRequired,
     placeholder: PropTypes.shape({reason: PropTypes.string, tooltip: PropTypes.string}),
