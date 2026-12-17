@@ -658,7 +658,8 @@ function doRelocationRiscv(env: Env, textAddr: number, r: Reloc): void {
     if (r.type === R_RISCV_PCREL_LO12_I || r.type === R_RISCV_LO12_I) {
       patch32(rOffset, (e) => (e & 0xfffff) | ((lower & 0xfff) << 20))
     } else {
-      patch32(rOffset, (e) => (e & 0xfe000f80) | ((lower & 0xfe0) << 20) | ((lower & 0x1f) << 7))
+      // An S-type store: keep the opcode, funct3, rs1 and rs2; the offset is split over two fields.
+      patch32(rOffset, (e) => (e & 0x01fff07f) | ((lower & 0xfe0) << 20) | ((lower & 0x1f) << 7))
     }
   } else if (RISCV_PCREL.includes(r.type)) {
     const reloc = symAddr() + r.addend - rOffset

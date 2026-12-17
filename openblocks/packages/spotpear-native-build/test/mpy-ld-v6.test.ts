@@ -36,6 +36,40 @@ function link(
   })
 }
 
+/**
+ * The machine code of a native .mpy (v6): its one raw code's fun_data, before the loader relocates it.
+ * @param mpy the .mpy file
+ * @returns the machine code
+ */
+function nativeText(mpy: Uint8Array): Uint8Array {
+  let i = 4
+  const uint = () => {
+    let v = 0
+    for (;;) {
+      const b = mpy[i++]
+      v = (v << 7) | (b & 0x7f)
+      if (!(b & 0x80)) return v
+    }
+  }
+  const qstrs = uint()
+  uint() // constant objects: none in a native module
+  for (let q = 0; q < qstrs; q++) {
+    const len = uint()
+    if (!(len & 1)) i += (len >> 1) + 1
+  }
+  const size = uint() >> 3
+  return mpy.slice(i, i + size)
+}
+
+/**
+ * A little-endian 32-bit word.
+ * @param bytes the data
+ * @param offset where the word is
+ * @returns the word, unsigned
+ */
+const u32le = (bytes: Uint8Array, offset: number): number =>
+  (bytes[offset] | (bytes[offset + 1] << 8) | (bytes[offset + 2] << 16) | (bytes[offset + 3] << 24)) >>> 0
+
 describe('clangBackend', () => {
   test('picks the clang.wasm for the firmware', () => {
     expect(clangBackend('armv7em')).toBe('arm')
@@ -201,6 +235,27 @@ describe('linkMpyV6 with a function table', () => {
     // Its globals (ir_code, ir_addr, data) are in the text: RISC-V reaches static data PC-relative.
     expect(r.bssSize).toBe(0)
     tableOps(r.mpy, 1)
+  })
+
+  test('a store to a static variable stays a store (R_RISCV_PCREL_LO12_S)', () => {
+    // In table mode .bss is in the text, so the static variable links; its `sw a0,0(a2)` once lost its
+    // opcode and registers, and the module died on an illegal instruction.
+    const r = linkMpyV6([{ name: 'staticbss.o', data: fixture('riscv-clang/staticbss.o') }], {
+      arch: 'rv32imc',
+      staticQstrs: esp32s3.qstrs,
+      qstrVals: ['bump'],
+      table: table('esp32c3'),
+    })
+    const text = nativeText(r.mpy)
+    const sw = u32le(text, 0x62)
+    // sw a0, lo12(a2): opcode STORE, funct3 2, rs1 a2 (12), rs2 a0 (10)
+    expect(sw & 0x7f).toBe(0x23)
+    expect((sw >> 12) & 7).toBe(2)
+    expect((sw >> 15) & 31).toBe(12)
+    expect((sw >> 20) & 31).toBe(10)
+    // The same offset as the load from n that pairs with the same auipc (`lw a1, lo12(a2)` at 0x56).
+    const lw = u32le(text, 0x56)
+    expect(((sw >>> 25) << 5) | ((sw >> 7) & 31)).toBe(lw >>> 20)
   })
 
   test('links an Xtensa module, two objects with a .rodata each', () => {
