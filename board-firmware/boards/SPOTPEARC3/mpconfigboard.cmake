@@ -17,6 +17,8 @@ list(APPEND USER_C_MODULES ${SPOTPEAR_BOARD_REAL_DIR}/../../cmodules/spotpear_fo
 list(APPEND USER_C_MODULES ${SPOTPEAR_BOARD_REAL_DIR}/../../cmodules/spotpear_stdin/micropython.cmake)
 list(APPEND USER_C_MODULES ${SPOTPEAR_BOARD_REAL_DIR}/../../cmodules/spotpear_pdm/micropython.cmake)
 list(APPEND USER_C_MODULES ${SPOTPEAR_BOARD_REAL_DIR}/../../cmodules/spotpear_adpcm/micropython.cmake)
+# MakeCode extensions' C++ as native modules: the CODAL-shaped runtime and its function table (SpotPear ESP ABI).
+list(APPEND USER_C_MODULES ${SPOTPEAR_BOARD_REAL_DIR}/../../cmodules/spotpear_codal/micropython.cmake)
 
 # The LVGL binding is a user C module (lv_micropython added it in its esp32_common.cmake). It is cloned into the
 # MicroPython tree's user_modules/ by `make pin`; CMAKE_SOURCE_DIR is ports/esp32 there.
