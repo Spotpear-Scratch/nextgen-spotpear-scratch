@@ -40,6 +40,7 @@ import fileManagerReducer, {
 import {
     callDevice,
     getDeviceDisplay,
+    getDeviceSprites,
     bytesToBase64,
     base64ToBytes,
     readFileBytes,
@@ -245,7 +246,8 @@ const FileManagerModalBase = props => {
         safeDispatch(setPickerSelection(item));
         try {
             const {convertProjectAsset} = await loadAssetConvert();
-            const preview = await convertProjectAsset(vm, item, getDeviceDisplay(vm, deviceId));
+            const preview = await convertProjectAsset(vm, item, getDeviceDisplay(vm, deviceId),
+                getDeviceSprites(vm, deviceId).monochrome === true);
             if (stateRef.current.picker && stateRef.current.picker.selected === item) {
                 safeDispatch(setPickerPreview(preview));
             }

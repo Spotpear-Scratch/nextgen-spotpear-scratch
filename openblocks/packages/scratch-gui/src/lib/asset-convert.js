@@ -16,6 +16,7 @@
  * without the fields the board computes (`file`, `bytes`, `md5`), `bytes` the file to upload.
  */
 import {encodeLvglRgb565, encodeWav, fitInBox} from '@spotpear/device-link';
+import {ditherMonochrome} from './dither';
 import getCostumeUrl from './get-costume-url';
 
 /** Sound assets are stored at this rate (the boards' I2S output rate for speech and effects). */
@@ -75,10 +76,11 @@ const listProjectAssets = vm => {
  * @param {object} storage - `vm.runtime.storage`.
  * @param {object} costume - the costume (`asset`, `name`, `size`, `bitmapResolution`).
  * @param {{width: number, height: number}} box - the display size.
+ * @param {boolean} [monochrome] - dither to black and white (a one-colour panel, `display.monochrome`).
  * @returns {Promise<{width: number, height: number, data: Uint8ClampedArray, previewUrl: string}>} RGBA pixels
  * of the fitted size and a PNG data URL for the preview.
  */
-const rasterizeCostume = async (storage, costume, box) => {
+const rasterizeCostume = async (storage, costume, box, monochrome = false) => {
     const url = getCostumeUrl(storage, costume.asset);
     const image = await loadImage(url);
     const resolution = costume.bitmapResolution || 1;
@@ -97,6 +99,11 @@ const rasterizeCostume = async (storage, costume, box) => {
     context.clearRect(0, 0, size.width, size.height);
     context.drawImage(image, 0, 0, size.width, size.height);
     const pixels = context.getImageData(0, 0, size.width, size.height);
+    if (monochrome) {
+        // a one-colour panel: the file and its preview are the dithered black and white image
+        pixels.data.set(ditherMonochrome({width: size.width, height: size.height, data: pixels.data}).data);
+        context.putImageData(pixels, 0, 0);
+    }
     return {
         width: size.width,
         height: size.height,
@@ -110,11 +117,12 @@ const rasterizeCostume = async (storage, costume, box) => {
  * @param {VM} vm - the VM (for its storage).
  * @param {object} costume - the costume.
  * @param {{width: number, height: number}} box - the display size.
+ * @param {boolean} [monochrome] - dither to black and white first (a one-colour panel).
  * @returns {Promise<{entry: object, bytes: Uint8Array, previewUrl: string, width: number, height: number}>}
  * the store entry (without file / bytes / md5), the file and a preview.
  */
-const convertCostume = async (vm, costume, box) => {
-    const raster = await rasterizeCostume(vm.runtime.storage, costume, box);
+const convertCostume = async (vm, costume, box, monochrome = false) => {
+    const raster = await rasterizeCostume(vm.runtime.storage, costume, box, monochrome);
     const image = encodeLvglRgb565({width: raster.width, height: raster.height, data: raster.data});
     return {
         entry: {
@@ -188,10 +196,11 @@ const convertSound = (target, sound) => {
  * @param {VM} vm - the VM.
  * @param {object} item - from `listProjectAssets`.
  * @param {{width: number, height: number}} box - the display size for costumes.
+ * @param {boolean} [monochrome] - the board's panel shows one colour (`display.monochrome`): costumes are dithered.
  * @returns {Promise<object>} see `convertCostume` / `convertSound`.
  */
-const convertProjectAsset = (vm, item, box) => (
-    item.kind === 'image' ? convertCostume(vm, item.costume, box) : convertSound(item.target, item.sound)
+const convertProjectAsset = (vm, item, box, monochrome = false) => (
+    item.kind === 'image' ? convertCostume(vm, item.costume, box, monochrome) : convertSound(item.target, item.sound)
 );
 
 export {

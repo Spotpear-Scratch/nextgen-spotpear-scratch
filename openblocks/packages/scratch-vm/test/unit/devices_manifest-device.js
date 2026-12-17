@@ -249,6 +249,10 @@ test('asset store menus and the display box (WS9)', t => {
         {width: 128, height: 128}, 'without a display feature the box is 128 x 128');
     t.same(createManifestDeviceClass(fakeBoard({display: {width: 240, height: 135}}).manifest,
         fakeBoard().blocks, null).DISPLAY, {width: 240, height: 135}, 'an explicit display field wins');
+    t.same(createManifestDeviceClass(fakeBoard({display: {width: 128, height: 64, monochrome: true}}).manifest,
+        fakeBoard().blocks, null).SPRITES, {box: {width: 64, height: 32}, swapGB: false, monochrome: true},
+    'a monochrome display asks for dithered costumes');
+    t.equal(Device.SPRITES.monochrome, false, 'a colour display does not');
 
     const runtime = new Runtime();
     const device = new Device(runtime, 'testboardx');
