@@ -324,7 +324,9 @@ For existing MakeCode C++, which cannot be translated to Python automatically.
 5. **Compilers.** In the browser, clang compiled to WebAssembly with the ARM back end, built
    by [`tools/makecode-import/clang-wasm/build.sh`](tools/makecode-import/clang-wasm/build.sh)
    (`@yowasp/clang` on npm only has the WebAssembly back end; section 6.3, 2026-12-17); the
-   package `@spotpear/native-build` runs it and links the module (no Xtensa either way).
+   package `@spotpear/native-build` runs it and links the module. For the ESP32-S3 a second
+   clang.wasm with only the Xtensa back end, from Espressif's LLVM (`build.sh ... xtensa`), builds
+   plain C native modules (section 6.3, 2026-12-17).
    In CI and for the proof of concept, ARM GCC 10.3-2021.10, the compiler the micro:bit
    firmware itself is built with. Flags are those CMake used for CODAL in the firmware
    build. The firmware uses the `softfp` float ABI; MicroPython 1.18's `dynruntime.mk` says
@@ -339,7 +341,7 @@ For existing MakeCode C++, which cannot be translated to Python automatically.
 |---|---|---|---|
 | micro:bit V2 | nRF52833, Cortex-M4F | yes, with our firmware (`.mpy` loading on) | yes, with our firmware plus exported symbols |
 | ESP32-C3 boards | RISC-V | yes (tested on v1.24.1, section 6.3) | native C modules work (tested, section 6.3); for MakeCode C++ there is no CODAL, so it needs its own function table |
-| ESP32-S3 boards, AI Dog | Xtensa | yes (`mpy-cross` supports `xtensawin`) | no CODAL, as for the C3; Espressif's clang compiles Xtensa but is not built for the browser yet |
+| ESP32-S3 boards, AI Dog | Xtensa | yes (`mpy-cross` supports `xtensawin`) | no CODAL, as for the C3; plain C native modules build in the browser with the Xtensa clang.wasm (Espressif's LLVM, section 6.3) |
 | micro:bit V1 | nRF51822 | no (`.mpy` loading off, almost no flash) | no |
 
 ### 5.5 Limits
@@ -681,6 +683,57 @@ now and on later builds):
   it in `firmware.alternatives` (`id` `spotpear`, `abi` 1, `requires` `["v2"]`). The official
   firmware stays the default.
 
+2026-12-17, **clang.wasm for the ESP32-S3 (Xtensa)**:
+
+- **Upstream LLVM is not enough; Espressif's fork is** (upstream judged from its source at
+  YoWASP's commit, not built). LLVM 22's Xtensa back end is experimental: it has the windowed ABI (`entry`, `call8`/`callx8`, `retw`), literal pools in
+  `.literal` sections and always-long calls, but its clang knows no Xtensa CPU (only
+  `generic`, so no `-mcpu=esp32s3` and no windowed ABI from the driver), has no Xtensa ABI
+  lowering in clang (`clang/lib/CodeGen/Targets` has no Xtensa file, so structs would be passed
+  as on a generic target), and the back end's argument code has no case for `float` once the
+  FPU is on ("Cannot handle this ValVT"). Espressif's fork
+  ([espressif/llvm-project](https://github.com/espressif/llvm-project)) has all of it, and its
+  release `esp-22.1.4_20260825` is the same LLVM version as YoWASP's, so YoWASP's one WASI
+  commit applies with `patch` (offsets only), plus our `close()` fix.
+- **The build:** `build.sh WORK_DIR 6 xtensa`, only the Xtensa back end
+  (`LLVM_EXPERIMENTAL_TARGETS_TO_BUILD=Xtensa`, default triple `xtensa-esp-unknown-elf`); the
+  ARM build is unchanged. 24 minutes with 6 jobs (host tools included). **58.1 MB, 17.4 MB
+  with gzip, 11.4 MB with brotli** (ARM: 61.2, 18.4, 12.1). `-mcpu=esp32s3` defines
+  `__XTENSA_WINDOWED_ABI__` and the ESP32-S3's `__XCHAL_*` macros; every call goes through a
+  literal and `callx8`, as GCC's `-mlongcalls` (clang accepts no such flag and needs none).
+- **clang against the ESP-IDF's GCC:** `char` is unsigned in both and floats travel in
+  integer registers in both; `int32_t` is `int` in clang and `long` in GCC (as on ARM: it
+  matters only for C++ names, not for C modules), `wchar_t` is `int` against GCC's
+  `unsigned short`. Enums are full ints in both.
+- **`mpy_ld` needed four changes for clang's objects**
+  ([`esp/mpy_ld-1.29-clang.patch`](tools/makecode-import/esp/mpy_ld-1.29-clang.patch), the
+  same in our TypeScript linker): constant data with relocations stays in `.rodata`, as clang
+  has no `-fpic` for Xtensa (GCC's `-fpic` puts it in `.data.rel.ro`, which the loader
+  relocates); literals against a section carry their offset in the addend (GCC keeps it in the
+  word); `l32r` holds `0xffff` in its offset field (GCC 0), which `mpy_ld` added to instead of
+  setting; and `mpy_init` can be the first function of the text, which made `mpy_ld` leave out
+  the entry jump. Unpatched, `mpy_ld` stops on an assertion; patched, it writes GCC's modules
+  byte for byte as before.
+- **`mpy_ld` for `.mpy` version 6 in TypeScript** (`linkMpyV6`, `xtensawin`, with static
+  libraries such as libgcc): byte for byte what the patched `mpy_ld.py` 1.29 writes for clang's
+  objects and what the unpatched one writes for GCC's. `buildCModule()` compiles C with the
+  Xtensa clang.wasm against a header bundle of the firmware's `py/` headers, newlib's and
+  clang's (`scripts/make-esp.ts`: 130 files, 171 KB as `.tar.gz`) and links it; under Node
+  the first build takes 0.9 s, later ones 30 ms.
+- **Sizes against GCC (`.mpy`):** `features0` 163 bytes (GCC 156), `features1` 767 (733), an
+  ABI test of ours with 64-bit division from libgcc 2,168 (2,083): about 5% bigger.
+- **On the S3-1.28 LCD BOX** (by then running a MicroPython 1.29 build; `.mpy` 6.3 and
+  `mp_fun_table` are the same as in 1.24.1, so a module builds against either tree's headers;
+  `make-esp.ts` notices 1.29's `py/mpconfig.h` and leaves the integer types out of the config
+  header, as 1.29's `mpy_ld` does), clang.wasm modules built against 1.29's and 1.24.1's headers
+  and GCC's against 1.29's all give the same answers: `features0` and `features1` as before
+  (`factorial(10)`, `fibonacci(20)` = 6765, `add`, constants, buffers), and our ABI test:
+  `float` across the firmware (`mp_obj_get_float`, `mp_obj_new_float`), signed 64-bit division
+  through libgcc's `__divdi3`/`__moddi3`, a jump table, function pointers in constant data, 50
+  windowed calls deep with 7 arguments, `mp_printf` with varargs, a `.bss` counter, a
+  `ValueError` raised from C, and two functions taken from a static library. `fibonacci(20)`
+  20 times: 1.46 ms with clang, 1.51 ms with GCC.
+
 ### 6.4 Files and how to run them
 
 | File | What it is |
@@ -700,8 +753,9 @@ now and on later builds):
 | [`tools/makecode-import/esp/build_natmod.py`](tools/makecode-import/esp/build_natmod.py) | C → native `.mpy` for our ESP32 firmwares (`rv32imc` for the C3, `xtensawin` for the S3), linked with MicroPython 1.29's `mpy_ld` |
 | [`tools/makecode-import/poc/`](tools/makecode-import/poc/) | `ir_py.py` and `ir_viper.py` (tests 1 and 2), `device_test.py` (runs tests 2 and 3 on the board), `listen.py` (decodes remote keys with all three decoders), `mb_upload.py` (copies files to the micro:bit and checks them) |
 | [`tools/makecode-import/cpp/clang-compat.h`](tools/makecode-import/cpp/clang-compat.h) | included first when clang compiles for the micro:bit: GCC's integer types, so names mangle as in the firmware |
-| [`tools/makecode-import/clang-wasm/build.sh`](tools/makecode-import/clang-wasm/build.sh) | builds clang.wasm (WASI, ARM back end) from YoWASP's LLVM fork, with [`llvm-wasi-close.patch`](tools/makecode-import/clang-wasm/llvm-wasi-close.patch) |
-| [`openblocks/packages/spotpear-native-build/`](openblocks/packages/spotpear-native-build/) | `@spotpear/native-build`: `buildNativeModule()` (the `//%` glue, clang.wasm, `mpy_ld` in TypeScript) for the browser and Node; `scripts/make-firmware.ts` (firmware ELF → its function table (ABI and entry names) or, without `--table`, its externs, with qstrs and flags, as JSON in `firmware/`), `scripts/make-headers.ts` (the header bundle), `scripts/build-module.ts` (builds a module from the command line) |
+| [`tools/makecode-import/clang-wasm/build.sh`](tools/makecode-import/clang-wasm/build.sh) | builds clang.wasm (WASI) with one back end: `arm` from YoWASP's LLVM fork, `xtensa` from Espressif's with YoWASP's WASI patch ([`llvm-wasi-yowasp.patch`](tools/makecode-import/clang-wasm/llvm-wasi-yowasp.patch)); both with [`llvm-wasi-close.patch`](tools/makecode-import/clang-wasm/llvm-wasi-close.patch). [`package.sh`](tools/makecode-import/clang-wasm/package.sh) writes the pin: [`toolchain/clang-wasm.json`](toolchain/clang-wasm.json) (ARM), [`toolchain/clang-wasm-xtensa.json`](toolchain/clang-wasm-xtensa.json) (Xtensa) |
+| [`tools/makecode-import/esp/mpy_ld-1.29-clang.patch`](tools/makecode-import/esp/mpy_ld-1.29-clang.patch) | lets MicroPython 1.29's `mpy_ld.py` link clang's Xtensa objects |
+| [`openblocks/packages/spotpear-native-build/`](openblocks/packages/spotpear-native-build/) | `@spotpear/native-build`: `buildNativeModule()` (the `//%` glue, clang.wasm, `mpy_ld` in TypeScript) for the browser and Node; `scripts/make-firmware.ts` (firmware ELF → its function table (ABI and entry names) or, without `--table`, its externs, with qstrs and flags, as JSON in `firmware/`), `scripts/make-headers.ts` (the header bundle), `scripts/build-module.ts` (builds a module from the command line); for the ESP32-S3, `buildCModule()` and `linkMpyV6()` (plain C, `.mpy` version 6), `scripts/make-esp.ts` (header bundle and `firmware/spotpear-esp32s3-mp1.24.json`) and `scripts/build-natmod.ts` |
 
 ```sh
 WORK=~/makecode-poc                       # any folder outside the repo
@@ -753,6 +807,22 @@ node --experimental-strip-types scripts/build-module.ts --clang-wasm $WORK/clang
     --module pybit_infrared --out $WORK/clang-pybit $EXT/IR.cpp
 NATIVE_BUILD_CLANG_WASM=$WORK/clang-wasm/out/clang.wasm NATIVE_BUILD_HEADERS=$WORK/spotpear-microbit-abi1.headers.tar.gz \
     NATIVE_BUILD_CPP=$EXT/IR.cpp npm test   # the clang test is skipped without these
+cd -
+
+# A native C module for the ESP32-S3 with the Xtensa clang.wasm, as the browser does it
+tools/makecode-import/clang-wasm/build.sh $WORK/clang-wasm-xtensa 6 xtensa   # 24 minutes with 6 jobs
+cd openblocks/packages/spotpear-native-build
+node --experimental-strip-types scripts/make-esp.ts --tree ../../../.tools/lv_micropython \
+    --gcc ~/.espressif/tools/xtensa-esp-elf/esp-13.2.0_20230928/xtensa-esp-elf \
+    --clang-headers $WORK/clang-wasm-xtensa/out/clang-resource-headers \
+    --name "SpotPear ESP32-S3 firmware (MicroPython 1.24.1)" \
+    --headers $WORK/spotpear-esp32s3-mp1.24.headers.tar.gz --firmware firmware/spotpear-esp32s3-mp1.24.json
+node --experimental-strip-types scripts/build-natmod.ts --clang-wasm $WORK/clang-wasm-xtensa/out/clang.wasm \
+    --headers $WORK/spotpear-esp32s3-mp1.24.headers.tar.gz --firmware firmware/spotpear-esp32s3-mp1.24.json \
+    --module features1 --out $WORK/s3 ../../../.tools/lv_micropython/examples/natmod/features1/features1.c
+    # add --lib .../libgcc.a (xtensa-esp32s3-elf-gcc --print-libgcc-file-name) for 64-bit division
+NATIVE_BUILD_XTENSA_CLANG_WASM=$WORK/clang-wasm-xtensa/out/clang.wasm \
+    NATIVE_BUILD_XTENSA_HEADERS=$WORK/spotpear-esp32s3-mp1.24.headers.tar.gz npm test   # skipped without these
 cd -
 
 # A native C module for the ESP32-C3 (needs the ESP-IDF tools, and pyelftools and ar in the venv)
