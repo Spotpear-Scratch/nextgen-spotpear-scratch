@@ -1,0 +1,4 @@
+/dist
+/test-results
+# extension sources copied as they are from GitHub
+/test/fixtures

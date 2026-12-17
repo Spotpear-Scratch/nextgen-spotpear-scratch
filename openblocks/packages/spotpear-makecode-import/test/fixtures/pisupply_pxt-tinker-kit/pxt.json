@@ -1,0 +1,19 @@
+{
+    "name": "TinkerKit",
+    "version": "1.0.5",
+    "description": "Pi Supply package for the Tinker Kit",
+    "license": "MIT",
+    "dependencies": {
+        "core": "*",
+        "OLED": "github:PiSupply/pxt-oled-ssd1306"
+    },
+    "files": [
+        "README.md",
+        "tinkerkit.ts"
+    ],
+    "testFiles": [
+        "tests.ts"
+    ],
+    "public": true,
+    "installedVersion": "github:pisupply/pxt-tinker-kit#v1.0.4"
+}

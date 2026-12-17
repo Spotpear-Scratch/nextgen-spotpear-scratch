@@ -23,6 +23,9 @@
     "packages/scratch-vm",
     "packages/spotpear-boards",
     "packages/spotpear-python-generator",
+    "packages/spotpear-makecode-import",
+    "packages/spotpear-native-build",
+    "packages/spotpear-mpy-cross",
     "packages/scratch-gui",
     "packages/scratch-media-lib-scripts"
   ],
