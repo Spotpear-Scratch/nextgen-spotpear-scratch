@@ -52,6 +52,59 @@ describe.skipIf(!hasGxx)('the CODAL headers on the host', () => {
     expect(run('wait-cycles')).toEqual(['wait_us(499)', 'wait_us(15)', 'wait_us(1)', 'wait_us(1)', 'wait_us(469)'])
   })
 
+  const gpio = [
+    // PIN_CNF |= 3: the first use makes P1 an input through the firmware, then DIR goes out
+    'gpio(1)',
+    'get_digital(1)',
+    'ENABLE_W1TS=00000008',
+    'PIN_CNF[1]=3',
+    'OUT_W1TS=00000008',
+    'OUT_W1TC=00000008',
+    'ENABLE_W1TC=00000008',
+    'IN=00000002',
+    'IN=00000000',
+    // pull-up through the firmware, open drain in GPIO_PIN3_REG
+    'set_pull(1, 2)',
+    'GPIO_PIN3=00000004',
+    'set_pull(1, 0)',
+    'GPIO_PIN3=00000000',
+    // no firmware call for indexes that are no micro:bit pin
+    'P1.IN=00000000 P1.PIN_CNF[0]=2',
+    'gpio(2)',
+    'get_digital(2)',
+    'OUT_W1TS=00000010',
+    'pin 2 out=1 OUT=00000004 DIR=00000002',
+  ]
+  test('maps NRF_P0 to the ESP32-C3 GPIO registers', () => {
+    expect(run('nrf-gpio', 'esp32c3')).toEqual([...gpio, 'gpio(17)', 'raise: no pin P17'])
+  })
+
+  test('maps NRF_P0 to the ESP32-S3 GPIO registers, GPIO 32 and up in the second ones', () => {
+    expect(run('nrf-gpio', 'esp32s3')).toEqual([
+      ...gpio,
+      'gpio(11)',
+      'get_digital(11)',
+      'ENABLE1_W1TS=00000002',
+      'OUT_W1TS=00000008',
+      'OUT1_W1TS=00000002',
+      'IN=00000802',
+      'gpio(17)',
+      'raise: no pin P17',
+    ])
+  })
+
+  test('runs the nRF timers in microseconds and the clocks as started', () => {
+    expect(run('nrf-timer')).toEqual([
+      'HFCLKSTARTED=1 HFCLKSTAT=10001',
+      'CC[3]=1000',
+      'wait_us(250)',
+      'CC[3]=1250',
+      'wait_us(20)',
+      'CC[0]=320',
+      'CC[0]=64',
+    ])
+  })
+
   test("sends the DAL's byte-level I2C as whole transactions", () => {
     expect(run('i2c')).toEqual([
       'i2c_redirect(20, 19)',
