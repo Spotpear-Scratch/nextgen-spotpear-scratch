@@ -428,14 +428,22 @@ test('driversForProgram: the natives built for an ESP32 board go with that board
         driver: sensors.driver,
         natives: [
             {module: 'sensors_ir', abi: 1, mpy: new Uint8Array(4)},
-            {module: 'sensors_ir', abi: 1, board: C3, arch: 'rv32imc', mpy}
+            {module: 'sensors_ir', abi: 1, board: C3, arch: 'rv32imc', entries: 196, mpy}
         ],
         nativeBlocks: ['temperature'],
         targetDrivers: {'esp32/sensors.py': esp32}
     });
     t.same(driversForProgram(vm.runtime, C3, 'import sensors\n'), [
         {path: '/lib/sensors.py', module: 'sensors', pack: 'test-sensors', text: esp32},
-        {path: '/lib/sensors_ir.mpy', module: 'sensors_ir', pack: 'test-sensors', bytes: mpy, abi: 1, esp: true}
+        {
+            path: '/lib/sensors_ir.mpy',
+            module: 'sensors_ir',
+            pack: 'test-sensors',
+            bytes: mpy,
+            abi: 1,
+            esp: true,
+            entries: 196
+        }
     ]);
     t.same(driversForProgram(vm.runtime, 'bbc-microbit', 'import sensors\n').map(d => d.esp),
         [void 0, void 0], 'the micro:bit gets its own natives');

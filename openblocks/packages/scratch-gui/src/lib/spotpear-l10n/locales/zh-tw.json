@@ -308,6 +308,7 @@
         "gui.stageHeader.codeStageSizeSmall": "模式切換 - 小舞台",
         "gui.stageHeader.hideStage": "隱藏舞台",
         "gui.uploadProgress.cause.check": "開發板上的程式大小與傳送過去的不一樣，所以開發板保留了原本的程式。請再上傳一次。",
+        "gui.uploadProgress.cause.firmware": "這個程式的 C++ 需要比開發板上更新的韌體，所以沒有傳送任何內容。請先更新開發板的韌體，再上傳一次。",
         "gui.uploadProgress.cause.full": "開發板的儲存空間已滿。請到「裝置上的檔案」刪除一些檔案，然後再上傳一次。",
         "gui.uploadProgress.cause.noAnswer": "傳送程式的時候，開發板停止回應了。它原本的程式還在；請把它拔下來再插回去，然後再上傳一次。",
         "gui.uploadProgress.cause.other": "有地方出錯了。下面的記錄會顯示開發板回應了什麼。",

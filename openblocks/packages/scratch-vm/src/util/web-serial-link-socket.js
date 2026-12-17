@@ -56,6 +56,11 @@ const IDENTIFY_TIMEOUT_MS = 2500;
  */
 const ASSET_ROOT = '/assets';
 const MAIN_PY = '/main.py';
+/**
+ * The `kind` of an `uploadError` notification by the error's name, for the dialog to say the cause: the size check
+ * after sending failed, or a native module needs a newer firmware. Anything else is `other`.
+ */
+const UPLOAD_ERROR_KINDS = {UploadCheckError: 'check', UploadFirmwareError: 'firmware'};
 
 /**
  * Only one peripheral can be reached through a Web Serial port, so it always gets this id.
@@ -829,7 +834,7 @@ class WebSerialLinkSocket {
             // The dialog names the stage and the cause (docs/design-connect-flow.md decision 32).
             this._notify('uploadError', {
                 message: error.message,
-                kind: error.name === 'UploadCheckError' ? 'check' : 'other'
+                kind: UPLOAD_ERROR_KINDS[error.name] || 'other'
             });
         });
         return null;
@@ -1064,6 +1069,38 @@ class WebSerialLinkSocket {
     }
 
     /**
+     * Refuse native modules that need more entries of the function table than the board's firmware has: an older
+     * firmware of the same SpotPear ESP ABI, whose table is shorter (it only grows). Its loader would refuse them at
+     * import; this says so before anything is written. A firmware that does not say how long its table is
+     * (`spotpear_abi.COUNT`) is not checked.
+     * @param {Array.<{path: string, bytes: ?Uint8Array, esp: ?boolean, entries: ?number}>} drivers - the modules.
+     * @throws {Error} an `UploadFirmwareError` when a module needs a newer firmware
+     */
+    async _checkTableLength (drivers) {
+        const natives = drivers.filter(driver => driver.bytes && driver.esp && driver.entries);
+        if (!natives.length) return;
+        let count = null;
+        try {
+            const {stdout} = await this._repl.exec('import spotpear_abi\nprint(spotpear_abi.COUNT)');
+            const lines = stdout.trim().split(/\r?\n/);
+            const last = lines[lines.length - 1].trim();
+            if (/^\d+$/.test(last)) count = parseInt(last, 10);
+        } catch (e) {
+            if (!(e && e.name === 'ReplError')) throw e;
+        }
+        if (count === null) return;
+        const old = natives.filter(driver => driver.entries > count);
+        if (!old.length) return;
+        const names = old.map(driver => driver.path.slice(driver.path.lastIndexOf('/') + 1)).join(', ');
+        const most = Math.max(...old.map(driver => driver.entries));
+        const error = new Error(`${names} need${old.length === 1 ? 's' : ''} a newer firmware: ${
+            most} function table entries, and this board's firmware has ${count}. Update the board's firmware, ` +
+            'or remove the blocks that use C++.');
+        error.name = 'UploadFirmwareError';
+        throw error;
+    }
+
+    /**
      * Write the pack driver modules a program imports to `/lib/`, skipping the ones the board already has with
      * the same content (one read per driver instead of a hash sidecar: drivers are a few KB). A board without
      * folders (the micro:bit) gets them next to main.py, `<module>.py`, where its MicroPython finds them too;
@@ -1079,6 +1116,7 @@ class WebSerialLinkSocket {
     async _uploadDrivers (drivers, abortSignal, flat, compileModule) {
         const {Files, readMpyFormat, writeInPlace} = deviceLink();
         await this._repl.enterRaw({softReset: true});
+        await this._checkTableLength(drivers);
         this._uploadStage('send');
         const files = new Files(this._repl, {flat});
         if (compileModule && this._mpyFormat === void 0 && drivers.some(driver => typeof driver.text === 'string')) {

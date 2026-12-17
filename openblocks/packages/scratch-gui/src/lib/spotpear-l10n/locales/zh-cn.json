@@ -308,6 +308,7 @@
         "gui.stageHeader.codeStageSizeSmall": "缩小舞台",
         "gui.stageHeader.hideStage": "隐藏舞台",
         "gui.uploadProgress.cause.check": "开发板上的程序大小与发送的不一致，所以开发板保留了原来的程序。请重新上传。",
+        "gui.uploadProgress.cause.firmware": "这个程序的 C++ 需要比开发板上更新的固件，所以没有发送任何内容。请先更新开发板的固件，再重新上传。",
         "gui.uploadProgress.cause.full": "开发板的存储空间已满。请在“设备上的文件”里删除文件，然后重新上传。",
         "gui.uploadProgress.cause.noAnswer": "发送程序时，开发板停止了回应。它原来的程序还在；请把它拔下来再插回去，然后重新上传。",
         "gui.uploadProgress.cause.other": "出了点问题。下面的日志记录了开发板的回应。",

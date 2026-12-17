@@ -31,7 +31,8 @@ const runNativeBuild = ({wasm, headers, firmware, jobs, onProgress}) => {
                             module: jobs[index].module,
                             mpy: built.mpy,
                             functions: built.functions.map(fn => fn.python),
-                            warnings: built.warnings
+                            warnings: built.warnings,
+                            ...(built.tableEntries ? {tableEntries: built.tableEntries} : {})
                         });
                     } catch (error) {
                         results.push({module: jobs[index].module,

@@ -158,6 +158,7 @@ const draftOf = async (result, fetched, options) => {
                 module: module.module,
                 abi: module.abi,
                 ...(module.board ? {board: module.board, arch: module.arch} : {}),
+                ...(module.entries ? {entries: module.entries} : {}),
                 mpy: module.mpy
             })),
             nativeBlocks: result.report.nativeBlocks,

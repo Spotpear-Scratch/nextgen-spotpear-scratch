@@ -53,11 +53,12 @@ const STAGE_LABELS = [
 /**
  * The known causes of a failed upload (decision 32), read from the link's error.
  * @param {{kind: ?string, message: ?string}} error - the `uploadError` notification's params
- * @returns {string} check | noAnswer | portLost | full | other
+ * @returns {string} check | firmware | noAnswer | portLost | full | other
  */
 const uploadCause = error => {
     const message = (error && error.message) || '';
     if (error && error.kind === 'check') return 'check';
+    if (error && error.kind === 'firmware') return 'firmware';
     if (/ENOSPC|Errno 28/.test(message)) return 'full';
     if (/lost|disconnect|NetworkError|port is closed|unplug/i.test(message)) return 'portLost';
     if (/timeout|timed out|did not answer|no reply|not answering/i.test(message)) return 'noAnswer';
@@ -91,6 +92,13 @@ const CAUSE_TEXT = {
             defaultMessage="The program on the board is not the size that was sent, so the board kept its previous program. Upload again." // eslint-disable-line @stylistic/max-len
             description="Upload dialog: the size check after sending failed"
             id="gui.uploadProgress.cause.check"
+        />
+    ),
+    firmware: (
+        <FormattedMessage
+            defaultMessage="This program's C++ needs a newer firmware than the board has, so nothing was sent. Update the board's firmware, then upload again." // eslint-disable-line @stylistic/max-len
+            description="Upload dialog: a native module (MakeCode C++) needs a newer firmware of the same kind"
+            id="gui.uploadProgress.cause.firmware"
         />
     ),
     other: (
@@ -638,7 +646,7 @@ const UploadStep = props => {
 UploadStep.propTypes = {
     abortEnabled: PropTypes.bool,
     autoCloseCount: PropTypes.number,
-    cause: PropTypes.oneOf(['check', 'noAnswer', 'portLost', 'full', 'other', 'notWritten', 'partial']),
+    cause: PropTypes.oneOf(['check', 'firmware', 'noAnswer', 'portLost', 'full', 'other', 'notWritten', 'partial']),
     log: PropTypes.string.isRequired,
     phase: PropTypes.oneOf(['uploading', 'success', 'error', 'timeout', 'aborted']).isRequired,
     result: PropTypes.shape({bytes: PropTypes.number, seconds: PropTypes.number}),
