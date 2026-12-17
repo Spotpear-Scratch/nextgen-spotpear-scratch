@@ -971,6 +971,7 @@ class WebSerialLinkSocket {
     async _uploadProgram (source, drivers = [], sprites = [], sounds = []) {
         const {uploadProgram} = deviceLink();
         const flat = this._flat();
+        this._checkNativeModules(drivers);
         if (flat) {
             // Assets go to /assets, which a filesystem without folders does not have (drivers go next to main.py).
             const extras = [[sprites, 'sprite costumes'], [sounds, 'sounds']]
@@ -1019,11 +1020,32 @@ class WebSerialLinkSocket {
     }
 
     /**
+     * Refuse native modules the board's firmware cannot load: they are linked against the function table of the
+     * SpotPear micro:bit firmware, whose banner says `SpotPear ABI <n>`; any other firmware would crash on them.
+     * @param {Array.<{path: string, abi: ?number}>} drivers - the modules to upload.
+     * @throws {Error} when a module needs another firmware than the board's
+     */
+    _checkNativeModules (drivers) {
+        const natives = drivers.filter(driver => driver.bytes && driver.abi);
+        if (!natives.length) return;
+        const machine = (this._compatibility && this._compatibility.machine) || '';
+        const match = /SpotPear ABI (\d+)/.exec(machine);
+        const abi = match ? parseInt(match[1], 10) : null;
+        const wrong = natives.filter(driver => driver.abi !== abi);
+        if (!wrong.length) return;
+        const names = wrong.map(driver => driver.path.slice(driver.path.lastIndexOf('/') + 1)).join(', ');
+        throw new Error(`${names} need${wrong.length === 1 ? 's' : ''} the SpotPear micro:bit firmware ` +
+            `(V2, SpotPear ABI ${wrong[0].abi}), but this board says "${machine || 'nothing'}". Install that ` +
+            'firmware from the board information (i) button, or remove the blocks that use C++.');
+    }
+
+    /**
      * Write the pack driver modules a program imports to `/lib/`, skipping the ones the board already has with
      * the same content (one read per driver instead of a hash sidecar: drivers are a few KB). A board without
      * folders (the micro:bit) gets them next to main.py, `<module>.py`, where its MicroPython finds them too;
-     * they are written in place by the program upload's writer, which removes a driver that is not whole.
-     * @param {Array.<{path: string, text: string, pack?: string}>} drivers - the modules.
+     * they are written in place by the program upload's writer, which removes a driver that is not whole. A
+     * native module (`bytes`, a MakeCode extension's C++) is written the same way.
+     * @param {Array.<{path: string, text: ?string, bytes: ?Uint8Array, pack?: string}>} drivers - the modules.
      * @param {AbortSignal} abortSignal - the upload's abort signal.
      * @param {boolean} flat - the board's filesystem has no folders.
      */
@@ -1035,7 +1057,7 @@ class WebSerialLinkSocket {
         for (const driver of drivers) {
             if (abortSignal.aborted) return;
             const path = flat ? driver.path.slice(driver.path.lastIndexOf('/') + 1) : driver.path;
-            const wanted = new TextEncoder().encode(driver.text);
+            const wanted = driver.bytes ? Uint8Array.from(driver.bytes) : new TextEncoder().encode(driver.text);
             let existing = null;
             try {
                 existing = await files.read(path);

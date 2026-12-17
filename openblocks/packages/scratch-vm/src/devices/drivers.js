@@ -2,7 +2,9 @@
  * OpenBlock / SpotPear: the driver modules a program needs (TODO 41). A pack may ship a MicroPython `driver`
  * (`ledstrip.py`); when a program imports that module, the driver is uploaded to `/lib/<module>.py` before
  * `main.py` (the serial link skips the write when the board already has the same content). A board without
- * folders (the micro:bit) gets it next to `main.py` as `<module>.py`.
+ * folders (the micro:bit) gets it next to `main.py` as `<module>.py`. The native modules a driver imports (built
+ * from a MakeCode extension's C++, `<module>.mpy`) go with it: the driver imports them where it calls them, so the
+ * program's own imports do not name them.
  */
 
 /**
@@ -25,18 +27,25 @@ const programImports = (code, module) => {
  * @param {Runtime} runtime - the runtime (its pack registry)
  * @param {string} boardId - the board the program targets
  * @param {string} code - the program
- * @returns {Array.<{path: string, module: string, pack: string, text: string}>} in registration order
+ * @returns {Array.<{path: string, module: string, pack: string, text: ?string, bytes: ?Uint8Array, abi: ?number}>}
+ * in registration order, each driver followed by its native modules (`bytes`, and the firmware `abi` they need)
  */
 const driversForProgram = (runtime, boardId, code) => {
     if (!runtime || !runtime.packs) return [];
     return runtime.packs.forBoard(boardId)
         .filter(entry => entry.driver && entry.driverModule && programImports(code, entry.driverModule))
-        .map(entry => ({
+        .flatMap(entry => [{
             path: `/lib/${entry.driverModule}.py`,
             module: entry.driverModule,
             pack: entry.id,
             text: entry.driver
-        }));
+        }].concat((entry.natives || []).map(native => ({
+            path: `/lib/${native.module}.mpy`,
+            module: native.module,
+            pack: entry.id,
+            bytes: native.mpy,
+            abi: native.abi
+        }))));
 };
 
 module.exports = {driversForProgram, programImports};

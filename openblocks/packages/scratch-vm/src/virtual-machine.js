@@ -391,9 +391,11 @@ class VirtualMachine extends EventEmitter {
      * Upload the realtime firmware to the device's connected peripheral.
      * @param {string} extensionId - the id of the device.
      * @param {?object} [files] - images the user chose (file name -> bytes); OpenBlock / SpotPear flash fallback
+     * @param {?object} [firmware] - another firmware of the board's manifest to install (OpenBlock / SpotPear: an
+     * entry of `firmware.alternatives`, the SpotPear micro:bit firmware), instead of its own
      */
-    uploadFirmwareToPeripheral (extensionId, files = null) {
-        this.runtime.uploadFirmwareToPeripheral(extensionId, files);
+    uploadFirmwareToPeripheral (extensionId, files = null, firmware = null) {
+        this.runtime.uploadFirmwareToPeripheral(extensionId, files, firmware);
     }
 
     /**

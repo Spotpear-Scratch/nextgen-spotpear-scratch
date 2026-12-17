@@ -197,6 +197,19 @@
     color: hsla(225, 15%, 40%, 1);
 }
 
+/* OpenBlock / SpotPear: installs the SpotPear micro:bit firmware from the board information */
+.board-info-action {
+    display: block;
+    margin-top: 0.5rem;
+    padding: 0.35rem 0.75rem;
+    border: none;
+    border-radius: 0.25rem;
+    background: $motion-primary;
+    color: $ui-white;
+    font-weight: 600;
+    cursor: pointer;
+}
+
 /* OpenBlock / SpotPear: the reminder in a browser that cannot reach boards (TODO 24). */
 .browser-reminder {
     display: inline-flex;

@@ -1,0 +1,67 @@
+@import "../../css/colors.css";
+@import "../../css/units.css";
+
+/* OpenBlock / SpotPear: the report of a MakeCode import, inside the add-pack dialog */
+.report {
+    max-height: 50vh;
+    overflow: auto;
+    margin-top: .75rem;
+    font-size: .8rem;
+}
+
+.heading {
+    font-weight: bold;
+    font-size: .95rem;
+}
+
+.draft {
+    margin: .5rem 0;
+    padding: .5rem .75rem;
+    border-radius: $form-radius;
+    background: #fff4d6;
+    font-size: .8rem;
+}
+
+.counts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem 1rem;
+    margin: .5rem 0;
+    padding: 0;
+    list-style: none;
+    font-weight: bold;
+}
+
+.subheading {
+    margin-top: .75rem;
+    font-weight: bold;
+}
+
+.list {
+    margin: .25rem 0 0;
+    padding-left: 1.25rem;
+    overflow-wrap: anywhere;
+}
+
+.requests {
+    margin: .75rem 0 0;
+    font-size: .8rem;
+    opacity: .7;
+}
+
+.native-built, .native-needed, .native-how {
+    margin: .25rem 0;
+    font-size: inherit;
+}
+
+.native-needed {
+    padding: .25rem .5rem;
+    border-radius: $form-radius;
+    background: #fff4d6;
+}
+
+.native-missing, .native-blocks {
+    margin: .25rem 0 0;
+    font-size: inherit;
+    opacity: .8;
+}

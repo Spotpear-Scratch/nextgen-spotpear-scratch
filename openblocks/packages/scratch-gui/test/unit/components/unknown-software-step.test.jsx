@@ -82,6 +82,24 @@ describe('the other-software step', () => {
         expect(onFlash).toHaveBeenCalled();
     });
 
+    test('the SpotPear micro:bit firmware is offered next to MicroPython when the manifest has it', () => {
+        const onFlashSpotpear = jest.fn();
+        step(NO_ANSWER, true, 'en', {stock: true, spotpearFirmware: {version: 'abi1'}, onFlashSpotpear});
+        expect(screen.getByTestId('connect-flash').textContent).toBe('Install MicroPython');
+        expect(screen.getByTestId('connect-flash-spotpear').textContent).toBe('Install SpotPear micro:bit firmware');
+        expect(screen.getByTestId('connect-spotpear-firmware-hint').textContent).toBe('Or install the SpotPear ' +
+            'micro:bit firmware abi1: the same MicroPython, and it also loads MakeCode extensions with C++. For ' +
+            'the micro:bit V2 only.');
+        fireEvent.click(screen.getByTestId('connect-flash-spotpear'));
+        expect(onFlashSpotpear).toHaveBeenCalled();
+    });
+
+    test('without it, only MicroPython', () => {
+        step(NO_ANSWER, true, 'en', {stock: true});
+        expect(screen.queryByTestId('connect-flash-spotpear')).toBeNull();
+        expect(screen.queryByTestId('connect-spotpear-firmware-hint')).toBeNull();
+    });
+
     test('another board answers where that one is selected: nothing is installed over it', () => {
         step(NOT_A_MICROBIT, true, 'en', {stock: true});
         expect(screen.getByTestId('version-verdict').textContent).toMatch(/which is not a BBC micro:bit\. Choose/);

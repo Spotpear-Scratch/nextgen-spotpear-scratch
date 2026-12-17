@@ -1,0 +1,189 @@
+/**
+ * OpenBlock / SpotPear: a MakeCode extension on GitHub as a draft pack (the importer itself is tested in
+ * spotpear-makecode-import; here: the URL test, the checks before a draft is offered, the record and the card).
+ */
+import fs from 'fs';
+import path from 'path';
+import {validateBlocks, validatePack} from '@spotpear/boards';
+
+import {MAKECODE_SOURCE, importMakeCodeExtension, isMakeCodeUrl} from '../../../src/lib/packs/makecode-import';
+import {buildPackCatalogue} from '../../../src/lib/packs/catalogue';
+
+const FIXTURES = path.join(__dirname, '../../../../spotpear-makecode-import/test/fixtures');
+
+/**
+ * A fetch serving a fixture folder as raw.githubusercontent.com does.
+ * @param {string} repo - `owner/repo`
+ * @param {string} dir - the folder under the importer's test fixtures
+ * @returns {function(string): Promise<object>} the fetch
+ */
+const fakeGitHub = (repo, dir) => jest.fn(url => {
+    const prefix = `https://raw.githubusercontent.com/${repo}/HEAD/`;
+    const file = url.startsWith(prefix) ?
+        path.join(FIXTURES, dir, decodeURIComponent(url.slice(prefix.length))) :
+        null;
+    if (!file || !fs.existsSync(file)) {
+        return Promise.resolve({ok: false, status: 404, headers: {get: () => null}, text: () => Promise.resolve('')});
+    }
+    const body = fs.readFileSync(file, 'utf8');
+    return Promise.resolve({ok: true, status: 200, headers: {get: () => null}, text: () => Promise.resolve(body)});
+});
+
+describe('isMakeCodeUrl', () => {
+    test('GitHub repositories are MakeCode extensions; pack and index URLs are not', () => {
+        expect(isMakeCodeUrl('https://github.com/siyeenove/pxt_pybit')).toBe(true);
+        expect(isMakeCodeUrl(' github.com/siyeenove/pxt_pybit/tree/v1.0.2 ')).toBe(true);
+        expect(isMakeCodeUrl('github:siyeenove/pxt_pybit')).toBe(true);
+        expect(isMakeCodeUrl('https://github.com/siyeenove')).toBe(false);
+        expect(isMakeCodeUrl('https://packs.example.org/index.json')).toBe(false);
+        expect(isMakeCodeUrl('packs/index.json')).toBe(false);
+        expect(isMakeCodeUrl('static/packs/example-led-strip/pack.json')).toBe(false);
+    });
+});
+
+describe('importMakeCodeExtension', () => {
+    test('a draft record with source makecode that passes the pack checks', async () => {
+        const fetch = fakeGitHub('siyeenove/pxt_pybit', 'siyeenove_pxt_pybit');
+        const {record, report, fetched} = await importMakeCodeExtension('https://github.com/siyeenove/pxt_pybit',
+            {fetch});
+        expect(record).toMatchObject({
+            id: 'makecode-pxt-pybit',
+            source: MAKECODE_SOURCE,
+            url: 'https://github.com/siyeenove/pxt_pybit',
+            icon: null
+        });
+        expect(validatePack(record.pack).ok).toBe(true);
+        expect(validateBlocks(record.blocks).ok).toBe(true);
+        expect(record.driver).toMatch(/^# mc_pybit: MicroPython translation/);
+        expect(record.hash).toMatch(/^([0-9a-f]{64}|fnv1a64-[0-9a-f]{16})$/);
+        expect(record.locales['zh-cn']).toBeDefined();
+        expect(report.blockCount).toBe(26);
+        expect(report.native[0].module).toBe('pybit_infrared.ir_code');
+        expect(fetched.requests).toEqual({raw: 6, api: 0});
+    });
+
+    test('GitHub and import failures are PackLoadErrors with the reason', async () => {
+        const fetch = fakeGitHub('a/b', 'nowhere');
+        await expect(importMakeCodeExtension('https://github.com/a/b', {fetch})).rejects.toMatchObject({
+            name: 'PackLoadError',
+            message: expect.stringContaining('No pxt.json in a/b')
+        });
+    });
+});
+
+describe('importMakeCodeExtension with C++', () => {
+    const url = 'https://github.com/siyeenove/pxt_pybit';
+    const board = {id: 'bbc-microbit', variant: 'v2', manifest: {firmware: {}}, baseUrl: 'static/boards/bbc-microbit/'};
+
+    test('on a micro:bit V2 with the SpotPear firmware the native modules are built and go into the record', async () => {
+        const fetch = fakeGitHub('siyeenove/pxt_pybit', 'siyeenove_pxt_pybit');
+        const mpy = new Uint8Array([77, 6, 0x2b, 31]);
+        const buildNative = jest.fn(() => Promise.resolve([
+            {module: 'pybit_infrared', abi: 1, mpy, size: 4, functions: ['ir_code', 'read_pulse_in'], missing: []}
+        ]));
+        const onProgress = jest.fn();
+        const {record, native} = await importMakeCodeExtension(url,
+            {fetch, board, target: {state: 'ready', abi: 1}, buildNative, onProgress});
+        const args = buildNative.mock.calls[0][0];
+        expect(args.abi).toBe(1);
+        expect(args.board).toBe(board);
+        expect(args.onProgress).toBe(onProgress);
+        expect(Object.keys(args.files)).toContain('IR.cpp');
+        expect(args.report.nativeModules).toEqual([{module: 'pybit_infrared', functions: ['ir_code']}]);
+        expect(native).toMatchObject({state: 'built', abi: 1, error: null});
+        expect(record.natives).toEqual([{module: 'pybit_infrared', abi: 1, mpy}]);
+        expect(record.nativeBlocks).toEqual([]);
+    });
+
+    test.each([
+        ['official', 'a micro:bit V2 on another firmware'],
+        ['unknown', 'no micro:bit seen yet'],
+        ['v1', 'a micro:bit V1'],
+        ['not-microbit', 'another board']
+    ])('%s (%s): nothing is built, the report says why', async state => {
+        const fetch = fakeGitHub('siyeenove/pxt_pybit', 'siyeenove_pxt_pybit');
+        const buildNative = jest.fn();
+        const {record, native} = await importMakeCodeExtension(url,
+            {fetch, board, target: {state, abi: null}, buildNative});
+        expect(buildNative).not.toHaveBeenCalled();
+        expect(native).toEqual({
+            state,
+            abi: null,
+            modules: [{module: 'pybit_infrared', functions: ['ir_code']}],
+            error: null
+        });
+        expect(record.natives).toEqual([]);
+    });
+
+    test('a build that fails keeps the draft, without native modules, and says why', async () => {
+        const fetch = fakeGitHub('siyeenove/pxt_pybit', 'siyeenove_pxt_pybit');
+        const failure = Object.assign(new Error('static/toolchain/clang/t/clang.wasm.gz is not on this site.'),
+            {code: 'missing'});
+        const {record, native} = await importMakeCodeExtension(url,
+            {fetch, board, target: {state: 'ready', abi: 1}, buildNative: () => Promise.reject(failure)});
+        expect(native).toMatchObject({state: 'failed', code: 'missing', error: failure.message});
+        expect(record.natives).toEqual([]);
+        expect(record.id).toBe('makecode-pxt-pybit');
+    });
+
+    test('a module that does not link says which module and why', async () => {
+        const fetch = fakeGitHub('siyeenove/pxt_pybit', 'siyeenove_pxt_pybit');
+        const buildNative = () => Promise.resolve([
+            {module: 'pybit_infrared', error: 'bridge.o: undefined symbol: f'}
+        ]);
+        const {record, native} = await importMakeCodeExtension(url,
+            {fetch, board, target: {state: 'ready', abi: 1}, buildNative});
+        expect(native).toMatchObject({state: 'failed', error: 'pybit_infrared: bridge.o: undefined symbol: f'});
+        expect(record.natives).toEqual([]);
+    });
+
+    test('an extension without C++ has no C++ part', async () => {
+        const fetch = fakeGitHub('pisupply/pxt-tinker-kit', 'pisupply_pxt-tinker-kit');
+        const buildNative = jest.fn();
+        const {native, record} = await importMakeCodeExtension('https://github.com/pisupply/pxt-tinker-kit',
+            {fetch, target: {state: 'ready', abi: 1}, buildNative});
+        expect(native).toBeNull();
+        expect(buildNative).not.toHaveBeenCalled();
+        expect(record.natives).toEqual([]);
+    });
+});
+
+describe('catalogue', () => {
+    test('a draft whose blocks run C++ says whether it was built', () => {
+        const pack = id => ({packVersion: 2, id, name: id, boards: ['*'], blocks: 'blocks.json'});
+        const packs = [
+            {
+                id: 'built',
+                source: MAKECODE_SOURCE,
+                pack: pack('built'),
+                nativeBlocks: ['a'],
+                natives: [{module: 'm', abi: 1, mpy: new Uint8Array(1)}]
+            },
+            {id: 'not-built', source: MAKECODE_SOURCE, pack: pack('not-built'), nativeBlocks: ['a'], natives: []},
+            {id: 'no-cpp', source: MAKECODE_SOURCE, pack: pack('no-cpp'), nativeBlocks: [], natives: []}
+        ];
+        const vm = {runtime: {getDevice: () => ({deviceId: null}), packs: {list: () => packs}}};
+        const cards = buildPackCatalogue(vm).filter(card => card.source !== 'bundled');
+        expect(cards.map(card => [card.id, card.native])).toEqual([
+            ['built', {built: true, abi: 1}],
+            ['not-built', {built: false, abi: null}],
+            ['no-cpp', null]
+        ]);
+    });
+
+    test('a pack imported from MakeCode is a draft card; other packs are not', () => {
+        const pack = id => ({packVersion: 2, id, name: id, boards: ['*'], blocks: 'blocks.json'});
+        const packs = [
+            {id: 'makecode-x', source: MAKECODE_SOURCE, pack: pack('makecode-x')},
+            {id: 'from-url', source: 'url', pack: pack('from-url')}
+        ];
+        const vm = {
+            runtime: {
+                getDevice: () => ({deviceId: null}),
+                packs: {list: () => packs}
+            }
+        };
+        const cards = buildPackCatalogue(vm).filter(card => card.source !== 'bundled');
+        expect(cards.map(card => [card.id, card.draft])).toEqual([['makecode-x', true], ['from-url', false]]);
+    });
+});

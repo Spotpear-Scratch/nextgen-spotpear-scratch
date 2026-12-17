@@ -2033,11 +2033,12 @@ class Runtime extends EventEmitter {
      * Upload the realtime firmware to the device's connected peripheral.
      * @param {string} extensionId - the id of the device.
      * @param {?object} [files] - images the user chose (file name -> bytes); OpenBlock / SpotPear flash fallback
+     * @param {?object} [firmware] - another firmware of the board's manifest to install (`firmware.alternatives`)
      */
-    uploadFirmwareToPeripheral (extensionId, files = null) {
+    uploadFirmwareToPeripheral (extensionId, files = null, firmware = null) {
         extensionId = this.analysisRealDeviceId(extensionId);
         if (this.peripheralExtensions[extensionId]) {
-            this.peripheralExtensions[extensionId].uploadFirmware(files);
+            this.peripheralExtensions[extensionId].uploadFirmware(files, firmware);
         }
     }
 

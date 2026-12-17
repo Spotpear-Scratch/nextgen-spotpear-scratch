@@ -16,6 +16,7 @@ import {OUTCOMES, flashPercentOf, flashStageOf, outcomeFor, versionColumns, vers
 import {announceConnected, connectedToastDetail} from '../lib/spotpear-toast';
 import {buildDeviceCatalogue} from '../lib/boards/catalogue';
 import {checkChosenFiles, imageName, releaseUrl, universalFile} from '../lib/firmware-fallback';
+import {alternativeDescriptor, spotpearFirmwareOf} from '../lib/boards/alternative-firmware';
 import {canReachBoards} from '../lib/spotpear-browser';
 import {
     CONNECT_BY, forgetChoice, needsCable, offersTransportChoice, rememberChoice, rememberedChoice, transportFor,
@@ -50,6 +51,7 @@ class ConnectionModal extends React.Component {
             'handleOtherWay',
             'handleFirmwareFilesBack',
             'handleFlash',
+            'handleFlashSpotpear',
             'handleFlashFiles',
             'handleFlashError',
             'handleFlashStdout',
@@ -324,6 +326,16 @@ class ConnectionModal extends React.Component {
         this.verdictSeen = false;
         this.setState({phase: PHASES.flashing, flashLines: [], flashPercent: 0, flashStage: 0});
         this.props.vm.uploadFirmwareToPeripheral(this.state.peripheralExtensionId);
+    }
+    /** The SpotPear micro:bit firmware instead of the board's own (`firmware.alternatives`), the same way. */
+    handleFlashSpotpear () {
+        const board = this.selectedBoard();
+        const alternative = spotpearFirmwareOf(board);
+        if (!alternative) return;
+        this.verdictSeen = false;
+        this.setState({phase: PHASES.flashing, flashLines: [], flashPercent: 0, flashStage: 0});
+        this.props.vm.uploadFirmwareToPeripheral(this.state.peripheralExtensionId, null,
+            alternativeDescriptor(board, alternative));
     }
     /**
      * The flash fallback: check the firmware files the user chose (the file input's change) against the manifest.
@@ -606,6 +618,8 @@ class ConnectionModal extends React.Component {
                     switchingTo={this.state.switching ? this.state.switching.target.name : null}
                     versionVerdict={versionVerdict(compatibility)}
                     onFlash={this.handleFlash}
+                    spotpearFirmware={spotpearFirmwareOf(board)}
+                    onFlashSpotpear={this.handleFlashSpotpear}
                     onOk={this.handleOk}
                     onSaveProject={downloadProject}
                     onSwitchBoard={this.handleSwitchBoard}

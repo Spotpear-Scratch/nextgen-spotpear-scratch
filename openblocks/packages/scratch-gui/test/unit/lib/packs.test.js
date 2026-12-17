@@ -163,7 +163,7 @@ describe('loader', () => {
         const record = {id: 'p', pack: {id: 'p'}, blocks: {}, baseUrl: 'b/', url: 'u', hash: 'h', source: 'url', icon: null, driver: 'x'};
         expect(registerPackInVM(vm, record)).toBe(true);
         expect(vm.addBlockPack).toHaveBeenCalledWith({id: 'p'}, {}, {
-            baseUrl: 'b/', url: 'u', hash: 'h', source: 'url', icon: null, driver: 'x'
+            baseUrl: 'b/', url: 'u', hash: 'h', source: 'url', icon: null, driver: 'x', natives: [], nativeBlocks: []
         });
         expect(registerPackInVM(fakeVm([{id: 'p'}]), record)).toBe(false);
     });

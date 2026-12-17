@@ -1116,6 +1116,45 @@ test('sprites and sounds cannot go to a board without folders: the upload says w
     t.end();
 });
 
+test('a micro:bit on the SpotPear firmware gets the native modules of a driver as binary files', async t => {
+    const rig = await discoverMicrobit({machine: 'micro:bit with nRF52833 (SpotPear ABI 1)'});
+    const program = 'import mc_pybit\nmc_pybit.ir_value()\n';
+    // every byte value, as an .mpy has
+    const mpy = Uint8Array.from({length: 300}, (_, i) => (i * 7) % 256);
+    const drivers = [
+        {path: '/lib/mc_pybit.py', module: 'mc_pybit', pack: 'makecode-pxt-pybit', text: 'x = 1\n'},
+        {path: '/lib/pybit_infrared.mpy', module: 'pybit_infrared', pack: 'makecode-pxt-pybit', bytes: mpy, abi: 1}
+    ];
+    let {done, stdout} = await uploadTo(rig, program, {drivers});
+    t.equal(done.method, 'uploadSuccess');
+    t.same(Array.from(rig.port.board.readFile('/pybit_infrared.mpy')), Array.from(mpy), 'the .mpy landed whole');
+    t.match(stdout, /Uploading driver pybit_infrared.mpy \(300 bytes\)/);
+
+    ({done, stdout} = await uploadTo(rig, program, {drivers}));
+    t.equal(done.method, 'uploadSuccess');
+    t.match(stdout, /Driver pybit_infrared.mpy is up to date/);
+    rig.socket.close();
+    t.end();
+});
+
+test('native modules are refused on a micro:bit without the SpotPear firmware they were built for', async t => {
+    const rig = await discoverMicrobit();
+    const drivers = [{path: '/lib/pybit_infrared.mpy', bytes: new Uint8Array([77, 6]), abi: 1}];
+    const {done} = await uploadTo(rig, 'import mc_pybit\n', {drivers});
+    t.equal(done.method, 'uploadError');
+    t.match(done.params.message, new RegExp('^pybit_infrared\\.mpy needs the SpotPear micro:bit firmware ' +
+        '\\(V2, SpotPear ABI 1\\), but this board says "micro:bit with nRF52833"'));
+    t.notOk(rig.port.board.exists('/pybit_infrared.mpy'), 'nothing was sent');
+    t.equal(rig.port.board.readText('/main.py'), 'print("old")\n', 'the program on the board is untouched');
+    rig.socket.close();
+
+    const other = await discoverMicrobit({machine: 'micro:bit with nRF52833 (SpotPear ABI 2)'});
+    const result = await uploadTo(other, 'import mc_pybit\n', {drivers});
+    t.match(result.done.params.message, /SpotPear ABI 1\), but this board says .*SpotPear ABI 2/);
+    other.socket.close();
+    t.end();
+});
+
 test('the file manager lists and reads a micro:bit\'s files', async t => {
     const rig = await discoverMicrobit();
     t.same(await rig.request('fsList', {path: '/'}), [{name: 'main.py', size: 13, isDir: false}]);

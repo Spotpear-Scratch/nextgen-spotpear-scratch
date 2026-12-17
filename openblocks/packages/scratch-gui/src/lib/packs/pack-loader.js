@@ -168,7 +168,9 @@ const registerPackInVM = (vm, record) => {
         hash: record.hash,
         source: record.source,
         icon: record.icon,
-        driver: record.driver
+        driver: record.driver,
+        natives: record.natives || [],
+        nativeBlocks: record.nativeBlocks || []
     });
     return true;
 };

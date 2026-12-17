@@ -109,6 +109,39 @@
     font-weight: bold;
 }
 
+.draft-badge {
+    align-self: center;
+    margin-top: .5rem;
+    padding: .15rem .6rem;
+    border-radius: 1rem;
+    background: #fff4d6;
+    border: 1px solid #e0b84a;
+    color: #6b4f00;
+    font-size: .75rem;
+    font-weight: bold;
+}
+
+.native-badge, .native-needed-badge {
+    align-self: center;
+    margin-top: .25rem;
+    padding: .15rem .6rem;
+    border-radius: 1rem;
+    font-size: .75rem;
+    font-weight: bold;
+}
+
+.native-badge {
+    background: #e3f4ea;
+    border: 1px solid #5fb07c;
+    color: #1f5a33;
+}
+
+.native-needed-badge {
+    background: #fde8e6;
+    border: 1px solid #d9776c;
+    color: #7a2219;
+}
+
 .badge-ok {
     color: #0b8a3c;
 }

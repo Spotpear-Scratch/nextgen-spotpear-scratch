@@ -19,8 +19,8 @@ const OFFLINE_REASON = {kind: 'api', text: 'not verified: connect a board to che
  * nothing is verified, so every known block is "?" whatever the static check against the manifest said. One
  * thing is known without a board: a block the chosen version of the board cannot run (the micro:bit V1 has no
  * microphone) stays "✗", for the person said which version they have, and so does a block of another board (left
- * behind by a change of board). The report itself is left alone; it still
- * feeds the upload gate and the pack library.
+ * behind by a change of board) and a block whose C++ was not built (an imported MakeCode extension). The report
+ * itself is left alone; it still feeds the upload gate and the pack library.
  * @param {?object} report - the last report
  * @returns {?object} a copy with those block states set to unknown, or the report when it knows no block
  */
@@ -28,7 +28,7 @@ const offlineReport = report => {
     if (!report || !report.blocks) return report;
     const blocks = {};
     Object.entries(report.blocks).forEach(([opcode, block]) => {
-        if ((block.reasons || []).some(reason => reason.kind === 'variant' || reason.kind === 'board')) {
+        if ((block.reasons || []).some(reason => ['variant', 'board', 'firmware'].includes(reason.kind))) {
             blocks[opcode] = block;
             return;
         }

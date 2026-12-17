@@ -58,4 +58,87 @@ describe('the board information popover', () => {
         fireEvent.click(getByTestId('board-info-button'));
         expect(queryByTestId('board-info-popover')).toBeNull();
     });
+
+    test('a micro:bit V2 on the official firmware is offered the SpotPear micro:bit firmware', () => {
+        const alternative = {
+            id: 'spotpear',
+            name: 'SpotPear micro:bit firmware',
+            version: 'abi1',
+            abi: 1,
+            release: 'fw-bbc-microbit-abi1',
+            requires: ['v2'],
+            images: [{name: 'v2', url: 'firmware/abi1/spotpear.hex', usbBoardIds: ['9903']}]
+        };
+        const board = {
+            id: 'bbc-microbit',
+            baseUrl: 'static/boards/bbc-microbit/',
+            manifest: {
+                id: 'bbc-microbit',
+                name: 'BBC micro:bit',
+                connection: {transport: 'serial'},
+                firmware: {
+                    version: '1.1.1_2.1.2',
+                    flasher: 'daplink',
+                    release: 'fw-bbc-microbit-1.1.1_2.1.2',
+                    images: [{name: 'v2', url: 'firmware/1.1.1_2.1.2/v2.hex', usbBoardIds: ['9903']}],
+                    alternatives: [alternative]
+                }
+            }
+        };
+        const microbit = machine => {
+            const vm = fakeVm({
+                state: 'compatible',
+                reason: `${machine}, MicroPython 2.1.2.`,
+                machine,
+                boardId: 'bbc-microbit',
+                features: []
+            });
+            vm.runtime.boards = {get: () => board};
+            vm.uploadFirmwareToPeripheral = jest.fn();
+            return vm;
+        };
+        const vm = microbit('micro:bit with nRF52833');
+        const onOpenUploadProgress = jest.fn();
+        const onSetRealtimeConnection = jest.fn();
+        const {getByTestId, container, unmount} = renderWithIntl(<BoardInfoPopoverBase
+            deviceId="bbc-microbit"
+            intl={intl}
+            peripheralName="micro:bit with nRF52833"
+            vm={vm}
+            onOpenUploadProgress={onOpenUploadProgress}
+            onSetRealtimeConnection={onSetRealtimeConnection}
+        />);
+        fireEvent.click(getByTestId('board-info-button'));
+        const section = container.querySelector('[data-spotpear-firmware]');
+        expect(section.getAttribute('data-spotpear-firmware')).toBe('offer');
+        expect(section.textContent).toContain('also loads MakeCode extensions with C++. For the micro:bit V2 only.');
+        fireEvent.click(getByTestId('install-spotpear-firmware'));
+        const [deviceId, files, descriptor] = vm.uploadFirmwareToPeripheral.mock.calls[0];
+        expect([deviceId, files]).toEqual(['bbc-microbit', null]);
+        expect(descriptor.images.map(image => image.url)).toEqual(['static/boards/bbc-microbit/firmware/abi1/spotpear.hex']);
+        expect(onSetRealtimeConnection).toHaveBeenCalledWith(false);
+        expect(onOpenUploadProgress).toHaveBeenCalled();
+        unmount();
+
+        const installed = renderWithIntl(<BoardInfoPopoverBase
+            deviceId="bbc-microbit"
+            intl={intl}
+            peripheralName="micro:bit"
+            vm={microbit('micro:bit with nRF52833 (SpotPear ABI 1)')}
+        />);
+        fireEvent.click(installed.getByTestId('board-info-button'));
+        expect(installed.container.querySelector('[data-spotpear-firmware]').textContent)
+            .toContain('runs the SpotPear micro:bit firmware (SpotPear ABI 1)');
+        expect(installed.queryByTestId('install-spotpear-firmware')).toBeNull();
+        installed.unmount();
+
+        const v1 = renderWithIntl(<BoardInfoPopoverBase
+            deviceId="bbc-microbit"
+            intl={intl}
+            peripheralName="micro:bit"
+            vm={microbit('micro:bit with nRF51822')}
+        />);
+        fireEvent.click(v1.getByTestId('board-info-button'));
+        expect(v1.container.querySelector('[data-spotpear-firmware]')).toBeNull();
+    });
 });

@@ -27,7 +27,8 @@ class PackRegistry {
      * @param {object} blocks - the pack's blocks.json (parsed; includes allowed)
      * @param {object} [options] - `baseUrl` (the pack.json's location or folder), `url` (where it was added from),
      * `hash` (content hash computed by the loader), `source` (`bundled`, `url`, `project`), `icon` (svg text or
-     * data URL), `driver` (the driver's Python text)
+     * data URL), `driver` (the driver's Python text), `natives` (native modules the driver imports, built from a
+     * MakeCode extension's C++: `[{module, abi, mpy}]`), `nativeBlocks` (the opcodes that reach them)
      * @returns {object} the registry entry
      */
     add (pack, blocks, options = {}) {
@@ -47,6 +48,8 @@ class PackRegistry {
             icon: options.icon || null,
             driver: options.driver || null,
             driverModule: validPack.driver ? driverModuleName(validPack.driver) : null,
+            natives: options.natives || [],
+            nativeBlocks: options.nativeBlocks || [],
             placeholder: null,
             recorded: null,
             categoryIds: validBlocks.categories.map(category => category.id),
@@ -100,6 +103,8 @@ class PackRegistry {
             icon: null,
             driver: null,
             driverModule: null,
+            natives: [],
+            nativeBlocks: [],
             placeholder: {reason, tooltip},
             recorded: record,
             categoryIds: validBlocks.categories.map(category => category.id),
