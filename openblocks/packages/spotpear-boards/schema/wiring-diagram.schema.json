@@ -103,6 +103,41 @@
         }
       }
     },
+    "plugs": {
+      "type": "array",
+      "description": "Parts plugged into another part's socket (the micro:bit's edge connector in the Pybit's socket). The two headers are joined pin for pin by position, the first pin of one to the first of the other, as if each pair were a wire, and every check treats them so; a socket contact its part leaves unconnected (pin type nc) joins nothing. Two headers with different numbers of pins do not fit: the checker reports PLUG-MISMATCH. The plugged part is drawn in the socket without wires: it is turned (and flipped) so that its header runs the same way as the socket, the socket part's own turn and flip tried first, and moved so that the first pins of the two headers meet. The x, y, rotation and flip saved for it are replaced by these whenever the diagram is drawn; it moves with its socket. A part sits in one socket at most, a socket takes one part, and following the sockets from a part never leads back to it.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["part", "header", "into"],
+        "properties": {
+          "part": {
+            "$ref": "#/$defs/instanceId",
+            "description": "The instance that is plugged in (board)."
+          },
+          "header": {
+            "$ref": "#/$defs/headerId",
+            "description": "The id of its header that goes into the socket (edge)."
+          },
+          "into": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["part", "header"],
+            "description": "The socket.",
+            "properties": {
+              "part": {
+                "$ref": "#/$defs/instanceId",
+                "description": "The instance that has the socket, not the plugged part itself."
+              },
+              "header": {
+                "$ref": "#/$defs/headerId",
+                "description": "The id of the socket's header on that part (socket)."
+              }
+            }
+          }
+        }
+      }
+    },
     "unattached": {
       "type": "array",
       "description": "The parts' pins whose wire to the board could not move when the project's board was changed (docs/design-board-switch.md decision 5). The checker warns about each until it is wired again.",
@@ -148,6 +183,10 @@
     "instanceId": {
       "type": "string",
       "pattern": "^[A-Za-z0-9_-]+$"
+    },
+    "headerId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_+\\-.]+$"
     },
     "partId": {
       "type": "string",

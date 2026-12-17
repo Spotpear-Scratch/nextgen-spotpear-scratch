@@ -1,0 +1,14 @@
+{
+  "packVersion": 2,
+  "id": "pybit",
+  "name": "Pybit robot car",
+  "description": "Siyeenove's Pybit robot car for the micro:bit V2: wheels, headlights, NeoPixels, servos, line tracking, sonar and battery. Made from Siyeenove's MakeCode extension (MIT licence).",
+  "version": "1.0.0",
+  "icon": "icon.svg",
+  "boards": ["bbc-microbit"],
+  "requires": {
+    "features": ["i2c", "gpio"]
+  },
+  "driver": "pybit.py",
+  "blocks": "blocks.json"
+}

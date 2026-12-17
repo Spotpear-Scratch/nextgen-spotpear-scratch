@@ -31,6 +31,10 @@ differs, and warns where the choice matters.
 3. **Two new things on a version: `facts` and pin `remedy`.** `facts` are numbers with a unit known to the
    editor (`ram` and `flash` in bytes). A pin's `remedy` is a short text, translated like the rest of the
    manifest, that says how to free the pin.
+   As built: a version also says how it `looks` ("Gold touch logo on the front."), shown under its picture, and
+   may name what it is without in words: `lacks: [{label, without}]` gathers `without` entries under one label
+   ("Speaker, microphone and touch logo"), so the comparison shows one row in words instead of one per API name.
+
 4. **A kit is a file of its own**, `kits/<id>/kit.yaml` in `spotpear-boards`, with a JSON schema:
    - its name, description, vendor, icon and links, in the 7 languages;
    - the board, the versions of it the kit supports, and the one it recommends;
@@ -44,6 +48,16 @@ differs, and warns where the choice matters.
    pin for pin: the diagram records `plugs: [{part, header, into: {part, header}}]`, and the nets treat every
    pair of pins as a wire. Every existing check (shared pins, voltage, I2C addresses) applies unchanged. The
    board is drawn in the socket; no wires are drawn for the join.
+
+   As built (`src/wiring/plugs.ts` in the boards package). The headers are joined by position, so they must
+   have as many pins (else `PLUG-MISMATCH`, an error); a socket contact the car leaves unconnected is `nc` and
+   joins nothing, so the board's own use of P3 to P7, P10 and P11 is not reported as shared with the car. The
+   plugged part's place is derived, not kept: `placePlugged` turns it so its header runs the way the socket
+   does and puts the first pins on each other; the Wiring tab applies it when it draws and when it settles the
+   diagram, dragging the board drags the car, the socket's pads are not drawn under the board's, and removing
+   the car removes the plug. A change of board keeps a plug only when the new board has the same header with as
+   many pins. The car's 3V is `passive`: two `power-out` pins on one wire are refused, and the micro:bit's 3V
+   pad is one.
 7. **The version is asked, not detected, apart from the board's banner.** Choosing a kit asks once for each
    part with more than one allowed version, with the comparison table under the pictures. A board that says
    what it is on connect (the micro:bit's banner) sets its version as today. Detecting a part's version (the
@@ -51,6 +65,13 @@ differs, and warns where the choice matters.
 8. **The answer belongs to the person's hardware**, so it is remembered in the browser as today
    (`spotpear.boardVariants`). A project records the kit it was made from (`spotpearKit` in the project's
    metadata), so it reopens as the same kit.
+   As built: the GUI lists each bundled kit as a tile after its board (`lib/boards/kits.js` `withKitEntries`).
+   Choosing it selects the board, adds the kit's packs (remembered like packs added by hand), lays the kit out
+   on the Wiring tab (`kitDiagram`: what the diagram already has stays), records `spotpear.kit = {id}` in the
+   project (`vm.setKit`) and emits `KIT_CHOSEN`, which opens the version question with the kit's recommended
+   version in force. The ⓘ at the end of the V1 | V2 switch opens the same table, for the project's kit or for
+   the board alone.
+
 9. **The Pybit's blocks are a pack written by hand**, from Siyeenove's MIT-licensed MakeCode extension
    (`pxt_pybit`): its register map and its block wording, credited in the pack. The MakeCode importer
    (README.MakeCode.md) drafted it; the draft was reviewed and corrected block by block. What MicroPython

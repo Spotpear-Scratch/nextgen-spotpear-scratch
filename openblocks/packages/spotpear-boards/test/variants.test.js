@@ -471,10 +471,22 @@ describe('validateManifest: variants and pin functions', () => {
   })
 
   test('`without` names a module or one function of a module', () => {
-    expect(errorsOf((m) => (m.variants[1].without = ['microphone', 'microbit.set_volume']))).toEqual([])
-    expect(errorsOf((m) => (m.variants[1].without = ['a.b.c']))).toEqual([
-      'manifest.variants[1].without[0]: expected "module" or "module.function"',
+    expect(errorsOf((m) => (m.variants[1].without = ['microphone', 'microbit.set_volume']))).toEqual([
+      'manifest.variants[1].lacks[0].without[1]: "speaker" is not in the version\'s without',
+      'manifest.variants[1].lacks[0].without[2]: "pin_logo" is not in the version\'s without',
     ])
+    expect(
+      errorsOf((m) => {
+        m.variants[1].without = ['microphone', 'microbit.set_volume']
+        m.variants[1].lacks[0].without = ['microphone']
+      }),
+    ).toEqual([])
+    expect(
+      errorsOf((m) => {
+        m.variants[1].without = ['a.b.c']
+        delete m.variants[1].lacks
+      }),
+    ).toEqual(['manifest.variants[1].without[0]: expected "module" or "module.function"'])
   })
 
   test('a pin the board uses itself says so with true or false, and says what for', () => {
@@ -486,5 +498,47 @@ describe('validateManifest: variants and pin functions', () => {
   })
   test("a pin's function is a text", () => {
     expect(errorsOf((m) => (m.pins[0].function = 3))[0]).toMatch(/^manifest\.pins\[0\]\.function: /)
+  })
+
+  const schema = new Ajv2020({ strict: false, allErrors: true }).compile(
+    JSON.parse(fs.readFileSync(path.join(BOARDS_DIR, '../schema/manifest.schema.json'), 'utf8')),
+  )
+  const both = (change) => {
+    const manifest = clone(microbit.manifest)
+    change(manifest)
+    return [validateManifest(manifest).errors.map((e) => `${e.path}: ${e.message}`), schema(manifest)]
+  }
+  test("a version's facts are its memory in bytes, and it may say how it looks", () => {
+    expect(microbit.manifest.variants.map((v) => [v.id, v.facts])).toEqual([
+      ['v2', { ram: 131072, flash: 524288 }],
+      ['v1', { ram: 16384, flash: 262144 }],
+    ])
+    expect(microbit.manifest.variants.map((v) => v.looks)).toEqual([
+      'Gold touch logo on the front. Notches along the edge.',
+      'Plain gold edge. No gold logo on the front.',
+    ])
+    expect(both(() => {})).toEqual([[], true])
+    expect(both((m) => (m.variants[0].facts = { ram: 1 }))).toEqual([[], true])
+    expect(both((m) => (m.variants[0].facts = { cpu: 64 }))).toEqual([
+      ['manifest.variants[0].facts.cpu: unknown property (allowed: ram, flash)'],
+      false,
+    ])
+    expect(both((m) => (m.variants[0].facts = { ram: 1.5 }))).toEqual([
+      ['manifest.variants[0].facts.ram: expected an integer'],
+      false,
+    ])
+    expect(both((m) => (m.variants[0].looks = 3))).toEqual([['manifest.variants[0].looks: expected a string'], false])
+  })
+  test('every LED column says how to free it, on both versions', () => {
+    const remedy = 'Turn the LED display off with display.off() to use this pin.'
+    for (const id of ['v1', 'v2']) {
+      const pins = withVariant(microbit.manifest, id).pins
+      const columns = pins.filter((pin) => pin.function?.startsWith('LED Col'))
+      expect(columns.length, id).toBe(id === 'v1' ? 6 : 5)
+      for (const pin of pins)
+        expect([id, pin.name, pin.remedy]).toEqual([id, pin.name, columns.includes(pin) ? remedy : undefined])
+    }
+    expect(both((m) => (m.pins[0].remedy = 'Unplug it.'))).toEqual([[], true])
+    expect(both((m) => (m.pins[0].remedy = 1))).toEqual([['manifest.pins[0].remedy: expected a string'], false])
   })
 })

@@ -1,0 +1,55 @@
+# yaml-language-server: $schema=../../schema/kit.schema.json
+# The BBC micro:bit in Siyeenove's Pybit robot car (M1C0001): the micro:bit stands in the Pybit's socket, which
+# takes its whole edge connector, and the Pybit's blocks drive the wheels, lights and sensors through the
+# Pybit's helper chip and the micro:bit's pins (docs/design-kits.md).
+kit: 1
+id: microbit-pybit
+name: micro:bit Pybit robot car
+description: "Siyeenove's Pybit robot car with a BBC micro:bit: wheels, line sensors, lights and an IR receiver."
+vendor: Siyeenove
+icon: icon.svg
+learnMoreUrl: https://github.com/siyeenove/M1C0001
+board:
+  id: bbc-microbit
+  variants: [v2, v1]
+  recommended: v2
+parts:
+  - id: pybit
+    part: siyeenove-pybit
+    name: Pybit
+    plug: { header: socket, into: edge }
+packs: [pybit]
+notes:
+  v1: "The Pybit's blocks need a micro:bit V2: a V1 has too little memory to load them."
+# The kit in other languages. Machine-drafted on 2026-12-17 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'micro:bit Pybit Roboterauto'
+    description: 'Das Pybit-Roboterauto von Siyeenove mit einem BBC micro:bit: Räder, Liniensensoren, Lichter und ein IR-Empfänger.'
+    notes:
+      v1: 'Die Pybit-Blöcke brauchen einen micro:bit V2: Ein V1 hat zu wenig Speicher, um sie zu laden.'
+  es:
+    name: 'Coche robot Pybit con micro:bit'
+    description: 'El coche robot Pybit de Siyeenove con una BBC micro:bit: ruedas, sensores de línea, luces y un receptor de infrarrojos.'
+    notes:
+      v1: 'Los bloques de Pybit necesitan una micro:bit V2: una V1 no tiene memoria suficiente para cargarlos.'
+  ja:
+    name: 'micro:bit Pybit ロボットカー'
+    description: 'BBC micro:bitで動く、SiyeenoveのPybitロボットカー。車輪、ラインセンサー、ライト、赤外線受信機つき。'
+    notes:
+      v1: 'Pybit のブロックには micro:bit V2 が必要です。V1 はメモリーが足りず、読み込めません。'
+  ko:
+    name: 'micro:bit Pybit 로봇 자동차'
+    description: 'BBC micro:bit로 움직이는 Siyeenove의 Pybit 로봇 자동차: 바퀴, 라인 센서, 조명, 적외선 수신기.'
+    notes:
+      v1: 'Pybit 블록은 micro:bit V2가 필요합니다. V1은 메모리가 부족해 불러올 수 없습니다.'
+  zh-cn:
+    name: 'micro:bit Pybit 机器人小车'
+    description: '由 BBC micro:bit 驱动的 Siyeenove Pybit 机器人小车：车轮、巡线传感器、灯光和红外接收器。'
+    notes:
+      v1: 'Pybit 积木需要 micro:bit V2：V1 的内存不足，无法加载。'
+  zh-tw:
+    name: 'micro:bit Pybit 機器人小車'
+    description: '由 BBC micro:bit 驅動的 Siyeenove Pybit 機器人小車：車輪、循線感測器、燈光和紅外線接收器。'
+    notes:
+      v1: 'Pybit 積木需要 micro:bit V2：V1 的記憶體不足，無法載入。'

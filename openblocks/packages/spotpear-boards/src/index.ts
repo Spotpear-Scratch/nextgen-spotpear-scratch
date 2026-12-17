@@ -32,6 +32,36 @@ export {
   type SwitchSide,
 } from './board-switch'
 export { getBundledPack, loadBundledPacks } from './bundled-packs'
+export { getBundledKit, loadBundledKits } from './bundled-kits'
+export {
+  COMPARE_SENTENCES,
+  compareVariants,
+  formatBytes,
+  type CompareCell,
+  type CompareOptions,
+  type CompareRow,
+  type CompareStatus,
+  type KitPinUse,
+  type KitUses,
+  type VariantComparison,
+} from './compare-variants'
+export {
+  assertKit,
+  kitDiagram,
+  kitReferenceProblems,
+  kitUses,
+  KIT_VERSION,
+  localizeKit,
+  validateKit,
+  type BundledKit,
+  type KitBoard,
+  type KitCatalogue,
+  type KitDefinition,
+  type KitPackSource,
+  type KitPart,
+  type KitPlug,
+  type KitTexts,
+} from './kits'
 export {
   BADGE_FIELD,
   BADGE_SIZE,
@@ -198,6 +228,9 @@ export {
   type BoardMenuItem,
   type BoardPin,
   type BoardVariant,
+  VARIANT_FACTS,
+  type VariantFacts,
+  type VariantLack,
   type BoardProbe,
   type BoardProgramMode,
   type BoardPython,

@@ -1,0 +1,692 @@
+{
+  "categories": [
+    {
+      "id": "pybitCar",
+      "name": "Pybit car",
+      "color1": "#00B0FF",
+      "color2": "#009EE6",
+      "color3": "#008DCC",
+      "blocks": [
+        {
+          "opcode": "carGo",
+          "blockType": "command",
+          "text": "car go [DIRECTION] speed [SPEED]%",
+          "arguments": {
+            "DIRECTION": {
+              "type": "string",
+              "menu": "directions",
+              "default": "forward"
+            },
+            "SPEED": {
+              "type": "number",
+              "default": "50"
+            }
+          },
+          "python": {
+            "code": "pybit.car_go(${DIRECTION:field|quote}, ${SPEED=50})\n",
+            "imports": ["import pybit"]
+          }
+        },
+        {
+          "opcode": "carTurn",
+          "blockType": "command",
+          "text": "car turn [DIRECTION] turn rate [RATE]% speed [SPEED]%",
+          "arguments": {
+            "DIRECTION": {
+              "type": "string",
+              "menu": "turns",
+              "default": "left"
+            },
+            "RATE": {
+              "type": "number",
+              "default": "50"
+            },
+            "SPEED": {
+              "type": "number",
+              "default": "50"
+            }
+          },
+          "python": {
+            "code": "pybit.car_turn(${DIRECTION:field|quote}, ${RATE=50}, ${SPEED=50})\n",
+            "imports": ["import pybit"]
+          }
+        },
+        {
+          "opcode": "carSpin",
+          "blockType": "command",
+          "text": "car turn [DIRECTION] in place speed [SPEED]%",
+          "arguments": {
+            "DIRECTION": {
+              "type": "string",
+              "menu": "turns",
+              "default": "left"
+            },
+            "SPEED": {
+              "type": "number",
+              "default": "50"
+            }
+          },
+          "python": {
+            "code": "pybit.car_spin(${DIRECTION:field|quote}, ${SPEED=50})\n",
+            "imports": ["import pybit"]
+          }
+        },
+        {
+          "opcode": "carStop",
+          "blockType": "command",
+          "text": "car stop",
+          "python": {
+            "code": "pybit.car_stop()\n",
+            "imports": ["import pybit"]
+          }
+        },
+        "---",
+        {
+          "opcode": "setWheel",
+          "blockType": "command",
+          "text": "set [WHEEL] [DIRECTION] speed [SPEED]%",
+          "arguments": {
+            "WHEEL": {
+              "type": "string",
+              "menu": "wheels",
+              "default": "left"
+            },
+            "DIRECTION": {
+              "type": "string",
+              "menu": "directions",
+              "default": "forward"
+            },
+            "SPEED": {
+              "type": "number",
+              "default": "50"
+            }
+          },
+          "python": {
+            "code": "pybit.wheel(${WHEEL:field|quote}, ${DIRECTION:field|quote}, ${SPEED=50})\n",
+            "imports": ["import pybit"]
+          }
+        },
+        {
+          "opcode": "setWheelSpeeds",
+          "blockType": "command",
+          "text": "set left wheel speed [LEFT]% right wheel speed [RIGHT]%",
+          "arguments": {
+            "LEFT": {
+              "type": "number",
+              "default": "50"
+            },
+            "RIGHT": {
+              "type": "number",
+              "default": "50"
+            }
+          },
+          "python": {
+            "code": "pybit.wheel_speeds(${LEFT=50}, ${RIGHT=50})\n",
+            "imports": ["import pybit"]
+          }
+        },
+        {
+          "opcode": "stopWheel",
+          "blockType": "command",
+          "text": "set [WHEEL] to stop",
+          "arguments": {
+            "WHEEL": {
+              "type": "string",
+              "menu": "wheels",
+              "default": "all"
+            }
+          },
+          "python": {
+            "code": "pybit.wheel_stop(${WHEEL:field|quote})\n",
+            "imports": ["import pybit"]
+          }
+        },
+        {
+          "opcode": "setWheelMode",
+          "blockType": "command",
+          "text": "set [WHEEL] to [MODE]",
+          "arguments": {
+            "WHEEL": {
+              "type": "string",
+              "menu": "wheels",
+              "default": "all"
+            },
+            "MODE": {
+              "type": "string",
+              "menu": "modes",
+              "default": "brake"
+            }
+          },
+          "python": {
+            "code": "pybit.wheel_brake(${WHEEL:field|quote}, ${MODE:field|quote})\n",
+            "imports": ["import pybit"]
+          }
+        },
+        {
+          "opcode": "wheelsOffset",
+          "blockType": "command",
+          "text": "wheels speed offset: left wheel [LEFT] right wheel [RIGHT]",
+          "arguments": {
+            "LEFT": {
+              "type": "number",
+              "default": "0"
+            },
+            "RIGHT": {
+              "type": "number",
+              "default": "0"
+            }
+          },
+          "python": {
+            "code": "pybit.wheels_offset(${LEFT=0}, ${RIGHT=0})\n",
+            "imports": ["import pybit"]
+          }
+        }
+      ],
+      "menus": {
+        "directions": {
+          "items": [
+            {
+              "text": "forward",
+              "value": "forward"
+            },
+            {
+              "text": "backward",
+              "value": "backward"
+            }
+          ]
+        },
+        "turns": {
+          "items": [
+            {
+              "text": "left",
+              "value": "left"
+            },
+            {
+              "text": "right",
+              "value": "right"
+            }
+          ]
+        },
+        "wheels": {
+          "items": [
+            {
+              "text": "left wheel",
+              "value": "left"
+            },
+            {
+              "text": "right wheel",
+              "value": "right"
+            },
+            {
+              "text": "all wheels",
+              "value": "all"
+            }
+          ]
+        },
+        "modes": {
+          "items": [
+            {
+              "text": "brake",
+              "value": "brake"
+            },
+            {
+              "text": "coast",
+              "value": "coast"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "pybitLights",
+      "name": "Pybit lights",
+      "color1": "#00B0FF",
+      "color2": "#009EE6",
+      "color3": "#008DCC",
+      "blocks": [
+        {
+          "opcode": "headlightColour",
+          "blockType": "command",
+          "text": "set [LIGHT] colour [COLOR]",
+          "arguments": {
+            "LIGHT": {
+              "type": "string",
+              "menu": "lights",
+              "default": "all"
+            },
+            "COLOR": {
+              "type": "color"
+            }
+          },
+          "python": {
+            "code": "pybit.headlights(${LIGHT:field|quote}, ${COLOR|hex})\n",
+            "imports": ["import pybit"]
+          }
+        },
+        {
+          "opcode": "headlightRgb",
+          "blockType": "command",
+          "text": "set [LIGHT] colour red [R] green [G] blue [B]",
+          "arguments": {
+            "LIGHT": {
+              "type": "string",
+              "menu": "lights",
+              "default": "all"
+            },
+            "R": {
+              "type": "number",
+              "default": "255",
+              "min": 0,
+              "max": 255
+            },
+            "G": {
+              "type": "number",
+              "default": "0",
+              "min": 0,
+              "max": 255
+            },
+            "B": {
+              "type": "number",
+              "default": "0",
+              "min": 0,
+              "max": 255
+            }
+          },
+          "python": {
+            "code": "pybit.headlights_rgb(${LIGHT:field|quote}, ${R=0}, ${G=0}, ${B=0})\n",
+            "imports": ["import pybit"]
+          }
+        },
+        {
+          "opcode": "headlightsOff",
+          "blockType": "command",
+          "text": "turn off all headlights",
+          "python": {
+            "code": "pybit.headlights_off()\n",
+            "imports": ["import pybit"]
+          }
+        },
+        "---",
+        {
+          "opcode": "pixel",
+          "blockType": "command",
+          "text": "NeoPixel [INDEX] to [COLOR]",
+          "arguments": {
+            "INDEX": {
+              "type": "number",
+              "default": "0"
+            },
+            "COLOR": {
+              "type": "color"
+            }
+          },
+          "python": {
+            "code": "pybit.pixel(${INDEX=0}, ${COLOR|hex})\n",
+            "imports": ["import pybit"]
+          }
+        },
+        {
+          "opcode": "pixelsFill",
+          "blockType": "command",
+          "text": "all NeoPixels to [COLOR]",
+          "arguments": {
+            "COLOR": {
+              "type": "color"
+            }
+          },
+          "python": {
+            "code": "pybit.pixels_fill(${COLOR|hex})\n",
+            "imports": ["import pybit"]
+          }
+        },
+        {
+          "opcode": "pixelsShow",
+          "blockType": "command",
+          "text": "show NeoPixels",
+          "python": {
+            "code": "pybit.pixels_show()\n",
+            "imports": ["import pybit"]
+          }
+        },
+        {
+          "opcode": "pixelsClear",
+          "blockType": "command",
+          "text": "clear NeoPixels",
+          "python": {
+            "code": "pybit.pixels_clear()\n",
+            "imports": ["import pybit"]
+          }
+        },
+        {
+          "opcode": "pixelsBrightness",
+          "blockType": "command",
+          "text": "NeoPixel brightness [PERCENT] %",
+          "arguments": {
+            "PERCENT": {
+              "type": "number",
+              "default": "100"
+            }
+          },
+          "python": {
+            "code": "pybit.pixels_brightness(${PERCENT=100})\n",
+            "imports": ["import pybit"]
+          }
+        }
+      ],
+      "menus": {
+        "lights": {
+          "items": [
+            {
+              "text": "left headlight",
+              "value": "left"
+            },
+            {
+              "text": "right headlight",
+              "value": "right"
+            },
+            {
+              "text": "all headlights",
+              "value": "all"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "pybitSensors",
+      "name": "Pybit sensors",
+      "color1": "#00B0FF",
+      "color2": "#009EE6",
+      "color3": "#008DCC",
+      "blocks": [
+        {
+          "opcode": "trackingIs",
+          "blockType": "boolean",
+          "text": "tracking sensor state is [STATE]",
+          "arguments": {
+            "STATE": {
+              "type": "string",
+              "menu": "trackStates",
+              "default": "5"
+            }
+          },
+          "python": {
+            "code": "pybit.tracking() == ${STATE:field}",
+            "order": "RELATIONAL",
+            "imports": ["import pybit"]
+          }
+        },
+        {
+          "opcode": "trackingValue",
+          "blockType": "reporter",
+          "text": "tracking sensor value",
+          "python": {
+            "code": "pybit.tracking()",
+            "order": "ATOMIC",
+            "imports": ["import pybit"]
+          }
+        },
+        {
+          "opcode": "trackingSensorIs",
+          "blockType": "boolean",
+          "text": "[CHANNEL] tracking sensor state is [STATE]",
+          "arguments": {
+            "CHANNEL": {
+              "type": "string",
+              "menu": "trackChannels",
+              "default": "left"
+            },
+            "STATE": {
+              "type": "string",
+              "menu": "trackDots",
+              "default": "0"
+            }
+          },
+          "python": {
+            "code": "pybit.tracking_sensor(${CHANNEL:field|quote}) == ${STATE:field}",
+            "order": "RELATIONAL",
+            "imports": ["import pybit"]
+          }
+        },
+        "---",
+        {
+          "opcode": "sonar",
+          "blockType": "reporter",
+          "text": "sonar distance [UNIT]",
+          "arguments": {
+            "UNIT": {
+              "type": "string",
+              "menu": "units",
+              "default": "cm"
+            }
+          },
+          "python": {
+            "code": "pybit.sonar(${UNIT:field|quote})",
+            "order": "ATOMIC",
+            "imports": ["import pybit"]
+          }
+        },
+        "---",
+        {
+          "opcode": "batteryLevel",
+          "blockType": "reporter",
+          "text": "battery level of [TYPE] (%)",
+          "arguments": {
+            "TYPE": {
+              "type": "string",
+              "menu": "batteries",
+              "default": "aa3"
+            }
+          },
+          "python": {
+            "code": "pybit.battery_level(${TYPE:field|quote})",
+            "order": "ATOMIC",
+            "imports": ["import pybit"]
+          }
+        },
+        {
+          "opcode": "batteryVoltage",
+          "blockType": "reporter",
+          "text": "battery voltage (mV)",
+          "python": {
+            "code": "pybit.battery_voltage()",
+            "order": "ATOMIC",
+            "imports": ["import pybit"]
+          }
+        },
+        {
+          "opcode": "version",
+          "blockType": "reporter",
+          "text": "Pybit firmware version",
+          "python": {
+            "code": "pybit.version()",
+            "order": "ATOMIC",
+            "imports": ["import pybit"]
+          }
+        }
+      ],
+      "menus": {
+        "trackStates": {
+          "items": [
+            {
+              "text": "◌ ◌ ◌",
+              "value": "7"
+            },
+            {
+              "text": "◌ ◌ ●",
+              "value": "6"
+            },
+            {
+              "text": "◌ ● ◌",
+              "value": "5"
+            },
+            {
+              "text": "◌ ● ●",
+              "value": "4"
+            },
+            {
+              "text": "● ◌ ◌",
+              "value": "3"
+            },
+            {
+              "text": "● ◌ ●",
+              "value": "2"
+            },
+            {
+              "text": "● ● ◌",
+              "value": "1"
+            },
+            {
+              "text": "● ● ●",
+              "value": "0"
+            }
+          ]
+        },
+        "trackChannels": {
+          "items": [
+            {
+              "text": "left",
+              "value": "left"
+            },
+            {
+              "text": "centre",
+              "value": "centre"
+            },
+            {
+              "text": "right",
+              "value": "right"
+            }
+          ]
+        },
+        "trackDots": {
+          "items": [
+            {
+              "text": "●",
+              "value": "0"
+            },
+            {
+              "text": "◌",
+              "value": "1"
+            }
+          ]
+        },
+        "units": {
+          "items": [
+            {
+              "text": "cm",
+              "value": "cm"
+            },
+            {
+              "text": "inches",
+              "value": "inches"
+            }
+          ]
+        },
+        "batteries": {
+          "items": [
+            {
+              "text": "3 AA batteries",
+              "value": "aa3"
+            },
+            {
+              "text": "4 AAA batteries",
+              "value": "aaa4"
+            },
+            {
+              "text": "1 lithium battery",
+              "value": "lithium"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "pybitServos",
+      "name": "Pybit servos",
+      "color1": "#00B0FF",
+      "color2": "#009EE6",
+      "color3": "#008DCC",
+      "blocks": [
+        {
+          "opcode": "servoAngle",
+          "blockType": "command",
+          "text": "set [SERVO] [TYPE] servo angle to [ANGLE]°",
+          "arguments": {
+            "SERVO": {
+              "type": "string",
+              "menu": "servos",
+              "default": "1"
+            },
+            "TYPE": {
+              "type": "string",
+              "menu": "servoTypes",
+              "default": "180"
+            },
+            "ANGLE": {
+              "type": "number",
+              "default": "90"
+            }
+          },
+          "python": {
+            "code": "pybit.servo(${SERVO:field}, ${TYPE:field}, ${ANGLE=90})\n",
+            "imports": ["import pybit"]
+          }
+        },
+        {
+          "opcode": "servoSpeed",
+          "blockType": "command",
+          "text": "set [SERVO] 360° servo speed to [SPEED]%",
+          "arguments": {
+            "SERVO": {
+              "type": "string",
+              "menu": "servos",
+              "default": "1"
+            },
+            "SPEED": {
+              "type": "number",
+              "default": "0"
+            }
+          },
+          "python": {
+            "code": "pybit.servo_speed(${SERVO:field}, ${SPEED=0})\n",
+            "imports": ["import pybit"]
+          }
+        }
+      ],
+      "menus": {
+        "servos": {
+          "items": [
+            {
+              "text": "S1",
+              "value": "1"
+            },
+            {
+              "text": "S2",
+              "value": "2"
+            },
+            {
+              "text": "S3",
+              "value": "3"
+            }
+          ]
+        },
+        "servoTypes": {
+          "items": [
+            {
+              "text": "90°",
+              "value": "90"
+            },
+            {
+              "text": "180°",
+              "value": "180"
+            },
+            {
+              "text": "270°",
+              "value": "270"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

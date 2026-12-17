@@ -4,6 +4,7 @@
  * set** says which joins are refused and why. Everything here is plain data: the checker derives the electrical
  * consequences from the facts a part states, so a part author rarely writes a rule.
  */
+import type { VariantFacts } from '../types'
 
 export const PART_VERSION = 1
 export const RULES_VERSION = 1
@@ -146,14 +147,37 @@ export interface PartOutline {
   points?: [number, number][]
 }
 
-/** What one version of a board draws differently from the part as written (`variants` of a board's part). */
+/** The pin facts a version of a part may state differently (`variants.<id>.pins.<pin id>`). */
+export const VARIANT_PIN_FACTS = ['note', 'tags', 'volts', 'tolerates', 'current'] as const
+
+/** What one version of a pin says differently from the part as written. */
+export type PartVariantPin = Partial<Pick<PartPin, (typeof VARIANT_PIN_FACTS)[number]>>
+
+/**
+ * One version of a part: what it is or draws differently from the part as written (`variants`). A board's part
+ * names the manifest's variants and draws them only (`art`, `outline`): what a board's version does with its
+ * pins, what it has and its facts are the manifest's. Any other part writes its versions here in full.
+ */
 export interface PartVariant {
-  /** This version's picture: an SVG file in the board's folder. */
+  /** Shown on the switch (`V2`); required on a part that is no board. */
+  name?: string
+  description?: string
+  /** How to tell this version apart by looking at it, shown under its picture. */
+  looks?: string
+  /** This version's picture: an SVG file in the part's folder. */
   art?: string
   /** That file's text, filled in when the part is loaded. */
   artSvg?: string
   /** This version's body shape: the same kind of shape and the same box as the part's, so no pad moves. */
   outline?: PartOutline
+  /** Memory sizes in bytes. */
+  facts?: VariantFacts
+  /** Pins that say something else in this version, by pin id: the stated facts replace the part's. */
+  pins?: Record<string, PartVariantPin>
+  /** What this version has on top of the part as written (lower-case names). */
+  features?: string[]
+  /** What this version lacks that its driver offers: a module (`ir`) or one function of one (`pybit.ir_read`). */
+  without?: string[]
 }
 
 /** A value the user sets on a placed part (a resistor's ohms, a supply's volts). */
@@ -239,7 +263,10 @@ export interface PartDefinition {
   i18n?: Record<string, PartTexts>
   /** False when the pad order was not checked against the hardware: the drawing says so. */
   layoutVerified?: boolean
-  /** A board whose versions look different: by the id of the manifest's variant, what that version draws. */
+  /**
+   * The part's versions by id. A board's: by the id of the manifest's variant, what that version draws. Any other
+   * part's: each version in full, the first the one a new instance starts with.
+   */
   variants?: Record<string, PartVariant>
 }
 
@@ -354,10 +381,26 @@ export interface DiagramUnattached {
   /** The old board's name. */
   board: string
 }
+/**
+ * A part plugged into another part's socket (docs/design-kits.md decision 6): the micro:bit's edge connector in
+ * the Pybit's socket. The two headers are joined pin for pin by position, as if each pair were a wire, and the
+ * plugged part is drawn in the socket (`placePlugged`).
+ */
+export interface DiagramPlug {
+  /** The instance that is plugged in (the board). */
+  part: string
+  /** Its header that goes into the socket (`edge`). */
+  header: string
+  /** The instance with the socket, and the socket's header. */
+  into: { part: string; header: string }
+}
+
 export interface Diagram {
   version: typeof DIAGRAM_VERSION
   parts: DiagramPart[]
   wires: DiagramWire[]
+  /** Parts plugged into another part's socket: joined pin for pin, drawn in the socket, without wires. */
+  plugs?: DiagramPlug[]
   /** The parts' pins left without their wire by a change of board. */
   unattached?: DiagramUnattached[]
   /**

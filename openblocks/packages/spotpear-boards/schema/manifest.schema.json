@@ -386,6 +386,11 @@
             "type": "boolean",
             "description": "true when the board has something of its own on the pin (a column of its LED display, a button): a part wired to it shares the pin, and the Wiring tab warns. Needs \"function\"."
           },
+          "remedy": {
+            "type": "string",
+            "minLength": 1,
+            "description": "How to free a pin the board uses itself (Turn the LED display off with display.off() to use this pin.), in English; shown where a kit needs the pin."
+          },
           "capabilities": {
             "type": "array",
             "items": {
@@ -541,6 +546,24 @@
           "description": {
             "type": "string"
           },
+          "looks": {
+            "type": "string",
+            "minLength": 1,
+            "description": "How to tell this version apart by looking at it (Gold touch logo on the front.), shown under its picture."
+          },
+          "lacks": {
+            "type": "array",
+            "description": "Names in words for what this version is without: each group gathers entries of without under one label, shown by the comparison of versions instead of the API names.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["label", "without"],
+              "properties": {
+                "label": { "type": "string", "minLength": 1 },
+                "without": { "type": "array", "minItems": 1, "items": { "type": "string" } }
+              }
+            }
+          },
           "mcu": {
             "type": "string",
             "description": "Replaces the board's mcu."
@@ -571,6 +594,23 @@
             "items": {
               "type": "string",
               "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)?$"
+            }
+          },
+          "facts": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "This version's memory, shown side by side with the other versions'.",
+            "properties": {
+              "ram": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "RAM in bytes."
+              },
+              "flash": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Flash in bytes."
+              }
             }
           }
         }

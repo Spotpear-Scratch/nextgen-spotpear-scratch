@@ -1,0 +1,85 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# Siyeenove's Pybit (M1C0001): a two-wheeled robot car base with a socket for the BBC micro:bit. Read from the
+# vendor's schematic (mCar.SchDoc, 2024-09-19):
+#
+# - P8: two WS2812 NeoPixels in a chain, fed from the car's 3.3 V.
+# - P9: an IR receiver's output, 3.3 V, through 100 Ω, pulled up with 10 kΩ.
+# - P12 / P13: the sonar socket J1 (echo / trigger), fed from 3.3 V.
+# - P14 / P15 / P16: the three line sensors, LM339 comparator outputs (open collector) pulled up to 3.3 V with
+#   10 kΩ, and with 1 kΩ through an indicator LED.
+# - P19 / P20: I2C to the helper chip (STC8H1K08) at 0x2A that drives the motors (AT8833) and the two RGB lamps,
+#   pulled up to 3.3 V with 10 kΩ.
+# - P0 / P1 / P2: the three-pin sensor sockets (signal, 3.3 V, GND).
+# - 3V: the car's 3.3 V rail (a TPS63020 from 3 x AA, 4 x AAA or a lithium cell), which feeds the micro:bit. It is
+#   `passive`, not `power-out`: the micro:bit's own 3V pad is a supply too, and two supplies on one wire are
+#   refused, while on the real boards the micro:bit is meant to be fed through that pad.
+# - P3 to P7, P10, P11 go nowhere on the car: `nc`, so a plug does not join them and the board's own use of those
+#   pads (the LED display, the buttons) is not reported as shared with the car.
+#
+# The socket's pins have the micro:bit's edge names, in the order of its edge seen from the front and at the same
+# pitch as the micro:bit's `edge` header, so a micro:bit plugged in (the diagram's `plugs`) lines up pad on pad and
+# lies over the car's body. Not to scale; the drawing shows a car from above with the socket near the back.
+part: 1
+id: siyeenove-pybit
+name: Pybit robot car
+kind: module
+category: motors
+description: "Siyeenove's robot car base for the BBC micro:bit: two motors, line sensors, an IR receiver, two NeoPixels and a sonar socket. The micro:bit plugs into its socket."
+art: art.svg
+onboard: [i2c-pullups, pullup]
+i2c:
+  addresses: [0x2A]
+outline:
+  shape: polygon
+  # prettier-ignore
+  points: [
+      [3.5, 0], [28.5, 0], [28.5, 9], [32, 9], [32, 21], [28.5, 21], [28.5, 30], [3.5, 30], [3.5, 21], [0, 21],
+      [0, 9], [3.5, 9]
+    ]
+headers:
+  - id: socket
+    at: [6, 25]
+    direction: right
+    pins: [P3, P0, P4, P5, P6, P7, P1, P8, P9, P10, P11, P12, P2, P13, P14, P15, P16, 3V, P19, P20, GND]
+pins:
+  P0: { type: passive, silk: '0', note: Sensor socket }
+  P1: { type: passive, silk: '1', note: Sensor socket }
+  P2: { type: passive, silk: '2', note: Sensor socket }
+  P3: { type: nc, silk: '3' }
+  P4: { type: nc, silk: '4' }
+  P5: { type: nc, silk: '5' }
+  P6: { type: nc, silk: '6' }
+  P7: { type: nc, silk: '7' }
+  P8: { type: in, silk: '8', note: 2 NeoPixels }
+  P9: { type: out, silk: '9', volts: 3.3, note: IR receiver }
+  P10: { type: nc, silk: '10' }
+  P11: { type: nc, silk: '11' }
+  P12: { type: out, silk: '12', volts: 3.3, note: Sonar echo }
+  P13: { type: in, silk: '13', note: Sonar trigger }
+  P14: { type: open-drain, silk: '14', note: Line sensor left }
+  P15: { type: open-drain, silk: '15', note: Line sensor centre }
+  P16: { type: open-drain, silk: '16', note: Line sensor right }
+  P19: { type: open-drain, silk: '19', role: i2c.scl, note: I2C SCL (motor chip 0x2A) }
+  P20: { type: open-drain, silk: '20', role: i2c.sda, note: I2C SDA (motor chip 0x2A) }
+  3V: { type: passive, tolerates: 3.6, note: "The car's 3.3 V, which powers the micro:bit" }
+  GND: { type: ground }
+# The part in other languages. Machine-drafted on 2026-12-17 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Pybit-Roboterauto'
+    description: 'Roboterauto-Bausatz von Siyeenove für den BBC micro:bit: zwei Motoren, Liniensensoren, ein IR-Empfänger, zwei NeoPixel und ein Anschluss für einen Ultraschallsensor. Der micro:bit wird in seinen Steckplatz gesteckt.'
+  es:
+    name: 'Coche robot Pybit'
+    description: 'Base de coche robot de Siyeenove para la BBC micro:bit: dos motores, sensores de línea, un receptor de infrarrojos, dos NeoPixel y un conector para el sonar. La micro:bit se enchufa en su ranura.'
+  ja:
+    name: 'Pybitロボットカー'
+    description: 'Siyeenove製のBBC micro:bit用ロボットカーです。モーター2個、ライントレースセンサー、赤外線受信機、NeoPixel 2個、超音波センサー用ソケットがあります。micro:bitはスロットに差し込みます。'
+  ko:
+    name: 'Pybit 로봇 자동차'
+    description: 'Siyeenove의 BBC micro:bit용 로봇 자동차 키트예요. 모터 2개, 라인 센서, 적외선 수신기, NeoPixel 2개, 초음파 센서 소켓이 있어요. micro:bit는 슬롯에 꽂아요.'
+  zh-cn:
+    name: 'Pybit 机器人小车'
+    description: 'Siyeenove 为 BBC micro:bit 做的机器人小车底盘：两个电机、巡线传感器、红外接收器、两颗 NeoPixel 和一个超声波传感器插座。micro:bit 插在它的插槽里。'
+  zh-tw:
+    name: 'Pybit 機器人小車'
+    description: 'Siyeenove 為 BBC micro:bit 做的機器人小車底盤：兩個馬達、循跡感測器、紅外線接收器、兩顆 NeoPixel 和一個超音波感測器插座。micro:bit 插在它的插槽裡。'

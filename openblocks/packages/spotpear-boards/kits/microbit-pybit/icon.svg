@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="186" viewBox="0 0 300 186">
+  <title>micro:bit Pybit robot car</title>
+  <rect width="300" height="186" rx="16" fill="#1e2a3a"/>
+  <rect x="36" y="104" width="28" height="60" rx="9" fill="#10161f" stroke="#5c6f88" stroke-width="3"/>
+  <rect x="236" y="104" width="28" height="60" rx="9" fill="#10161f" stroke="#5c6f88" stroke-width="3"/>
+  <rect x="62" y="96" width="176" height="56" rx="14" fill="#2b3a4e" stroke="#9aa7b8" stroke-width="3"/>
+  <circle cx="92" cy="128" r="10" fill="#ff5a5a"/>
+  <circle cx="208" cy="128" r="10" fill="#5ab0ff"/>
+  <rect x="132" y="122" width="36" height="14" rx="4" fill="#10161f"/>
+  <rect x="100" y="16" width="100" height="82" rx="10" fill="#10161f" stroke="#5c6f88" stroke-width="3"/>
+  <rect x="102" y="86" width="96" height="12" fill="#e0b84a"/>
+  <g fill="#ff5a5a">
+    <rect x="136" y="30" width="4" height="7" rx="1"/><rect x="160" y="30" width="4" height="7" rx="1"/>
+    <rect x="130" y="44" width="4" height="7" rx="1"/><rect x="148" y="44" width="4" height="7" rx="1"/><rect x="166" y="44" width="4" height="7" rx="1"/>
+    <rect x="136" y="58" width="4" height="7" rx="1"/><rect x="160" y="58" width="4" height="7" rx="1"/>
+    <rect x="148" y="70" width="4" height="7" rx="1"/>
+  </g>
+  <circle cx="116" cy="52" r="7" fill="#9aa7b8"/>
+  <circle cx="184" cy="52" r="7" fill="#9aa7b8"/>
+</svg>

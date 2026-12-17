@@ -113,12 +113,23 @@ Boards reach the editor two ways:
 ### Variants: one board in several versions
 
 A board sold in versions that run the same blocks lists them in `variants`; the first is the one in force until
-the person chooses another. A variant is `{id, name, description?, mcu?, bannerPrefix?, features?, pins?,
-without?}`: `id` is kebab-case and unique, `mcu` replaces the board's, `features` are added to the board's,
+the person chooses another. A variant is `{id, name, description?, looks?, mcu?, bannerPrefix?, features?, pins?,
+without?, facts?}`: `id` is kebab-case and unique, `looks` says how to tell the version apart by looking at it
+(shown under its picture), `mcu` replaces the board's, `features` are added to the board's,
 `pins` overlays the board's pins by `name` (each entry must name a pin of the board, once; its `function`,
-`usedByBoard`, `description` and `capabilities` replace the board's), `without` lists what this version's firmware lacks from
-`api.json` as `module` or `module.function`, and `bannerPrefix` is the start of `os.uname().machine` on this
-version.
+`usedByBoard`, `remedy`, `description` and `capabilities` replace the board's), `without` lists what this version's firmware lacks from
+`api.json` as `module` or `module.function`, `facts` states its memory (`ram`, `flash`, in bytes) and
+`bannerPrefix` is the start of `os.uname().machine` on this version. A pin's `remedy` is an English sentence
+saying how to free a pin the board uses itself (the micro:bit's LED columns: "Turn the LED display off with
+display.off() to use this pin.").
+
+`compareVariants(subject, uses, {variants?})` (`compare-variants.ts`) says what differs between the versions of
+a board (its manifest as written) or of a part with versions, for what a kit uses of it (`uses: {pins: [{pin,
+what}], calls: [module or module.function], notes: {versionId: text}}`). It returns the versions, the rows
+where they differ (`pin`: a used pin a version uses itself, `warn` with the pin's `remedy`; `feature`: what a
+version is `without`, `missing` when the kit calls it, else `info`; `fact`: `ram` and `flash` side by side;
+`note`: the kit's) and `same`, the used pins no version uses itself. Its English texts are
+`COMPARE_SENTENCES`, for the language packs.
 
 `boardVariants(manifest)`, `boardVariant(manifest, id)` (the first when the id is unknown),
 `withVariant(manifest, id)` (the manifest of that version; give it the manifest as written),
@@ -381,7 +392,7 @@ the pack library, and "Add from URL" takes a `pack.json` or an **index** that li
     { "id": "ds18b20", "name": "DS18B20", "bus": "onewire", "family": "0x28" }, // OneWire family code (first ROM byte)
     { "id": "ws2812", "name": "WS2812 strip", "bus": "gpio" }, // bus: i2c | onewire | gpio | spi | uart
   ],
-  "driver": "ledstrip.py", // optional: uploaded to /lib/ with the program; the blocks `import ledstrip`
+  "driver": "ledstrip.py", // optional: uploaded to /lib/ (the top level without folders); blocks `import ledstrip`
   "blocks": "blocks.json", // relative to pack.json unless absolute
   "provides": {
     // optional (format 2): engines the pack adds to the board, see "Engines" below
@@ -435,11 +446,24 @@ pad through `spotpear.pin_gpio`, the I2C pack takes the engine object of `enable
 `test/boards-audit.test.js` audits every one of them against the C3's `api.json`; the generator's
 `test/packs.test.js` keeps a golden program per pack (`test/fixtures/packs/`).
 
+### The Pybit pack (docs/design-kits.md)
+
+`packs/pybit` drives Siyeenove's Pybit robot car on the micro:bit, written by hand from Siyeenove's MIT-licensed
+MakeCode extension `pxt_pybit` (its register map and its block wording). Four categories: **Pybit car** (go, turn,
+turn in place, stop; each wheel, brake or coast, speed offset), **Pybit lights** (the two RGB headlights; the two
+NeoPixels on P8), **Pybit sensors** (the three line sensors on P14 to P16, the sonar on P13/P12, battery level and
+voltage, the helper chip's firmware version) and **Pybit servos** (S1 to S3). `pybit.py` talks to the helper chip
+at I2C `0x2A` and is written next to `main.py`. MakeCode's IR blocks and Bluetooth app commands are not in it:
+"on IR receiving" needs a decoder in the background, and decoding a real remote by polling is not proven yet.
+The driver takes about 4.4 KB of heap once imported but needs about 18 KB free to compile, so it runs on a
+micro:bit V2, not a V1. The generator's `test/pybit-pack.test.js` holds every block's Python.
+
 ### Driver upload and `require_api`
 
 When a program imports a pack's driver module (`import ds18b20`), the VM sends the driver along with the upload and
 the serial link writes it to `/lib/<module>.py` before `main.py`, skipping the write when the board already holds
-the same bytes (one read per driver; no hash sidecar). Generated programs open with
+the same bytes (one read per driver; no hash sidecar). A board without folders (the micro:bit) gets it next to
+`main.py` as `<module>.py`. Generated programs open with
 `require_api("<major.minor>")` of the manifest's `firmware.apiVersion` only when the board's `api.json` lists
 `require_api` in its main module (`requireApiVersion` in the generator); a board API without it gets no such line.
 
@@ -653,6 +677,35 @@ to the values it moves), `mapField`. All but `mapField` act only where the old s
 `upgradeProject` / `upgradeSprite` (stamping: `stampProject` / `stampSprite`); the editor's own steps (Scratch and
 OpenBlock opcodes) are `src/editor-upgrades.json`. Design and history: `docs/design-project-upgrades.md`.
 
+## Kits
+
+A kit (docs/design-kits.md) is `kits/<id>/kit.yaml` with an `icon.svg` beside it (300 x 186, as a board's),
+in the restricted YAML of the wiring files and described by `schema/kit.schema.json`:
+
+```yaml
+# yaml-language-server: $schema=../../schema/kit.schema.json
+kit: 1
+id: microbit-pybit
+name: micro:bit Pybit robot car
+description: ...
+vendor: Siyeenove
+icon: icon.svg
+learnMoreUrl: https://github.com/siyeenove/M1C0001
+board: { id: bbc-microbit, variants: [v2, v1], recommended: v2 }
+parts:
+  - { id: pybit, part: siyeenove-pybit, name: Pybit, plug: { header: socket, into: edge } }
+packs: [pybit]
+notes: { v1: '...' } # by the board's version id
+i18n: { de: { name: ..., description: ..., notes: { v1: ... } } } # and es, ja, ko, zh-cn, zh-tw
+```
+
+A part's `plug` joins its header to the board's pin for pin by position. `validateKit` / `assertKit` check
+the file; `kitReferenceProblems(kit, {manifest, parts, packs})` what it names; `loadBundledKits()` /
+`getBundledKit(id)` load the bundled ones; `localizeKit(kit, locale)` gives its texts in a language.
+`kitUses(kit, parts, packs, manifest)` works out what the kit uses of its board for `compareVariants`: the
+board pins its plugged parts' pins reach, where the part's pin has a `note` (what the pin is for), and the
+names in the board's versions' `without` that the kit's packs (block templates and driver) use.
+
 ## Wiring: parts, rules and diagrams
 
 The Wiring tab draws the board and the parts connected to it, checks every wire as it is drawn and tells the
@@ -753,11 +806,15 @@ i18n:
   optional `label`, `gpio`, `note`).
 - `profiles` names bundled rule sets the part asks for besides the default one.
 - `layoutVerified: false` marks pad positions nobody checked against the hardware.
-- `variants` (boards only) says what a version of the board draws differently, by the id of the manifest's
-  variant: `variants: { v1: { art: art-v1.svg, outline: { ... } } }`. The outline is the same kind of shape as
-  the part's and fills the same box, so no pad moves. `withPartVariant(part, id)` gives the part as that
-  version draws it, and `bundledPartsFor(manifest, id)` the catalogue with it. A board's pictures are the SVG
-  files in its folder whose names start with `art`.
+- `variants` lists the part's versions by id. A board's say only what a version draws differently, by the id
+  of the manifest's variant: `variants: { v1: { art: art-v1.svg, outline: { ... } } }` (the rest of a board's
+  version is its manifest's). Any other part writes each version in full: `name` (required), `description`,
+  `looks`, `art`, `outline`, `facts` (`ram`, `flash` in bytes), `pins` (by pin id: `note`, `tags`, `volts`,
+  `tolerates`, `current` replacing the part's; the tag `board-use` marks a pin the version uses itself),
+  `features` and `without` (`module` or `module.function` its pack's driver lacks). The outline is the same
+  kind of shape as the part's and fills the same box, so no pad moves. `withPartVariant(part, id)` gives the
+  part as that version is, and `bundledPartsFor(manifest, id)` the catalogue with a board's. A board's
+  pictures are the SVG files in its folder whose names start with `art`.
 
 A board's `part.yaml` sits beside its `manifest.json` and has `kind: board`. A pin named like a manifest pin
 takes `gpio`, `firmwareId`, `caps` and `note` from the manifest (`withManifestPins`), so the file only adds the
