@@ -194,6 +194,8 @@ describe.skipIf(!hasGxx)('the CODAL headers on the host', () => {
       'timestamp=42 read=0',
       'ignore(101, 2, the listener)',
       'ignore(101, 3, the listener)',
+      // the pin's interrupt is off again once the InterruptIn is gone
+      'event_on(1, 0, 101)',
       'gone',
     ])
   })

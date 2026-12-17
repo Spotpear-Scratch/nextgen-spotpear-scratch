@@ -120,7 +120,8 @@ class InterruptIn {
             delete slot;
         }
         slot = f;
-        EventModel().listen(p.id, event, spcodal_mbed_fire, slot);
+        if (f)
+            EventModel().listen(p.id, event, spcodal_mbed_fire, slot);
     }
 
   public:
@@ -129,6 +130,14 @@ class InterruptIn {
         p.id = DEVICE_ID_IO_P0 + pin;
         p.eventOn(MICROBIT_PIN_EVENT_ON_EDGE);
     }
+    // Its callbacks gone and the pin's interrupt off, as mbed's.
+    ~InterruptIn() {
+        on(MICROBIT_PIN_EVT_RISE, _rise, NULL);
+        on(MICROBIT_PIN_EVT_FALL, _fall, NULL);
+        p.eventOn(MICROBIT_PIN_EVENT_NONE);
+    }
+    InterruptIn(const InterruptIn &) = delete;
+    InterruptIn &operator=(const InterruptIn &) = delete;
     void mode(int pull) {
         p.setPull(pull == PullNone ? PullMode::None : pull == PullDown ? PullMode::Down : PullMode::Up);
     }
