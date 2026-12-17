@@ -140,6 +140,7 @@ describe('the 16x16 show-image default', () => {
     const boards = loadBundledBoards().filter((board) => defaultsOf(board.blocks).length > 0)
     expect(boards.map((board) => board.id).sort()).toEqual([
       'spotpear-c3-minitv-144',
+      'spotpear-s3-ai-dog',
       'spotpear-s3-amoled-143',
       'spotpear-s3-lcd-128-box',
     ])

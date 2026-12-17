@@ -47,6 +47,7 @@ Boards reach the editor two ways:
   "description": "...", // optional
   "mcu": "ESP32-C3", // optional, documentation
   "icon": "icon.svg", // relative to the manifest unless absolute
+  "status": "wip", // optional: a draft board, see "Work-in-progress boards" below; absent = released
   "tags": ["microPython"], // optional, device library filter tags
   "helpUrl": "https://...", // optional, "Help" link
   "learnMoreUrl": "https://...", // optional, "Learn more" link
@@ -102,6 +103,16 @@ Boards reach the editor two ways:
     "i2c": [{ "bus": 0, "sda": 6, "scl": 7, "freq": 100000, "name": "header" }],
     "onewire": { "pins": [1, 6, 21, 20] }, // GPIO numbers the OneWire search tries
   },
+  // optional: the display. Its size (else a display-WxH feature, else 128x128), the box sprite costumes are scaled
+  // into (default half the display), whether the panel shows green and blue exchanged, and whether it shows one
+  // colour only: `monochrome` makes the editor dither costumes and backdrops to black and white (the AI Dog's OLED)
+  "display": {
+    "width": 128,
+    "height": 64,
+    "spriteBox": { "width": 40, "height": 40 },
+    "swapGB": false,
+    "monochrome": true,
+  },
   // optional: the versions of one board that differ in a few pins or parts (the micro:bit V1 and V2), below
   "variants": [
     { "id": "v2", "name": "V2" },
@@ -109,6 +120,21 @@ Boards reach the editor two ways:
   ],
 }
 ```
+
+### Work-in-progress boards (`status: "wip"`)
+
+A board written before it could be tried on the hardware (the SpotPear S3 AI Dog) carries `"status": "wip"`, the
+only status there is (`BOARD_STATUSES`; absent means released). The device library shows such a board with a
+"Work in progress" label on its card and a note under its description ("Draft: not yet tested on the real board.
+There is no firmware to install for it yet."); it can still be chosen, so its blocks and the Python they make can be
+tried and reviewed. A bundled WIP board has no `firmware` block and no `firmware/` folder
+(`test/board-status.test.js`): the connect dialog offers no Flash button, and when the board does not answer like
+a SpotPear firmware the banner says "This editor has no firmware for this board yet." instead of offering a
+Reflash with no image. Its `api.json` is committed anyway (generated from the draft firmware by
+`board-firmware/Makefile check-api`), so `test/boards-audit.test.js` still checks every block against it; the
+firmware's `make stage-<BOARD>` and `make release-<BOARD>` refuse a WIP board (`WIP_BOARDS` in
+`board-firmware/Makefile`) until it has been tried. To release the board: test it, remove `status`, stage and
+release the firmware as for any board, and add the `firmware` block.
 
 ### Variants: one board in several versions
 
@@ -357,6 +383,29 @@ board) with the Python it generates next to it; `scripts/build-demos.mjs` rebuil
 `scripts/demos/amoled.mjs`, `test/demos.test.js` checks they only use the board's and the core
 opcodes and together cover every block, and the generator's `test/amoled-blocks.test.js` holds the
 golden Python of every block and of every demo.
+
+## The SpotPear S3 AI Dog (`spotpear-s3-ai-dog`, work in progress)
+
+Device id `spotpears3aidog`, ESP32-S3, a 128x64 monochrome I2C OLED (SSD1306 or SH1106, not yet known), four leg
+servos, an NS4168 I2S amplifier and speaker, a battery and the BOOT button. Written before the dog arrived:
+`"status": "wip"`, no firmware block, no pins (which GPIOs the dog exposes, if any, is not known yet). The pin table, what is known and what is to
+be verified, and the checklist for the day it arrives are in `README.ESP32-S3-AI-Dog.md` at the repository root.
+The blocks reuse the BOX's (display, animation, sound, power, board, timers, console) and add a **Legs** category:
+
+| block                                                                 | Python                       |
+| --------------------------------------------------------------------- | ---------------------------- |
+| pose [stand / sit / lie down / bow]                                   | `dog_pose("stand")`          |
+| walk [forward / backward / turn left / turn right] N steps at speed S | `dog_walk("forward", 2, 50)` |
+| wave a paw N times                                                    | `dog_wave(3)`                |
+| set [leg] leg to A degrees                                            | `set_leg(1, 90)`             |
+| move [leg] leg to A degrees in T ms                                   | `move_leg(1, 90, 300)`       |
+| angle of [leg] leg                                                    | `leg_angle(1)`               |
+| relax [all legs / leg]                                                | `relax_legs(0)`              |
+| trim [leg] leg by D degrees                                           | `set_leg_trim(1, 0)`         |
+
+Legs are numbered 1 front left, 2 front right, 3 back left, 4 back right. Its manifest's `display` says
+`monochrome: true`: sprite costumes and backdrops are dithered to black and white in the editor (Floyd-Steinberg,
+`scratch-gui/src/lib/dither.js`) and the firmware lights every pixel whose colour has a channel at half or more.
 
 ## Block packs
 

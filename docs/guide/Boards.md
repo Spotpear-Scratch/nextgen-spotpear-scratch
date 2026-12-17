@@ -38,6 +38,19 @@ A round 1.43" AMOLED touch screen.
 - Blocks: Display, Sprites, Animation, Touch, Sensors, Sound, Sound files, Microphone, Power, Board, Timers,
   Console.
 
+## AI Dog (SpotPear ESP32-S3 AI Dog), work in progress
+
+A small robot dog with four legs and an OLED face. Its support was written before the dog could be tried: the
+device library labels it "Work in progress", and there is no firmware for it in the editor yet.
+
+- ESP32-S3, a 128 × 64 one-colour OLED screen, four leg servos, a speaker, a battery, the BOOT button.
+- No user pins.
+- Wi-Fi, Bluetooth, ESP-NOW.
+- The screen has one colour: drawings in a colour light its pixels, black and very dark colours leave them off,
+  and costumes and backdrops are turned into black and white dots.
+- Blocks: Display, Sprites, Animation, Legs (poses, walking, waving, each leg's angle), Sound, Sound files,
+  Power, Board, Timers, Console.
+
 ## BBC micro:bit (V1 and V2)
 
 The pocket-sized board with 25 LEDs. It runs the micro:bit's own MicroPython. The editor connects to the board,
