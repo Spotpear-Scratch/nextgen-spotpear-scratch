@@ -305,7 +305,11 @@ For existing MakeCode C++, which cannot be translated to Python automatically.
    `String` ↔ `str`, MakeCode numbers ↔ `int`/`float`, `Action` (a callback) ↔ a Python
    function run through MicroPython's scheduler.
 3. **Generated glue.** From each `//%` C++ function, a small MicroPython module wrapper
-   (for example `pybit_ir.ir_code()` → `pybitInfrared::irCode()`).
+   (for example `pybit_ir.ir_code()` → `pybitInfrared::irCode()`). As in MakeCode, each
+   `.cpp` file that `pxt.json` lists is its own translation unit: a bridge unit includes the
+   file and the bridges of its own `//%` functions, so a file that opens with its header's
+   include guard, or two files with `static` helpers of the same name, build as they do in
+   MakeCode.
 4. **Link with `mpy_ld`.** MicroPython's linker for native modules. Current MicroPython
    has `--externs` (bind to symbols at fixed firmware addresses) and `--libs` (link static
    libraries such as libm), but the 1.18 version that matches the micro:bit firmware has
@@ -532,8 +536,14 @@ firmware"). Modules are built per board, so the layouts need not match the real 
   description):
   - clang.wasm with the RISC-V back end for the C3 and Espressif's Xtensa back end for the S3
     boards, with `-fpic`;
+  - one translation unit per `.cpp` file `pxt.json` lists (section 5.3), plus the glue;
   - `linkMpyV6` in table mode. Calls to the firmware go through the table: RISC-V through a
     stub per symbol, Xtensa through its literals. Globals are reached through the GOT.
+    - The linkers (`linkMpyV6`, and `linkMpy` for the micro:bit) keep the first copy of each
+      COMDAT group (inline functions, their `static` locals, templates) and drop the others,
+      with an Xtensa `.literal.X` following its `.text.X`; every reference binds to the copy
+      kept. A weak definition outside a group gives way to a strong one, or to the first weak
+      one. Each unit's `.init_array` is kept, so every static constructor runs.
     - On RISC-V, `.data`, `.bss` and `.init_array` go into the text, so static variables and
       static constructors work.
     - On Xtensa, `.data` and `.init_array` go with the rodata, and `.bss` is a block of its
@@ -554,12 +564,20 @@ firmware"). Modules are built per board, so the layouts need not match the real 
   - The upload refuses modules whose ABI the connected board does not state.
   - Otherwise the import report says why nothing was built: the board has an older firmware,
     or it has not been connected yet.
+- **The glue's types:** besides those of the micro:bit (section 6.3), a `StringData *`
+  parameter (CODAL's string, passed through a `ManagedString` made from the Python `str`), and
+  an enum named with its scope (`SL25::DistanceMode`) as an `int`. A function with a `void *`
+  parameter is an internal helper that MakeCode's TypeScript cannot call (the Obloq family's
+  `forever_stubs`): it is left out, the build log says so, and coverage does not count it as
+  missing. A function returning `StringData *` is left out and counted.
 - **Not covered:**
-  - BLE, the nRF52 registers and `NRF52SPI`.
+  - BLE, the radio, audio, the power manager and Jacdac.
+  - The nRF52 registers (`NRF_P0`, `nrf_gpio_cfg`, timers), `TimedInterruptIn` and `NRF52SPI`.
   - MakeCode's `pins::spi*` functions and `BitmapFont`.
   - `long double` (`sinl`, `__multf3`).
-  - newlib's stdio (`fputs`, `vfprintf`).
-  - MakeCode's arrays (`RefCollection`).
+  - newlib's stdio (`fputs`, `vfprintf`), `time` and `tanhf`.
+  - MakeCode's arrays (`Array_`, `RefCollection`).
+  - mbed's `NC`, `error()` and `AnalogIn`.
 
   Section 6.3 has the numbers.
 
@@ -1272,6 +1290,68 @@ now and on later builds):
   (1.29 and master).
 - **Not tested on hardware:** ESP32, S2, C2, C5, C6, C61, H2, H21, P4, H4, S31 (no board here, and
   no QEMU machine but the ESP32's). The H21, H4 and S31 have no MicroPython board yet.
+
+2026-12-18, **one translation unit per `.cpp` file** (sections 5.3 and 5.10):
+
+- **The build** compiles each `.cpp` file that `pxt.json` lists as its own unit, with the
+  bridges of that file's `//%` functions, as MakeCode does. Before, one unit included every
+  file, so a `.cpp` file that opens with its header's include guard (`NNUtils.cpp` in
+  `ferenc-hechler/pxt-neural-network` and `telekom/pxt-ki-in-schulen`) lost its own
+  definitions, and two files with `static` helpers of the same name did not compile.
+- **The linkers** (`linkMpyV6` for the ESP32 boards, `linkMpy` for the micro:bit) now read
+  the objects' section groups. They keep the first copy of each COMDAT group (inline functions
+  and their `static` locals) and drop the others, with an Xtensa `.literal.X` following its
+  `.text.X`; a weak definition outside a group gives way to a strong one, and every reference
+  binds to the definition kept. Every unit's `.init_array` is kept. `test/per-file.test.ts`
+  checks this on RISC-V, Xtensa and ARM objects (`test/fixtures/per-file/`): an inline function
+  with a `static` counter in two units, two static constructors, a weak and a strong `hook()`,
+  and a `.cpp` file behind its header's include guard.
+- **The glue** takes a `StringData *` parameter and an enum named with its scope, and leaves out
+  internal helpers with a `void *` parameter (section 5.10). The build log says why each
+  function was left out, and coverage records it (`skippedWhy`).
+- **Coverage** builds the C and C++ files `pxt.json` lists (every surveyed extension has one; a
+  folder without it would be searched, minus `node_modules`, `pxt_modules` and hidden folders):
+
+  | | C3 and S3 | micro:bit |
+  |---|---|---|
+  | Compile | 96 → 95 | 126 → 126 |
+  | Link | 84 → **85** | 87 → **88** |
+  | Expose every `//%` function | 75 → **84** | 79 → **85** |
+  | Functions | 466 → **487** | 417 → **427** |
+
+  ("Compile" counts the extensions that compile, link or not, and those without `//%`
+  functions. "Before" is the code before this change, run on the same sources and headers; for
+  the micro:bit it links 87, where the entry for its firmware above says 88.)
+  - **Every function now** (C3 and S3): `pisupply/pxt-oled-ssd1306`, xuefengedu's `oled_CN`,
+    `labplus-cn/pxt-blueBitKit` (`StringData *`); the Obloq family (`DFRobot/pxt-Obloq1`,
+    `BikesFox/obloq-iot-beebotte`, `dfrobot/pxt-dfrobot_bosonkit`, `emakefun/pxt-mqtt`:
+    `StringData *`, and `forever_stubs` is an internal helper); `xinabox/pxt-SL25` (scoped
+    enum); `tinkertanker/udriver_pca9585` (was a compile error from a test file `pxt.json`
+    does not list); `DFRobot/pxt-DFRobot_IR` (its unlisted `NecIR.cpp` no longer counts).
+  - **Changed for the files `pxt.json` lists:** `vernzbarreto/TK-IRremoteSmartCar` now fails to
+    compile (`ReceiverIR.h` is not listed: broken upstream); `SEE1020s/softcam` has no `//%`
+    function in its listed file; `microbit-experiments/2026-pxt-microbit-ml-runner` lists C
+    files only; `lancaster-university/cloud-variables` and `ubirch/pxt-ubirch` now fail to
+    compile (a dependency's header, `nrf_soc.h`) instead of having no functions.
+  - **Now counted as left out:** a `StringData *` return in `calliope-mini/pxt-calliope-modem`,
+    a `MicroBitPin *` return in `kx47g` (micro:bit).
+  - **micro:bit:** `JackDunnCodes/pxt-mesh` links (6 functions); `youngjjlab`, `adamish/pxt-billy`
+    and `bsiever/microbit-pxt-blehid` compile and stop at the link (`log`, `AnimatedDisplay`,
+    BLE). The neural-network extensions now compile `NNUtils.cpp` and stop at `typetest.cpp`
+    (`sprintf` without `<stdio.h>`); they did not link before either. No extension that linked
+    before fails now.
+  - **The neural-network extensions on the ESP32 boards** compile and lack only `time` and
+    MakeCode's arrays (`telekom/pxt-ki-in-schulen` also `tanhf`).
+- **Sizes**, for the extensions that link with the same functions in both runs: −2.0% in all on
+  the C3 (75), −2.1% on the S3, −3.5% on the micro:bit (81); the median change is 0. The
+  largest increase is `xinabox/pxt-SG35`, +345 bytes (+5.2%) on the C3, because no function is
+  inlined across files.
+- **On the C3-1.44 MiniTV and the S3-1.28 LCD BOX** (release 3c7260c556, ESP ABI 1, not
+  flashed; the module copied, imported and removed): the per-file test module gives
+  `17 28 0 7 17`, the expected values (one shared `static` counter, both constructors run, the
+  strong `hook()`, `relu` from the include-guarded file). A `StringData *` probe gives the
+  length, characters and an echo of the `str`, and the C3's heap is the same after 500 calls
+  with 200-character strings.
 
 ### 6.4 Files and how to run them
 

@@ -1,8 +1,13 @@
 // MakeCode extension C++ → MicroPython native module (.mpy), the C++ route of
 // README.MakeCode.md section 5.3: find the //% functions, generate the bridge and the glue,
-// compile both with clang against the firmware's headers, link with mpy_ld against the
+// compile them with clang against the firmware's headers, link with mpy_ld against the
 // firmware's own symbols. For the micro:bit (armv7em, .mpy v5, mpy-ld.ts) and for our ESP32
 // firmwares with the CODAL-shaped runtime (xtensawin and rv32imc, .mpy v6, mpy-ld-v6.ts).
+//
+// Each .cpp file is its own translation unit, as MakeCode compiles it: a bridge unit includes the
+// file and then gives the //% functions it defines their C names (glue.ts genBridge). The glue
+// (module.c) is one more unit, and so is each C file. The linker keeps one copy of the inline
+// functions and templates that several units emit (COMDAT groups).
 import type { Clang } from './clang.ts'
 import { findEnums, findFunctions, genBridge, genGlue, type CppFunction, type SkippedFunction } from './glue.ts'
 import { linkMpyV6, V6_ARCHS, type V6Arch } from './mpy-ld-v6.ts'
@@ -54,12 +59,14 @@ export interface BuildResult {
   mpy: Uint8Array
   /** The exposed functions, with their Python names. */
   functions: CppFunction[]
-  /** Functions left out (types not supported yet, or a Python name already taken) and compiler warnings. */
+  /** The //% functions left out, and why (see SkippedFunction). */
+  skipped: SkippedFunction[]
+  /** Functions left out, as messages, and compiler warnings. */
   warnings: string[]
-  /** The generated sources, for reports and debugging. */
-  sources: { bridge: string; glue: string; config: string }
-  /** The compiled objects, for debugging. */
-  objects: { bridge: Uint8Array; module: Uint8Array }
+  /** The generated sources, for reports and debugging: the bridge unit of each .cpp file, by its path. */
+  sources: { units: Record<string, string>; glue: string; config: string }
+  /** The compiled objects, for debugging, by the source they come from (module.c for the glue). */
+  objects: Record<string, Uint8Array>
   /** The firmware symbols (or function table entries) the module uses. */
   externsUsed: string[]
   textSize: number
@@ -79,6 +86,7 @@ export class BuildError extends Error {
 }
 
 const SRC = '/work/src'
+const UNITS = '/work/units'
 const OUT = '/work/out'
 
 export async function buildNativeModule(options: BuildOptions): Promise<BuildResult> {
@@ -86,6 +94,8 @@ export async function buildNativeModule(options: BuildOptions): Promise<BuildRes
   if (!/^[A-Za-z_]\w*$/.test(module)) throw new BuildError(`not a Python module name: ${module}`)
 
   const functions: CppFunction[] = []
+  /** The exposed functions each .cpp file defines. */
+  const byFile = new Map<string, CppFunction[]>()
   const skipped: SkippedFunction[] = []
   const cppFiles = Object.keys(cpp)
     .filter((f) => f.endsWith('.cpp'))
@@ -95,32 +105,39 @@ export async function buildNativeModule(options: BuildOptions): Promise<BuildRes
   const warnings: string[] = []
   for (const file of cppFiles) {
     const r = findFunctions(file, cpp[file], enums)
+    const own: CppFunction[] = []
+    byFile.set(file, own)
     for (const fn of r.found) {
       // The Python module is flat: a second function with the same Python name is left out.
       const first = functions.find((f) => f.python === fn.python)
       if (first) {
+        skipped.push({ file, namespace: fn.namespace, name: fn.name, types: [], reason: 'name' })
         warnings.push(
           `${file}: skipped ${qualified(fn.namespace, fn.name)} (same Python name as ${qualified(first.namespace, first.name)})`,
         )
       } else {
         functions.push(fn)
+        own.push(fn)
       }
     }
     skipped.push(...r.skipped)
   }
   warnings.unshift(
-    ...skipped.map(
-      (s) => `${s.file}: skipped ${qualified(s.namespace, s.name)} (types ${s.types.join(', ')}: not supported)`,
-    ),
+    ...skipped.flatMap((s) => {
+      const name = qualified(s.namespace, s.name)
+      if (s.reason === 'types') return [`${s.file}: skipped ${name} (types ${s.types.join(', ')}: not supported)`]
+      if (s.reason === 'internal') {
+        return [
+          `${s.file}: left out ${name} (a void * parameter: an internal helper MakeCode's TypeScript cannot call)`,
+        ]
+      }
+      return []
+    }),
   )
-  if (!functions.length) throw new BuildError('no //% functions with supported types found')
+  if (!functions.length) throw new BuildError('no //% functions with supported types found', warnings.join('\n'))
 
-  const bridge = genBridge(
-    cppFiles.map((f) => `${SRC}/${f}`),
-    module,
-    functions,
-    enums,
-  )
+  const units: Record<string, string> = {}
+  for (const file of cppFiles) units[file] = genBridge([`${SRC}/${file}`], module, byFile.get(file) ?? [], enums)
   const glue = genGlue(module, functions, enums)
   const v6 = isV6Arch(firmware.arch)
   const config =
@@ -128,32 +145,45 @@ export async function buildNativeModule(options: BuildOptions): Promise<BuildRes
       ? configHeaderV6([glue], firmware.qstrs, firmware.config.intTypes ?? true)
       : configHeader([glue], firmware.qstrs, firmware.arch)
   const inputs: Record<string, string> = {
-    '/work/bridge.cpp': bridge,
     '/work/module.c': glue,
     [`/work/${module}.config.h`]: config,
   }
   for (const [file, text] of Object.entries(cpp)) inputs[`${SRC}/${file}`] = text
+  for (const [file, text] of Object.entries(units)) inputs[`${UNITS}/${file}`] = text
 
-  const compile = async (driver: string, flags: string[], src: string, out: string) => {
+  /**
+   * Compiles one unit.
+   * @param driver clang or clang++
+   * @param flags the firmware's flags
+   * @param src the unit's path
+   * @param name the source it stands for, in messages and as the object's name
+   * @param out the object's path
+   * @returns the object
+   */
+  const compile = async (driver: string, flags: string[], src: string, name: string, out: string) => {
     const r = await clang.run([driver, ...flags, '-c', src, '-o', out], inputs, [out])
     if (r.stderr.trim()) warnings.push(r.stderr.trim())
     const obj = r.outputs[out] as Uint8Array | undefined
-    if (r.exitCode !== 0 || !obj)
-      throw new BuildError(`clang failed on ${src.split('/').pop()} (exit ${r.exitCode})`, r.stderr)
+    if (r.exitCode !== 0 || !obj) throw new BuildError(`clang failed on ${name} (exit ${r.exitCode})`, r.stderr)
     return obj
   }
-  const bridgeObj = await compile('clang++', firmware.config.cxxflags, '/work/bridge.cpp', `${OUT}/bridge.o`)
-  const moduleObj = await compile(
-    'clang',
-    [...firmware.config.cflags, '-I/work', `-DMP_CONFIGFILE=<${module}.config.h>`],
-    '/work/module.c',
-    `${OUT}/module.o`,
-  )
-
+  // The glue first: on RISC-V the linker needs mpy_init at the start of the first object's text.
   const objects = [
-    { name: 'module.o', data: moduleObj },
-    { name: 'bridge.o', data: bridgeObj },
+    {
+      name: 'module.c',
+      data: await compile(
+        'clang',
+        [...firmware.config.cflags, '-I/work', `-DMP_CONFIGFILE=<${module}.config.h>`],
+        '/work/module.c',
+        'module.c',
+        `${OUT}/module.o`,
+      ),
+    },
   ]
+  for (const [i, file] of cppFiles.entries()) {
+    const data = await compile('clang++', firmware.config.cxxflags, `${UNITS}/${file}`, file, `${OUT}/u${i}.o`)
+    objects.push({ name: file, data })
+  }
   // The extension's C files (e.g. a vendor's driver library the C++ calls).
   const cFiles = Object.keys(cpp)
     .filter((f) => f.endsWith('.c'))
@@ -164,15 +194,17 @@ export async function buildNativeModule(options: BuildOptions): Promise<BuildRes
       'clang',
       [...firmware.config.cflags, `-I${dir}`, `-I${SRC}`],
       `${SRC}/${file}`,
+      file,
       `${OUT}/c${i}.o`,
     )
-    objects.push({ name: file.replace(/\.c$/, '.o'), data })
+    objects.push({ name: file, data })
   }
   const result = {
     functions,
+    skipped,
     warnings,
-    sources: { bridge, glue, config },
-    objects: { bridge: bridgeObj, module: moduleObj },
+    sources: { units, glue, config },
+    objects: Object.fromEntries(objects.map((o) => [o.name, o.data])),
   }
   if (v6) {
     const target = linkTarget(firmware)

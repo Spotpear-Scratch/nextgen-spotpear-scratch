@@ -60,3 +60,37 @@ export function relocations(mpy: Uint8Array): { op: number; at?: number; arg?: n
   if (p !== mpy.length) throw new Error(`relocations end at ${p} of ${mpy.length}`)
   return out
 }
+
+/**
+ * The machine code of a native .mpy (v6): its one raw code's fun_data, before the loader relocates it.
+ * @param mpy the .mpy file
+ * @returns the machine code
+ */
+export function nativeText(mpy: Uint8Array): Uint8Array {
+  let i = 4
+  const uint = () => {
+    let v = 0
+    for (;;) {
+      const b = mpy[i++]
+      v = (v << 7) | (b & 0x7f)
+      if (!(b & 0x80)) return v
+    }
+  }
+  const qstrs = uint()
+  uint() // constant objects: none in a native module
+  for (let q = 0; q < qstrs; q++) {
+    const len = uint()
+    if (!(len & 1)) i += (len >> 1) + 1
+  }
+  const size = uint() >> 3
+  return mpy.slice(i, i + size)
+}
+
+/**
+ * A little-endian 32-bit word.
+ * @param bytes the data
+ * @param offset where the word is
+ * @returns the word, unsigned
+ */
+export const u32le = (bytes: Uint8Array, offset: number): number =>
+  (bytes[offset] | (bytes[offset + 1] << 8) | (bytes[offset + 2] << 16) | (bytes[offset + 3] << 24)) >>> 0
