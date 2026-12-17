@@ -37,6 +37,7 @@ jobs:
           npm --workspace @spotpear/boards run build
           npm --workspace @scratch/scratch-vm run build
           npm --workspace @spotpear/python-generator run build
+          npm --workspace @spotpear/mpy-cross run build
           npm --workspace @spotpear/makecode-import run build
           npm --workspace @spotpear/native-build run build
           cd packages/scratch-gui
