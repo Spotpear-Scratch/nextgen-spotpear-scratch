@@ -843,6 +843,17 @@ The C++ route in the browser, micro:bit V2 only (the ESP32 boards have no CODAL)
   firmware release (`fw-bbc-microbit-*`). The development server serves
   `~/.cache/spotpear/clang-wasm/` (run [`clang-wasm/package.sh`](tools/makecode-import/clang-wasm/package.sh)
   there first) and checks against the `SHA256SUMS` in that folder instead of the pin.
+- **The clang.wasm tests in CI:** `ci.yml` runs
+  [`toolchain/native-build-test-inputs.py`](toolchain/native-build-test-inputs.py) before the
+  `@spotpear/native-build` tests. It downloads what
+  [`toolchain/native-build-tests.json`](toolchain/native-build-tests.json) pins: the three compilers
+  (from the `toolchain/clang-wasm*.json` pins), the micro:bit header bundle (from
+  `fw-bbc-microbit-2.1.2_spotpear2`), the Pybit's `IR.cpp` (at a commit), and, from the release
+  `toolchain-native-build-tests-1`, the inputs no other release carries: the two ESP32 natmod
+  header bundles of section 6.4 and `esp-chips.tar.gz` (each chip's JSON and header bundle, for
+  `NATIVE_BUILD_ESP_CHIPS`). It sets the `NATIVE_BUILD_*` variables, so `build.test.ts`,
+  `natmod.test.ts` and `esp-targets.test.ts` run. A release that does not exist yet is a warning, and
+  the tests that need it skip. Locally, `--local <folder>` takes files that are already there.
 
 2026-12-17, **the SpotPear micro:bit firmware** (our own V2 firmware, so that extensions load
 now and on later builds):

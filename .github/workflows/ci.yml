@@ -76,7 +76,15 @@ jobs:
       # mpy-cross as WebAssembly: the committed builds match their checksums and the native mpy-cross byte for byte
       - run: npm run check:wasm && npm test && npm run lint
         working-directory: openblocks/packages/spotpear-mpy-cross
-      # The C++ route: our mpy_ld in TypeScript and the glue (the clang.wasm test needs the compiler, so it is skipped)
+      # The clang.wasm tests' inputs, as toolchain/native-build-tests.json pins them: the compilers of the
+      # toolchain-clang-wasm-* releases, the header bundles and the Pybit's IR.cpp, checksums checked. A release that
+      # does not exist yet is a warning, and the tests that need it are skipped.
+      - name: clang.wasm test inputs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I toolchain/native-build-test-inputs.py --out "$RUNNER_TEMP/native-build-tests" --repo "${{ github.repository }}"
+      # The C++ route: our mpy_ld in TypeScript and the glue, and with the inputs above the real compilers
+      # (build.test.ts, natmod.test.ts, esp-targets.test.ts read the NATIVE_BUILD_* variables the step above set)
       - run: npm test && npm run lint
         working-directory: openblocks/packages/spotpear-native-build
       # ESLint directly: the package's `lint` script also runs `format-message lint`, whose bundled linter predates
