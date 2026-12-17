@@ -106,10 +106,12 @@ export async function buildNativeModule(options: BuildOptions): Promise<BuildRes
     .filter((f) => f.endsWith('.cpp'))
     .sort()
   const enums = findEnums(Object.values(cpp))
+  // MakeCode's arrays as Python lists, where the firmware converts them.
+  const arrays = firmware.table?.includes('spotpear_pxt_array_from_mp') ?? false
   const qualified = (ns: string | null, name: string) => (ns ? `${ns}::${name}` : name)
   const warnings: string[] = []
   for (const file of cppFiles) {
-    const r = findFunctions(file, cpp[file], enums)
+    const r = findFunctions(file, cpp[file], enums, { arrays })
     const own: CppFunction[] = []
     byFile.set(file, own)
     for (const fn of r.found) {

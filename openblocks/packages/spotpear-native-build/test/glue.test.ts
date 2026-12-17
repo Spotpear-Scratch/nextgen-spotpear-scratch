@@ -151,6 +151,37 @@ void forever_stubs(void *a) {}
     expect(glue).toContain('void *p0 = spotpear_pxt_from_mp(args[0], 1);')
   })
 
+  test("takes MakeCode's arrays as lists where the firmware converts them", () => {
+    const src = `namespace nn {
+//%
+float train(RefCollection &input, pxt::RefCollection *expected) { return 0; }
+//%
+RefCollection *outputs(int n = 2) { return 0; }
+}
+`
+    // Not on a firmware without the conversions (the micro:bit's): left out as before.
+    expect(findFunctions('nn.cpp', src).skipped.map((f) => f.name)).toEqual(['train', 'outputs'])
+    const { found, skipped } = findFunctions('nn.cpp', src, new Set(), { arrays: true })
+    expect(skipped).toEqual([])
+    const bridge = genBridge(['/work/src/nn.cpp'], 'nn', found)
+    expect(bridge).toContain(
+      'extern "C" float spotpear_nn_train(void * a0, void * a1) { ' +
+        'return train(*(::pxt::RefCollection *)a0, (::pxt::RefCollection *)a1); }',
+    )
+    expect(bridge).toContain('default: return (void *)outputs(a0);')
+    const glue = genGlue('nn', found)
+    expect(glue).toContain('extern void *spotpear_pxt_array_from_mp(void *obj);')
+    expect(glue).toContain('extern void spotpear_pxt_array_back(void *obj, void *array);')
+    // A list argument gets what the C++ code wrote into its array; a returned array is a list.
+    expect(glue).toContain('void *p0 = spotpear_pxt_array_from_mp(args[0]);')
+    expect(glue).toContain('void *p1 = spotpear_pxt_array_from_mp(args[1]);')
+    expect(glue).toContain('spotpear_pxt_array_back(args[0], p0);')
+    expect(glue).toContain('spotpear_pxt_array_back(args[1], p1);')
+    expect(glue).toContain('return spotpear_pxt_to_mp(r);')
+    // Without arrays, the glue declares neither.
+    expect(genGlue('ext', [])).not.toContain('spotpear_pxt_array_from_mp')
+  })
+
   test('names', () => {
     expect(snake('readPulseIn')).toBe('read_pulse_in')
     expect(snake('getIR2Value')).toBe('get_ir2_value')
