@@ -12,6 +12,8 @@
 //   --headers spotpear-esp32s3-mp1.24.headers.tar.gz --firmware firmware/spotpear-esp32s3-mp1.24.json
 //
 // For the ESP32-C3: --arch rv32imc, the riscv32-esp-elf toolchain and clang-wasm-riscv's headers.
+// For any other chip of the lineup: --chip esp32p4 and so on (scripts/esp-targets.ts), which gives the
+// arch, the clang flags and the toolchain; --lib then takes the chip's builtins.
 //
 // The headers are those the ESP-IDF's GCC (the firmware's compiler) reaches from py/dynruntime.h and
 // the usual C headers, and every header of py/.
@@ -23,11 +25,12 @@ import { gzipSync } from 'node:zlib'
 import type { NatmodFirmwareInfo } from '../src/natmod.ts'
 import { configHeaderV6 } from '../src/qstr.ts'
 import { deps, tar } from './bundle.ts'
-import { espTarget } from './esp-targets.ts'
+import { espChip, espTarget } from './esp-targets.ts'
 
 const { values } = parseArgs({
   options: {
-    arch: { type: 'string', default: 'xtensawin' },
+    arch: { type: 'string' },
+    chip: { type: 'string' },
     tree: { type: 'string' },
     lib: { type: 'string', multiple: true },
     gcc: { type: 'string' },
@@ -39,15 +42,15 @@ const { values } = parseArgs({
 })
 if (!values.tree || !values.gcc || !values['clang-headers'] || !values.name || !values.headers || !values.firmware) {
   throw new Error(
-    'usage: make-esp.ts [--arch xtensawin|rv32imc] --tree DIR --gcc DIR --clang-headers DIR [--lib F.a]... --name NAME --headers FILE.tar.gz --firmware FILE.json',
+    'usage: make-esp.ts [--arch xtensawin|rv32imc | --chip esp32p4] --tree DIR --gcc DIR --clang-headers DIR [--lib F.a]... --name NAME --headers FILE.tar.gz --firmware FILE.json',
   )
 }
 const tree = resolve(values.tree)
 const gcc = resolve(values.gcc)
 const clangHeaders = resolve(values['clang-headers'])
-const arch = values.arch === 'rv32imc' ? 'rv32imc' : 'xtensawin'
-if (values.arch !== arch) throw new Error(`--arch: xtensawin or rv32imc, not ${values.arch}`)
-const target = espTarget(arch)
+if (values.arch && values.chip) throw new Error('--arch or --chip, not both')
+const target = values.chip ? espChip(values.chip) : espTarget(values.arch ?? 'xtensawin')
+const arch = target.arch
 const newlib = [`${gcc}/${target.toolchain}/sys-include`, `${gcc}/${target.toolchain}/include`]
 
 const STD_C = [

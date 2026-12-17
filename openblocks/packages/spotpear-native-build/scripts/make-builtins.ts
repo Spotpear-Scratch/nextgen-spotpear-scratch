@@ -9,6 +9,10 @@
 //   --src ~/.cache/spotpear/clang-wasm-riscv/llvm-src/compiler-rt/lib/builtins \
 //   --out libclang_rt.builtins-rv32imc.a
 //
+// --chip esp32p4 (scripts/esp-targets.ts) instead of --arch builds them for that chip's flags; its
+// `builtins` names the library (one per distinct set of flags: esp32, esp32s2, xtensawin for the S3,
+// rv32imc, and rv32imafc for the hard-float ABI).
+//
 // libgcc's RISC-V 64-bit division also cannot link into a native module at all: it reaches its
 // __clz_tab with absolute (lui/addi) addresses, which a .mpy cannot relocate.
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -17,7 +21,7 @@ import { gzipSync } from 'node:zlib'
 import { createWasiClang } from '../src/clang.ts'
 import { readArchive } from '../src/mpy-ld-v6.ts'
 import { tar } from './bundle.ts'
-import { espTarget } from './esp-targets.ts'
+import { espChip, espTarget } from './esp-targets.ts'
 
 // What C compiled for these chips can call: 64-bit and 32-bit integer helpers, single and double
 // precision floating point (the C3 has no FPU, the S3 one for single precision without division),
@@ -75,17 +79,20 @@ export function arArchive(members: [string, Uint8Array][]): Uint8Array {
 const { values } = parseArgs({
   options: {
     arch: { type: 'string' },
+    chip: { type: 'string' },
     'clang-wasm': { type: 'string' },
     'clang-headers': { type: 'string' },
     src: { type: 'string' },
     out: { type: 'string' },
   },
 })
-const { arch, 'clang-wasm': clangWasm, 'clang-headers': clangHeaders, src, out } = values
-if (!arch || !clangWasm || !clangHeaders || !src || !out) {
-  throw new Error('usage: make-builtins.ts --arch ARCH --clang-wasm F --clang-headers DIR --src DIR --out F.a')
+const { arch, chip, 'clang-wasm': clangWasm, 'clang-headers': clangHeaders, src, out } = values
+if (!(arch || chip) || (arch && chip) || !clangWasm || !clangHeaders || !src || !out) {
+  throw new Error(
+    'usage: make-builtins.ts --arch ARCH | --chip CHIP --clang-wasm F --clang-headers DIR --src DIR --out F.a',
+  )
 }
-const target = espTarget(arch)
+const target = chip ? espChip(chip) : espTarget(arch ?? '')
 
 const files = new Map<string, Uint8Array>()
 for (const h of readdirSync(clangHeaders).filter((f) => CLANG_HEADER.test(f))) {
