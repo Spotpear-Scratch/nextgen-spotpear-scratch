@@ -208,7 +208,8 @@ make build-SPOTPEARS3AMOLED143
 make deploy-<BOARD> PORT=/dev/ttyACM0
 make monitor-<BOARD> PORT=/dev/ttyACM0
 make erase-<BOARD>  PORT=...
-make stage-<BOARD>                # copy images + api.json + firmware.json into the GUI (see below)
+make headers-<BOARD>              # the header bundle MakeCode extension C++ is compiled against for the board (see below)
+make stage-<BOARD>                # copy images + header bundle + api.json + firmware.json into the GUI (see below)
 make release-<BOARD> [DRY_RUN=1]  # publish the staged images as GitHub release firmware.release (see below)
 make clean / make mrproper        # drop build dirs / drop the whole work tree
 ```
@@ -252,8 +253,19 @@ different version already in the board folder (another version's folder, or the 
 before) are moved to `board-firmware/.staged/<BOARD>/previous-<version>/` (with a copy of the manifest and
 api.json of that version) first; nothing is deleted and nothing old stays inside the boards package.
 
+`headers-<BOARD>` makes the board's header bundle, `spotpear-esp32c3-abi1.headers.tar.gz` for the C3 and
+`spotpear-esp32s3-abi1.headers.tar.gz` for the S3 boards (README.MakeCode.md 5.10): `@spotpear/native-build`'s
+`scripts/make-esp.ts` in table mode over this tree, `cmodules/spotpear_codal` and its `function-table.txt`, MakeCode's
+`pxt.h` (`make pxt-headers`), the ESP-IDF GCC's headers (`ESP_GCC_VERSION`), clang.wasm's resource headers
+(`CLANG_HEADERS_riscv`, `CLANG_HEADERS_xtensa`) and the chip's compiler-rt builtins (`BUILTINS_DIR`), into the build
+folder. The tar entries have mtime 0 and the gzip header no time, so the same inputs give the same bytes. The
+firmware description it writes next to it must equal the editor's copy in `@spotpear/native-build/firmware/`, or the
+target fails. `stage-<BOARD>` runs it, puts the bundle next to the images (the editor fetches it from there, checked
+against the `SHA256SUMS` of the release) and names it in `firmware.json` (`headers`: file, size, sha256); it refuses
+a bundle that carries a file time.
+
 `release-<BOARD>` (`tools/release.py`) checks every staged file against the manifest's sha256 and publishes the
-images, `firmware.json`, `SHA256SUMS` and the licences of MicroPython, LVGL and ESP-IDF as the GitHub release
+images, `firmware.json`, the header bundle, `SHA256SUMS` and the licences of MicroPython, LVGL and ESP-IDF as the GitHub release
 `firmware.release` in `FIRMWARE_REPO` (default `Spotpear-Scratch/nextgen-spotpear-scratch`). A release that exists
 already is never replaced; `DRY_RUN=1` checks and prints the command only. The site's deploy copies the current
 image and the 5 before it from the releases onto the site (decision 6).

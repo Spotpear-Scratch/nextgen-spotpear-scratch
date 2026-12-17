@@ -14,7 +14,8 @@
 #   make deploy-<BOARD> PORT=...   esptool flash through idf.py
 #   make monitor-<BOARD> PORT=...
 #   make serial-ready PORT=...      put the port back in the state the browser can read (after esptool)
-#   make stage-<BOARD>             copy images + firmware.json + api.json into the board's folder in @spotpear/boards,
+#   make headers-<BOARD>           the header bundle the editor compiles MakeCode extension C++ for the board against
+#   make stage-<BOARD>             copy images + header bundle + firmware.json + api.json into the board's folder in @spotpear/boards,
 #                                  then rebuild that package (its dist/ is what the editor bundles) and restart the dev server
 #   make clean
 
@@ -82,7 +83,7 @@ endef
 .PHONY: stage-microbit release-microbit help setup pin pin-micropython pxt-headers check-idf link-boards mpy-cross unix api check-api test test-board test-tools test-basics clean mrproper
 
 help:
-	@sed -n '1,19p' $(ROOT)/Makefile
+	@sed -n '1,20p' $(ROOT)/Makefile
 
 # ---- work tree -------------------------------------------------------------------------------
 setup: pin link-boards mpy-cross
@@ -222,11 +223,52 @@ check-api:
 	  fi; rm -f $$tmp;)
 	exit $$fail
 
-# Copy bootloader.bin, partition-table.bin, micropython.bin next to the GUI, write firmware.json,
-# copy api.json and set firmware.version/apiVersion/images in the board manifest. Refuses to run
+# ---- header bundles (README.MakeCode.md 5.10): what the editor compiles MakeCode extension C++ for a board against --
+# `make headers-<BOARD>` runs @spotpear/native-build's make-esp.ts in table mode on this tree (the firmware's py/
+# headers, cmodules/spotpear_codal, MakeCode's pxt.h, the ESP-IDF GCC's newlib and libstdc++ headers, clang's own and
+# the chip's compiler-rt builtins) and writes build-<BOARD>/spotpear-<chip>-abi<n>.headers.tar.gz (tar entries of
+# mtime 0, gzip header without a time: the bundle carries no clock time) and the firmware description next to it,
+# which must equal the one committed in @spotpear/native-build/firmware (the editor's copy). stage-<BOARD> puts the
+# bundle next to the images, where the editor looks for it, and release-<BOARD> publishes it with them.
+# The C3 is RISC-V (rv32imc), the S3 boards Xtensa (xtensawin).
+NATIVE_BUILD     := $(REPO)/openblocks/packages/spotpear-native-build
+NODE             ?= node
+ESP_GCC_VERSION  ?= esp-14.2.0_20241119
+# clang.wasm's resource headers per back end (tools/makecode-import/clang-wasm/build.sh <dir> <jobs> riscv|xtensa)
+# and the compiler-rt builtins per arch (scripts/make-builtins.ts), from the machine that builds the toolchain.
+CLANG_HEADERS_riscv  ?= $(HOME)/.cache/spotpear/clang-wasm-riscv/out/clang-resource-headers
+CLANG_HEADERS_xtensa ?= $(HOME)/.cache/spotpear/clang-wasm-xtensa/out/clang-resource-headers
+BUILTINS_DIR     ?= $(HOME)/.cache/spotpear/chips/libs
+ESP_TABLE        := $(ROOT)/cmodules/spotpear_codal/function-table.txt
+ESP_ABI          := $(shell sed -n 's/^@abi[[:space:]]*\([0-9]*\).*/\1/p' $(ESP_TABLE))
+# <arch> <chip> <back end> <toolchain> <chip as named in the description>
+HEADERS_SPOTPEARC3          := rv32imc esp32c3 riscv riscv32-esp-elf ESP32-C3
+HEADERS_SPOTPEARS3AMOLED143 := xtensawin esp32s3 xtensa xtensa-esp-elf ESP32-S3
+HEADERS_SPOTPEARS3LCD128BOX := xtensawin esp32s3 xtensa xtensa-esp-elf ESP32-S3
+headers_name = spotpear-$(word 2,$(HEADERS_$(1)))-abi$(ESP_ABI)
+
+headers-%: pxt-headers
+	@h="$(HEADERS_$*)"; [ -n "$$h" ] || { echo "no header bundle settings for $*"; exit 1; }
+	set -- $$h; arch=$$1 chip=$$2 backend=$$3 toolchain=$$4 label=$$5
+	name=$(call headers_name,$*); out=$(MPDIR)/ports/esp32/build-$*
+	mkdir -p $$out; tmp=$$(mktemp -d $$out/headers-tmp.XXXXXX)
+	clang_headers=$(CLANG_HEADERS_riscv); [ $$backend = xtensa ] && clang_headers=$(CLANG_HEADERS_xtensa)
+	cd $(NATIVE_BUILD)
+	TMPDIR=$$tmp $(NODE) --no-warnings --experimental-strip-types scripts/make-esp.ts --arch $$arch --tree $(MPDIR) \
+	  --gcc $(HOME)/.espressif/tools/$$toolchain/$(ESP_GCC_VERSION)/$$toolchain --clang-headers $$clang_headers \
+	  --lib $(BUILTINS_DIR)/libclang_rt.builtins-$$arch.a \
+	  --name "SpotPear $$label firmware (SpotPear ESP ABI $(ESP_ABI))" --table $(ESP_TABLE) \
+	  --codal $(ROOT)/cmodules/spotpear_codal --pxt $(TOOLS)/pxt-headers --spotpear $(REPO)/tools/makecode-import/cpp \
+	  --headers $$out/$$name.headers.tar.gz --firmware $$out/$$name.json
+	rm -rf $$tmp
+	cmp -s $$out/$$name.json $(NATIVE_BUILD)/firmware/$$name.json || { \
+	  echo "$$out/$$name.json differs from @spotpear/native-build's firmware/$$name.json (the editor's copy): commit the new one"; exit 1; }
+
+# Copy bootloader.bin, partition-table.bin, micropython.bin and the header bundle (headers-<BOARD>) next to the GUI,
+# write firmware.json, copy api.json and set firmware.version/apiVersion/images in the board manifest. Refuses to run
 # unless the build products exist (i.e. the build succeeded); never deletes files: images of another
 # version already staged are moved to $(ROOT)/.staged/<BOARD>/previous-<version>/ (git-ignored).
-stage-%: api-%
+stage-%: api-% headers-%
 	@b=$(MPDIR)/ports/esp32/build-$*; \
 	for f in $$b/bootloader/bootloader.bin $$b/partition_table/partition-table.bin $$b/micropython.bin $$b/flasher_args.json; do \
 	  [ -f $$f ] || { echo "missing $$f: run make build-$* first"; exit 1; }; done; \
@@ -236,7 +278,7 @@ stage-%: api-%
 	python3 $(ROOT)/tools/stage.py --board $* --build-dir $$b --dest $(BOARDS_DIR)/$$sub/firmware $$shared \
 	  --url-prefix firmware --version $(VERSION) --manifest $(BOARDS_DIR)/$$sub/manifest.json \
 	  --api $(ROOT)/boards/$*/api.json --api-dest $(BOARDS_DIR)/$$sub/api.json \
-	  --previous-dir $(ROOT)/.staged/$*; \
+	  --previous-dir $(ROOT)/.staged/$* --headers $$b/$(call headers_name,$*).headers.tar.gz; \
 	echo "staged $*: the editor bundles @spotpear/boards from its dist/, so now run"; \
 	echo "  (cd $(REPO)/openblocks && npm --workspace @spotpear/boards run build)   # then restart the dev server and reload the tab"
 

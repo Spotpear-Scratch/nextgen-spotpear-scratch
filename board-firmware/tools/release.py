@@ -6,7 +6,8 @@ manifest's `firmware.release` (fw-<board id>-<api>-<version>). Every file is che
 first; the release carries the images, firmware.json, SHA256SUMS and the licences of what the images contain.
 Files the staging put next to the images travel with them: README.md (where the images came from) and
 LICENSE-*.txt, and the manifest's `firmware.universal` file (the BBC micro:bit, tools/stage_microbit.py).
-A release that exists already is never replaced (an image's URL must keep meaning one file).
+When firmware.json names a header bundle (`headers`: an ESP32 board's, `make headers-<BOARD>`), it goes too, checked
+against its sha256. A release that exists already is never replaced (an image's URL must keep meaning one file).
 
 With --alternative ID the release is that of the manifest's `firmware.alternatives` entry ID (the SpotPear micro:bit
 firmware, tools/makecode-import/firmware/build.sh): its images, the firmware.json, README.md and LICENSE-*.txt of
@@ -91,21 +92,21 @@ def main(argv=None) -> int:
     staged_readme = os.path.join(folder, "README.md")
     if os.path.isfile(staged_readme):
         files.append(staged_readme)
-    if alternative is not None:
-        # the header bundle the editor compiles extension C++ against, named in firmware.json
-        headers = {}
-        if os.path.isfile(descriptor):
-            with open(descriptor) as f:
-                headers = json.load(f).get("headers") or {}
-        if headers:
-            path = os.path.join(folder, headers["file"])
-            if not os.path.isfile(path):
-                print(f"missing {path}: build the header bundle first", file=sys.stderr)
-                return 1
-            if sha256(path) != headers.get("sha256"):
-                print(f"{headers['file']} does not match the sha256 in firmware.json", file=sys.stderr)
-                return 1
-            files.append(path)
+    # the header bundle the editor compiles extension C++ against, named in firmware.json (the SpotPear micro:bit
+    # firmware's, and an ESP32 board's with the CODAL-shaped runtime: `make headers-<BOARD>`, staged by stage.py)
+    headers = {}
+    if os.path.isfile(descriptor):
+        with open(descriptor) as f:
+            headers = json.load(f).get("headers") or {}
+    if headers:
+        path = os.path.join(folder, headers["file"])
+        if not os.path.isfile(path):
+            print(f"missing {path}: build the header bundle first", file=sys.stderr)
+            return 1
+        if sha256(path) != headers.get("sha256"):
+            print(f"{headers['file']} does not match the sha256 in firmware.json", file=sys.stderr)
+            return 1
+        files.append(path)
     staged_licences = sorted(os.path.join(folder, name) for name in os.listdir(folder)
                              if name.startswith("LICENSE-") and name.endswith(".txt"))
 
@@ -136,7 +137,10 @@ def main(argv=None) -> int:
     else:
         notes = (f"{manifest.get('id')} firmware {fw.get('version')} (board API {fw.get('apiVersion', '?')}). "
                  "Flash it from SpotPear Blocks (the connect dialog), or with esptool at the addresses in "
-                 "firmware.json. SHA256SUMS lists every file.")
+                 "firmware.json."
+                 + (f" {headers['file']} is the header bundle SpotPear Blocks compiles MakeCode extension C++ for "
+                    "this firmware against." if headers else "")
+                 + " SHA256SUMS lists every file.")
     create = ["gh", "release", "create", tag, "--repo", a.repo, "--title", tag, "--notes", notes, "--latest=false"]
     if commit:
         create += ["--target", commit]

@@ -200,3 +200,46 @@ def test_publishing_an_alternative_names_it_in_the_notes(tmp_path, monkeypatch):
     notes = create[create.index("--notes") + 1]
     assert "SpotPear micro:bit firmware 2.1.2_spotpear2 (SpotPear ABI 1)" in notes
     assert "not an official build" in notes
+
+
+def test_an_esp32_board_is_released_with_its_header_bundle(tmp_path, capsys, monkeypatch):
+    board, lic = staged_board(tmp_path)
+    folder = board / "firmware" / "abc1234567"
+    bundle = b"bundle"
+    (folder / "spotpear-esp32c3-abi1.headers.tar.gz").write_bytes(bundle)
+    (folder / "firmware.json").write_text(json.dumps({"headers": {
+        "file": "spotpear-esp32c3-abi1.headers.tar.gz", "size": len(bundle),
+        "sha256": hashlib.sha256(bundle).hexdigest()}}))
+    args = ["--board-dir", str(board), "--repo", "Org/repo", "--license", f"MicroPython={lic}",
+            "--work-dir", str(tmp_path / "o")]
+    assert release.main(args + ["--dry-run"]) == 0
+    listed = [os.path.basename(line.strip()) for line in capsys.readouterr().out.splitlines()[1:]]
+    assert listed == ["bootloader.bin", "micropython.bin", "firmware.json", "spotpear-esp32c3-abi1.headers.tar.gz",
+                      "SHA256SUMS", "LICENSE-MicroPython.txt"]
+    sums = (tmp_path / "o" / "SHA256SUMS").read_text()
+    assert f"{hashlib.sha256(bundle).hexdigest()}  spotpear-esp32c3-abi1.headers.tar.gz" in sums
+    calls = []
+
+    def fake_run(argv, **kwargs):
+        calls.append(argv)
+
+        class R:
+            returncode = 1 if argv[:3] == ["gh", "release", "view"] else 0
+        return R()
+    monkeypatch.setattr(release.subprocess, "run", fake_run)
+    assert release.main(args) == 0
+    create = next(c for c in calls if c[:3] == ["gh", "release", "create"])
+    assert "spotpear-esp32c3-abi1.headers.tar.gz is the header bundle" in create[create.index("--notes") + 1]
+
+
+def test_an_esp32_header_bundle_must_match_firmware_json(tmp_path, capsys):
+    board, _ = staged_board(tmp_path)
+    folder = board / "firmware" / "abc1234567"
+    (folder / "firmware.json").write_text(json.dumps({"headers": {
+        "file": "spotpear-esp32c3-abi1.headers.tar.gz", "size": 6, "sha256": hashlib.sha256(b"bundle").hexdigest()}}))
+    args = ["--board-dir", str(board), "--repo", "O/r", "--work-dir", str(tmp_path / "o"), "--dry-run"]
+    assert release.main(args) == 1
+    assert "build the header bundle first" in capsys.readouterr().err
+    (folder / "spotpear-esp32c3-abi1.headers.tar.gz").write_bytes(b"other")
+    assert release.main(args) == 1
+    assert "does not match the sha256 in firmware.json" in capsys.readouterr().err

@@ -540,7 +540,10 @@ firmware"). Modules are built per board, so the layouts need not match the real 
       own.
   - `scripts/make-esp.ts --table` makes the header bundle (`spotpear-esp32c3-abi1` and
     `spotpear-esp32s3-abi1`, 363 files, about 770 KB as `.tar.gz`) and the firmware
-    description.
+    description. For a release, board-firmware's `make headers-<BOARD>` runs it on the firmware's own
+    tree (and fails when the description differs from the committed one); `make stage-<BOARD>` puts the
+    bundle next to the board's images, where the editor fetches it, and the board's firmware release
+    carries it.
 - **In the editor:**
   - When an ESP32 board whose banner states a SpotPear ESP ABI is selected or was last seen, the
     import builds the extension's modules for that board, with its chip's clang.wasm. The
