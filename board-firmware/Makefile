@@ -6,8 +6,8 @@
 # in ./boards are symlinked into ports/esp32/boards.
 #
 #   make setup                     clone + pin MicroPython and the LVGL binding, apply patches/, build mpy-cross
-#   make unix                      host interpreter used by `make test`
-#   make test                      MicroPython test set in ./tests (+ upstream tests/basics)
+#   make unix                      host interpreter used by `make test` (needs only MicroPython: make pin-micropython)
+#   make test                      MicroPython test set in ./tests (+ upstream tests/basics) and tools/tests
 #   make api-SPOTPEARC3            regenerate boards/<BOARD>/api.json + modules/spotpear_api.py (tools/gen_api.py)
 #   make check-api                 committed api.json (in @spotpear/boards) == fresh generation, append-only vs baseline
 #   make build-SPOTPEARC3          build one board (also build-SPOTPEARS3AMOLED143, build-SPOTPEARS3LCD128BOX); regenerates the API table first
@@ -79,7 +79,7 @@ endef
 
 # Note: the build-%/deploy-%/stage-% pattern rules must NOT be listed in .PHONY (make skips the
 # implicit-rule search for phony targets); their targets never exist as files anyway.
-.PHONY: stage-microbit release-microbit help setup pin pxt-headers check-idf link-boards mpy-cross unix api check-api test test-tools test-basics clean mrproper
+.PHONY: stage-microbit release-microbit help setup pin pin-micropython pxt-headers check-idf link-boards mpy-cross unix api check-api test test-board test-tools test-basics clean mrproper
 
 help:
 	@sed -n '1,19p' $(ROOT)/Makefile
@@ -89,12 +89,24 @@ setup: pin link-boards mpy-cross
 
 pin: $(MPDIR)/.spotpear-pinned
 
-$(MPDIR)/.spotpear-pinned:
+# MicroPython alone, without its submodules or the LVGL binding: all the host interpreter (make unix, make test)
+# needs; the unix port fetches its own submodules. MP_CLONE_FLAGS is for CI (a shallow clone of the tag).
+MP_CLONE_FLAGS ?=
+pin-micropython: $(MPDIR)/.spotpear-pinned-mp
+
+$(MPDIR)/.spotpear-pinned-mp:
 	set -e
-	if [ ! -d $(MPDIR)/.git ]; then git clone $(MICROPYTHON_REPO) $(MPDIR); fi
+	if [ ! -d $(MPDIR)/.git ]; then git clone $(MP_CLONE_FLAGS) $(MICROPYTHON_REPO) $(MPDIR); fi
 	cd $(MPDIR)
 	git rev-parse -q --verify $(MICROPYTHON_SHA)^{commit} >/dev/null || git fetch -q origin tag $(MICROPYTHON_TAG)
 	git checkout -q $(MICROPYTHON_SHA)
+	test "$$(git rev-parse HEAD)" = "$(MICROPYTHON_SHA)"
+	test "$$(git describe --tags --exact-match)" = "$(MICROPYTHON_TAG)"
+	echo "$(MICROPYTHON_SHA)" > $@
+
+$(MPDIR)/.spotpear-pinned: $(MPDIR)/.spotpear-pinned-mp
+	set -e
+	cd $(MPDIR)
 	git submodule update --init $(MP_SUBMODULES)
 	if [ ! -d $(LVB)/.git ]; then mkdir -p user_modules; git clone $(LV_BINDING_REPO) $(LVB); fi
 	(cd $(LVB) && { git rev-parse -q --verify $(LV_BINDING_SHA)^{commit} >/dev/null || git fetch -q origin; } \
@@ -148,7 +160,7 @@ $(MPY_CROSS): pin
 	$(MAKE) -C $(MPDIR)/mpy-cross -j$(JOBS) CFLAGS_EXTRA="$(HOST_CFLAGS_EXTRA)"
 
 unix: $(UNIX_MPY)
-$(UNIX_MPY): pin
+$(UNIX_MPY): pin-micropython
 	$(MAKE) -C $(MPDIR)/ports/unix submodules
 	$(MAKE) -C $(MPDIR)/ports/unix -j$(JOBS) CFLAGS_EXTRA="$(HOST_CFLAGS_EXTRA)"
 
@@ -259,8 +271,11 @@ release-%:
 # (tools/tests, pytest) run with the project venv when it exists.
 PYTEST ?= $(if $(wildcard $(TOOLS)/pyenv/bin/pytest),$(TOOLS)/pyenv/bin/pytest,python3 -m pytest)
 
-test: unix api test-tools
-	MICROPYTHON=$(UNIX_MPY) $(ROOT)/tests/run-tests.sh
+test: test-board test-tools
+
+# The board tests alone (+ upstream tests/basics, run by run-tests.sh): what CI's firmware job runs, without pytest.
+test-board: unix api
+	MICROPYTHON=$(UNIX_MPY) LVMP=$(MPDIR) $(ROOT)/tests/run-tests.sh
 
 test-tools:
 	cd $(ROOT)/tools && $(PYTEST) -q tests

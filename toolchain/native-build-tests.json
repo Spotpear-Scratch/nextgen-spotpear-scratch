@@ -1,0 +1,39 @@
+{
+  "about": "What the gated clang.wasm tests of @spotpear/native-build need (build.test.ts, natmod.test.ts, esp-targets.test.ts), pinned: each environment variable, the release (or URL) its file comes from and the file's sha256. toolchain/native-build-test-inputs.py downloads them in CI and sets the variables; a release that does not exist yet is a warning and its tests skip. A pin entry takes the release, file and sha256 from a clang-wasm pin file and sets the variable to the unpacked clang.wasm; unpack: a .tar.gz unpacked into a folder, the variable naming the folder.",
+  "inputs": [
+    { "env": "NATIVE_BUILD_CLANG_WASM", "pin": "toolchain/clang-wasm.json" },
+    { "env": "NATIVE_BUILD_XTENSA_CLANG_WASM", "pin": "toolchain/clang-wasm-xtensa.json" },
+    { "env": "NATIVE_BUILD_RISCV_CLANG_WASM", "pin": "toolchain/clang-wasm-riscv.json" },
+    {
+      "env": "NATIVE_BUILD_HEADERS",
+      "release": "fw-bbc-microbit-2.1.2_spotpear2",
+      "file": "spotpear-microbit-abi1.headers.tar.gz",
+      "sha256": "3f94041607897371517345742bcc1e6964b40361d2313e69465d8b603890e882"
+    },
+    {
+      "env": "NATIVE_BUILD_XTENSA_HEADERS",
+      "release": "toolchain-native-build-tests-1",
+      "file": "spotpear-esp32s3-mp1.24.headers.tar.gz",
+      "sha256": "48f0a03ba78f0c0f9517f836a1d5825899d6b5c2293729e7adc7e011eb28ad64"
+    },
+    {
+      "env": "NATIVE_BUILD_RISCV_HEADERS",
+      "release": "toolchain-native-build-tests-1",
+      "file": "spotpear-esp32c3-mp1.29.headers.tar.gz",
+      "sha256": "1260b24fb82cdfa024642161a11cedaab0e036fc7f5c1305a4354f30ecd529a1"
+    },
+    {
+      "env": "NATIVE_BUILD_ESP_CHIPS",
+      "release": "toolchain-native-build-tests-1",
+      "file": "esp-chips.tar.gz",
+      "sha256": "648e55a1e57aa3ec3c6a7f1cac54e8a237e380e5f642b4a051674e41dd38e482",
+      "unpack": true
+    },
+    {
+      "env": "NATIVE_BUILD_CPP",
+      "url": "https://raw.githubusercontent.com/siyeenove/pxt_pybit/74a1a0a1605fa6d1ce32329d7a6ba074276e66e9/IR.cpp",
+      "file": "IR.cpp",
+      "sha256": "4c9f26a2ff996f2f46e1ba046ced39426ab4517984b223ce9b95cc653c5aeb4c"
+    }
+  ]
+}

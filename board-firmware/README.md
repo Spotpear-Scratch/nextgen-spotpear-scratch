@@ -166,7 +166,8 @@ MakeCode extension run as a native module (README.MakeCode.md, section 5.10).
 - The images say `(SpotPear ESP ABI 1)` at the end of `os.uname().machine`, and `import spotpear_abi` gives
   `ABI`, `COUNT` and `ARCH`.
 - `function-table.txt` is append-only. Adding entries keeps the ABI. Removing or reordering entries needs a new
-  ABI.
+  ABI. CI checks it (`tools/check-function-tables.sh`) against `function-table.baseline.txt`, the table as of the
+  last firmware release: copy `function-table.txt` over the baseline when the firmware is released.
 - `make pxt-headers` fetches MakeCode's `pxt.h` and the headers it includes, checked by sha256, into
   `../.tools/pxt-headers`. `link-boards` depends on it.
 
@@ -195,8 +196,9 @@ three builds, the bench on the boards, stage, and a release; add the new version
 
 ```
 make setup                        # clone + pin MicroPython and the LVGL binding, apply patches/, build mpy-cross
-make unix                         # host micropython (ports/unix, standard variant) for the tests
-make test                         # tools pytest + tests/run-tests.sh (24 board tests) + upstream tests/basics
+make unix                         # host micropython (ports/unix, standard variant) for the tests; MicroPython only
+make test                         # tools pytest + tests/run-tests.sh (49 board tests) + upstream tests/basics
+make test-board                   # the same without the tools pytest (what CI's board-firmware job runs)
 make api-SPOTPEARC3               # boards/SPOTPEARC3/{api.json, modules/spotpear_api.py} (build-* does this first)
 make check-api                    # committed api.json == fresh generation, append-only vs the committed one
 make build-SPOTPEARC3             # -> .tools/micropython/ports/esp32/build-SPOTPEARC3/
@@ -549,8 +551,9 @@ cancelled once the new image runs.
 ## Tests
 
 `make test` builds the host interpreter, regenerates the API tables, runs the tool tests
-(`tools/tests`, pytest from `../.tools/pyenv`; 32 tests for `gen_api.py`, `check_api_compat.py`,
-`stage.py`, `serial_ready.py`) and `tests/run-tests.sh`: 28 tests, each `tests/<name>.py` compared with
+(`tools/tests`, pytest from `../.tools/pyenv`; 61 tests for `gen_api.py`, `check_api_compat.py`, `stage.py`,
+`serial_ready.py`, the release tools and the function tables' append-only check) and `tests/run-tests.sh`: 49 tests,
+each `tests/<name>.py` compared with
 `tests/<name>.py.exp`, with `MICROPYPATH=tests/fakes:boards/<BOARD>/modules` (the board comes from a
 `# board:` line; default S3). `tests/fakes/` provides `machine` (Pin with shared levels and IRQ
 triggers, I2C with a register map, scripted reads and per-bus presets, SoftI2C, I2S capturing
@@ -579,8 +582,15 @@ connect/mtu/write helpers), `esp32` (partition table), `vfs_fake` (injected via 
 | `amoled_display` | buffers, flush, rounder, brightness, touch indev |
 | `c3_boot_recovery`, `s3_boot_recovery` | `_boot.py` recovery (buttons held → `main.py` removed), mounts, BLE autostart / `ble.off` |
 
-The same binary then runs upstream `tests/basics` (531 tests; `PYTHONWARNINGS=ignore` because
-CPython 3.14 prints SyntaxWarnings into the reference output of the `try_finally_*` tests).
+The same binary then runs upstream `tests/basics` (547 tests, 29 skipped by upstream's own rules on 1.29;
+`PYTHONWARNINGS=ignore` because CPython 3.14 prints SyntaxWarnings into the reference output of the
+`try_finally_*` tests).
+
+**In CI** (`board-firmware` in `.github/workflows/ci.yml`, no ESP-IDF): `make unix` with a shallow clone of the
+pinned tag (`MP_CLONE_FLAGS`; `.tools/micropython` is cached per MicroPython commit and runner image), then
+`make test-board`, `make check-api` (`gen_api.py --no-py` is plain Python) and `tools/check-function-tables.sh`,
+which checks that the two function tables only append, against their committed baselines and the last firmware
+release that has them. The `board-tools` job runs the tool tests.
 
 ## Verified / not verified
 

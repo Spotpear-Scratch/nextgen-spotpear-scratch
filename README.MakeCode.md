@@ -843,6 +843,17 @@ The C++ route in the browser, micro:bit V2 only (the ESP32 boards have no CODAL)
   firmware release (`fw-bbc-microbit-*`). The development server serves
   `~/.cache/spotpear/clang-wasm/` (run [`clang-wasm/package.sh`](tools/makecode-import/clang-wasm/package.sh)
   there first) and checks against the `SHA256SUMS` in that folder instead of the pin.
+- **The clang.wasm tests in CI:** `ci.yml` runs
+  [`toolchain/native-build-test-inputs.py`](toolchain/native-build-test-inputs.py) before the
+  `@spotpear/native-build` tests. It downloads what
+  [`toolchain/native-build-tests.json`](toolchain/native-build-tests.json) pins: the three compilers
+  (from the `toolchain/clang-wasm*.json` pins), the micro:bit header bundle (from
+  `fw-bbc-microbit-2.1.2_spotpear2`), the Pybit's `IR.cpp` (at a commit), and, from the release
+  `toolchain-native-build-tests-1`, the inputs no other release carries: the two ESP32 natmod
+  header bundles of section 6.4 and `esp-chips.tar.gz` (each chip's JSON and header bundle, for
+  `NATIVE_BUILD_ESP_CHIPS`). It sets the `NATIVE_BUILD_*` variables, so `build.test.ts`,
+  `natmod.test.ts` and `esp-targets.test.ts` run. A release that does not exist yet is a warning, and
+  the tests that need it skip. Locally, `--local <folder>` takes files that are already there.
 
 2026-12-17, **the SpotPear micro:bit firmware** (our own V2 firmware, so that extensions load
 now and on later builds):
@@ -1263,7 +1274,7 @@ now and on later builds):
 
 | File | What it is |
 |---|---|
-| [`tools/makecode-survey/`](tools/makecode-survey/) | the survey: `fetch.sh` (find and download), `analyse.py`, `classify.py` (tiers), `update_readme.py` (section 8) |
+| [`tools/makecode-survey/`](tools/makecode-survey/) | the survey: `fetch.sh` (find and download), `analyse.py`, `classify.py` (tiers), `update_readme.py` (section 8); the weekly importer regression's corpus: `corpus.tsv` (the surveyed repositories, each pinned to a commit), `corpus.py` (`pin` from a `fetch.sh` run, `fetch` at the pinned commits) and `regression-baseline.json` (the counts `scripts/regression.mjs --baseline` must not fall below; `.github/workflows/makecode-regression.yml`) |
 | [`docs/makecode/`](docs/makecode/) | survey results as JSON, CSV and Markdown |
 | [`openblocks/packages/spotpear-makecode-import/`](openblocks/packages/spotpear-makecode-import/) | `@spotpear/makecode-import`, the importer for the browser and Node: `fetchExtension()` (GitHub URL → files), `importExtension()` (files → `pack.json`, `blocks.json`, Python driver, translations, report), `scripts/regression.mjs` (runs it over the survey's extensions). The editor's "Add from URL" takes a GitHub URL and adds the result as a draft |
 | [`tools/makecode-import/import.mjs`](tools/makecode-import/import.mjs) | the importer from the command line (an extension folder → `pack.json`, `blocks.json`, Python, translations, `report.md`); needs `npm run build` in the package above |
