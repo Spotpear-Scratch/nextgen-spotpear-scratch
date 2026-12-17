@@ -4,6 +4,7 @@
 // so MakeCode extension C++ does not build for it; C written for MicroPython's dynruntime.h does.
 import { BuildError } from './build.ts'
 import type { Clang } from './clang.ts'
+import { readElf, SHN_UNDEF } from './elf.ts'
 import { linkMpyV6, type V6Arch } from './mpy-ld-v6.ts'
 import { configHeaderV6, qstrsFromConfigHeader } from './qstr.ts'
 
@@ -22,6 +23,11 @@ export interface NatmodFirmwareInfo {
      * declares them in py/mpconfig.h. Default true.
      */
     intTypes?: boolean
+    /**
+     * Static libraries in the header bundle that modules link, e.g. `/lib/libclang_rt.builtins-rv32imc.a`
+     * (scripts/make-builtins.ts): 64-bit division, software floating point.
+     */
+    libraries?: string[]
   }
 }
 
@@ -33,7 +39,10 @@ export interface NatmodOptions {
   firmware: NatmodFirmwareInfo
   /** A clang with the firmware's back end and header bundle (see clangBackend). */
   clang: Clang
-  /** Static libraries to take missing functions from, e.g. the ESP-IDF toolchain's libgcc.a. */
+  /**
+   * Static libraries to take missing functions from, searched before the firmware's (those in the
+   * header bundle, NatmodFirmwareInfo.config.libraries).
+   */
   libraries?: { name: string; data: Uint8Array }[]
 }
 
@@ -53,6 +62,9 @@ export interface NatmodResult {
 }
 
 const SRC = '/work/src'
+
+const definesMpyInit = (obj: Uint8Array): boolean =>
+  readElf(obj).symbols.some((s) => s.name === 'mpy_init' && s.shndx !== SHN_UNDEF)
 const OUT = '/work/out'
 
 /**
@@ -98,14 +110,24 @@ export async function buildCModule(options: NatmodOptions): Promise<NatmodResult
     objects[file] = obj
   }
 
+  const libraries = [...(options.libraries ?? [])]
+  for (const path of firmware.config.libraries ?? []) {
+    const data = await clang.bundleFile?.(path)
+    if (!data) throw new BuildError(`the header bundle has no ${path}`)
+    libraries.push({ name: path.slice(path.lastIndexOf('/') + 1), data })
+  }
+  // mpy_ld jumps to mpy_init as if its object came first (for RISC-V before the layout).
+  const order = cFiles
+    .filter((f) => definesMpyInit(objects[f]))
+    .concat(cFiles.filter((f) => !definesMpyInit(objects[f])))
   const linked = linkMpyV6(
-    cFiles.map((f) => ({ name: f.replace(/\.c$/, '.o'), data: objects[f] })),
+    order.map((f) => ({ name: f.replace(/\.c$/, '.o'), data: objects[f] })),
     {
       arch: firmware.arch,
       staticQstrs: firmware.qstrs,
       qstrVals: qstrsFromConfigHeader(config).vals,
       sourceName: `${module}.mpy`,
-      libraries: options.libraries,
+      libraries,
     },
   )
   return {

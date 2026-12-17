@@ -2,8 +2,9 @@
 // (clang.wasm with the firmware's back end, mpy_ld in TypeScript).
 //
 // node --experimental-strip-types scripts/build-natmod.ts --clang-wasm clang-xtensa.wasm \
-//   --headers spotpear-esp32s3-mp1.24.headers.tar.gz --firmware firmware/spotpear-esp32s3-mp1.24.json \
-//   [--lib libgcc.a] --module features1 --out build/ features1.c [more .c/.h files]
+//   --headers spotpear-esp32s3-mp1.29.headers.tar.gz --firmware firmware/spotpear-esp32s3-mp1.29.json \
+//   [--lib libextra.a] --module features1 --out build/ features1.c [more .c/.h files]
+// The firmware's own libraries (compiler-rt's builtins) come from the header bundle; --lib adds more.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { parseArgs } from 'node:util'
