@@ -4,7 +4,7 @@ import { describe, expect, test } from 'vitest'
 import { clangBackend } from '../src/clang.ts'
 import { readElf } from '../src/elf.ts'
 import { EM_RISCV, EM_XTENSA, LinkErrorV6, linkMpyV6, readArchive, type V6Arch } from '../src/mpy-ld-v6.ts'
-import type { NatmodFirmwareInfo } from '../src/natmod.ts'
+import { riscvFloatAbi, type NatmodFirmwareInfo } from '../src/natmod.ts'
 import { configHeaderV6, qstrsFromConfigHeader } from '../src/qstr.ts'
 import { fixture, fixtureText } from './helpers.ts'
 
@@ -306,6 +306,37 @@ describe('linkMpyV6 with clang objects for RISC-V', () => {
         { arch: 'rv32imc', staticQstrs: esp32s3.qstrs, qstrVals: qstrs },
       ),
     ).toThrow(new LinkErrorV6('mpy_init must be in the text of the first object'))
+  })
+})
+
+// The ESP32-P4's firmware is built with -mabi=ilp32f: mp_obj_get_float returns its float in fa0
+// and mp_obj_new_float takes it there. floatabi.c compiled with the RISC-V clang.wasm for the P4
+// (-march=rv32imafc_zicsr_zifencei -mabi=ilp32f) multiplies fa0; for -mabi=ilp32 it would call
+// __mulsf3 on a0, which holds nothing on the P4.
+describe('linkMpyV6 and the RISC-V float ABI', () => {
+  const hard = { name: 'floatabi.o', data: fixture('riscv-clang/floatabi-ilp32f.o') }
+  const options = { arch: 'rv32imc' as const, staticQstrs: esp32s3.qstrs, qstrVals: ['half'] }
+
+  test('links a hard-float module for a hard-float firmware', () => {
+    expect(linkMpyV6([hard], { ...options, floatAbi: 'single' }).textSize).toBeGreaterThan(0)
+  })
+
+  test('refuses it for a soft-float firmware', () => {
+    expect(() => linkMpyV6([hard], { ...options, floatAbi: 'soft' })).toThrow(
+      new LinkErrorV6('floatabi.o: single-float ABI, but the firmware is soft-float (compile with -mabi=ilp32)'),
+    )
+  })
+
+  test('refuses objects of two float ABIs', () => {
+    expect(() => linkMpyV6([hard, { name: 'lib_c.o', data: fixture('riscv-clang/lib_c.o') }], options)).toThrow(
+      new LinkErrorV6('lib_c.o: soft-float ABI, but floatabi.o is single-float (compile with -mabi=ilp32f)'),
+    )
+  })
+
+  test('takes the firmware float ABI from its -mabi flag', () => {
+    expect(riscvFloatAbi(['--target=riscv32-unknown-elf', '-mabi=ilp32'])).toBe('soft')
+    expect(riscvFloatAbi(['-march=rv32imafc_zicsr_zifencei', '-mabi=ilp32f'])).toBe('single')
+    expect(riscvFloatAbi(['--target=xtensa-esp-elf', '-mcpu=esp32s3'])).toBeUndefined()
   })
 })
 
