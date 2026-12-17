@@ -76,7 +76,7 @@ packages/
 ├── scratch-media-lib-scripts/  Build scripts for media library assets
 ├── spotpear-boards/        SpotPear board manifests (boards/*), validators and converters
 ├── spotpear-makecode-import/  MakeCode extension (GitHub) → draft block pack: blocks, MicroPython driver, report
-├── spotpear-mpy-cross/     MicroPython's mpy-cross as WebAssembly (1.18 micro:bit, 1.24 ESP32): Python → .mpy
+├── spotpear-mpy-cross/     MicroPython's mpy-cross as WebAssembly (1.18 micro:bit, 1.24 and 1.29 ESP32): Python → .mpy
 ├── spotpear-native-build/  MakeCode extension C++ → MicroPython native module (.mpy): glue, clang.wasm, mpy_ld in TypeScript
 └── spotpear-python-generator/  SpotPear Python (MicroPython) code generator for Blockly 12
 scripts/                    Monorepo-level utility scripts

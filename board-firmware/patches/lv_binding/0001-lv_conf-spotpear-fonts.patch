@@ -1,11 +1,11 @@
-SpotPear fonts in the pinned binding's lv_conf.h (docs/design-display-drawing.md, decision 11):
-the 4-bit Montserrat 14/16 give way to the 1/2-bit ones in cmodules/spotpear_fonts, UNSCII 8/16
-come in, and the default font is the 2-bit Montserrat 14.
+SpotPear fonts in the binding's lv_conf.h (1.24.1 set: 0002; docs/design-display-drawing.md, decision 11):
+the 4-bit Montserrat 14/16 give way to the 1/2-bit ones in cmodules/spotpear_fonts, UNSCII 8/16 come in, and
+the default font is the 2-bit Montserrat 14. Applied in user_modules/lv_binding_micropython.
 
-diff --git a/user_modules/lv_binding_micropython/lv_conf.h b/user_modules/lv_binding_micropython/lv_conf.h
+diff --git a/lv_conf.h b/lv_conf.h
 index d5ad011..8bd6d2a 100644
---- a/user_modules/lv_binding_micropython/lv_conf.h
-+++ b/user_modules/lv_binding_micropython/lv_conf.h
+--- a/lv_conf.h
++++ b/lv_conf.h
 @@ -590,8 +590,8 @@ extern void mp_lv_deinit_gc();
  #define LV_FONT_MONTSERRAT_8  0
  #define LV_FONT_MONTSERRAT_10 0

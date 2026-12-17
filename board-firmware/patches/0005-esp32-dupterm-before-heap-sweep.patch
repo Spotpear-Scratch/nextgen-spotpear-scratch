@@ -1,0 +1,25 @@
+os.dupterm() streams on a soft reset (new with 1.29). The S3 boards attach BLE serial (a Python stream object)
+with os.dupterm() in _boot.py; ports/esp32/main.c printed "MPY: soft reboot" after gc_sweep_all() through the
+freed object and the board panicked (LoadProhibited) on the soft reset of most uploads. Clear the dupterm slots
+before the sweep. A candidate for upstream.
+
+diff --git a/ports/esp32/main.c b/ports/esp32/main.c
+--- a/ports/esp32/main.c
++++ b/ports/esp32/main.c
+@@ -192,6 +192,16 @@
+ 
+ soft_reset_exit:
+ 
++    // SpotPear: an os.dupterm() stream (BLE serial on the S3 boards: a Python object on the heap) stays in
++    // MP_STATE_VM(dupterm_objs) until mp_init(); the "soft reboot" line below is written after the heap is
++    // swept and went through the freed object (LoadProhibited in mp_os_dupterm_tx_strn on MicroPython 1.29,
++    // the S3 LCD BOX on most uploads). Drop the streams first, while they and the BLE stack are still valid.
++    #if MICROPY_PY_OS_DUPTERM
++    for (size_t i = 0; i < MICROPY_PY_OS_DUPTERM; ++i) {
++        MP_STATE_VM(dupterm_objs[i]) = MP_OBJ_NULL;
++    }
++    #endif
++
+     #if MICROPY_BLUETOOTH_NIMBLE
+     mp_bluetooth_deinit();
+     #endif

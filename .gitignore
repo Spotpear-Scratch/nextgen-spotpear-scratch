@@ -14,6 +14,7 @@ tmp.js
 **/__pycache__/
 **/.pytest_cache/
 .tools/lv_micropython/
+.tools/micropython/
 **/.tap/
 
 # firmware images are published as GitHub releases, not kept in git (docs/design-repo-migration.md 4-7);

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- `readMpyFormat` also reports the board's MicroPython version, in the same exchange: `MpyFormat.micropython`
+  (`sys.implementation.version` as `[major, minor, micro]`, e.g. `[1, 29, 0]`; null when unknown), since
+  MicroPython 1.24 and 1.29 load the same `.mpy` version. `MPY_FORMAT_PROGRAM` prints a second line,
+  `parseMpyFormat(value, micropython?)` takes the version, and `parseMicroPythonVersion` reads the printed tuple.
+  `FakeBoard` answers `sys.implementation.version` (option `micropythonVersion`, by default taken from `version`).
+
 - Installing a .hex through a DAPLink interface chip (the BBC micro:bit, docs/design-microbit.md):
   `flashHex`, `requestDaplinkDevice`, `daplinkBoardId`, `imageForDevice`, `DaplinkError` (with `stage` and
   `touched`), `DAPLINK_VENDOR_ID`, and `fakeDaplink()` for tests. New dependency: `dapjs` 2.3.0, loaded

@@ -7,8 +7,8 @@ const ARCH_XTENSAWIN = 10
 const ARCH_RV32IMC = 11
 
 describe('compile', () => {
-  test('writes .mpy version 5 for MicroPython 1.18 and 6 for 1.24', async () => {
-    for (const micropython of ['1.18', '1.24']) {
+  test('writes .mpy version 5 for MicroPython 1.18 and 6 for 1.24 and 1.29', async () => {
+    for (const micropython of ['1.18', '1.24', '1.29']) {
       const { mpy, stderr } = await compile('print("hello")\n', { micropython })
       expect(mpy[0]).toBe('M'.charCodeAt(0))
       expect(mpy[1]).toBe(MPY_VERSIONS[micropython])
@@ -22,6 +22,8 @@ describe('compile', () => {
     expect(await arch('1.18', 'armv7em')).toBe(ARCH_ARMV7EM)
     expect(await arch('1.24', 'rv32imc')).toBe(ARCH_RV32IMC)
     expect(await arch('1.24', 'xtensawin')).toBe(ARCH_XTENSAWIN)
+    expect(await arch('1.29', 'rv32imc')).toBe(ARCH_RV32IMC)
+    expect(await arch('1.29', 'xtensawin')).toBe(ARCH_XTENSAWIN)
   })
 
   test('takes text and UTF-8 bytes alike', async () => {
@@ -72,7 +74,7 @@ describe('errors', () => {
 
   test('native code needs a march, also in 1.18 (whose native mpy-cross defaults to its host)', async () => {
     const source = '@micropython.native\ndef f():\n    pass\n'
-    for (const micropython of ['1.18', '1.24']) {
+    for (const micropython of ['1.18', '1.24', '1.29']) {
       const error = await compile(source, { micropython }).catch((e) => e)
       expect(error).toBeInstanceOf(MpyCrossError)
       expect(error.message).toBe('SyntaxError on line 1: invalid arch')

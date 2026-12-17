@@ -1,6 +1,7 @@
-# board-firmware — lv_micropython images for the SpotPear boards (WS7)
+# board-firmware — MicroPython + LVGL images for the SpotPear boards (WS7)
 
-Two boards on one pinned lv_micropython tree:
+The ESP32 boards on one pinned tree: upstream MicroPython 1.29.0 with the LVGL binding as a user C module
+(until 2026-12-17: lv_micropython, MicroPython 1.24.1; see [MicroPython 1.29](#micropython-129)):
 
 | Board | Directory | Chip | Panel | Status |
 |---|---|---|---|---|
@@ -45,8 +46,9 @@ board-firmware/
   docs/                     hardware notes
 ```
 
-The work tree is `../.tools/lv_micropython` (git-ignored, ~2 GB with submodules); `boards/*` are symlinked into
-`ports/esp32/boards/` there. Generated (ignored) files under `boards/<BOARD>/`: `spotpear_version.h`,
+The work tree is `../.tools/micropython` (git-ignored, ~2 GB with submodules; the LVGL binding is cloned into its
+`user_modules/lv_binding_micropython`, where the manifests' `$(MPY_DIR)/user_modules/...` find it); `boards/*` are
+symlinked into `ports/esp32/boards/` there. Generated (ignored) files under `boards/<BOARD>/`: `spotpear_version.h`,
 `api.json` and `modules/spotpear_api.py` (both from `make api-<BOARD>`). Previous staged images go
 to `.staged/` (ignored).
 
@@ -54,68 +56,121 @@ to `.staged/` (ignored).
 
 | What | Value |
 |---|---|
-| lv_micropython | `acfeb7b7ead9eedc636d2d82c8a8d9908ea5ffac` (MicroPython v1.24.1) |
-| `user_modules/lv_binding_micropython` | `f33add088fb69b41fd01f0a9e5f3424005bf04f2` (LVGL v9.3.0) |
-| ESP-IDF | `v5.2.2` at `IDF_PATH` (default `../Web-Polyfill-Serial/upLGVL/esp-idf` next to the repository); Python env `~/.espressif/python_env/idf5.2_py3.13_env`, CMake `~/.espressif/tools/cmake/3.30.2` |
+| MicroPython | `v1.29.0` = `0fd6c573ea815774668bbb16b8e197c8822368b2` (`MICROPYTHON_TAG` / `MICROPYTHON_SHA`, from github.com/micropython/micropython) |
+| LVGL binding | `f33add088fb69b41fd01f0a9e5f3424005bf04f2` (`LV_BINDING_SHA`, github.com/lvgl/lv_binding_micropython; LVGL v9.3.0, the commit lv_micropython 1.24.1 carried), cloned into `user_modules/lv_binding_micropython` |
+| ESP-IDF | `v5.5.1` at `IDF_PATH` (default `~/TOOLS/esp/v5.5.1/esp-idf`; MicroPython 1.29 supports 5.3 to 5.5.4, 5.5.2 recommended); Python env `~/.espressif/python_env/idf5.5_py3.13_env`, CMake `~/.espressif/tools/cmake/3.30.2` |
 | Host build | GCC 16: `HOST_CFLAGS_EXTRA=-Wno-unterminated-string-initialization` (new -Werror warning in `py/emitinline*.c`) |
+| Parallel jobs | `JOBS` (default: the core count, at most 6). idf.py has no option for it, so the esp32 targets put `tools/ninja-jobs/ninja` first on `PATH`, which runs the real ninja with `-j $JOBS` |
 
-`make check-idf` refuses to build if `IDF_PATH` is not exactly at the tag. The old tree at
-`Web-Polyfill-Serial/upLGVL/uplvgl/board_firmware/lv_micropython` is the same lv_micropython commit;
-the live `51c793e3bd` image came from it.
+`make check-idf` refuses to build if `IDF_PATH` is not exactly at the tag; `make pin` checks both SHAs and the tag.
+The 1.24.1 images (release `cc2a7b7c11` and before) came from lv_micropython `acfeb7b7ead9eedc636d2d82c8a8d9908ea5ffac`
+with ESP-IDF 5.2.2 and the 1.24.1 patch set (git history of `patches/`).
 
-### Patches to the pinned tree
+### Patches to the pinned trees
 
-`patches/*.patch` are applied once to the checkout by `make patch` (idempotent: each patch is skipped
-when `git apply --check -R` says it is already in). `link-boards`, and so every build, depends on it.
+`patches/*.patch` apply to the MicroPython tree, `patches/lv_binding/*.patch` to the LVGL binding, once, by `make patch`
+(idempotent: each patch is skipped when `git apply --check -R` says it is already in). `link-boards`, and so every
+build, depends on it. Each file starts with a few lines on why it exists; "1.24.1 set" gives its number before 1.29.
 
 | Patch | Why |
 |---|---|
-| `0001-esp32-lv_deinit-on-soft-reset.patch` | LVGL allocates on the MicroPython heap (`LV_STDLIB_MICROPYTHON`). After a soft reboot `lv_is_initialized()` is still true while every display, screen and callback is garbage, and the next `init_display()` faults (`Guru Meditation Error: Load access fault`, reproduced on the C3 on every soft reboot after the display was used, which is what an upload does). `ports/esp32/main.c` now calls `lv_deinit()` before `gc_sweep_all()`, while the objects are valid. |
-| `0004-esp32-usb-serial-jtag-drain-at-init.patch` | `ports/esp32/usb_serial_jtag.c`: a packet that reaches the USB-Serial-JTAG in the first ~0.45 s after a reset (the editor probing a board it has just reset, a host write left pending) sat in the RX FIFO with its interrupt already cleared; nothing ever read it, the peripheral NAKed every later packet and the board was deaf until a bootloader round trip. `usb_serial_jtag_init()` drains the FIFO once the interrupt is armed. The ISR also reads a packet when the 260-byte stdin ring buffer is full (a program that never reads stdin while the host keeps sending): the interrupt character still counts, the other bytes are dropped, so Ctrl-C always stops a program (measured on the C3 2026-09-10, TODO 74). |
-| `0003-esp32-spotpear-pdm-soft-reset.patch` | `ports/esp32/main.c` calls `spotpear_pdm_soft_reset()` in the soft-reset teardown (next to `machine_pwm_deinit_all()`): the PDM output's I2S channel and its ISR outlived the reset and the handler root pointer (not cleared by `mp_init`) pointed into the swept heap, so the first DMA callback of the next upload printed garbage into the REPL stream or rebooted the board (seen by the user 2026-09-10 uploading a second sound program). |
-| `0005-esp32-machine-i2s-mck.patch` | `ports/esp32/machine_i2s.c` + `mpconfigport.h`: `machine.I2S(..., mck=Pin(n))` drives the I2S master clock out of a pin (`MICROPY_PY_MACHINE_I2S_MCK`, the extmod already parses the keyword; the ESP32 port hard-coded `mclk = I2S_GPIO_UNUSED`). The ES8311 of the S3 boards needs MCLK = 256 x the sample rate; without the patch every `machine.I2S(mck=...)` raised `TypeError: extra keyword arguments given` (the user on the 1.28 BOX, 2026-09-12: no playback, no tone, no recording). |
-| `0002-lvgl-fonts.patch` | The font set of both images in the binding's `lv_conf.h` (docs/design-display-drawing.md, decision 11): Montserrat 14/16 (4 bpp) off, UNSCII 8/16 on, `LV_FONT_CUSTOM_DECLARE` for the three fonts of `cmodules/spotpear_fonts/`, `LV_FONT_DEFAULT` = our 2-bit Montserrat 14. |
-| `0006-esp32-sdcard-sdmode-gpio-matrix-pins.patch` | `ports/esp32/machine_sdcard.c`: `machine.SDCard(slot=1, width=1, sck=17, cmd=18, data=(21,))` puts SD (SD/MMC) mode on any pins where the controller routes through the GPIO matrix (the ESP32-S3); 1.24.1 had no `cmd` / `data` and used the slot's default pins. A backport of the same keywords in MicroPython 1.25. The 1.28 BOX's boot passed `d0=21`, the firmware raised `TypeError: extra keyword arguments given`, `_boot.py` swallowed it and no card was ever mounted (found on the bench 2026-12-13, TODO 111). |
-| `0007-esp32-machine-timer-virtual-timers.patch` | `ports/esp32/machine_timer.c` / `.h`: `machine.Timer(-1)` is a FreeRTOS software timer of its own (the user's 2025 `esp32softtimer` commit `566a0c12a`, written for 1.26.1, ported). In 1.24.1 `Timer(-1)` was hardware timer 3, the same object for every caller: the program timers A-E, the button poll, the sound pump, the BLE serial timer and the tone feed all took it from each other, so only the last one started ran (bench 2026-12-13: a tone's stop killed the BOX's button poll). The port also: deletes the previous FreeRTOS timer on a re-init, links a virtual timer into `machine_timer_obj_head` only while it runs (collectable after `deinit()`), stops and deletes them on a soft reset, and keeps the hardware lookup from matching a virtual timer. 10 ms steps at the default CONFIG_FREERTOS_HZ (100). |
-| `0008-esp32-user-c-modules-idf-compile-options.patch` | `ports/esp32/esp32_common.cmake`: user C modules get the IDF's compile options, most importantly the optimisation level (a backport of upstream `e8a3ee034`, MicroPython 1.28). Without it everything added through `USER_C_MODULES` (all of LVGL and its binding, `cmodules/*`) was compiled with no `-O` flag and no `-ffunction-sections`: unoptimised, and nothing unused dropped at link time. Found 2026-12-17 comparing builds for the 1.29 study (`README.MakeCode.md`, section 6.3). Our images, against release `cc2a7b7c11`: C3 3,036,048 → 2,637,584 bytes (−389 KB; 508 KB of its 3 MB app partition free, was 107 KB), S3 AMOLED 2,694,896 → 2,457,360, S3 LCD BOX 2,718,368 → 2,480,848 (−232 KB each); all 850 LVGL, binding and `cmodules` compiles at `-O2`. On the C3 MiniTV (2026-12-17): a full LVGL redraw of 24 widgets 303 → 103 ms, of one arc 62 → 30 ms; Python speed and free heap unchanged; drawing, board info, Ctrl-C out of a drawing loop and native `.mpy` modules checked. On the S3 LCD BOX (same day): 24 widgets 140 → 65 ms, one arc 64 → 41 ms, a sound played, the same checks passed; the AMOLED not yet run. |
+| `0001-esp32-lvgl-forget-state-on-soft-reset.patch` (1.24.1 set: 0001) | LVGL allocates on the MicroPython heap (`LV_STDLIB_MICROPYTHON`). After a soft reboot `lv_is_initialized()` is still true while every display, screen and callback is garbage, and the next `init_display()` faults (`Guru Meditation Error: Load access fault`, reproduced on the C3 on every soft reboot after the display was used, which is what an upload does). `ports/esp32/main.c` zeroes LVGL's globals before `gc_sweep_all()`. |
+| `0002-esp32-spotpear-pdm-soft-reset.patch` (0003) | `ports/esp32/main.c` calls `spotpear_pdm_soft_reset()` in the soft-reset teardown (next to `machine_pwm_deinit_all()`): the PDM output's I2S channel and its ISR outlived the reset and the handler root pointer (not cleared by `mp_init`) pointed into the swept heap, so the first DMA callback of the next upload printed garbage into the REPL stream or rebooted the board (seen by the user 2026-09-10 uploading a second sound program). |
+| `0003-esp32-usb-serial-jtag-drain.patch` (0004; not upstream in 1.29, worth offering) | `ports/esp32/usb_serial_jtag.c`: a packet that reaches the USB-Serial-JTAG in the first ~0.45 s after a reset (the editor probing a board it has just reset, a host write left pending) sat in the RX FIFO with its interrupt already cleared; nothing ever read it, the peripheral NAKed every later packet and the board was deaf until a bootloader round trip. `usb_serial_jtag_init()` drains the FIFO once the interrupt is armed. The ISR also reads a packet when the 260-byte stdin ring buffer is full (a program that never reads stdin while the host keeps sending): the interrupt character still counts, the other bytes are dropped, so Ctrl-C always stops a program (measured on the C3 2026-09-10, TODO 74). |
+| `0004-esp32-machine-i2s-mck.patch` (0005) | `ports/esp32/machine_i2s.c` + `mpconfigport.h`: `machine.I2S(..., mck=Pin(n))` drives the I2S master clock out of a pin (`MICROPY_PY_MACHINE_I2S_MCK`). 1.29's extmod parses and prints `mck=`, but the ESP32 port still hard-codes `mclk = I2S_GPIO_UNUSED` and leaves the option off. The ES8311 of the S3 boards needs MCLK = 256 x the sample rate; without the patch every `machine.I2S(mck=...)` raises `TypeError: extra keyword arguments given` (no playback, no tone, no recording). The 1.24.1 patch also added `Q(mck)`, which 1.29 no longer needs. |
+| `0005-esp32-dupterm-before-heap-sweep.patch` (new) | `ports/esp32/main.c` empties the `os.dupterm()` slots at the start of the soft-reset teardown. The S3 boards attach BLE serial (`ble_serial.py`, a Python stream object on the heap) with `os.dupterm()` in `_boot.py`; the `MPY: soft reboot` line is written after `gc_sweep_all()`, through the freed object. 1.24.1 had the same order and got away with it (the freed block still held the object); on 1.29 the S3 LCD BOX panicked (`LoadProhibited` in `mp_os_dupterm_tx_strn`) on the soft reset of most uploads from the editor, which then timed out (found 2026-12-17). A candidate for upstream. |
+| `0006-esp32-machine-timer-repr-mode.patch` (new) | `ports/esp32/machine_timer.c`: 1.29's `Timer` printed `mode=ONE_SHOT` for a periodic timer and `mode=PERIODIC` for a one-shot one (the names are swapped in `machine_timer_print`); only the text was wrong, the timers run in the mode asked for. A candidate for upstream. |
+| `lv_binding/0001-lv_conf-spotpear-fonts.patch` (0002) | The font set of the images in the binding's `lv_conf.h` (docs/design-display-drawing.md, decision 11): Montserrat 14/16 (4 bpp) off, UNSCII 8/16 on, `LV_FONT_CUSTOM_DECLARE` for the three fonts of `cmodules/spotpear_fonts/`, `LV_FONT_DEFAULT` = our 2-bit Montserrat 14. |
+| `lv_binding/0002-gen_mpy-micropython-1.29-int-to-bytes.patch` (new) | `gen/gen_mpy.py`: MicroPython 1.29 replaced `mp_obj_int_to_bytes_impl()` with `mp_obj_int_to_bytes()` (other argument order, signed and overflow flags); the generated `mp_obj_get_ull()` calls the one the MicroPython version has. |
 
-### Updating MicroPython for our boards
+Dropped with 1.29, because upstream has them now:
 
-The boards run MicroPython from the pinned lv_micropython commit (`LV_MICROPYTHON_SHA`: MicroPython 1.24.1 with
-LVGL 9.3) plus the patches above. We update it for our boards (TODO 112): move to a newer MicroPython, drop each patch the new
-MicroPython already has, re-make the others against it, then run `make test`, the board benches and a release.
-
-Checked against MicroPython 1.29.0 on 2026-12-17 (`README.MakeCode.md`, section 6.3):
-
-- lv_micropython never moved past 1.24.1, so the update means upstream MicroPython with the LVGL binding as a
-  user C module (lv_micropython is upstream plus three settings, `MICROPY_ENABLE_SCHEDULER`,
-  `MICROPY_MODULE_BUILTIN_INIT` and `MICROPY_PY_SYS_SETTRACE 0`, a `USER_C_MODULES` hook and bigger default
-  partitions). The binding at `LV_BINDING_SHA` builds on 1.29 after one fix in `gen/gen_mpy.py`
-  (`mp_obj_int_to_bytes_impl` became `mp_obj_int_to_bytes`).
-- 1.29 needs ESP-IDF 5.3 or later (5.5.2 recommended); we build with 5.2.2.
-- Size, like for like with patch 0008: +171 KB on a C3 at `-O2`, +111 KB on an S3. Upstream now builds RISC-V
-  boards with `-Os` (on the C3 that is 221 KB smaller than 1.24.1 + 0008, at some speed). Static RAM +12.7 KB
-  on the C3, which comes out of its MicroPython heap.
-
-| Patch | In 1.29 |
+| 1.24.1 patch | Upstream |
 |---|---|
-| `0006` (SD mode pins) | yes, since 1.25 (`cmd=`, `data=`): drop it, keep the same call |
-| `0007` (virtual timers) | yes: `Timer(-1)` on `esp_timer` (micropython#19163, merged 2026-07-15, instead of the user's #18263), microsecond resolution; `value()` gives the time elapsed, not left (we do not call it): drop it |
-| `0008` (user C module flags) | yes, since 1.28: drop it |
-| `0005` (I2S `mck=`) | half: the extmod parses `mck=`, the ESP32 port still sets `mclk = I2S_GPIO_UNUSED`: re-make the ESP32 part |
-| `0004` (USB-Serial-JTAG drain) | no: re-make; worth offering upstream |
-| `0001`, `0003` | ours (soft-reset teardown): re-make |
-| `0002` | our font set in the binding's `lv_conf.h`: re-make |
+| `0006-esp32-sdcard-sdmode-gpio-matrix-pins` | `machine.SDCard(..., cmd=, data=)` since 1.25; the BOX's `_boot.py` call is unchanged |
+| `0007-esp32-machine-timer-virtual-timers` | `Timer(-1)` on `esp_timer` (micropython#19163, merged 2026-07-15, instead of the user's #18263): each virtual timer its own, microsecond resolution, deleted by its finaliser on a soft reset; `value()` gives the time elapsed, not left (we do not call it) |
+| `0008-esp32-user-c-modules-idf-compile-options` | since 1.28 (`e8a3ee034`): LVGL, the binding and `cmodules/*` build with the IDF's options (`-O2`, `-ffunction-sections`) |
+
+What lv_micropython added to upstream is now in our files: the binding as a user C module (each
+`mpconfigboard.cmake` appends `user_modules/lv_binding_micropython/micropython.cmake`) and its three settings
+(`MICROPY_ENABLE_SCHEDULER`, `MICROPY_MODULE_BUILTIN_INIT`, `MICROPY_PY_SYS_SETTRACE 0`) in each `mpconfigboard.h`.
+Its bigger default partition tables do not matter: every board has its own `partitions.csv`.
+
+### MicroPython 1.29
+
+Moved on 2026-12-17 (TODO 112). For the boards and the editor:
+
+- **Same `.mpy` format** (6.3): `sys.implementation._mpy` is `0x2F06` on the C3 (rv32imc), `0x2B06` on the S3
+  boards (xtensawin), as on 1.24.1. Native modules built for 1.24.1 (`tools/makecode-import/esp/build_natmod.py`)
+  load and run unchanged. The editor compiles pack drivers with the mpy-cross of the board's own MicroPython
+  (`@spotpear/mpy-cross` has 1.18, 1.24 and 1.29; device-link's `readMpyFormat` reports `sys.implementation.version`
+  with the format, and the VM picks 1.29 for 1.29 and later, 1.24 for older ESP32 firmware).
+- `os.uname().release` and `spotpear_board.info()["micropython"]` say `1.29.0`; `os.uname().version` is
+  `v1.29.0-dirty on <date>` (the patched tree), which `info()["built"]` still reads. The API version is unchanged.
+- Board configuration: `sdkconfig.spiram_sx` became `sdkconfig.spiram_quad` (the S3 boards list it before
+  `sdkconfig.spiram_oct` as before); `SDKCONFIG_IDF_VERSION_SPECIFIC` is gone. The builds warn about two kconfig
+  symbols upstream sets for newer IDFs (`BT_NIMBLE_STATIC_TO_DYNAMIC`, `XTAL_FREQ_AUTO`); harmless.
+- 1.29 freezes a Python `machine` wrapper (`machine.Counter` / `machine.Encoder` on PCNT) through the port's
+  manifest; our manifests do not include that one, so `machine` stays the built-in module and those two classes are
+  not in our images.
+- App-only updates boot under the ESP-IDF 5.2.2 bootloader already on a board (checked on the C3 MiniTV and the
+  S3 LCD BOX); a full flash from the editor writes the 5.5.1 bootloader with the image.
+
+**C3: `-O2`, not `-Os`.** Upstream builds RISC-V boards with `-Os` (`boards/sdkconfig.riscv`); our C3 board does not
+include it. Measured on the C3 MiniTV with the same bench (`full redraw` = 20 frames of `lv.refr_now()` after
+`invalidate()`, Python = `for i in range(100000): s += i*i`; 1.24.1 + 0008 is the dev image `6b74dcd4b1`, 1.29
+ranges are two to three runs of the dev images and of the final sources, staged as `4e19a2042b`):
+
+| C3 MiniTV | 1.24.1 + 0008 (`-O2`) | 1.29 `-O2` (chosen) | 1.29 `-Os` |
+|---|---|---|---|
+| image (3 MB app partition) | 2,637,584 (508 KB free) | 2,779,984 (366 KB free) | 2,384,048 (762 KB free) |
+| redraw, 24 widgets | 102.8 ms | 103–106 ms | 110.4 ms |
+| redraw, one arc | 30.3 ms | 32–33 ms | 36–38 ms |
+| Python loop, 100k | 2,889 ms | 2,236–2,244 ms | 2,931 ms |
+| heap free after the bench | 79,360 | 74,112–74,208 | 73,000 |
+
+`-Os` saves 396 KB we do not need yet and gives back the whole Python speed-up of 1.29 (30 % slower than `-O2`).
+`make build-SPOTPEARC3 CMAKE_ARGS=-DSPOTPEAR_OPT_SIZE=1 BUILD=build-SPOTPEARC3-Os` builds the small one. The C3 has
+5.2 KB less heap than on 1.24.1 (static RAM of the newer MicroPython and IDF).
+
+| S3 LCD BOX | 1.24.1 + 0008 | 1.29 |
+|---|---|---|
+| image (4 MB OTA slots) | 2,480,848 | 2,583,040 |
+| redraw, 24 widgets | 64.5 ms | 57–60 ms |
+| redraw, one arc | 40.9 ms | 41.4–41.6 ms |
+| Python loop, 100k | 2,617 ms | 2,354–2,576 ms |
+| heap free after the bench | 8,085,408 | 8,075,264–8,085,392 |
+| `Meow.wav` played | 902 ms | 903–944 ms |
+
+S3 AMOLED: 2,457,360 → 2,588,224 bytes (3 MB OTA slots); built only, the board was not connected.
+
+Checked on the C3 MiniTV and the S3 LCD BOX with the 1.29 images (2026-12-17): board info and API version,
+drawing, LVGL redraw, a sound (BOX), Ctrl-C out of a drawing loop (0.2 s, REPL answers), two virtual timers and a
+one-shot at once, `machine.I2S(mck=)` (BOX), native `.mpy` modules (`features0` / `features1`, rv32imc and
+xtensawin), and uploads through the editor's path from Node (the VM's Web Serial link socket, device-link and the
+1.29 mpy-cross wasm): a generated program plus a pack driver compiled to `.mpy`, repeated on each board.
+Not checked: the SD card (no card answered in the BOX: `ESP_ERR_TIMEOUT` from `SDCard()`, which is what an empty
+slot gives), BLE direct mode from a browser, OTA, the AMOLED.
+
+If a build stops at the link with `undefined reference to mp_module_lvgl` / `mp_lv_roots`, the binding's generated
+`build-<BOARD>/lv_mp.c` is empty: delete that file and build again. The cause is the binding's `micropython.cmake`,
+which runs `file(WRITE ${LV_MP} "")` on every CMake reconfigure (for example after a cmake file changes); the empty
+file is then newer than its inputs, so ninja never makes it again.
+
+**Next update.** Change `MICROPYTHON_TAG` / `MICROPYTHON_SHA` (and `LV_BINDING_SHA` / `ESP_IDF_TAG` if needed),
+`make mrproper setup`, re-make each patch against the new tree (drop the ones upstream took), then `make test`, the
+three builds, the bench on the boards, stage, and a release; add the new version to `@spotpear/mpy-cross`
+(`scripts/build-wasm.sh`) and to the VM's `compileTarget()` if its `.mpy` output changes.
 
 ## Commands
 
 ```
-make setup                        # clone + pin lv_micropython, init submodules, build mpy-cross
+make setup                        # clone + pin MicroPython and the LVGL binding, apply patches/, build mpy-cross
 make unix                         # host micropython (ports/unix, standard variant) for the tests
 make test                         # tools pytest + tests/run-tests.sh (24 board tests) + upstream tests/basics
 make api-SPOTPEARC3               # boards/SPOTPEARC3/{api.json, modules/spotpear_api.py} (build-* does this first)
 make check-api                    # committed api.json == fresh generation, append-only vs the committed one
-make build-SPOTPEARC3             # -> .tools/lv_micropython/ports/esp32/build-SPOTPEARC3/
+make build-SPOTPEARC3             # -> .tools/micropython/ports/esp32/build-SPOTPEARC3/
 make build-SPOTPEARS3AMOLED143
 make deploy-<BOARD> PORT=/dev/ttyACM0
 make monitor-<BOARD> PORT=/dev/ttyACM0
@@ -568,8 +623,8 @@ Needs a board:
 1. **Bootloader hook** — `boards/SPOTPEARC3/mpconfigboard.h` defines
    `MICROPY_ESP32_USE_BOOTLOADER_RTC (1)` and `MICROPY_BOARD_ENTER_BOOTLOADER(nargs, args) machine_bootloader_rtc()`;
    the `bootloader` qstr is in the image. (The pinned port already defaulted to it; see above.)
-2. **Pinned SHAs** — `Makefile`: `LV_MICROPYTHON_SHA`, `LV_BINDING_SHA`, `ESP_IDF_TAG=v5.2.2`, verified
-   by `make pin` / `make check-idf`.
+2. **Pinned SHAs** — `Makefile`: `LV_MICROPYTHON_SHA`, `LV_BINDING_SHA`, `ESP_IDF_TAG=v5.2.2` at the time (now
+   `MICROPYTHON_SHA`, `LV_BINDING_SHA`, `ESP_IDF_TAG=v5.5.1`), verified by `make pin` / `make check-idf`.
 3. **Built and staged** — version `0399752360` (API 1.0.0) replaces the hardware-verified
    `51c793e3bd` images in the C3 board folder (the API is mandatory for the first release; the old
    images sit in `.staged/SPOTPEARC3/previous-51c793e3bd/`). The version string is generated into

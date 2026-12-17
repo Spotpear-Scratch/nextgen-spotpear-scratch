@@ -1,0 +1,20 @@
+MicroPython 1.29 replaced mp_obj_int_to_bytes_impl() with mp_obj_int_to_bytes() (other argument order, plus
+signed/overflow flags); the binding generator still emits the old call in mp_obj_get_ull(). Applied in
+user_modules/lv_binding_micropython.
+
+diff --git a/gen/gen_mpy.py b/gen/gen_mpy.py
+index 1867f3a..1469be1 100644
+--- a/gen/gen_mpy.py
++++ b/gen/gen_mpy.py
+@@ -1833,7 +1833,11 @@ static unsigned long long mp_obj_get_ull(mp_obj_t obj)
+ 
+     unsigned long long val = 0;
+     bool big_endian = !(__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__);
++#if MICROPY_VERSION >= 0x011d00 // MicroPython 1.29 replaced mp_obj_int_to_bytes_impl
++    mp_obj_int_to_bytes(obj, sizeof(val), (byte*)&val, big_endian, false, false);
++#else
+     mp_obj_int_to_bytes_impl(obj, big_endian, sizeof(val), (byte*)&val);
++#endif
+     return val;
+ }
+ 

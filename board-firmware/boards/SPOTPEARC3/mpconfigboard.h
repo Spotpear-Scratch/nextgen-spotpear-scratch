@@ -29,3 +29,9 @@
 
 // LCD : ST7735 : https://github.com/Spotpear/ESP32C3_1.44inch/blob/main/miniapp/TFT_eSPI/User_Setup.h
 // TFT_MOSI 4, TFT_SCLK 3, TFT_CS 2, TFT_DC 0, TFT_RST 5 (driven from modules/spotpear.py)
+
+// The LVGL binding needs the scheduler and module __init__ (lv_micropython set these in its mpconfigport.h;
+// the first two are already on at the ESP32 port's feature level) and no sys.settrace.
+#define MICROPY_ENABLE_SCHEDULER            (1)
+#define MICROPY_MODULE_BUILTIN_INIT         (1)
+#define MICROPY_PY_SYS_SETTRACE             (0)

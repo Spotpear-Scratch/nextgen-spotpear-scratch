@@ -8,12 +8,14 @@
 export const factories = {
   1.18: () => import('./mpy-cross-1.18.mjs').then((m) => m.default),
   1.24: () => import('./mpy-cross-1.24.mjs').then((m) => m.default),
+  1.29: () => import('./mpy-cross-1.29.mjs').then((m) => m.default),
 }
 
 /** Where the .wasm file of each version is. */
 export const wasmUrls = {
   1.18: () => new URL('./mpy-cross-1.18.wasm', import.meta.url),
   1.24: () => new URL('./mpy-cross-1.24.wasm', import.meta.url),
+  1.29: () => new URL('./mpy-cross-1.29.wasm', import.meta.url),
 }
 
 /**

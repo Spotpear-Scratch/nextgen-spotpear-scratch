@@ -1,7 +1,7 @@
 {
   "name": "@spotpear/mpy-cross",
   "version": "0.1.0",
-  "description": "MicroPython's mpy-cross compiled to WebAssembly: Python source to .mpy files in the browser, for MicroPython 1.18 (micro:bit) and 1.24 (SpotPear ESP32 boards)",
+  "description": "MicroPython's mpy-cross compiled to WebAssembly: Python source to .mpy files in the browser, for MicroPython 1.18 (micro:bit), 1.24 and 1.29 (SpotPear ESP32 boards)",
   "license": "Apache-2.0",
   "type": "module",
   "exports": {

@@ -63,7 +63,7 @@ def _mount_sd():
         import os
         from machine import SDCard
 
-        # SD mode, 1 bit: the pins go through the S3's GPIO matrix (cmd= / data=: patch 0006 of the pinned MicroPython)
+        # SD mode, 1 bit: the pins go through the S3's GPIO matrix (cmd= / data=, MicroPython 1.25 and later)
         sd = SDCard(slot=1, width=1, sck=17, cmd=18, data=(21,))
         fs = vfs.VfsFat(sd)
         try:

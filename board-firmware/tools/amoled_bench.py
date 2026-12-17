@@ -14,8 +14,8 @@ port back for the browser:
 
 Checks: info, i2c, display, touch, battery, led, sound, mic, all. `--reset` pulses the chip
 before the checks (RTS low pulse, the sequence tools/serial_ready.py uses) and waits for the
-banner; never write to the port in the first half second after a reset on an image older than
-patch 0004 (board-firmware/patches/).
+banner; never write to the port in the first half second after a reset on an image without the
+USB-Serial-JTAG drain (board-firmware/patches/0003; 0004 in the MicroPython 1.24.1 set).
 """
 
 import argparse

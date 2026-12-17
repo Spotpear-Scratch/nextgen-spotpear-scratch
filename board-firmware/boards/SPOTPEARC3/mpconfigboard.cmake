@@ -2,7 +2,6 @@ set(IDF_TARGET esp32c3)
 
 set(SDKCONFIG_DEFAULTS
     boards/sdkconfig.base
-    ${SDKCONFIG_IDF_VERSION_SPECIFIC}
     boards/sdkconfig.ble
     boards/SPOTPEARC3/sdkconfig.c3usb
 )
@@ -18,3 +17,15 @@ list(APPEND USER_C_MODULES ${SPOTPEAR_BOARD_REAL_DIR}/../../cmodules/spotpear_fo
 list(APPEND USER_C_MODULES ${SPOTPEAR_BOARD_REAL_DIR}/../../cmodules/spotpear_stdin/micropython.cmake)
 list(APPEND USER_C_MODULES ${SPOTPEAR_BOARD_REAL_DIR}/../../cmodules/spotpear_pdm/micropython.cmake)
 list(APPEND USER_C_MODULES ${SPOTPEAR_BOARD_REAL_DIR}/../../cmodules/spotpear_adpcm/micropython.cmake)
+
+# The LVGL binding is a user C module (lv_micropython added it in its esp32_common.cmake). It is cloned into the
+# MicroPython tree's user_modules/ by `make pin`; CMAKE_SOURCE_DIR is ports/esp32 there.
+list(APPEND USER_C_MODULES ${CMAKE_SOURCE_DIR}/../../user_modules/lv_binding_micropython/micropython.cmake)
+
+# -O2 (sdkconfig.base), not the -Os upstream gives its RISC-V boards (boards/sdkconfig.riscv): measured on this board
+# with MicroPython 1.29, -Os saves 396 KB of image (2.38 MB instead of 2.78 MB; the app partition is 3 MB) but a
+# Python loop is 30 % slower and an LVGL redraw 7-20 % slower (README.md, "MicroPython 1.29"). For a smaller image:
+# `make build-SPOTPEARC3 CMAKE_ARGS=-DSPOTPEAR_OPT_SIZE=1 BUILD=build-SPOTPEARC3-Os`.
+if(SPOTPEAR_OPT_SIZE)
+    list(APPEND SDKCONFIG_DEFAULTS boards/sdkconfig.riscv)
+endif()

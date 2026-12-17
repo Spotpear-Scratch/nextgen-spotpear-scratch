@@ -1,5 +1,5 @@
 /** A MicroPython version with an mpy-cross build here. */
-export type MicroPythonVersion = '1.18' | '1.24'
+export type MicroPythonVersion = '1.18' | '1.24' | '1.29'
 
 /** The parts of an Emscripten module that src/index.ts uses. */
 export interface MpyCrossModule {

@@ -1,5 +1,8 @@
+machine.I2S(mck=Pin(n)) on the ESP32 (1.24.1 set: 0005). MicroPython 1.29 parses mck= in extmod/machine_i2s.c
+but the ESP32 port still sets mclk = I2S_GPIO_UNUSED; this wires it up and turns MICROPY_PY_MACHINE_I2S_MCK on.
+
 diff --git a/ports/esp32/machine_i2s.c b/ports/esp32/machine_i2s.c
-index ba6377a76..82467dca2 100644
+index 27b70f1..1baa792 100644
 --- a/ports/esp32/machine_i2s.c
 +++ b/ports/esp32/machine_i2s.c
 @@ -74,6 +74,7 @@ typedef struct _machine_i2s_obj_t {
@@ -42,24 +45,14 @@ index ba6377a76..82467dca2 100644
              .ws = self->ws,
              .invert_flags = {
 diff --git a/ports/esp32/mpconfigport.h b/ports/esp32/mpconfigport.h
-index 752fbaa0d..aee412cee 100644
+index 45d789f..477e93f 100644
 --- a/ports/esp32/mpconfigport.h
 +++ b/ports/esp32/mpconfigport.h
-@@ -147,6 +147,7 @@
+@@ -160,6 +160,7 @@
  #endif
  #define MICROPY_PY_MACHINE_I2S_INCLUDEFILE  "ports/esp32/machine_i2s.c"
  #define MICROPY_PY_MACHINE_I2S_FINALISER    (1)
-+#define MICROPY_PY_MACHINE_I2S_MCK          (1) // SpotPear: mck= (patch 0005)
++#define MICROPY_PY_MACHINE_I2S_MCK          (1) // SpotPear: mck= (board-firmware/patches/0004)
  #define MICROPY_PY_MACHINE_I2S_CONSTANT_RX  (I2S_DIR_RX)
  #define MICROPY_PY_MACHINE_I2S_CONSTANT_TX  (I2S_DIR_TX)
  #define MICROPY_PY_MACHINE_UART             (1)
-diff --git a/ports/esp32/qstrdefsport.h b/ports/esp32/qstrdefsport.h
-index 47e22388b..43058244e 100644
---- a/ports/esp32/qstrdefsport.h
-+++ b/ports/esp32/qstrdefsport.h
-@@ -29,3 +29,5 @@
- 
- // Entries for sys.path
- Q(/lib)
-+// SpotPear patch 0005: machine.I2S(mck=) (MICROPY_PY_MACHINE_I2S_MCK)
-+Q(mck)
