@@ -324,7 +324,12 @@ For existing MakeCode C++, which cannot be translated to Python automatically.
 5. **Compilers.** In the browser, clang compiled to WebAssembly with the ARM back end, built
    by [`tools/makecode-import/clang-wasm/build.sh`](tools/makecode-import/clang-wasm/build.sh)
    (`@yowasp/clang` on npm only has the WebAssembly back end; section 6.3, 2026-12-17); the
-   package `@spotpear/native-build` runs it and links the module (no Xtensa either way).
+   package `@spotpear/native-build` runs it and links the module. For the ESP32-S3 a second
+   clang.wasm with only the Xtensa back end, from Espressif's LLVM (`build.sh ... xtensa`), builds
+   plain C native modules (section 6.3, 2026-12-17), and for the ESP32-C3 a third with only the
+   RISC-V back end (`build.sh ... riscv`, upstream LLVM). Their 64-bit division and software
+   floating point come from LLVM's compiler-rt, compiled with the same clang.wasm into the header
+   bundle, not from the ESP-IDF's libgcc (section 6.3, 2026-12-17).
    In CI and for the proof of concept, ARM GCC 10.3-2021.10, the compiler the micro:bit
    firmware itself is built with. Flags are those CMake used for CODAL in the firmware
    build. The firmware uses the `softfp` float ABI; MicroPython 1.18's `dynruntime.mk` says
@@ -338,8 +343,9 @@ For existing MakeCode C++, which cannot be translated to Python automatically.
 | Board | Chip | Main route | C++ route |
 |---|---|---|---|
 | micro:bit V2 | nRF52833, Cortex-M4F | yes, with our firmware (`.mpy` loading on) | yes, with our firmware plus exported symbols |
-| ESP32-C3 boards | RISC-V | yes (tested on v1.24.1, section 6.3); imported drivers per section 5.9 | native C modules work (tested, section 6.3); for MakeCode C++ there is no CODAL, so it needs its own function table |
-| ESP32-S3 boards, AI Dog | Xtensa | yes (`mpy-cross` supports `xtensawin`) | no CODAL, as for the C3; Espressif's clang compiles Xtensa but is not built for the browser yet |
+| ESP32-C3 boards | RISC-V | yes (tested on v1.24.1, section 6.3); imported drivers per section 5.9 | native C modules work (tested, section 6.3) and build in the browser with the RISC-V clang.wasm; for MakeCode C++ there is no CODAL, so it needs its own function table |
+| ESP32-S3 boards, AI Dog | Xtensa | yes (`mpy-cross` supports `xtensawin`) | no CODAL, as for the C3; plain C native modules build in the browser with the Xtensa clang.wasm (Espressif's LLVM, section 6.3) |
+| Other ESP32 chips (ESP32, S2, C2, C5, C6, C61, H2, H21, P4, H4, S31) | Xtensa or RISC-V | as for the S3 and C3 | native C modules build and link for every chip (section 5.10); run in QEMU on the ESP32 only |
 | micro:bit V1 | nRF51822 | no (`.mpy` loading off, almost no flash) | no |
 
 ### 5.5 Limits
@@ -481,6 +487,66 @@ the same module name as `driver`, because the blocks import that module.
   377 drafts have blocks that work on the ESP32 boards (4,658 of 7,500 blocks), and 100 have
   nothing left out there. On the micro:bit, the numbers are 526 and 317. Blocks are left out
   mostly because of fixed micro:bit pins (1,542 blocks) or the extension's C++ (1,078).
+
+### 5.10 The ESP32 lineup
+
+Every target of ESP-IDF 6.1 is a native-module target in
+[`scripts/esp-targets.ts`](openblocks/packages/spotpear-native-build/scripts/esp-targets.ts)
+(`ESP_CHIPS`, `espChip()`); `make-esp.ts --chip` and `make-builtins.ts --chip` take its name. The
+"ESP32-P3" does not exist: no ESP-IDF release knows it; the P4 is the closest. The S31 is new in
+ESP-IDF 6.1 and, despite its name, is RISC-V like the P4 (two cores, FPU, Espressif's PIE and
+hardware-loop extensions). MicroPython 1.29 loads native modules on every generic board: only
+`CONFIG_ESP_SYSTEM_PMP_IDRAM_SPLIT` turns `MICROPY_EMIT_RV32` off, and its `sdkconfig.base` sets it
+to `n`.
+
+| Chip | CPU | clang.wasm | Module flags | Float ABI | `.mpy` arch | Builtins | MicroPython 1.29 board | Tested (section 6.3) |
+|---|---|---|---|---|---|---|---|---|
+| ESP32 | Xtensa LX6 ×2, FPU | `xtensa` | `-mcpu=esp32` | soft (Xtensa passes floats in address registers) | `xtensawin` | `esp32` (same bytes as `xtensawin`) | `ESP32_GENERIC` | in QEMU: clang = GCC |
+| ESP32-S2 | Xtensa LX7, no FPU | `xtensa` | `-mcpu=esp32s2` | soft | `xtensawin` | `esp32s2` (software float) | `ESP32_GENERIC_S2` | builds and links |
+| ESP32-S3 | Xtensa LX7 ×2, FPU | `xtensa` | `-mcpu=esp32s3` | soft | `xtensawin` | `xtensawin` | `ESP32_GENERIC_S3` | S3 BOX |
+| ESP32-C2, C3 | RV32IMC | `riscv` | `rv32imc` `ilp32` | soft | `rv32imc` | `rv32imc` | `ESP32_GENERIC_C2`, `_C3` | C3 MiniTV |
+| ESP32-C5, C6, C61, H2 | RV32IMAC | `riscv` | `rv32imac` `ilp32` | soft | `rv32imc` | `rv32imc` | `_C5`, `_C6`, `_H2` (no C61 board) | builds and links |
+| ESP32-H21 | RV32IMAC | `riscv` | `rv32imac` `ilp32` | soft | `rv32imc` | `rv32imc` | none (preview target) | builds and links |
+| ESP32-P4 | RV32IMAFC, FPU | `riscv` | `rv32imafc` `ilp32f` | **single** | `rv32imc` | `rv32imafc` | `ESP32_GENERIC_P4` | builds and links |
+| ESP32-H4 | RV32IMAFC, FPU | `riscv` | `rv32imafc` `ilp32f` | single | `rv32imc` | `rv32imafc` | none (preview target) | builds and links |
+| ESP32-S31 | RV32IMAFC, FPU | `riscv` | `rv32imafc` `ilp32f` | single | `rv32imc` | `rv32imafc` | none (ESP-IDF 6.1 only) | builds and links |
+
+All RISC-V flags add `_zicsr_zifencei`, `-mno-relax` and `-fpic`. Modules use the plain base ISA:
+no B, Zc* or Espressif extensions, which upstream LLVM lacks and a module does not need (the
+firmware's own `-march`, with those, is noted per family in `esp-targets.ts`). The A chips share
+the `rv32imc` builtins, since a module uses no atomics.
+
+**The float ABI of the P4 (and H4, S31):** the ESP-IDF builds these chips with `-mabi=ilp32f`, so
+the firmware's `mp_obj_new_float` takes its argument in `fa0` (it starts `fmv.s fs0,fa0`) and
+`mp_obj_get_float` returns it there; on the C3 they use `a0`. A module built `-mabi=ilp32`, as
+MicroPython's own `dynruntime.mk` does for every `rv32imc` board, passes garbage floats to a P4
+firmware and reads garbage back, with no error: the `.mpy` header has no float ABI. Our side:
+- the P4, H4 and S31 build modules with `-march=rv32imafc -mabi=ilp32f` and their own builtins;
+- `linkMpyV6` reads each object's ELF float ABI (`e_flags`) and refuses one that differs from
+  the firmware's (`firmware.config.cflags`) or from the other objects'.
+
+### 5.11 A new ESP32 board
+
+1. Find its chip in `ESP_CHIPS` (`espChip('esp32xx')` throws for a name ESP-IDF does not know).
+   For a chip that is not there yet, add it from ESP-IDF:
+   - the `-march` of `components/soc/project_include.cmake` (6.x) or
+     `tools/cmake/toolchain-<target>.cmake` (5.x), keeping only I, M, A, F and C;
+   - `SOC_CPU_HAS_FPU` in `components/soc/<target>/include/soc/soc_caps.h`: with it, a RISC-V chip
+     is `floatAbi: 'single'` (`ilp32f`); Xtensa stays `soft`;
+   - `test/esp-targets.test.ts` checks that flags, float ABI and back end agree.
+2. Check that its MicroPython loads native modules: `MICROPY_EMIT_XTENSAWIN` or `MICROPY_EMIT_RV32`
+   on, so no `CONFIG_ESP_SYSTEM_PMP_IDRAM_SPLIT=y` in the board's `sdkconfig`. On the board,
+   `sys.implementation._mpy >> 10 & 15` gives the `.mpy` arch (10 `xtensawin`, 11 `rv32imc`).
+   From bit 16 a RISC-V firmware lists the extensions its own emitter uses (Zcmp on the P4); a
+   module without architecture flags, like ours, loads whatever they are.
+3. Build the builtins for a new float ABI or Xtensa core: `make-builtins.ts --chip esp32xx`.
+   Chips with the same flags share one library.
+4. Build the header bundle and firmware JSON from the board's MicroPython tree and ESP-IDF
+   toolchain: `make-esp.ts --chip esp32xx --lib <its builtins>` (section 6.4).
+5. Run the gated test for it (`NATIVE_BUILD_ESP_CHIPS`, section 6.4), then `features0`,
+   `features1` and the ABI test on the board (or in Espressif's QEMU for the ESP32), against
+   GCC's modules of the same sources: the answers must match, `float` included.
+6. Add the board to the board catalogue with its firmware JSON, and to the table in section 5.10.
 
 ## 6. Proof of concept
 
@@ -898,6 +964,145 @@ now and on later builds):
     `mc_tinker_kit.led(4, 1)`.
   - The upload writes the ESP32 driver to `/lib/mc_tinker_kit.py`.
 
+2026-12-17, **clang.wasm for the ESP32-S3 (Xtensa)**:
+
+- **Upstream LLVM is not enough; Espressif's fork is** (upstream judged from its source at
+  YoWASP's commit, not built). LLVM 22's Xtensa back end is experimental: it has the windowed ABI (`entry`, `call8`/`callx8`, `retw`), literal pools in
+  `.literal` sections and always-long calls, but its clang knows no Xtensa CPU (only
+  `generic`, so no `-mcpu=esp32s3` and no windowed ABI from the driver), has no Xtensa ABI
+  lowering in clang (`clang/lib/CodeGen/Targets` has no Xtensa file, so structs would be passed
+  as on a generic target), and the back end's argument code has no case for `float` once the
+  FPU is on ("Cannot handle this ValVT"). Espressif's fork
+  ([espressif/llvm-project](https://github.com/espressif/llvm-project)) has all of it, and its
+  release `esp-22.1.4_20260825` is the same LLVM version as YoWASP's, so YoWASP's one WASI
+  commit applies with `patch` (offsets only), plus our `close()` fix.
+- **The build:** `build.sh WORK_DIR 6 xtensa`, only the Xtensa back end
+  (`LLVM_EXPERIMENTAL_TARGETS_TO_BUILD=Xtensa`, default triple `xtensa-esp-unknown-elf`); the
+  ARM build is unchanged. 24 minutes with 6 jobs (host tools included). **58.1 MB, 17.4 MB
+  with gzip, 11.4 MB with brotli** (ARM: 61.2, 18.4, 12.1). `-mcpu=esp32s3` defines
+  `__XTENSA_WINDOWED_ABI__` and the ESP32-S3's `__XCHAL_*` macros; every call goes through a
+  literal and `callx8`, as GCC's `-mlongcalls` (clang accepts no such flag and needs none).
+- **clang against the ESP-IDF's GCC:** `char` is unsigned in both and floats travel in
+  integer registers in both; `int32_t` is `int` in clang and `long` in GCC (as on ARM: it
+  matters only for C++ names, not for C modules), `wchar_t` is `int` against GCC's
+  `unsigned short`. Enums are full ints in both.
+- **`mpy_ld` needed four changes for clang's objects**
+  ([`esp/mpy_ld-1.29-clang.patch`](tools/makecode-import/esp/mpy_ld-1.29-clang.patch), the
+  same in our TypeScript linker): constant data with relocations stays in `.rodata`, as clang
+  has no `-fpic` for Xtensa (GCC's `-fpic` puts it in `.data.rel.ro`, which the loader
+  relocates); literals against a section carry their offset in the addend (GCC keeps it in the
+  word); `l32r` holds `0xffff` in its offset field (GCC 0), which `mpy_ld` added to instead of
+  setting; and `mpy_init` can be the first function of the text, which made `mpy_ld` leave out
+  the entry jump. Unpatched, `mpy_ld` stops on an assertion; patched, it writes GCC's modules
+  byte for byte as before.
+- **`mpy_ld` for `.mpy` version 6 in TypeScript** (`linkMpyV6`, `xtensawin`, with static
+  libraries such as libgcc): byte for byte what the patched `mpy_ld.py` 1.29 writes for clang's
+  objects and what the unpatched one writes for GCC's. `buildCModule()` compiles C with the
+  Xtensa clang.wasm against a header bundle of the firmware's `py/` headers, newlib's and
+  clang's (`scripts/make-esp.ts`: 130 files, 171 KB as `.tar.gz`) and links it; under Node
+  the first build takes 0.9 s, later ones 30 ms.
+- **Sizes against GCC (`.mpy`):** `features0` 163 bytes (GCC 156), `features1` 767 (733), an
+  ABI test of ours with 64-bit division from libgcc 2,168 (2,083): about 5% bigger.
+- **On the S3-1.28 LCD BOX** (by then running a MicroPython 1.29 build; `.mpy` 6.3 and
+  `mp_fun_table` are the same as in 1.24.1, so a module builds against either tree's headers;
+  `make-esp.ts` notices 1.29's `py/mpconfig.h` and leaves the integer types out of the config
+  header, as 1.29's `mpy_ld` does), clang.wasm modules built against 1.29's and 1.24.1's headers
+  and GCC's against 1.29's all give the same answers: `features0` and `features1` as before
+  (`factorial(10)`, `fibonacci(20)` = 6765, `add`, constants, buffers), and our ABI test:
+  `float` across the firmware (`mp_obj_get_float`, `mp_obj_new_float`), signed 64-bit division
+  through libgcc's `__divdi3`/`__moddi3`, a jump table, function pointers in constant data, 50
+  windowed calls deep with 7 arguments, `mp_printf` with varargs, a `.bss` counter, a
+  `ValueError` raised from C, and two functions taken from a static library. `fibonacci(20)`
+  20 times: 1.46 ms with clang, 1.51 ms with GCC.
+
+2026-12-17, **clang.wasm for the ESP32-C3 (RISC-V), and compiler-rt instead of libgcc**:
+
+- **Upstream LLVM, not Espressif's fork:** RISC-V is a full upstream target, and the C3
+  (`rv32imc`, `ilp32`, soft float) needs nothing from Espressif's fork, whose RISC-V changes are
+  for the ESP32-P4's vector extension. So `build.sh WORK_DIR 6 riscv` takes the ARM build's
+  source (YoWASP's LLVM 22.1.0) with `LLVM_TARGETS_TO_BUILD=RISCV`, default triple
+  `riscv32-unknown-elf`: 25 minutes with 6 jobs, **68.4 MB, 19.3 MB with gzip, 12.6 MB with
+  brotli** (the RISC-V back end is larger than ARM's 61.2 MB). Pinned in
+  [`toolchain/clang-wasm-riscv.json`](toolchain/clang-wasm-riscv.json), released by the
+  toolchain workflow with `backend` `riscv`.
+- **Flags:** those of MicroPython's natmod Makefiles for `rv32imc` without the A extension (the
+  C3 has none): `-march=rv32imc_zicsr_zifencei -mabi=ilp32 -mno-relax -fpic`. Against the
+  ESP-IDF's GCC: `char` unsigned and `wchar_t` `int` in both; `int32_t` is `int` in clang and
+  `long` in GCC (C++ names only, as on ARM and Xtensa); clang's code model is `medlow`, GCC's
+  `medany`, which `-fpic` makes moot (everything is PC-relative or through the GOT).
+- **`mpy_ld.py` links clang's RISC-V objects unchanged**, and `linkMpyV6` now does `rv32imc`
+  too (HI20/LO12 pairs, calls, branches, label differences in jump tables, the
+  `memset`/`memmove` stubs that jump through `mp_fun_table`), byte for byte what `mpy_ld.py`
+  1.29 writes for GCC's and clang's objects. Two things `mpy_ld.py` gets wrong and ours refuses:
+  a `static` variable in `.bss` (GCC and clang reach it PC-relative, but the loader puts `.bss`
+  apart from the text, so the module hangs: make it global), and `mpy_init` in another object
+  than the first (its jump is made before the layout; `buildCModule()` puts the object that
+  defines `mpy_init` first). `mpy_ld.py` also takes library members in its sets' order, which
+  changes from run to run; ours sorts.
+- **compiler-rt's builtins instead of libgcc, for both chips:** `scripts/make-builtins.ts`
+  compiles 70 of LLVM's compiler-rt builtins (64-bit integer helpers, `float` and `double` in
+  software, complex multiply and divide) with the chip's clang.wasm in 2 seconds, into an 86 KB
+  static library that `make-esp.ts --lib` puts in the header bundle (`/lib`) and the firmware
+  JSON lists; `buildCModule()` links it. The browser download so carries no GPL file
+  (compiler-rt is Apache-2.0 with LLVM exceptions); the bundles are 205 KB (C3, 1.29), 208 KB
+  (S3, 1.29) and 196 KB (S3, 1.24.1; 171 KB without the library). On RISC-V, libgcc was not even an option: its `__divdi3` and `__moddi3`
+  reach `__clz_tab` with absolute `lui`/`addi` addresses, which a `.mpy` cannot relocate
+  (`mpy_ld.py` stops on an assertion), so 64-bit division did not link with GCC either; with
+  compiler-rt it does, for GCC's objects too.
+- **Sizes against GCC (`.mpy`, MicroPython 1.29 headers):** `features0` 194 bytes (GCC 186),
+  `features1` 1,048 (1,017), our relocation test 990 (922), our ABI test 3,726 (GCC with
+  compiler-rt 3,714; it pulls in software `float` multiply and add), a module with two functions
+  from a library of its own 215 (215). In Node each module builds in about 0.46 s.
+- **On the C3-1.44 MiniTV** (MicroPython 1.29, image 4e19a2042b, uploaded only), the clang.wasm
+  modules and GCC's give the same answers, and the same as on the S3 BOX: `features0` and
+  `features1`; the ABI test (`float` across the firmware and in software, signed 64-bit
+  division, a jump table, function pointers, 50 calls deep with 7 arguments, `mp_printf`, a
+  `.bss` counter, a `ValueError` from C); the relocation test (a dense `switch`, tables of
+  function and string pointers in `.data.rel.ro`, `memset`/`memcpy`/`memmove`, a global through
+  the GOT); the library user. `fibonacci(20)` 20 times: 3.05 ms with clang, 3.32 ms with GCC. On
+  the S3 BOX the Xtensa modules linked with compiler-rt instead of libgcc (the ABI test, 2,169
+  bytes against 2,168) give the same answers as before.
+
+2026-12-17, **the ESP32 lineup** (section 5.10):
+
+- **Targets:** read from ESP-IDF 5.5.1 and 6.1.1 (`-march` per target, `SOC_CPU_HAS_FPU`): 11
+  supported targets in 5.5 and 6.1, the S31 new in 6.1, the H21 and H4 in preview. No "ESP32-P3".
+- **Firmware:** MicroPython 1.29's generic boards built with ESP-IDF 5.5.1 for all nine chips
+  that have one, 34 to 57 s each with 6 jobs: ESP32 1,781,648 bytes, S2 1,528,880, S3 1,775,952,
+  C2 1,593,440, C3 1,746,768, C5 1,947,856, C6 1,954,000, H2 1,529,120, P4 1,674,240. Their ELF
+  `e_flags` give soft float on every RISC-V chip but the P4 (single float, `ilp32f`), and none
+  splits IRAM and DRAM with the PMP, so all load native modules.
+- **Builtins and bundles:** five compiler-rt libraries (the ESP32's, the S2's, the S3's
+  `xtensawin`, `rv32imc` and `rv32imafc`; 86 to 89 KB, the ESP32's identical to the S3's) and a header bundle and
+  firmware JSON for each of the 13 chips (`make-esp.ts --chip`, 1.29's tree, ESP-IDF GCC 14.2's
+  newlib, 165 static qstrs, 205 to 208 KB).
+- **Modules:** `features0`, `features1`, our ABI test and our relocation test, for each of the 13
+  chips, with clang.wasm and with GCC 14.2 (natmod flags, the same TypeScript linker and
+  builtins): all 104 build and link. Sizes in bytes, clang (GCC):
+
+  | Chips | `features0` | `features1` | ABI test | relocation test |
+  |---|---|---|---|---|
+  | ESP32, S3 (the same bytes) | 163 (156) | 833 (781) | 2,169 (2,080) | 814 (785) |
+  | S2 (software `float`) | 163 (156) | 833 (781) | 3,498 (3,413) | 814 (785) |
+  | C2, C3, C5, C6, C61, H2, H21 (the same bytes) | 194 (186) | 1,048 (1,017) | 3,726 (3,714) | 990 (918) |
+  | P4, H4, S31 (hardware `float`) | 194 (186) | 1,048 (1,017) | 2,410 (2,398) | 990 (918) |
+
+  `test/esp-targets.test.ts` repeats a smaller version of this for every chip when given the
+  bundles and both clang.wasm builds (section 6.4); it also checks each object's float ABI.
+- **In Espressif's QEMU** (esp_develop_9.0.0, machines `esp32`, `esp32s3`, `esp32c3` only): the
+  ESP32 boots MicroPython 1.29, and its clang.wasm and GCC modules give the same, expected
+  answers (`factorial(10)`, `fibonacci(20)`, the ABI test's `float`, 64-bit
+  division, deep calls and exception, the relocation test's tables). The generic S3 build hangs at
+  start-up looking for PSRAM ("PSRAM chip is not connected", also with 8 MB given), and the C3
+  stops after the second-stage bootloader; both run on our boards instead.
+- **Two linker bugs found on the way, fixed with tests:** `linkMpyV6` gave the `.literal`
+  sections of two Xtensa objects one GOT entry when they had the same name and offset, so the
+  second object read the first's constants; and its RISC-V `LO12_S` patch cleared a store's opcode
+  and registers instead of its immediate. MicroPython's `mpy_ld.py` has the second bug too
+  (1.29 and master).
+- **Not tested on hardware:** ESP32, S2, C2, C5, C6, C61, H2, H21, P4, H4, S31 (no board here, and
+  no QEMU machine but the ESP32's). The H21, H4 and S31 have no MicroPython board yet.
+
 ### 6.4 Files and how to run them
 
 | File | What it is |
@@ -917,8 +1122,9 @@ now and on later builds):
 | [`tools/makecode-import/esp/build_natmod.py`](tools/makecode-import/esp/build_natmod.py) | C → native `.mpy` for our ESP32 firmwares (`rv32imc` for the C3, `xtensawin` for the S3), linked with MicroPython 1.29's `mpy_ld` |
 | [`tools/makecode-import/poc/`](tools/makecode-import/poc/) | `ir_py.py` and `ir_viper.py` (tests 1 and 2), `device_test.py` (runs tests 2 and 3 on the board), `listen.py` (decodes remote keys with all three decoders), `mb_upload.py` (copies files to the micro:bit and checks them) |
 | [`tools/makecode-import/cpp/clang-compat.h`](tools/makecode-import/cpp/clang-compat.h) | included first when clang compiles for the micro:bit: GCC's integer types, so names mangle as in the firmware |
-| [`tools/makecode-import/clang-wasm/build.sh`](tools/makecode-import/clang-wasm/build.sh) | builds clang.wasm (WASI, ARM back end) from YoWASP's LLVM fork, with [`llvm-wasi-close.patch`](tools/makecode-import/clang-wasm/llvm-wasi-close.patch) |
-| [`openblocks/packages/spotpear-native-build/`](openblocks/packages/spotpear-native-build/) | `@spotpear/native-build`: `buildNativeModule()` (the `//%` glue, clang.wasm, `mpy_ld` in TypeScript) for the browser and Node; `scripts/make-firmware.ts` (firmware ELF → its function table (ABI and entry names) or, without `--table`, its externs, with qstrs and flags, as JSON in `firmware/`), `scripts/make-headers.ts` (the header bundle), `scripts/build-module.ts` (builds a module from the command line) |
+| [`tools/makecode-import/clang-wasm/build.sh`](tools/makecode-import/clang-wasm/build.sh) | builds clang.wasm (WASI) with one back end: `arm` and `riscv` from YoWASP's LLVM fork, `xtensa` from Espressif's with YoWASP's WASI patch ([`llvm-wasi-yowasp.patch`](tools/makecode-import/clang-wasm/llvm-wasi-yowasp.patch)); all with [`llvm-wasi-close.patch`](tools/makecode-import/clang-wasm/llvm-wasi-close.patch). [`package.sh`](tools/makecode-import/clang-wasm/package.sh) writes the pin: [`toolchain/clang-wasm.json`](toolchain/clang-wasm.json) (ARM), [`toolchain/clang-wasm-xtensa.json`](toolchain/clang-wasm-xtensa.json) (Xtensa), [`toolchain/clang-wasm-riscv.json`](toolchain/clang-wasm-riscv.json) (RISC-V) |
+| [`tools/makecode-import/esp/mpy_ld-1.29-clang.patch`](tools/makecode-import/esp/mpy_ld-1.29-clang.patch) | lets MicroPython 1.29's `mpy_ld.py` link clang's Xtensa objects (RISC-V needs no change) |
+| [`openblocks/packages/spotpear-native-build/`](openblocks/packages/spotpear-native-build/) | `@spotpear/native-build`: `buildNativeModule()` (the `//%` glue, clang.wasm, `mpy_ld` in TypeScript) for the browser and Node; `scripts/make-firmware.ts` (firmware ELF → its function table (ABI and entry names) or, without `--table`, its externs, with qstrs and flags, as JSON in `firmware/`), `scripts/make-headers.ts` (the header bundle), `scripts/build-module.ts` (builds a module from the command line); for the ESP32-S3 and ESP32-C3, `buildCModule()` and `linkMpyV6()` (plain C, `.mpy` version 6, `xtensawin` and `rv32imc`), `scripts/make-builtins.ts` (compiler-rt's builtins with clang.wasm, instead of libgcc), `scripts/make-esp.ts` (header bundle with those builtins, and `firmware/spotpear-esp32{s3,c3}-mp*.json`) and `scripts/build-natmod.ts` |
 
 ```sh
 WORK=~/makecode-poc                       # any folder outside the repo
@@ -970,6 +1176,59 @@ node --experimental-strip-types scripts/build-module.ts --clang-wasm $WORK/clang
     --module pybit_infrared --out $WORK/clang-pybit $EXT/IR.cpp
 NATIVE_BUILD_CLANG_WASM=$WORK/clang-wasm/out/clang.wasm NATIVE_BUILD_HEADERS=$WORK/spotpear-microbit-abi1.headers.tar.gz \
     NATIVE_BUILD_CPP=$EXT/IR.cpp npm test   # the clang test is skipped without these
+cd -
+
+# A native C module for the ESP32-S3 with the Xtensa clang.wasm, as the browser does it
+tools/makecode-import/clang-wasm/build.sh $WORK/clang-wasm-xtensa 6 xtensa   # 24 minutes with 6 jobs
+cd openblocks/packages/spotpear-native-build
+X=$WORK/clang-wasm-xtensa
+node --experimental-strip-types scripts/make-builtins.ts --arch xtensawin --clang-wasm $X/out/clang.wasm \
+    --clang-headers $X/out/clang-resource-headers --src $X/llvm-src/compiler-rt/lib/builtins \
+    --out $WORK/libclang_rt.builtins-xtensawin.a
+node --experimental-strip-types scripts/make-esp.ts --arch xtensawin --tree ../../../.tools/lv_micropython \
+    --gcc ~/.espressif/tools/xtensa-esp-elf/esp-13.2.0_20230928/xtensa-esp-elf \
+    --clang-headers $X/out/clang-resource-headers --lib $WORK/libclang_rt.builtins-xtensawin.a \
+    --name "SpotPear ESP32-S3 firmware (MicroPython 1.24.1)" \
+    --headers $WORK/spotpear-esp32s3-mp1.24.headers.tar.gz --firmware firmware/spotpear-esp32s3-mp1.24.json
+    # MicroPython 1.29: --tree ~/.cache/spotpear/micropython-v1.29.0 (py/ is enough), spotpear-esp32s3-mp1.29.*
+node --experimental-strip-types scripts/build-natmod.ts --clang-wasm $X/out/clang.wasm \
+    --headers $WORK/spotpear-esp32s3-mp1.24.headers.tar.gz --firmware firmware/spotpear-esp32s3-mp1.24.json \
+    --module features1 --out $WORK/s3 ../../../.tools/lv_micropython/examples/natmod/features1/features1.c
+NATIVE_BUILD_XTENSA_CLANG_WASM=$X/out/clang.wasm \
+    NATIVE_BUILD_XTENSA_HEADERS=$WORK/spotpear-esp32s3-mp1.24.headers.tar.gz npm test   # skipped without these
+cd -
+
+# The same for the ESP32-C3 with the RISC-V clang.wasm
+tools/makecode-import/clang-wasm/build.sh $WORK/clang-wasm-riscv 6 riscv
+cd openblocks/packages/spotpear-native-build
+R=$WORK/clang-wasm-riscv
+node --experimental-strip-types scripts/make-builtins.ts --arch rv32imc --clang-wasm $R/out/clang.wasm \
+    --clang-headers $R/out/clang-resource-headers --src $R/llvm-src/compiler-rt/lib/builtins \
+    --out $WORK/libclang_rt.builtins-rv32imc.a
+node --experimental-strip-types scripts/make-esp.ts --arch rv32imc --tree ~/.cache/spotpear/micropython-v1.29.0 \
+    --gcc ~/.espressif/tools/riscv32-esp-elf/esp-13.2.0_20230928/riscv32-esp-elf \
+    --clang-headers $R/out/clang-resource-headers --lib $WORK/libclang_rt.builtins-rv32imc.a \
+    --name "SpotPear ESP32-C3 firmware (MicroPython 1.29)" \
+    --headers $WORK/spotpear-esp32c3-mp1.29.headers.tar.gz --firmware firmware/spotpear-esp32c3-mp1.29.json
+NATIVE_BUILD_RISCV_CLANG_WASM=$R/out/clang.wasm \
+    NATIVE_BUILD_RISCV_HEADERS=$WORK/spotpear-esp32c3-mp1.29.headers.tar.gz npm test   # skipped without these
+cd -
+
+# Every ESP32 chip (section 5.10): builtins per float ABI or Xtensa core, then a bundle per chip
+cd openblocks/packages/spotpear-native-build
+X=$WORK/clang-wasm-xtensa R=$WORK/clang-wasm-riscv
+b() { node --experimental-strip-types scripts/make-builtins.ts --chip $1 --clang-wasm $2/out/clang.wasm \
+    --clang-headers $2/out/clang-resource-headers --src $2/llvm-src/compiler-rt/lib/builtins --out $WORK/libs/$3; }
+b esp32 $X libclang_rt.builtins-esp32.a; b esp32s2 $X libclang_rt.builtins-esp32s2.a
+b esp32s3 $X libclang_rt.builtins-xtensawin.a; b esp32c3 $R libclang_rt.builtins-rv32imc.a
+b esp32p4 $R libclang_rt.builtins-rv32imafc.a                  # the names of esp-targets.ts
+node --experimental-strip-types scripts/make-esp.ts --chip esp32p4 --tree ~/.cache/spotpear/micropython-v1.29.0 \
+    --gcc ~/.espressif/tools/riscv32-esp-elf/esp-14.2.0_20241119/riscv32-esp-elf \
+    --clang-headers $R/out/clang-resource-headers --lib $WORK/libs/libclang_rt.builtins-rv32imafc.a \
+    --name "MicroPython 1.29 generic esp32p4" --headers $WORK/chips/esp32p4.headers.tar.gz --firmware $WORK/chips/esp32p4.json
+    # and so on for each chip: Xtensa chips take the xtensa-esp-elf GCC and the Xtensa clang.wasm's headers
+NATIVE_BUILD_ESP_CHIPS=$WORK/chips NATIVE_BUILD_XTENSA_CLANG_WASM=$X/out/clang.wasm \
+    NATIVE_BUILD_RISCV_CLANG_WASM=$R/out/clang.wasm npx vitest run test/esp-targets.test.ts   # skipped without these
 cd -
 
 # A native C module for the ESP32-C3 (needs the ESP-IDF tools, and pyelftools and ar in the venv)

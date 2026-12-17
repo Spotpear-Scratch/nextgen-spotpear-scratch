@@ -12,15 +12,14 @@
 // --pxt is a folder with MakeCode's pxt.h, pxtcore.h and platform.h (microsoft/pxt-microbit
 // libs/core) and pxtbase.h and configkeys.h (microsoft/pxt-common-packages libs/base); they go
 // to /pxt, with an empty pxtconfig.h (MakeCode generates it from an extension's settings).
-import { execFile } from 'node:child_process'
 import { existsSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, posix, resolve } from 'node:path'
-import { parseArgs, promisify } from 'node:util'
+import { parseArgs } from 'node:util'
 import { gzipSync } from 'node:zlib'
 import { configHeader } from '../src/qstr.ts'
+import { deps, pool, tar } from './bundle.ts'
 
-const run = promisify(execFile)
 const { values } = parseArgs({
   options: {
     tree: { type: 'string' },
@@ -124,27 +123,6 @@ function codalFlags(): string[] {
   )
 }
 
-async function deps(compiler: string, flags: string[], source: string): Promise<string[]> {
-  try {
-    const { stdout } = await run(compiler, [...flags, '-M', '-MG', source], { maxBuffer: 1 << 26 })
-    return stdout
-      .replace(/\\\n/g, ' ')
-      .split(/\s+/)
-      .filter((f) => f.startsWith('/') && !f.endsWith(':'))
-  } catch {
-    return []
-  }
-}
-
-async function pool<T>(items: T[], n: number, fn: (item: T) => Promise<void>): Promise<void> {
-  const queue = [...items]
-  await Promise.all(
-    Array.from({ length: n }, async () => {
-      for (let item = queue.shift(); item !== undefined; item = queue.shift()) await fn(item)
-    }),
-  )
-}
-
 /**
  * Where a host header goes in the bundle.
  * @param file a host path
@@ -159,43 +137,6 @@ function bundlePath(file: string): string | null {
   if (f.startsWith(gccOwn)) return null
   if (f.startsWith(`${newlib}/`)) return `/sys/newlib/${f.slice(newlib.length + 1)}`
   throw new Error(`header outside the known trees: ${f}`)
-}
-
-function tar(files: Map<string, Uint8Array>): Uint8Array {
-  const chunks: Uint8Array[] = []
-  const enc = new TextEncoder()
-  for (const [path, data] of [...files].sort(([a], [b]) => (a < b ? -1 : 1))) {
-    const header = new Uint8Array(512)
-    const put = (s: string, o: number) => header.set(enc.encode(s), o)
-    let name = path.replace(/^\//, '')
-    let prefix = ''
-    if (name.length > 100) {
-      const cut = name.lastIndexOf('/', 155)
-      prefix = name.slice(0, cut)
-      name = name.slice(cut + 1)
-    }
-    put(name, 0)
-    put('0000644\0', 100)
-    put('0000000\0', 108)
-    put('0000000\0', 116)
-    put(`${data.length.toString(8).padStart(11, '0')}\0`, 124)
-    put('00000000000\0', 136)
-    put('        ', 148)
-    put('0', 156)
-    put('ustar\0' + '00', 257)
-    put(prefix, 345)
-    const sum = header.reduce((a, b) => a + b, 0)
-    put(`${sum.toString(8).padStart(6, '0')}\0 `, 148)
-    chunks.push(header, data, new Uint8Array((512 - (data.length % 512)) % 512))
-  }
-  chunks.push(new Uint8Array(1024))
-  const out = new Uint8Array(chunks.reduce((n, c) => n + c.length, 0))
-  let o = 0
-  for (const c of chunks) {
-    out.set(c, o)
-    o += c.length
-  }
-  return out
 }
 
 const PXTCONFIG = "// pxtconfig.h: MakeCode generates it from an extension's settings; none are used here.\n"

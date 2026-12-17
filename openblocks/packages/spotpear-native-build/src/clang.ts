@@ -23,6 +23,27 @@ export interface ClangResult {
 /** Runs one clang command. Paths are absolute; the header bundle is mounted at /. */
 export interface Clang {
   run(args: string[], inputs: Record<string, string | Uint8Array>, outputs: string[]): Promise<ClangResult>
+  /** A file of the header bundle (e.g. a static library under /lib), or undefined. */
+  bundleFile?(path: string): Promise<Uint8Array | undefined>
+}
+
+/**
+ * The clang.wasm builds, one back end each (tools/makecode-import/clang-wasm/build.sh): `arm` for the
+ * micro:bit (Cortex-M4), `xtensa` for the ESP32-S3 (Espressif's LLVM), `riscv` for the ESP32-C3.
+ * Each is its own download.
+ */
+export type ClangBackend = 'arm' | 'xtensa' | 'riscv'
+
+/**
+ * Which clang.wasm compiles for a firmware's native architecture.
+ * @param arch MicroPython's native architecture name (armv7em, xtensawin, ...)
+ * @returns the back end
+ */
+export function clangBackend(arch: string): ClangBackend {
+  if (/^armv(6m|7m|7em|7emsp|7emdp)$/.test(arch)) return 'arm'
+  if (arch === 'xtensawin') return 'xtensa'
+  if (arch === 'rv32imc') return 'riscv'
+  throw new Error(`no clang.wasm for the native architecture ${arch}`)
 }
 
 export interface WasiClangOptions {
@@ -120,6 +141,11 @@ export function createWasiClang(options: WasiClangOptions): Clang {
         if (node instanceof File) result[path] = node.data
       }
       return { exitCode, stderr, outputs: result }
+    },
+    async bundleFile(path) {
+      ready ??= load()
+      const node = lookup((await ready).headers, path)
+      return node instanceof File ? node.data : undefined
     },
   }
 }

@@ -6,7 +6,14 @@ export {
   type BuildResult,
   type FirmwareInfo,
 } from './build.ts'
-export { createWasiClang, type Clang, type ClangResult, type WasiClangOptions } from './clang.ts'
+export {
+  clangBackend,
+  createWasiClang,
+  type Clang,
+  type ClangBackend,
+  type ClangResult,
+  type WasiClangOptions,
+} from './clang.ts'
 export { readElf, type ElfFile, type ElfSection, type ElfSymbol, type ElfRelocation } from './elf.ts'
 export {
   cName,
@@ -30,5 +37,24 @@ export {
   type LinkOptions,
   type LinkResult,
 } from './mpy-ld.ts'
-export { configHeader, extractQstrs, qstrEscape, qstrsFromConfigHeader, type QstrUse } from './qstr.ts'
+export {
+  EM_RISCV,
+  EM_XTENSA,
+  LinkErrorV6,
+  linkMpyV6,
+  readArchive,
+  V6_ARCHS,
+  type LinkOptionsV6,
+  type LinkResultV6,
+  type V6Arch,
+} from './mpy-ld-v6.ts'
+export { buildCModule, type NatmodFirmwareInfo, type NatmodOptions, type NatmodResult } from './natmod.ts'
+export {
+  configHeader,
+  configHeaderV6,
+  extractQstrs,
+  qstrEscape,
+  qstrsFromConfigHeader,
+  type QstrUse,
+} from './qstr.ts'
 export { gunzip, untar } from './tar.ts'

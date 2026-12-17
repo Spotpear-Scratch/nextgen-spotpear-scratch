@@ -1,0 +1,8 @@
+{
+  "tag": "toolchain-clang-wasm-xtensa-22.1.4-1",
+  "backend": "xtensa",
+  "llvm": "22.1.4",
+  "file": "clang.wasm.gz",
+  "size": 17442462,
+  "sha256": "e95ac0ab0d6ccab3f7d66e3abdd5d7af72b7143466e0e496794781ab4622eb53"
+}

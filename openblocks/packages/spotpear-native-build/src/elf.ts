@@ -59,6 +59,8 @@ export interface ElfRelocation {
 export interface ElfFile {
   machine: number
   type: number
+  /** e_flags: on RISC-V, EF_RISCV_FLOAT_ABI (bits 1-2) gives the float ABI. */
+  flags: number
   sections: ElfSection[]
   symbols: ElfSymbol[]
   /** Relocations by the index of the section they apply to. */
@@ -86,6 +88,7 @@ export function readElf(bytes: Uint8Array, filename = 'object'): ElfFile {
 
   const type = u16(16)
   const machine = u16(18)
+  const flags = u32(36)
   const shoff = u32(32)
   const shentsize = u16(46)
   const shnum = u16(48)
@@ -154,5 +157,5 @@ export function readElf(bytes: Uint8Array, filename = 'object'): ElfFile {
     relocations.set(s.info, { section: s, entries })
   }
 
-  return { machine, type, sections, symbols, relocations }
+  return { machine, type, flags, sections, symbols, relocations }
 }
