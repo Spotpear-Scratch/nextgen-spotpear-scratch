@@ -51,11 +51,12 @@ def embedded_version(path: str):
 
 
 def embedded_build_date(path: str):
-    """The YYYY-MM-DD of MicroPython's "vX.Y.Z... on <date>" banner string in the image (the same
-    text os.uname().version reports on the board), or None."""
+    """The YYYY-MM-DD of MicroPython's "<version> on <date>" banner string in the image (the same
+    text os.uname().version reports on the board), or None. <version> is "vX.Y.Z..." for a build from a
+    tag and the commit ("483a622c44-dirty") for one from a commit after it."""
     with open(path, "rb") as f:
         data = f.read()
-    m = re.search(rb"v\d+\.\d+\.\d+[^\s\x00]* on (20\d\d-\d\d-\d\d)", data)
+    m = re.search(rb"(?:v\d+\.\d+\.\d+|\b[0-9a-f]{7,40})[^\s\x00]* on (20\d\d-\d\d-\d\d)", data)
     return m.group(1).decode("ascii") if m else None
 
 
