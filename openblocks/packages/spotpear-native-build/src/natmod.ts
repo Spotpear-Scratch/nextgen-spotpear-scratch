@@ -128,6 +128,7 @@ export async function buildCModule(options: NatmodOptions): Promise<NatmodResult
       qstrVals: qstrsFromConfigHeader(config).vals,
       sourceName: `${module}.mpy`,
       libraries,
+      floatAbi: riscvFloatAbi(firmware.config.cflags),
     },
   )
   return {
@@ -140,4 +141,17 @@ export async function buildCModule(options: NatmodOptions): Promise<NatmodResult
     bssSize: linked.bssSize,
     libraryObjects: linked.libraryObjects,
   }
+}
+
+/**
+ * The RISC-V float ABI a firmware's modules are compiled for, from its -mabi flag: the linker then
+ * refuses an object or builtin built for the other one.
+ * @param cflags the firmware's clang flags
+ * @returns soft for -mabi=ilp32, single for ilp32f (the ESP32-P4), or nothing for other CPUs
+ */
+export function riscvFloatAbi(cflags: string[]): 'soft' | 'single' | undefined {
+  const abi = cflags.find((f) => f.startsWith('-mabi='))?.slice('-mabi='.length)
+  if (abi === 'ilp32') return 'soft'
+  if (abi === 'ilp32f') return 'single'
+  return undefined
 }

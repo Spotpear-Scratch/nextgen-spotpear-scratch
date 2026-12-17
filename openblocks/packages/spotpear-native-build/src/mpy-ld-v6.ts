@@ -208,6 +208,9 @@ class Env {
   litEntries = new Map<number, { value: number; offset: number }>()
   /** Each literal pool word: a GOT entry's name or a plain value, by section and offset. */
   xtLiterals = new Map<Section, Map<number, string | number>>()
+  /** RISC-V: the float ABI every object must have, and where it comes from. */
+  floatAbi?: string
+  floatAbiFrom?: string
   gotSection = new Section('GOT', new Uint8Array(0), WORD_SIZE)
   litSection = new Section('LIT', new Uint8Array(0), WORD_SIZE)
   fullText: number[] = []
@@ -308,9 +311,24 @@ function splitRiscvAddress(value: number): [number, number] {
 
 const isGlobal = (s: ElfSymbol): boolean => s.bind === STB_GLOBAL || s.bind === STB_WEAK
 
+// EF_RISCV_FLOAT_ABI: 0 soft, 2 single, 4 double, 6 quad.
+const RISCV_FLOAT_ABI: Record<number, string> = { 0: 'soft', 2: 'single', 4: 'double', 6: 'quad' }
+
 function loadObjectFile(env: Env, filename: string, bytes: Uint8Array): void {
   const elf = readElf(bytes, filename)
   if (elf.machine !== env.arch.machine) throw new LinkErrorV6('incompatible arch')
+  if (elf.machine === EM_RISCV) {
+    // A float passes in a0 under one ABI and fa0 under the other: a mix reads garbage, silently.
+    const abi = RISCV_FLOAT_ABI[elf.flags & 6]
+    env.floatAbi ??= abi
+    if (abi !== env.floatAbi) {
+      throw new LinkErrorV6(
+        `${filename}: ${abi}-float ABI, but ${env.floatAbiFrom} is ${env.floatAbi}-float` +
+          ` (compile with -mabi=${env.floatAbi === 'single' ? 'ilp32f' : 'ilp32'})`,
+      )
+    }
+    env.floatAbiFrom ??= filename
+  }
 
   const byIndex = new Map<number, Section>()
   const cxx = env.table !== undefined
@@ -395,14 +413,15 @@ function buildGotXtensa(env: Env): void {
       let existing = u32(sec.data, r.offset)
       let name: string
       let addend = 0
+      // A section, or a local symbol, is one object's own: key it by file too, or two objects'
+      // .rodata.str1.1+0x0 would share one GOT entry (micropython#20102).
       if (s.type === STT_SECTION) {
         if (!s.section) throw new LinkErrorV6(`${sec.filename}: literal points into an unknown section`)
         existing += r.addend
-        // By object too: two objects' sections can have the same name (bridge.o's and module.o's .rodata).
         name = `${s.section.filename}:${s.section.name}+0x${existing.toString(16)}`
       } else {
         if (existing !== 0) throw new LinkErrorV6(`${sec.filename}: literal for ${s.name} is not zero`)
-        name = s.name
+        name = isGlobal(s) ? s.name : `${s.filename}:${s.name}`
         if (r.addend !== 0) name += `+0x${r.addend.toString(16)}`
         addend = r.addend
       }
@@ -977,6 +996,12 @@ export interface LinkOptionsV6 {
   /** The name the .mpy records as its source, by default `module.mpy`. */
   sourceName?: string
   /**
+   * RISC-V: the float ABI of the firmware, whose functions take floats in integer registers (soft,
+   * ilp32) or in FP ones (single, ilp32f: the ESP32-P4's). Every object must have it. Without it,
+   * the objects must only agree with each other.
+   */
+  floatAbi?: 'soft' | 'single'
+  /**
    * Static libraries (ar archives, e.g. the toolchain's libgcc.a): their members that define a
    * symbol the objects need are linked too, as mpy_ld.py's -l does.
    */
@@ -1095,6 +1120,10 @@ function resolveArchives(archives: ArchiveMember[][], symbols: string[]): Archiv
 export function linkMpyV6(objects: { name: string; data: Uint8Array }[], options: LinkOptionsV6): LinkResultV6 {
   if (!(options.arch in V6_ARCHS)) throw new LinkErrorV6(`unsupported arch ${options.arch}`)
   const env = new Env(ARCH_INFO[options.arch], options.table)
+  if (options.floatAbi) {
+    env.floatAbi = options.floatAbi
+    env.floatAbiFrom = 'the firmware'
+  }
   for (const o of objects) loadObjectFile(env, o.name, o.data)
   const libraryObjects: string[] = []
   if (options.libraries?.length) {
