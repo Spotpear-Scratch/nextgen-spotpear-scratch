@@ -119,7 +119,13 @@ describe('the board information popover', () => {
         expect([deviceId, files]).toEqual(['bbc-microbit', null]);
         expect(descriptor.images.map(image => image.url)).toEqual(['static/boards/bbc-microbit/firmware/abi1/spotpear.hex']);
         expect(onSetRealtimeConnection).toHaveBeenCalledWith(false);
-        expect(onOpenUploadProgress).toHaveBeenCalled();
+        // the upload window opens in its firmware mode, for this firmware, and says the board's files go
+        expect(onOpenUploadProgress).toHaveBeenCalledWith({
+            kind: 'spotpearMicrobit',
+            version: 'abi1',
+            erases: true,
+            descriptor
+        });
         unmount();
 
         const installed = renderWithIntl(<BoardInfoPopoverBase

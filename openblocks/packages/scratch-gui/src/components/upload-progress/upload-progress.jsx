@@ -28,7 +28,11 @@ const UploadProgressComponent = props => (
         onRequestClose={props.phase === PHASES.uploading ? props.onStopAutoClose : props.onCancel}
     >
         {/* OpenBlock / SpotPear: the board-step frame with stages and one bar (docs/design-connect-flow.md 27-34) */}
-        <div onClick={props.onStopAutoClose}>
+        <div
+            data-mode={props.firmware ? 'firmware' : 'program'}
+            data-testid="upload-progress"
+            onClick={props.onStopAutoClose}
+        >
             <UploadStep
                 abortEnabled={props.abortEnabled}
                 autoCloseCount={props.autoCloseCount}
@@ -42,6 +46,9 @@ const UploadProgressComponent = props => (
                 onAbort={props.onAbort}
                 onCancel={props.onCancel}
                 onRetry={props.onRetry}
+                firmware={props.firmware}
+                flashPercent={props.flashPercent}
+                flashStage={props.flashStage}
             />
         </div>
     </Modal>
@@ -65,7 +72,11 @@ UploadProgressComponent.propTypes = {
     sending: PropTypes.shape({path: PropTypes.string, written: PropTypes.number, total: PropTypes.number}),
     stage: PropTypes.string,
     warnings: PropTypes.arrayOf(PropTypes.string),
-    onRetry: PropTypes.func.isRequired
+    onRetry: PropTypes.func.isRequired,
+    // OpenBlock / SpotPear: a firmware install, its stage and percentage from the flasher's log
+    firmware: PropTypes.shape({erases: PropTypes.bool, kind: PropTypes.string, version: PropTypes.string}),
+    flashPercent: PropTypes.number,
+    flashStage: PropTypes.number
 };
 
 export {

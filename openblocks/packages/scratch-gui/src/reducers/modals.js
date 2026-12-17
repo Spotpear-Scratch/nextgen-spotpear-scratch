@@ -31,7 +31,9 @@ const initialState = {
     [MODAL_TIPS_LIBRARY]: false,
     [MODAL_UPLOAD_PROGRESS]: false,
     [MODAL_DEVICE_LIBRARY]: false,
-    [MODAL_FILE_MANAGER]: false
+    [MODAL_FILE_MANAGER]: false,
+    // OpenBlock / SpotPear: the install the upload window shows (lib/boards/firmware-install.js), null for a program
+    uploadProgressFirmware: null
 };
 
 const reducer = function (state, action) {
@@ -40,7 +42,7 @@ const reducer = function (state, action) {
     case OPEN_MODAL:
         return Object.assign({}, state, {
             [action.modal]: true
-        });
+        }, action.modal === MODAL_UPLOAD_PROGRESS ? {uploadProgressFirmware: action.firmware || null} : {});
     case CLOSE_MODAL:
         return Object.assign({}, state, {
             [action.modal]: false
@@ -94,8 +96,14 @@ const openConnectionModal = function () {
 const openTipsLibrary = function () {
     return openModal(MODAL_TIPS_LIBRARY);
 };
-const openUploadProgress = function () {
-    return openModal(MODAL_UPLOAD_PROGRESS);
+/**
+ * Open the upload window.
+ * @param {?object} [firmware] - OpenBlock / SpotPear: a firmware install (`firmwareInstallOf`) instead of a program
+ * upload: the window then speaks of the firmware
+ * @returns {object} the action
+ */
+const openUploadProgress = function (firmware = null) {
+    return Object.assign(openModal(MODAL_UPLOAD_PROGRESS), {firmware});
 };
 const openDeviceLibrary = function () {
     return openModal(MODAL_DEVICE_LIBRARY);

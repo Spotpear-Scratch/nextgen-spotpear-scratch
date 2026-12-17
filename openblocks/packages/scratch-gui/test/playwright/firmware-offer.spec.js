@@ -59,6 +59,40 @@ const openBoardInfo = async page => {
 };
 const firmwareLine = page => page.getByTestId('board-info-popover').locator('[data-spotpear-firmware]');
 
+/**
+ * Stand in for the SpotPear firmware's download and the board's USB interface chip: the checksum is not asked of
+ * the stand-in, the download waits for `window.__releaseDownload()`, and a finished write makes the fake board
+ * answer with `machine`, its files gone (an install through the interface chip erases them).
+ * @param {import('@playwright/test').Page} page - the editor page
+ * @param {{machine: string, failAt: ?string}} options - the banner after the install; a step the chip fails at
+ * @returns {Promise<{version: string, file: string}>} the SpotPear firmware's version and image file
+ */
+const standInForDownload = (page, options) => page.evaluate(({machine, failAt}) => {
+    const {vm, useFakeDaplink} = window.__spotpearTestHooks;
+    useFakeDaplink(Object.assign({
+        onFlashed: () => {
+            const board = window.__spotpearTestHooks.fakePort.board;
+            board.machine = machine;
+            board.files.clear();
+            board.installMicropython();
+        }
+    }, failAt ? {failAt} : {}));
+    const spotpear = vm.runtime.boards.get('bbcmicrobit').manifest.firmware.alternatives
+        .find(entry => entry.abi === 1);
+    spotpear.images.forEach(image => delete image.sha256);
+    const released = new Promise(resolve => {
+        window.__releaseDownload = resolve;
+    });
+    window.__fetched = [];
+    window.fetch = url => {
+        window.__fetched.push(String(url));
+        const name = String(url).split('/')
+            .pop();
+        return released.then(() => new Response(`:hex of ${name}\n`));
+    };
+    return {version: spotpear.version, file: spotpear.images[0].url.split('/').pop()};
+}, {machine: options.machine, failAt: options.failAt || null});
+
 test.describe('The SpotPear micro:bit firmware', () => {
     test('a V2 on the official MicroPython: offered, and Install writes the SpotPear image', async ({page}) => {
         const pageErrors = await connectTo(page, 'bbcmicrobit', V2);
@@ -68,26 +102,36 @@ test.describe('The SpotPear micro:bit firmware', () => {
         await expect(page.getByTestId('install-spotpear-firmware-erases')).toBeVisible();
         await expect(page.getByTestId('install-spotpear-firmware')).toBeEnabled();
 
-        // From file:// the image cannot be downloaded: the download is stood in for, its checksum not asked.
-        const alternative = await page.evaluate(() => {
-            const {vm, useFakeDaplink} = window.__spotpearTestHooks;
-            useFakeDaplink();
-            const spotpear = vm.runtime.boards.get('bbcmicrobit').manifest.firmware.alternatives
-                .find(entry => entry.abi === 1);
-            spotpear.images.forEach(image => delete image.sha256);
-            window.__fetched = [];
-            window.fetch = url => {
-                window.__fetched.push(String(url));
-                const name = String(url).split('/')
-                    .pop();
-                return Promise.resolve(new Response(`:hex of ${name}\n`));
-            };
-            return {version: spotpear.version, file: spotpear.images[0].url.split('/').pop()};
+        // From file:// the image cannot be downloaded: the download is stood in for, its checksum not asked, and
+        // held until the test lets it go, so the window can be read while the install is under way. The fake
+        // interface chip then makes the board answer as the SpotPear firmware, with its files gone.
+        const alternative = await standInForDownload(page, {
+            machine: V2_SPOTPEAR.machine
         });
         await page.getByTestId('install-spotpear-firmware').click();
         await expect(page.getByTestId('board-info-popover')).toHaveCount(0);
-        await expect.poll(() => page.evaluate(() => window.__spotpearTestHooks.fakeDaplink.flashed.length),
-            {timeout: 30000}).toBe(1);
+
+        // the window says what is installed and that the board's files go; no program-upload wording
+        const dialog = page.getByTestId('upload-progress');
+        await expect(dialog).toHaveAttribute('data-mode', 'firmware');
+        const verdict = dialog.getByTestId('connect-outcome');
+        await expect(verdict).toHaveAttribute('data-outcome', 'installing');
+        await expect(verdict).toHaveText(`Installing the SpotPear micro:bit firmware ${alternative.version}`);
+        await expect(dialog.getByTestId('version-verdict')).toContainText('erases every file on the board');
+        await expect(dialog).not.toContainText('program on the board now stays');
+        await expect(dialog.getByTestId('upload-stages').locator('li')).toHaveText(['Download', 'Connect', 'Write', 'Restart']);
+        await expect(dialog.getByTestId('upload-stages').locator('li')
+            .first()).toHaveAttribute('data-stage-state', 'current');
+
+        await page.evaluate(() => window.__releaseDownload());
+        await expect(verdict).toHaveAttribute('data-outcome', 'installed', {timeout: 30000});
+        await expect(verdict).toHaveText(`SpotPear micro:bit firmware ${alternative.version} installed`);
+        await expect(dialog.getByTestId('version-verdict')).toHaveText(
+            'The board restarted with the new firmware. Its files were erased: upload your program again.');
+        await expect(dialog).not.toContainText('running on the board');
+        await expect(dialog.getByTestId('upload-stages').locator('li[data-stage-state="done"]')).toHaveCount(4);
+        // it stays until closed: the sentence about the files is to be read
+        await expect(dialog.getByTestId('upload-close')).toHaveText('Close');
         const written = await page.evaluate(() => ({
             fetched: window.__fetched,
             flashed: window.__spotpearTestHooks.fakeDaplink.flashed.map(bytes => new TextDecoder().decode(bytes))
@@ -95,6 +139,43 @@ test.describe('The SpotPear micro:bit firmware', () => {
         expect(written.fetched).toHaveLength(1);
         expect(written.fetched[0]).toContain(`/firmware/${alternative.version}/${alternative.file}`);
         expect(written.flashed).toEqual([`:hex of ${alternative.file}\n`]);
+        await dialog.getByTestId('upload-close').click();
+        await expect(dialog).toHaveCount(0);
+
+        // Board information says what runs now, without a reconnect
+        await expect(page.getByTestId('connection-status')).toHaveAttribute('data-connected', 'true');
+        await openBoardInfo(page);
+        await expect(firmwareLine(page)).toHaveAttribute('data-spotpear-firmware', 'installed');
+        await expect(page.getByTestId('install-spotpear-firmware')).toHaveCount(0);
+        expect(pageErrors).toEqual([]);
+    });
+
+    test('the interface chip does not answer: the install stopped, nothing written, Install again retries it', async ({page}) => {
+        const pageErrors = await connectTo(page, 'bbcmicrobit', V2);
+        await openBoardInfo(page);
+        const alternative = await standInForDownload(page, {machine: V2_SPOTPEAR.machine, failAt: 'connect'});
+        await page.evaluate(() => window.__releaseDownload());
+        await page.getByTestId('install-spotpear-firmware').click();
+        const dialog = page.getByTestId('upload-progress');
+        const verdict = dialog.getByTestId('connect-outcome');
+        await expect(verdict).toHaveAttribute('data-outcome', 'installFailed', {timeout: 30000});
+        await expect(verdict).toHaveText('The install stopped');
+        await expect(dialog.getByTestId('version-verdict')).toContainText('Nothing was written');
+        await expect(dialog.getByTestId('upload-retry')).toHaveText('Install again');
+
+        // the chip answers the second time: the same firmware is installed, not the program
+        await page.evaluate(machine => window.__spotpearTestHooks.useFakeDaplink({
+            onFlashed: () => {
+                const board = window.__spotpearTestHooks.fakePort.board;
+                board.machine = machine;
+                board.installMicropython();
+            }
+        }), V2_SPOTPEAR.machine);
+        await dialog.getByTestId('upload-retry').click();
+        await expect(verdict).toHaveAttribute('data-outcome', 'installed', {timeout: 30000});
+        await expect(verdict).toHaveText(`SpotPear micro:bit firmware ${alternative.version} installed`);
+        expect(await page.evaluate(() => window.__fetched)).toHaveLength(2);
+        expect(await page.evaluate(() => window.__spotpearTestHooks.fakeDaplink.flashed.length)).toBe(1);
         expect(pageErrors).toEqual([]);
     });
 

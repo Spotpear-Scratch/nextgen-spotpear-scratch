@@ -1,7 +1,9 @@
 /**
  * OpenBlock / SpotPear: the program upload dialog in the board-step frame (docs/design-connect-flow.md decisions
  * 27-34; mock-up docs/private/mockups/mock-upload.png, approved at the bench on 2026-12-14): the verdict, four
- * named stages, one bar, the log folded away.
+ * named stages, one bar, the log folded away. A firmware install started from the editor (Board information, the
+ * banner, the alert) uses the same window in its firmware mode: what is installed, whether the board's files go,
+ * the install's stages (Download, Connect, Write, Restart, as in the connection dialog) and what to do next.
  */
 import React from 'react';
 import PropTypes from 'prop-types';
@@ -11,6 +13,7 @@ import Ansi from 'ansi-to-react';
 import {
     ActionButton,
     BoardStep,
+    FLASH_STAGE_LABELS,
     FlashStages,
     FoldOut,
     Verdict
@@ -100,6 +103,159 @@ const CAUSE_TEXT = {
 };
 
 /**
+ * The known causes of a failed firmware install, read from the link's error (`flashFailure`).
+ * @param {{kind: ?string, touched: ?boolean}} error - the `uploadError` notification's params
+ * @returns {string} notWritten (the download or its check failed, or the USB interface refused before writing) |
+ * partial (the USB interface stopped during the write) | other
+ */
+const firmwareCause = error => {
+    const kind = error && error.kind;
+    if (kind === 'usb') return error.touched ? 'partial' : 'notWritten';
+    if (kind === 'download' || kind === 'integrity') return 'notWritten';
+    return 'other';
+};
+
+const FIRMWARE_CAUSE_TEXT = {
+    notWritten: (
+        <FormattedMessage
+            defaultMessage="Nothing was written, so the board still runs its previous firmware. The log below says why."
+            description="Firmware install window: the download, its check or the USB interface failed before anything was written" // eslint-disable-line @stylistic/max-len
+            id="gui.uploadProgress.firmware.cause.notWritten"
+        />
+    ),
+    partial: (
+        <FormattedMessage
+            defaultMessage="The write stopped part way, so the board may not start. Unplug it, plug it back in and install again." // eslint-disable-line @stylistic/max-len
+            description="Firmware install window: the USB interface stopped during the write"
+            id="gui.uploadProgress.firmware.cause.partial"
+        />
+    ),
+    portLost: (
+        <FormattedMessage
+            defaultMessage="The connection to the board was lost during the install. Plug it back in, connect, and install again." // eslint-disable-line @stylistic/max-len
+            description="Firmware install window: the serial port went away during the install"
+            id="gui.uploadProgress.firmware.cause.portLost"
+        />
+    ),
+    noAnswer: (
+        <FormattedMessage
+            defaultMessage="The board stopped answering during the install. Unplug it, plug it back in and install again." // eslint-disable-line @stylistic/max-len
+            description="Firmware install window: nothing was heard from the install for a long time"
+            id="gui.uploadProgress.firmware.cause.noAnswer"
+        />
+    ),
+    other: (
+        <FormattedMessage
+            defaultMessage="The install did not finish. The log below says what happened."
+            description="Firmware install window: an install failure with no known cause"
+            id="gui.uploadProgress.firmware.cause.other"
+        />
+    )
+};
+
+/**
+ * The firmware window's heading while installing and once installed, by what is installed.
+ * @param {{kind: string, version: ?string}} firmware - the install (`firmwareInstallOf`)
+ * @param {boolean} installed - once installed
+ * @returns {React.ReactElement} the heading
+ */
+const firmwareTitle = (firmware, installed) => {
+    const values = {version: firmware.version || ''};
+    if (firmware.kind === 'spotpearMicrobit') {
+        return installed ? (
+            <FormattedMessage
+                defaultMessage="SpotPear micro:bit firmware {version} installed"
+                description="Heading of the firmware install window once the SpotPear micro:bit firmware is on the board" // eslint-disable-line @stylistic/max-len
+                id="gui.uploadProgress.firmware.title.installedSpotpearMicrobit"
+                values={values}
+            />
+        ) : (
+            <FormattedMessage
+                defaultMessage="Installing the SpotPear micro:bit firmware {version}"
+                description="Heading of the firmware install window while the SpotPear micro:bit firmware is written"
+                id="gui.uploadProgress.firmware.title.installingSpotpearMicrobit"
+                values={values}
+            />
+        );
+    }
+    if (firmware.kind === 'micropython') {
+        return installed ? (
+            <FormattedMessage
+                defaultMessage="MicroPython installed"
+                description="Heading of the firmware install window once MicroPython is on a board that runs its maker's own (the micro:bit)" // eslint-disable-line @stylistic/max-len
+                id="gui.uploadProgress.firmware.title.installedMicroPython"
+            />
+        ) : (
+            <FormattedMessage
+                defaultMessage="Installing MicroPython"
+                description="Heading of the firmware install window while MicroPython is written to a board that runs its maker's own (the micro:bit)" // eslint-disable-line @stylistic/max-len
+                id="gui.uploadProgress.firmware.title.installingMicroPython"
+            />
+        );
+    }
+    return installed ? (
+        <FormattedMessage
+            defaultMessage="Firmware {version} installed"
+            description="Heading of the firmware install window once the SpotPear Blocks firmware is on the board"
+            id="gui.uploadProgress.firmware.title.installed"
+            values={values}
+        />
+    ) : (
+        <FormattedMessage
+            defaultMessage="Installing SpotPear Blocks firmware {version}"
+            description="Heading of the firmware install window while the SpotPear Blocks firmware is written"
+            id="gui.uploadProgress.firmware.title.installing"
+            values={values}
+        />
+    );
+};
+
+/**
+ * The firmware window's sentence under the heading, while installing and once installed.
+ * @param {{erases: boolean}} firmware - the install (`firmwareInstallOf`)
+ * @param {boolean} installed - once installed
+ * @returns {React.ReactElement} the sentence
+ */
+const firmwareText = (firmware, installed) => {
+    if (firmware.erases) {
+        return installed ? (
+            <FormattedMessage
+                defaultMessage="The board restarted with the new firmware. Its files were erased: upload your program again." // eslint-disable-line @stylistic/max-len
+                description="Firmware install window once installed through the board's USB interface, which erased the board's files" // eslint-disable-line @stylistic/max-len
+                id="gui.uploadProgress.firmware.text.installedErased"
+            />
+        ) : (
+            <FormattedMessage
+                defaultMessage="Keep the board plugged in. Installing erases every file on the board, your program included; the board restarts by itself when this is done." // eslint-disable-line @stylistic/max-len
+                description="Firmware install window while the firmware is written through the board's USB interface, which erases the board's files" // eslint-disable-line @stylistic/max-len
+                id="gui.uploadProgress.firmware.text.installingErases"
+            />
+        );
+    }
+    return installed ? (
+        <FormattedMessage
+            defaultMessage="The board restarted with the new firmware. The files saved on it are still there."
+            description="Firmware install window once an ESP32 board's firmware is replaced: its filesystem is not written" // eslint-disable-line @stylistic/max-len
+            id="gui.uploadProgress.firmware.text.installedKept"
+        />
+    ) : (
+        <FormattedMessage
+            defaultMessage="Keep the board plugged in. Only the firmware is replaced: the files saved on the board stay. The board restarts by itself when this is done." // eslint-disable-line @stylistic/max-len
+            description="Firmware install window while an ESP32 board's firmware is written: its filesystem is not touched" // eslint-disable-line @stylistic/max-len
+            id="gui.uploadProgress.firmware.text.installingKept"
+        />
+    );
+};
+
+const FIRMWARE_FAILED_TITLE = (
+    <FormattedMessage
+        defaultMessage="The install stopped"
+        description="Heading of the firmware install window after a failed install"
+        id="gui.uploadProgress.firmware.title.error"
+    />
+);
+
+/**
  * "3.1 of 5.2 KB", or "300 of 700 bytes" for a file under 1 KB.
  * @param {number} written - bytes so far
  * @param {number} total - the file's size
@@ -113,13 +269,18 @@ const amount = (written, total) => {
 
 /**
  * The bar and the line under it (decision 29).
- * @param {object} props - `percent`, `label`, `right`, `ok` (green when uploaded)
+ * @param {object} props - the bar's props
+ * @param {string} [props.ariaLabel] - what the bar measures, for a screen reader
+ * @param {React.ReactNode} [props.label] - the line under the bar, on the left
+ * @param {boolean} [props.ok] - green: uploaded or installed
+ * @param {number} props.percent - 0..100
+ * @param {React.ReactNode} [props.right] - the line under the bar, on the right
  * @returns {React.ReactElement} the bar
  */
-const UploadBar = ({label, ok, percent, right}) => (
+const UploadBar = ({ariaLabel = 'Uploading the program', label, ok, percent, right}) => (
     <div>
         <div
-            aria-label="Uploading the program"
+            aria-label={ariaLabel}
             aria-valuemax={100}
             aria-valuemin={0}
             aria-valuenow={percent}
@@ -140,6 +301,7 @@ const UploadBar = ({label, ok, percent, right}) => (
     </div>
 );
 UploadBar.propTypes = {
+    ariaLabel: PropTypes.string,
     label: PropTypes.node,
     ok: PropTypes.bool,
     percent: PropTypes.number.isRequired,
@@ -221,6 +383,115 @@ const VERDICTS = {
 };
 
 /**
+ * The firmware window's body: the upload window's frame, the install's words and stages.
+ * @param {object} props - `firmware` (`firmwareInstallOf`), `phase`, `flashStage` (0-3, 4 once installed),
+ * `flashPercent`, `cause` (`firmwareCause`, portLost), `log`, `onCancel`, `onRetry`
+ * @returns {React.ReactElement} the step
+ */
+const FirmwareStep = props => {
+    const failed = props.phase === 'error' || props.phase === 'timeout';
+    const installed = props.phase === 'success';
+    let cause = null;
+    if (failed) cause = props.phase === 'timeout' ? 'noAnswer' : (props.cause || 'other');
+    if (cause && !FIRMWARE_CAUSE_TEXT[cause]) cause = 'other';
+    const stage = installed ? FLASH_STAGE_LABELS.length : Math.min(Math.max(0, props.flashStage || 0), 3);
+    const percent = installed ? 100 : (props.flashPercent || 0);
+    let footer = null;
+    if (failed) {
+        footer = (
+            <React.Fragment>
+                <ActionButton
+                    left
+                    testId="upload-close"
+                    variant="secondary"
+                    onClick={props.onCancel}
+                >
+                    {closeLabel(false)}
+                </ActionButton>
+                <ActionButton
+                    testId="upload-retry"
+                    variant="primary"
+                    onClick={props.onRetry}
+                >
+                    <FormattedMessage
+                        defaultMessage="Install again"
+                        description="Button of the firmware install window that starts the install again"
+                        id="gui.uploadProgress.firmware.retry"
+                    />
+                </ActionButton>
+            </React.Fragment>
+        );
+    } else if (installed) {
+        footer = (
+            <ActionButton
+                testId="upload-close"
+                variant="primary"
+                onClick={props.onCancel}
+            >
+                {closeLabel(false)}
+            </ActionButton>
+        );
+    }
+    let outcome = 'installing';
+    if (failed) outcome = 'installFailed';
+    else if (installed) outcome = 'installed';
+    return (
+        <BoardStep footer={footer}>
+            <Verdict
+                glyph={failed ? 'bang' : (installed ? 'check' : 'chip')}
+                outcome={outcome}
+                text={cause ? FIRMWARE_CAUSE_TEXT[cause] : firmwareText(props.firmware, installed)}
+                title={failed ? FIRMWARE_FAILED_TITLE : firmwareTitle(props.firmware, installed)}
+                tone={failed ? 'blocked' : (installed ? 'ok' : 'plain')}
+            />
+            <FlashStages
+                current={stage}
+                failed={failed}
+                testId="upload-stages"
+            />
+            {failed ? null : (
+                <UploadBar
+                    ariaLabel="Installing the firmware"
+                    label={installed ? null : FLASH_STAGE_LABELS[stage]}
+                    ok={installed}
+                    percent={percent}
+                    right={`${percent}%`}
+                />
+            )}
+            <FoldOut
+                defaultOpen={cause === 'other' || cause === 'notWritten'}
+                label={(
+                    <FormattedMessage
+                        defaultMessage="Show the log"
+                        description="Fold-out of the upload dialog that shows the upload's log"
+                        id="gui.uploadProgress.showLog"
+                    />
+                )}
+                testId="upload-log-toggle"
+            >
+                <pre
+                    className={styles.flashLog}
+                    data-testid="upload-log"
+                >
+                    <Ansi>{props.log}</Ansi>
+                </pre>
+            </FoldOut>
+        </BoardStep>
+    );
+};
+FirmwareStep.propTypes = {
+    cause: PropTypes.string,
+    firmware: PropTypes.shape({erases: PropTypes.bool, kind: PropTypes.string, version: PropTypes.string})
+        .isRequired,
+    flashPercent: PropTypes.number,
+    flashStage: PropTypes.number,
+    log: PropTypes.string.isRequired,
+    phase: PropTypes.oneOf(['uploading', 'success', 'error', 'timeout', 'aborted']).isRequired,
+    onCancel: PropTypes.func.isRequired,
+    onRetry: PropTypes.func.isRequired
+};
+
+/**
  * The upload dialog's body.
  * @param {object} props - `phase` uploading | success | error | timeout | aborted; `stage` (STAGES); `sending`
  * `{path, written, total}`; `result` `{bytes, seconds}`; `cause` (uploadCause); `log`; `warnings` (sentences the person
@@ -229,6 +500,7 @@ const VERDICTS = {
  * @returns {React.ReactElement} the step
  */
 const UploadStep = props => {
+    if (props.firmware) return <FirmwareStep {...props} />;
     const failed = props.phase === 'error' || props.phase === 'timeout';
     const success = props.phase === 'success';
     const verdict = VERDICTS[failed ? 'error' : props.phase] || VERDICTS.uploading;
@@ -366,7 +638,7 @@ const UploadStep = props => {
 UploadStep.propTypes = {
     abortEnabled: PropTypes.bool,
     autoCloseCount: PropTypes.number,
-    cause: PropTypes.oneOf(['check', 'noAnswer', 'portLost', 'full', 'other']),
+    cause: PropTypes.oneOf(['check', 'noAnswer', 'portLost', 'full', 'other', 'notWritten', 'partial']),
     log: PropTypes.string.isRequired,
     phase: PropTypes.oneOf(['uploading', 'success', 'error', 'timeout', 'aborted']).isRequired,
     result: PropTypes.shape({bytes: PropTypes.number, seconds: PropTypes.number}),
@@ -375,11 +647,16 @@ UploadStep.propTypes = {
     warnings: PropTypes.arrayOf(PropTypes.string),
     onAbort: PropTypes.func.isRequired,
     onCancel: PropTypes.func.isRequired,
-    onRetry: PropTypes.func.isRequired
+    onRetry: PropTypes.func.isRequired,
+    // OpenBlock / SpotPear: a firmware install instead of a program upload (FirmwareStep)
+    firmware: PropTypes.shape({erases: PropTypes.bool, kind: PropTypes.string, version: PropTypes.string}),
+    flashPercent: PropTypes.number,
+    flashStage: PropTypes.number
 };
 
 export {
     UploadStep as default,
     STAGES,
+    firmwareCause,
     uploadCause
 };

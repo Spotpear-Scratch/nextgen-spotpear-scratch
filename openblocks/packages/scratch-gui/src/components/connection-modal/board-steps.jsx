@@ -2479,6 +2479,7 @@ export {
     CableNote,
     ConnectionLine,
     FlashStages,
+    STAGE_LABELS as FLASH_STAGE_LABELS,
     FoldOut,
     Verdict,
     FilesReadyStep,

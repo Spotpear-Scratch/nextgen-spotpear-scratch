@@ -14,8 +14,10 @@ import {showAlertWithTimeout} from '../reducers/alerts';
 
 import UploadProgressComponent, {PHASES} from '../components/upload-progress/upload-progress.jsx';
 // OpenBlock / SpotPear: stages, bar, causes and Upload again (docs/design-connect-flow.md decisions 27-34)
-import {uploadCause} from '../components/upload-progress/upload-steps.jsx';
+import {firmwareCause, uploadCause} from '../components/upload-progress/upload-steps.jsx';
 import startUpload from '../lib/spotpear-upload';
+import {flashPercentOf, flashStageOf} from '../lib/connect-flow';
+import {startFirmwareInstall} from '../lib/boards/firmware-install';
 import {translateText} from '../lib/spotpear-l10n';
 
 /**
@@ -47,7 +49,15 @@ const messages = defineMessages({
  * @returns {object} the state's upload fields
  */
 const freshUpload = () => ({
-    stage: 'stop', sending: null, programBytes: null, sendStarted: null, result: null, cause: null, warnings: []
+    stage: 'stop',
+    sending: null,
+    programBytes: null,
+    sendStarted: null,
+    result: null,
+    cause: null,
+    warnings: [],
+    flashStage: 0,
+    flashPercent: 0
 });
 
 const UPLOAD_TIMEOUT_TIME = 60 * 1000; // 60s
@@ -140,12 +150,29 @@ class UploadProgress extends React.Component {
         this.setState(prevState => ({
             text: prevState.text + translateLog(data.message, this.props.intl.locale)
         }));
+        if (this.props.firmware) this.followFlash(data.message);
         if (this.scrollableRef.current) {
             this.scrollableRef.current.scrollToBottom();
         }
         this.restartUploadTimeout();
     }
     // ---- OpenBlock / SpotPear: the stages, the bar and Upload again ----
+    /**
+     * A firmware install has no stage events: its stages and its bar follow the flasher's log lines, as in the
+     * connection dialog (Download, Connect, Write, Restart).
+     * @param {string} message - what the link wrote to the upload log
+     */
+    followFlash (message) {
+        const lines = String(message || '').split(/\r?\n/)
+            .filter(line => line.length);
+        const percents = lines.map(flashPercentOf).filter(value => value !== null);
+        const stages = lines.map(flashStageOf).filter(value => value !== null);
+        if (!percents.length && !stages.length) return;
+        this.setState(prev => ({
+            flashPercent: percents.length ? percents[percents.length - 1] : prev.flashPercent,
+            flashStage: Math.max(prev.flashStage, ...stages)
+        }));
+    }
     handleStage ({stage}) {
         this.setState(prev => ({
             stage,
@@ -168,6 +195,11 @@ class UploadProgress extends React.Component {
             ...freshUpload()
         });
         this.restartUploadTimeout();
+        if (this.props.firmware) {
+            // the same firmware again, never the program
+            startFirmwareInstall(this.props.vm, this.props.deviceId, this.props.firmware);
+            return;
+        }
         startUpload(this.props.vm, this.props.deviceId, this.props.codeEditorValue);
     }
     handleSetUploadAbortEnabled (enabled) {
@@ -188,9 +220,10 @@ class UploadProgress extends React.Component {
                 text: `${prevState.text + translateLog(data.message, this.props.intl.locale)}\r\n` +
                     `${this.props.intl.formatMessage(messages.uploadErrorMessage)}\r\n`,
                 phase: PHASES.error,
-                cause: uploadCause(data) // OpenBlock / SpotPear
+                cause: this.props.firmware ? firmwareCause(data) : uploadCause(data) // OpenBlock / SpotPear
             }));
-            this.props.onUploadError();
+            // OpenBlock / SpotPear: the window says how an install ended; the program's alert is not for it
+            if (!this.props.firmware) this.props.onUploadError();
             analytics.event({
                 category: 'devices',
                 action: 'upload error',
@@ -209,6 +242,14 @@ class UploadProgress extends React.Component {
         this.setState(prev => (prev.warnings.includes(warning) ? null : {warnings: prev.warnings.concat(warning)}));
     }
     handleUploadSuccess (aborted) {
+        // OpenBlock / SpotPear: the firmware's window says what was installed and what to do next, and stays until
+        // it is closed; an install whose board was lost on the way keeps saying so.
+        if (this.props.firmware) {
+            if (this.state.phase === PHASES.error) return;
+            clearTimeout(this.uploadTimeout);
+            this.setState({phase: PHASES.success, autoCloseCount: 0, flashStage: 4, flashPercent: 100});
+            return;
+        }
         // if aborted, don't show the success alert.
         if (aborted) {
             this.setState({
@@ -251,7 +292,7 @@ class UploadProgress extends React.Component {
             text: `${prevState.text}\r\n${this.props.intl.formatMessage(messages.uploadTimeout)}`,
             phase: PHASES.timeout
         }));
-        this.props.onUploadError();
+        if (!this.props.firmware) this.props.onUploadError(); // OpenBlock / SpotPear
         analytics.event({
             category: 'devices',
             action: 'upload timeout',
@@ -290,6 +331,10 @@ class UploadProgress extends React.Component {
                 stage={this.state.stage}
                 warnings={this.state.warnings}
                 onRetry={this.handleRetry}
+                // OpenBlock / SpotPear: a firmware install
+                firmware={this.props.firmware}
+                flashPercent={this.state.flashPercent}
+                flashStage={this.state.flashStage}
             />
         );
     }
@@ -304,6 +349,13 @@ UploadProgress.propTypes = {
         name: PropTypes.oneOfType([PropTypes.string, PropTypes.node])
     })).isRequired,
     deviceId: PropTypes.string.isRequired,
+    // OpenBlock / SpotPear: a firmware install (lib/boards/firmware-install.js) instead of a program upload
+    firmware: PropTypes.shape({
+        descriptor: PropTypes.object,
+        erases: PropTypes.bool,
+        kind: PropTypes.string,
+        version: PropTypes.string
+    }),
     intl: intlShape.isRequired,
     vm: PropTypes.instanceOf(VM).isRequired,
     onCloseUploadProgress: PropTypes.func.isRequired,
@@ -315,6 +367,7 @@ const mapStateToProps = state => ({
     codeEditorValue: state.scratchGui.code.codeEditorValue, // OpenBlock / SpotPear: Upload again
     deviceData: state.scratchGui.deviceData.deviceData,
     deviceId: state.scratchGui.device.deviceId,
+    firmware: state.scratchGui.modals.uploadProgressFirmware || null, // OpenBlock / SpotPear
     vm: state.scratchGui.vm
 });
 
