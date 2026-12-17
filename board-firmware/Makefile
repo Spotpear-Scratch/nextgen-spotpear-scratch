@@ -28,8 +28,11 @@ LVMP  := $(TOOLS)/lv_micropython
 
 # ---- pins -----------------------------------------------------------------------------------
 LV_MICROPYTHON_REPO ?= https://github.com/lvgl/lv_micropython.git
-LV_MICROPYTHON_SHA  ?= acfeb7b7ead9eedc636d2d82c8a8d9908ea5ffac  # MicroPython v1.24.1 + LVGL binding
-LV_BINDING_SHA      ?= f33add088fb69b41fd01f0a9e5f3424005bf04f2  # user_modules/lv_binding_micropython, LVGL 9.3.0
+# (Comments on lines of their own: make keeps the spaces before a trailing comment in the value.)
+# MicroPython v1.24.1 + LVGL binding
+LV_MICROPYTHON_SHA  ?= acfeb7b7ead9eedc636d2d82c8a8d9908ea5ffac
+# user_modules/lv_binding_micropython, LVGL 9.3.0
+LV_BINDING_SHA      ?= f33add088fb69b41fd01f0a9e5f3424005bf04f2
 ESP_IDF_TAG         ?= v5.2.2
 IDF_PATH            ?= $(abspath $(REPO)/../Web-Polyfill-Serial/upLGVL/esp-idf)
 IDF_PYTHON_ENV_PATH ?= $(HOME)/.espressif/python_env/idf5.2_py3.13_env
