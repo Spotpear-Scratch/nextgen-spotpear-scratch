@@ -138,6 +138,66 @@ What lv_micropython added to upstream is now in our files: the binding as a user
 (`MICROPY_ENABLE_SCHEDULER`, `MICROPY_MODULE_BUILTIN_INIT`, `MICROPY_PY_SYS_SETTRACE 0`) in each `mpconfigboard.h`.
 Its bigger default partition tables do not matter: every board has its own `partitions.csv`.
 
+### MicroPython master (the 1.30 preview)
+
+A preview branch, not staged or released (the board manifests stay on `3c7260c556`): MicroPython master at
+`483a622c44` (`os.uname().release` `1.30.0-preview`, `sys.implementation.version` `(1, 30, 0, 'preview')`) with ESP-IDF
+6.1.1 and GCC esp-15.2.0, and the board changes the IDF measurement found worth keeping. Built and tested
+2026-12-17 as `2ff062aa04`.
+
+- **Same `.mpy` format and native ABI.** `sys.implementation._mpy` is `12038` (`0x2F06`) on the C3 and `11014`
+  (`0x2B06`) on the BOX, as on 1.29 and 1.24.1. `py/persistentcode.c`, `nativeglue.h`, `dynruntime.h`,
+  `makeqstrdata.py`'s static qstrs and `tools/mpy_ld.py` are unchanged since 1.29, so `@spotpear/native-build`, patch
+  0007 and SpotPear ESP ABI 1 (190 entries) carry over as they are: `make headers-<BOARD>` from this tree and GCC
+  15.2 writes firmware descriptions equal to the committed `spotpear-esp32{c3,s3}-abi1.json`, and every module of
+  `hw-tests/natmods` rebuilds byte for byte with the new header bundles. Master's `mpy-cross` differs from 1.29's
+  only in the names of arguments without one (`MP_QSTRnull` instead of `*`, for PEP 570 positional-only parameters,
+  which it also compiles); 1.29's files load on master and the other way round (checked on the unix port), so the
+  editor keeps compiling for these boards with `@spotpear/mpy-cross` 1.29 (`compileTarget()` gives 1.29 for 1.29
+  and later) and there is no master build in the package.
+- **Newlib, not picolibc.** IDF 6 links picolibc by default; each board's sdkconfig selects newlib
+  (`CONFIG_LIBC_NEWLIB=y`): the function table hands newlib's functions to native modules compiled against newlib's
+  headers, and picolibc's `putc()` macro breaks `MicroBit.h`. The IDF measurement found newlib costs the C3 about
+  20 KB of flash and no speed.
+- **C3: FreeRTOS in IRAM** (`CONFIG_FREERTOS_IN_IRAM=y`; IDF 6 puts it in flash, which made the 24-widget redraw
+  ~7 % slower).
+- **S3 boards: LVGL's renderer hot path in IRAM** (`cmodules/spotpear_lvgl_iram`, ~20 KB of internal RAM): the
+  BOX renders the 24 widgets in 21.7 ms instead of 30.0 (without the flush). The AMOLED includes it too (built
+  only; its static internal RAM is then the BOX's).
+- `_boot.py` still runs: master runs the frozen `MICROPY_BOARD_FROZEN_BOOT_FILE`, `_boot.py` by default (0c9b385).
+- The boards' IDF 5.2.2 bootloader boots the IDF 6.1 app (app partition only written, as below).
+
+Sizes (`hw-tests/sizes.py`; static RAM from `esp_idf_size`, `.text` = code in IRAM):
+
+| Board | 1.29 + IDF 5.5.1 (`3c7260c556`) | master + IDF 6.1.1 (`2ff062aa04`) |
+|---|---|---|
+| C3: image, free in the 3 MB slot | 2,826,048 B, 319,680 B | 2,863,632 B, 282,096 B |
+| C3: static DRAM (IRAM `.text` / `.bss` / `.data`) | 148,540 B (102,212 / 32,872 / 13,456) | 145,792 B (98,000 / 34,224 / 13,568) |
+| BOX: image, free in the 4 MB slot | 2,618,688 B, 1,575,616 B | 2,727,600 B, 1,466,704 B |
+| BOX: static DIRAM (IRAM `.text` / `.bss` / `.data`) | 169,079 B (114,619 / 31,808 / 21,624) | 181,215 B (125,455 / 33,168 / 21,564) |
+| AMOLED: image, free in the 3 MB slot | 2,623,872 B, 521,856 B | 2,732,752 B, 412,976 B (2,731,584 B without the LVGL IRAM module) |
+| AMOLED: static DIRAM | 169,079 B | 181,215 B (161,115 B without the LVGL IRAM module) |
+
+On the boards (`hw-tests/run.sh <board> all`, the master image written to the running app slot and the release
+image put back afterwards): every `info`, `abi` and `natmod` check passed on both (C3 61 of 61; BOX 58 of 60,
+the two failures being the internal RAM the LVGL IRAM module takes, against `reference.json`'s 10 %), the boards'
+files unchanged. Bench, the release `3c7260c556` measured the same evening first:
+
+| | C3 `3c7260c556` | C3 master | BOX `3c7260c556` | BOX master |
+|---|---|---|---|---|
+| full redraw, 24 widgets | 100.7 ms | 105.3–105.6 ms | 64.5 ms | 54.9–56.7 ms |
+| full redraw, arc | 32.4 ms | 30.3–32.6 ms | 38.9 ms | 39.0 ms |
+| split: 24 widgets without the flush | 86.2 ms | 90.7 ms | 30.5 ms | 21.7 ms |
+| Python loop, 100k (`bench.py`) | 2,235 ms | 1,881 ms | 2,354 ms | 1,643 ms |
+| heap after boot | 105,008 B | 103,968–104,000 B | 8,152,608 B | 8,151,872 B |
+| IDF internal free after boot | 81,044 B | 81,388 B | 132,855 B | 117,355 B |
+| C3: memcpy 8 KB (`dst[:] = src`) | 0.492 ms | 0.045 ms | | |
+| BOX: `Meow.wav` played | | | | 914 ms |
+
+Master's Python is 16 % (C3) and 30 % (BOX) faster. The C3 draws 4–5 % slower than on 1.29/IDF 5.5.1 even with
+FreeRTOS back in IRAM (the render part, not the SPI flush, which is faster); the BOX draws 12–15 % faster with the
+renderer in IRAM, for 15.5 KB less internal heap.
+
 ### MicroPython 1.29
 
 Moved on 2026-12-17 (TODO 112). For the boards and the editor:
