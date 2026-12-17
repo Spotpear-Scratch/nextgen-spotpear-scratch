@@ -306,5 +306,211 @@
       "march": "rv32imc",
       "emit": "viper"
     }
+  },
+  {
+    "name": "ir_py.1.29",
+    "src": "ir_py.py",
+    "options": {
+      "micropython": "1.29"
+    }
+  },
+  {
+    "name": "pybit.1.29",
+    "src": "pybit.py",
+    "options": {
+      "micropython": "1.29"
+    }
+  },
+  {
+    "name": "spotpear_draw.1.29",
+    "src": "spotpear_draw.py",
+    "options": {
+      "micropython": "1.29"
+    }
+  },
+  {
+    "name": "spotpear_engines.1.29",
+    "src": "spotpear_engines.py",
+    "options": {
+      "micropython": "1.29"
+    }
+  },
+  {
+    "name": "spotpear_sound.1.29",
+    "src": "spotpear_sound.py",
+    "options": {
+      "micropython": "1.29"
+    }
+  },
+  {
+    "name": "spotpear_sprites.1.29",
+    "src": "spotpear_sprites.py",
+    "options": {
+      "micropython": "1.29"
+    }
+  },
+  {
+    "name": "ir_viper.1.29.rv32imc",
+    "src": "ir_viper.py",
+    "options": {
+      "micropython": "1.29",
+      "march": "rv32imc"
+    }
+  },
+  {
+    "name": "ir_py.1.29.rv32imc.native",
+    "src": "ir_py.py",
+    "options": {
+      "micropython": "1.29",
+      "march": "rv32imc",
+      "emit": "native"
+    }
+  },
+  {
+    "name": "constants.1.29.rv32imc",
+    "src": "constants.py",
+    "options": {
+      "micropython": "1.29",
+      "march": "rv32imc"
+    }
+  },
+  {
+    "name": "constants.1.29.rv32imc.native",
+    "src": "constants.py",
+    "options": {
+      "micropython": "1.29",
+      "march": "rv32imc",
+      "emit": "native"
+    }
+  },
+  {
+    "name": "spotpear_engines.1.29.rv32imc.native",
+    "src": "spotpear_engines.py",
+    "options": {
+      "micropython": "1.29",
+      "march": "rv32imc",
+      "emit": "native"
+    }
+  },
+  {
+    "name": "ir_viper.1.29.xtensawin",
+    "src": "ir_viper.py",
+    "options": {
+      "micropython": "1.29",
+      "march": "xtensawin"
+    }
+  },
+  {
+    "name": "ir_py.1.29.xtensawin.native",
+    "src": "ir_py.py",
+    "options": {
+      "micropython": "1.29",
+      "march": "xtensawin",
+      "emit": "native"
+    }
+  },
+  {
+    "name": "constants.1.29.xtensawin",
+    "src": "constants.py",
+    "options": {
+      "micropython": "1.29",
+      "march": "xtensawin"
+    }
+  },
+  {
+    "name": "constants.1.29.xtensawin.native",
+    "src": "constants.py",
+    "options": {
+      "micropython": "1.29",
+      "march": "xtensawin",
+      "emit": "native"
+    }
+  },
+  {
+    "name": "spotpear_engines.1.29.xtensawin.native",
+    "src": "spotpear_engines.py",
+    "options": {
+      "micropython": "1.29",
+      "march": "xtensawin",
+      "emit": "native"
+    }
+  },
+  {
+    "name": "pybit.1.29.xtensawin.viper",
+    "src": "pybit.py",
+    "options": {
+      "micropython": "1.29",
+      "march": "xtensawin",
+      "emit": "viper"
+    }
+  },
+  {
+    "name": "spotpear_sprites.1.29.O3",
+    "src": "spotpear_sprites.py",
+    "options": {
+      "micropython": "1.29",
+      "optimize": 3
+    }
+  },
+  {
+    "name": "ir_py.1.29.lib_ir_py",
+    "src": "ir_py.py",
+    "options": {
+      "micropython": "1.29",
+      "file": "lib/ir.py"
+    }
+  },
+  {
+    "name": "syntax_error.1.29",
+    "src": "syntax_error.py",
+    "options": {
+      "micropython": "1.29"
+    }
+  },
+  {
+    "name": "indent_error.1.29",
+    "src": "indent_error.py",
+    "options": {
+      "micropython": "1.29"
+    }
+  },
+  {
+    "name": "constants.1.29",
+    "src": "constants.py",
+    "options": {
+      "micropython": "1.29"
+    }
+  },
+  {
+    "name": "ir_py.1.29.rv32imc.viper",
+    "src": "ir_py.py",
+    "options": {
+      "micropython": "1.29",
+      "march": "rv32imc",
+      "emit": "viper"
+    }
+  },
+  {
+    "name": "micropython_1_29.1.29",
+    "src": "micropython_1_29.py",
+    "options": {
+      "micropython": "1.29"
+    }
+  },
+  {
+    "name": "micropython_1_29.1.29.xtensawin.native",
+    "src": "micropython_1_29.py",
+    "options": {
+      "micropython": "1.29",
+      "march": "xtensawin",
+      "emit": "native"
+    }
+  },
+  {
+    "name": "micropython_1_29.1.24",
+    "src": "micropython_1_29.py",
+    "options": {
+      "micropython": "1.24"
+    }
   }
 ]

@@ -5,8 +5,8 @@
 //
 // The native mpy-cross programs are built from the same pinned sources as the WebAssembly builds
 // (the trees scripts/build-wasm.sh checked out under ~/.cache/spotpear/mpy-cross-wasm, or
-// MPY_CROSS_WORK), with the host's C compiler. MPY_CROSS_1_18 and MPY_CROSS_1_24 name other
-// mpy-cross programs to use instead.
+// MPY_CROSS_WORK), with the host's C compiler. MPY_CROSS_1_18, MPY_CROSS_1_24 and MPY_CROSS_1_29 name
+// other mpy-cross programs to use instead.
 //
 // For each case in test/fixtures/cases.json it writes test/fixtures/expected/<name>.mpy, or
 // <name>.err (what mpy-cross printed) when the source does not compile.

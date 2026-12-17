@@ -2,3 +2,4 @@ Built by scripts/build-wasm.sh; do not edit.
 emcc: emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 7.0.5 (8a4769663e53a3b44b1da03809cb079b45e032a4)
 mpy-cross-1.18: https://github.com/micropython/micropython.git v1.18 (da4b38e7562dfa451917f9d7f344a7f26de8c7bd)
 mpy-cross-1.24: https://github.com/lvgl/lv_micropython.git acfeb7b7ead9eedc636d2d82c8a8d9908ea5ffac
+mpy-cross-1.29: https://github.com/micropython/micropython.git v1.29.0 (0fd6c573ea815774668bbb16b8e197c8822368b2)

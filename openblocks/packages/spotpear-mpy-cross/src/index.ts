@@ -19,10 +19,25 @@ export const NATIVE_ARCHS: Readonly<Record<MicroPythonVersion, readonly NativeAr
     'xtensawin',
     'rv32imc',
   ],
+  // mpy-cross 1.29 also takes rv64imc (it has no emitter for it: "invalid arch"), debug (a text listing, no
+  // .mpy file) and host (the machine running it, which WebAssembly is not).
+  '1.29': [
+    'x86',
+    'x64',
+    'armv6',
+    'armv6m',
+    'armv7m',
+    'armv7em',
+    'armv7emsp',
+    'armv7emdp',
+    'xtensa',
+    'xtensawin',
+    'rv32imc',
+  ],
 }
 
 /** The `.mpy` format version each build writes (the second byte of the file). */
-export const MPY_VERSIONS: Readonly<Record<MicroPythonVersion, number>> = { '1.18': 5, '1.24': 6 }
+export const MPY_VERSIONS: Readonly<Record<MicroPythonVersion, number>> = { '1.18': 5, '1.24': 6, '1.29': 6 }
 
 /** A compile that mpy-cross rejected: a Python error in the source (SyntaxError, ViperTypeError, ...). */
 export class MpyCrossError extends Error {
