@@ -336,13 +336,15 @@ function buildGotXtensa(env: Env): void {
       let existing = u32(sec.data, r.offset)
       let name: string
       let addend = 0
+      // A section, or a local symbol, is one object's own: key it by file too, or two objects'
+      // .rodata.str1.1+0x0 would share one GOT entry (micropython#20102).
       if (s.type === STT_SECTION) {
         if (!s.section) throw new LinkErrorV6(`${sec.filename}: literal points into an unknown section`)
         existing += r.addend
-        name = `${s.section.name}+0x${existing.toString(16)}`
+        name = `${s.section.filename}:${s.section.name}+0x${existing.toString(16)}`
       } else {
         if (existing !== 0) throw new LinkErrorV6(`${sec.filename}: literal for ${s.name} is not zero`)
-        name = s.name
+        name = isGlobal(s) ? s.name : `${s.filename}:${s.name}`
         if (r.addend !== 0) name += `+0x${r.addend.toString(16)}`
         addend = r.addend
       }

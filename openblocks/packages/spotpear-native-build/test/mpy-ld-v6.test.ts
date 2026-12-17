@@ -74,6 +74,27 @@ describe('linkMpyV6 with GCC objects', () => {
     expect([r.textSize, r.rodataSize, r.bssSize, r.gotEntries]).toEqual([465, 144, 8, 11])
   })
 
+  // twostr.c and other.c each have a string at offset 0 of their own .rodata.str1.1, which their
+  // literals reach as .rodata.str1.1+0x0: one GOT entry for both would give there() the string of
+  // twostr.c. twostr.mpy is what mpy_ld.py 1.29 made of them with micropython#20109, which keys
+  // such entries by file too (unpatched, it merges them into 6 GOT entries).
+  test('keeps the sections of two objects apart in the GOT', () => {
+    const r = linkMpyV6(
+      [
+        { name: 'twostr.o', data: fixture('xtensa-gcc/twostr.o') },
+        { name: 'other.o', data: fixture('xtensa-gcc/other.o') },
+      ],
+      {
+        arch: 'xtensawin',
+        staticQstrs: esp32s3.qstrs,
+        qstrVals: qstrsFromConfigHeader(fixtureText('xtensa-gcc/twostr.config.h')).vals,
+        sourceName: 'twostr.mpy',
+      },
+    )
+    expect(r.gotEntries).toBe(7)
+    expect(r.mpy).toEqual(fixture('xtensa-gcc/twostr.mpy'))
+  })
+
   test('refuses an ARM object', () => {
     expect(() =>
       linkMpyV6([{ name: 'module.o', data: fixture('gcc-pybit/module.o') }], {
