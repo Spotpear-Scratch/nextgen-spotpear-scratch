@@ -101,8 +101,11 @@ drawings are plain shapes; there is no photograph and no logo in the tree.
 12. **The connected board sets the switch.** On a compatible verdict the VM reads the banner with
     `variantOfBanner` and puts that version in force; the browser remembers it like a click. The switch stays
     a choice: nothing locks it while a board is connected.
-13. **No folders, so no packs with drivers, no sprites, no sounds.** An upload that would need `/lib` or
-    `/assets` is refused before anything is sent, naming what the board cannot hold.
+13. **No folders: pack drivers go next to `main.py`; no sprites, no sounds.** A pack's driver module is written
+    at the top level as `<module>.py` (`pybit.py`), where MicroPython finds it, in place and in small pieces by
+    the same writer as `main.py`; a driver the board already holds byte for byte is not written again, and one
+    that is not whole is removed (docs/design-kits.md decision 10). An upload that would need `/assets` is
+    refused before anything is sent, naming what the board cannot hold.
 14. **Another board is not offered an install.** When something else answers on the port, the connect dialog
     says what it found ("This board says it is …, which is not a BBC micro:bit") and offers "Stay offline"
     alone: the micro:bit's software is not for that board.

@@ -139,7 +139,7 @@
     "driver": {
       "type": "string",
       "pattern": "(?:^|/)[A-Za-z_][A-Za-z0-9_]*\\.py$",
-      "description": "a MicroPython module uploaded to /lib/ with the program; the blocks import it by its file name"
+      "description": "a MicroPython module uploaded to /lib/ with the program (next to main.py on a board without folders); the blocks import it by its file name"
     },
     "blocks": {
       "type": "string",

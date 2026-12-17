@@ -1063,14 +1063,55 @@ test('a program too large for a micro:bit fails with a sentence that says so', a
     t.end();
 });
 
-test('pack drivers and assets cannot go to a board without folders: the upload says why and sends nothing', async t => {
+test('a micro:bit gets the pack drivers next to main.py, in place, and keeps one it already has', async t => {
     const rig = await discoverMicrobit();
-    const drivers = [{path: '/lib/ledstrip.py', text: 'x = 1\n'}];
-    const {done} = await uploadTo(rig, 'import ledstrip\n', {drivers});
+    const program = 'from microbit import *\nimport pybit\npybit.car_stop()\n';
+    const text = `# pybit\n${'def car_stop():\n    pass\n'.repeat(40)}`;
+    const drivers = [{path: '/lib/pybit.py', module: 'pybit', pack: 'pybit', text}];
+
+    let {done, stdout} = await uploadTo(rig, program, {drivers});
+    t.equal(done.method, 'uploadSuccess');
+    t.equal(rig.port.board.readText('/pybit.py'), text, 'the driver is at the top level, as pybit.py');
+    t.notOk(rig.port.board.exists('/lib'), 'no folder was made');
+    t.equal(rig.port.board.readText('/main.py'), program);
+    t.match(stdout, /Uploading driver pybit.py \(\d+ bytes\)/);
+    t.equal(rig.port.board.mainRuns, 1, 'the board restarted once, after main.py');
+
+    ({done, stdout} = await uploadTo(rig, program, {drivers}));
+    t.equal(done.method, 'uploadSuccess');
+    t.match(stdout, /Driver pybit.py is up to date/);
+    t.notMatch(stdout, /Uploading driver/);
+
+    const changed = [{path: '/lib/pybit.py', text: `${text}x = 1\n`}];
+    ({done} = await uploadTo(rig, program, {drivers: changed}));
+    t.equal(done.method, 'uploadSuccess');
+    t.equal(rig.port.board.readText('/pybit.py'), changed[0].text, 'a changed driver is rewritten');
+    rig.socket.close();
+    t.end();
+});
+
+test('a driver too large for a micro:bit fails naming it, and is not left half written', async t => {
+    const rig = await discoverMicrobit({fsTotal: 2048, fsBlockSize: 128});
+    const drivers = [{path: '/lib/pybit.py', text: `# ${'x'.repeat(60)}\n`.repeat(80)}];
+    const {done} = await uploadTo(rig, 'import pybit\n', {drivers});
+    t.equal(done.method, 'uploadError');
+    t.match(done.params.message, /^pybit\.py \(\d+ bytes\) does not fit on the board$/);
+    t.notOk(rig.port.board.exists('/pybit.py'));
+    t.equal(rig.port.board.readText('/main.py'), 'print("old")\n', 'the program was not touched');
+    rig.socket.close();
+    t.end();
+});
+
+test('sprites and sounds cannot go to a board without folders: the upload says why and sends nothing', async t => {
+    const rig = await discoverMicrobit();
+    const drivers = [{path: '/lib/pybit.py', text: 'x = 1\n'}];
+    const sounds = [{name: 'pop', bytes: Buffer.from('RIFF').toString('base64')}];
+    const {done} = await uploadTo(rig, 'import pybit\n', {drivers, sounds});
     t.equal(done.method, 'uploadError');
     t.equal(done.params.message,
-        'This board has no folders, so it cannot hold pack drivers: remove the blocks that need them.');
+        'This board has no folders, so it cannot hold sounds: remove the blocks that need them.');
     t.equal(rig.port.board.readText('/main.py'), 'print("old")\n', 'the program on the board is untouched');
+    t.notOk(rig.port.board.exists('/pybit.py'), 'nor was the driver sent');
     rig.socket.close();
     t.end();
 });

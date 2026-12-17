@@ -972,8 +972,8 @@ class WebSerialLinkSocket {
         const {uploadProgram} = deviceLink();
         const flat = this._flat();
         if (flat) {
-            // Drivers go to /lib and assets to /assets: a filesystem without folders has neither.
-            const extras = [[drivers, 'pack drivers'], [sprites, 'sprite costumes'], [sounds, 'sounds']]
+            // Assets go to /assets, which a filesystem without folders does not have (drivers go next to main.py).
+            const extras = [[sprites, 'sprite costumes'], [sounds, 'sounds']]
                 .filter(([list]) => list.length).map(([, what]) => what);
             if (extras.length) {
                 throw new Error(`This board has no folders, so it cannot hold ${extras.join(', ')}: ` +
@@ -992,7 +992,7 @@ class WebSerialLinkSocket {
                 if (this._uploadAbort.signal.aborted) return {aborted: true, bytes: 0, durationMs: 0, roundTrips: 0};
                 if (attempt > 0) this._uploadStdout(`Starting the upload again (attempt ${attempt + 1})...\n`);
                 this._uploadStage('stop');
-                if (drivers.length) await this._uploadDrivers(drivers, this._uploadAbort.signal);
+                if (drivers.length) await this._uploadDrivers(drivers, this._uploadAbort.signal, flat);
                 if (sprites.length) await this._uploadSprites(sprites, this._uploadAbort.signal);
                 if (sounds.length) await this._uploadSounds(sounds, this._uploadAbort.signal);
                 this._uploadStdout(`Uploading main.py (${source.length} bytes)...\n`);
@@ -1020,29 +1020,39 @@ class WebSerialLinkSocket {
 
     /**
      * Write the pack driver modules a program imports to `/lib/`, skipping the ones the board already has with
-     * the same content (one read per driver instead of a hash sidecar: drivers are a few KB).
+     * the same content (one read per driver instead of a hash sidecar: drivers are a few KB). A board without
+     * folders (the micro:bit) gets them next to main.py, `<module>.py`, where its MicroPython finds them too;
+     * they are written in place by the program upload's writer, which removes a driver that is not whole.
      * @param {Array.<{path: string, text: string, pack?: string}>} drivers - the modules.
      * @param {AbortSignal} abortSignal - the upload's abort signal.
+     * @param {boolean} flat - the board's filesystem has no folders.
      */
-    async _uploadDrivers (drivers, abortSignal) {
-        const {Files} = deviceLink();
+    async _uploadDrivers (drivers, abortSignal, flat) {
+        const {Files, writeInPlace} = deviceLink();
         await this._repl.enterRaw({softReset: true});
         this._uploadStage('send');
-        const files = new Files(this._repl);
+        const files = new Files(this._repl, {flat});
         for (const driver of drivers) {
             if (abortSignal.aborted) return;
+            const path = flat ? driver.path.slice(driver.path.lastIndexOf('/') + 1) : driver.path;
             const wanted = new TextEncoder().encode(driver.text);
             let existing = null;
             try {
-                existing = await files.read(driver.path);
+                existing = await files.read(path);
             } catch (e) {
                 existing = null;
             }
             if (existing && existing.length === wanted.length && existing.every((b, i) => b === wanted[i])) {
-                this._uploadStdout(`Driver ${driver.path} is up to date.\n`);
+                this._uploadStdout(`Driver ${path} is up to date.\n`);
                 continue;
             }
-            const dir = driver.path.slice(0, driver.path.lastIndexOf('/')) || '/';
+            this._uploadStdout(`Uploading driver ${path} (${wanted.length} bytes)...\n`);
+            const onProgress = (written, total) => this._uploadBytes(path, written, total);
+            if (flat) {
+                await writeInPlace(files, path, wanted, {abortSignal, onProgress});
+                continue;
+            }
+            const dir = path.slice(0, path.lastIndexOf('/')) || '/';
             if (dir !== '/') {
                 try {
                     await files.mkdir(dir);
@@ -1050,11 +1060,7 @@ class WebSerialLinkSocket {
                     if (!/EEXIST/.test(e.message)) throw e;
                 }
             }
-            this._uploadStdout(`Uploading driver ${driver.path} (${wanted.length} bytes)...\n`);
-            await files.write(driver.path, wanted, {
-                abortSignal,
-                onProgress: (written, total) => this._uploadBytes(driver.path, written, total)
-            });
+            await files.write(path, wanted, {abortSignal, onProgress});
         }
     }
 

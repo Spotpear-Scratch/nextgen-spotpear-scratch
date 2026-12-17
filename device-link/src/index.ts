@@ -73,6 +73,8 @@ export {
   type UploadOptions,
   type UploadResult,
   type UploadStage,
+  writeInPlace,
+  type WriteInPlaceOptions,
 } from './upload'
 export {
   ASSET_INDEX_FILE,
