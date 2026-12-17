@@ -1,0 +1,55 @@
+The SpotPear native-module runtime (board-firmware/cmodules/spotpear_codal): the relocation ops of its function
+table in the .mpy loader, and its soft-reset hook. A board that defines MICROPY_PORT_NATIVE_RELOC (a function
+name) and MICROPY_PORT_NATIVE_RELOC_FIRST_OP has mp_native_relocate hand it the ops from that one on (MicroPython
+1.29 uses 0-8 and 9+n for its ~88 mp_fun_table entries, so 125 and 126 are free); one that defines
+MICROPY_PORT_SOFT_RESET_HOOK has it called after mp_thread_deinit(), before the heap is swept and the native code
+freed. Boards that define neither build as before.
+
+diff --git a/py/persistentcode.c b/py/persistentcode.c
+index 5a22287..8d205a5 100644
+--- a/py/persistentcode.c
++++ b/py/persistentcode.c
+@@ -92,6 +92,12 @@ static void track_root_pointer(void *ptr) {
+ 
+ #endif
+ 
++#ifdef MICROPY_PORT_NATIVE_RELOC
++// A port's own relocation ops (op >= MICROPY_PORT_NATIVE_RELOC_FIRST_OP): returns true with the value to add in
++// *dest, false when the op adjusts nothing; raises on a bad op or argument.
++bool MICROPY_PORT_NATIVE_RELOC(unsigned int op, size_t arg, uintptr_t *dest);
++#endif
++
+ typedef struct _reloc_info_t {
+     mp_reader_t *reader;
+     mp_module_context_t *context;
+@@ -144,6 +150,12 @@ void mp_native_relocate(void *ri_in, uint8_t *text, uintptr_t reloc_text) {
+         } else if (op == 8) {
+             // Destination is mp_fun_table itself
+             dest = (uintptr_t)&mp_fun_table;
++        #ifdef MICROPY_PORT_NATIVE_RELOC
++        } else if (op >= MICROPY_PORT_NATIVE_RELOC_FIRST_OP) {
++            if (!MICROPY_PORT_NATIVE_RELOC(op, read_uint(ri->reader), &dest)) {
++                continue;
++            }
++        #endif
+         } else {
+             // Destination is an entry in mp_fun_table
+             dest = ((uintptr_t *)&mp_fun_table)[op - 9];
+diff --git a/ports/esp32/main.c b/ports/esp32/main.c
+--- a/ports/esp32/main.c
++++ b/ports/esp32/main.c
+@@ -227,6 +227,14 @@
+     mp_thread_deinit();
+     #endif
+ 
++    // SpotPear: the board's native-module runtime (board-firmware/cmodules/spotpear_codal) stops its timers, pin
++    // interrupts and event listeners and frees its modules' memory, now that the fibers (threads) are gone and
++    // before the heap and the native code go.
++    #ifdef MICROPY_PORT_SOFT_RESET_HOOK
++    extern void MICROPY_PORT_SOFT_RESET_HOOK(void);
++    MICROPY_PORT_SOFT_RESET_HOOK();
++    #endif
++
+     #if MICROPY_HW_ENABLE_USBDEV
+     mp_usbd_deinit();
+     #endif

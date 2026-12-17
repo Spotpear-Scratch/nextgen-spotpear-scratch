@@ -202,6 +202,56 @@ describe('importMakeCodeExtension with C++', () => {
         expect(record.unbuiltBlocks).toEqual(['code']);
     });
 
+    test('on an ESP32 board with the runtime, the built modules go with its driver and its blocks work', async () => {
+        const files = {
+            'pxt.json': JSON.stringify({name: 'kit', files: ['shims.d.ts', 'a.cpp']}),
+            'shims.d.ts': 'declare namespace kit {\n//% block="distance" shim=sonar::distance\n' +
+                'function distance(): number;\n//% block="IR code" shim=infrared::code\nfunction code(): number;\n}',
+            'a.cpp': '// C++'
+        };
+        const fetch = fakeRepos({'me/kit': files});
+        const mpy = new Uint8Array([77, 6, 0x2b, 31]);
+        const c3 = {id: 'spotpear-c3-minitv-144', manifest: {firmware: {}}, baseUrl: 'static/boards/c3/'};
+        const target = {
+            state: 'ready',
+            abi: 1,
+            kind: 'esp',
+            boardId: 'spotpear-c3-minitv-144',
+            arch: 'rv32imc',
+            chip: 'esp32c3',
+            backend: 'riscv'
+        };
+        const buildNative = jest.fn(() => Promise.resolve([
+            {
+                module: 'sonar',
+                abi: 1,
+                board: 'spotpear-c3-minitv-144',
+                arch: 'rv32imc',
+                mpy,
+                size: 4,
+                functions: ['distance'],
+                missing: []
+            },
+            {module: 'infrared', error: 'a.cpp:3: error: expected ;', log: ''}
+        ]));
+        const {record, native} = await importMakeCodeExtension('github:me/kit',
+            {fetch, board: c3, target, buildNative});
+        expect(buildNative.mock.calls[0][0].target).toBe(target);
+        expect(native).toMatchObject({
+            state: 'partial', abi: 1, kind: 'esp', boardId: 'spotpear-c3-minitv-144', chip: 'esp32c3'
+        });
+        expect(record.natives).toEqual([
+            {module: 'sonar', abi: 1, board: 'spotpear-c3-minitv-144', arch: 'rv32imc', mpy}
+        ]);
+        expect(record.unbuiltBlocks).toEqual([]);
+        const unavailable = record.pack.targets['spotpear-c3-minitv-144'].unavailable;
+        expect(Object.keys(unavailable)).toEqual(['code']);
+        expect(unavailable.code).toContain('(native module infrared)');
+        // The other ESP32 boards keep every block that reaches C++ marked.
+        expect(Object.keys(record.pack.targets['spotpear-s3-lcd-128-box'].unavailable).sort())
+            .toEqual(['code', 'distance']);
+    });
+
     test('an extension without C++ has no C++ part', async () => {
         const fetch = fakeGitHub('pisupply/pxt-tinker-kit', 'pisupply_pxt-tinker-kit');
         const buildNative = jest.fn();
@@ -230,8 +280,8 @@ describe('catalogue', () => {
         const vm = {runtime: {getDevice: () => ({deviceId: null}), packs: {list: () => packs}}};
         const cards = buildPackCatalogue(vm).filter(card => card.source !== 'bundled');
         expect(cards.map(card => [card.id, card.native])).toEqual([
-            ['built', {built: true, abi: 1}],
-            ['not-built', {built: false, abi: null}],
+            ['built', {built: true, abi: 1, esp: false}],
+            ['not-built', {built: false, abi: null, esp: false}],
             ['no-cpp', null]
         ]);
     });

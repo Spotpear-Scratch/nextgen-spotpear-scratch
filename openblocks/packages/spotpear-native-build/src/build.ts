@@ -1,11 +1,13 @@
 // MakeCode extension C++ → MicroPython native module (.mpy), the C++ route of
 // README.MakeCode.md section 5.3: find the //% functions, generate the bridge and the glue,
 // compile both with clang against the firmware's headers, link with mpy_ld against the
-// firmware's own symbols.
+// firmware's own symbols. For the micro:bit (armv7em, .mpy v5, mpy-ld.ts) and for our ESP32
+// firmwares with the CODAL-shaped runtime (xtensawin and rv32imc, .mpy v6, mpy-ld-v6.ts).
 import type { Clang } from './clang.ts'
 import { findEnums, findFunctions, genBridge, genGlue, type CppFunction, type SkippedFunction } from './glue.ts'
+import { linkMpyV6, V6_ARCHS, type V6Arch } from './mpy-ld-v6.ts'
 import { linkMpy, type ArmArch, type FunctionTable } from './mpy-ld.ts'
-import { configHeader, qstrsFromConfigHeader } from './qstr.ts'
+import { configHeader, configHeaderV6, qstrsFromConfigHeader } from './qstr.ts'
 
 /**
  * What a native module is built against (see scripts/make-firmware.ts): a SpotPear firmware's
@@ -15,7 +17,7 @@ import { configHeader, qstrsFromConfigHeader } from './qstr.ts'
 export interface FirmwareInfo {
   name: string
   /** The native architecture the firmware's .mpy loader accepts. */
-  arch: ArmArch
+  arch: ArmArch | V6Arch
   /** The SpotPear ABI of the function table. */
   abi?: number
   /** The function table: the names of its entries, in entry order. */
@@ -29,11 +31,18 @@ export interface FirmwareInfo {
     cxxflags: string[]
     /** clang flags for the MicroPython glue (C). */
     cflags: string[]
+    /** .mpy v6 firmwares: whether the config header declares mp_int_t (see NatmodFirmwareInfo). */
+    intTypes?: boolean
+    /** .mpy v6 firmwares: static libraries in the header bundle that modules link (see NatmodFirmwareInfo). */
+    libraries?: string[]
   }
 }
 
 export interface BuildOptions {
-  /** The extension's C++ files (.cpp and .h), by path relative to the extension. */
+  /**
+   * The extension's C++ files (.cpp and .h) and C files (.c, compiled on their own with the glue's flags), by
+   * path relative to the extension.
+   */
   cpp: Record<string, string>
   /** The Python module name, e.g. `pybit_infrared`. */
   module: string
@@ -51,10 +60,14 @@ export interface BuildResult {
   sources: { bridge: string; glue: string; config: string }
   /** The compiled objects, for debugging. */
   objects: { bridge: Uint8Array; module: Uint8Array }
-  /** The firmware symbols the module uses. */
+  /** The firmware symbols (or function table entries) the module uses. */
   externsUsed: string[]
   textSize: number
   bssSize: number
+  /** .mpy v6: the rodata block's size (Xtensa keeps it apart from the text). */
+  rodataSize?: number
+  /** .mpy v6: the library members linked in. */
+  libraryObjects?: string[]
 }
 
 export class BuildError extends Error {
@@ -109,7 +122,11 @@ export async function buildNativeModule(options: BuildOptions): Promise<BuildRes
     enums,
   )
   const glue = genGlue(module, functions, enums)
-  const config = configHeader([glue], firmware.qstrs, firmware.arch)
+  const v6 = isV6Arch(firmware.arch)
+  const config =
+    v6 && isV6Arch(firmware.arch)
+      ? configHeaderV6([glue], firmware.qstrs, firmware.config.intTypes ?? true)
+      : configHeader([glue], firmware.qstrs, firmware.arch)
   const inputs: Record<string, string> = {
     '/work/bridge.cpp': bridge,
     '/work/module.c': glue,
@@ -133,28 +150,79 @@ export async function buildNativeModule(options: BuildOptions): Promise<BuildRes
     `${OUT}/module.o`,
   )
 
-  const linked = linkMpy(
-    [
-      { name: 'module.o', data: moduleObj },
-      { name: 'bridge.o', data: bridgeObj },
-    ],
-    {
-      arch: firmware.arch,
-      staticQstrs: firmware.qstrs,
-      qstrs: qstrsFromConfigHeader(config),
-      ...linkTarget(firmware),
-    },
-  )
-  return {
-    mpy: linked.mpy,
+  const objects = [
+    { name: 'module.o', data: moduleObj },
+    { name: 'bridge.o', data: bridgeObj },
+  ]
+  // The extension's C files (e.g. a vendor's driver library the C++ calls).
+  const cFiles = Object.keys(cpp)
+    .filter((f) => f.endsWith('.c'))
+    .sort()
+  for (const [i, file] of cFiles.entries()) {
+    const dir = `${SRC}/${file}`.slice(0, `${SRC}/${file}`.lastIndexOf('/'))
+    const data = await compile(
+      'clang',
+      [...firmware.config.cflags, `-I${dir}`, `-I${SRC}`],
+      `${SRC}/${file}`,
+      `${OUT}/c${i}.o`,
+    )
+    objects.push({ name: file.replace(/\.c$/, '.o'), data })
+  }
+  const result = {
     functions,
     warnings,
     sources: { bridge, glue, config },
     objects: { bridge: bridgeObj, module: moduleObj },
+  }
+  if (v6) {
+    const target = linkTarget(firmware)
+    if (!('table' in target)) throw new BuildError(`${firmware.name}: C++ for the ESP32 needs a function table`)
+    const libraries: { name: string; data: Uint8Array }[] = []
+    for (const path of firmware.config.libraries ?? []) {
+      const data = await clang.bundleFile?.(path)
+      if (!data) throw new BuildError(`the header bundle has no ${path}`)
+      libraries.push({ name: path.slice(path.lastIndexOf('/') + 1), data })
+    }
+    const linked = linkMpyV6(objects, {
+      arch: firmware.arch as V6Arch,
+      staticQstrs: firmware.qstrs,
+      qstrVals: qstrsFromConfigHeader(config).vals,
+      sourceName: `${module}.mpy`,
+      libraries,
+      table: target.table,
+    })
+    return {
+      ...result,
+      mpy: linked.mpy,
+      externsUsed: linked.tableUsed,
+      textSize: linked.textSize,
+      rodataSize: linked.rodataSize,
+      bssSize: linked.bssSize,
+      libraryObjects: linked.libraryObjects,
+    }
+  }
+  const linked = linkMpy(objects, {
+    arch: firmware.arch as ArmArch,
+    staticQstrs: firmware.qstrs,
+    qstrs: qstrsFromConfigHeader(config),
+    ...linkTarget(firmware),
+  })
+  return {
+    ...result,
+    mpy: linked.mpy,
     externsUsed: linked.externsUsed,
     textSize: linked.textSize,
     bssSize: linked.bssSize,
   }
+}
+
+/**
+ * Whether an architecture is one of our ESP32 firmwares' (.mpy v6).
+ * @param arch a FirmwareInfo's arch
+ * @returns true for xtensawin and rv32imc
+ */
+export function isV6Arch(arch: string): arch is V6Arch {
+  return Object.hasOwn(V6_ARCHS, arch)
 }
 
 /**

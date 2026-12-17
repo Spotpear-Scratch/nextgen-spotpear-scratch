@@ -11,7 +11,9 @@ import {gzipSync} from 'zlib';
 
 import {
     ToolchainError,
+    espFirmwareFolder,
     fetchVerified,
+    firmwareFileName,
     firmwareFolder,
     gunzip,
     loadClangWasm,
@@ -183,6 +185,40 @@ describe('the firmware\'s header bundle and description', () => {
         })).rejects.toMatchObject({code: 'checksum'});
         await expect(loadHeaderBundle({abi: 3, firmware, boardBaseUrl: '', pin: PIN, fetch}))
             .rejects.toMatchObject({code: 'missing'});
+    });
+
+    test('an ESP32 board\'s bundle is next to its own firmware\'s images, named after its chip', async () => {
+        const c3 = {images: [{name: 'bootloader', addr: '0x0', url: 'firmware/c65a092c3f/bootloader.bin'}]};
+        const base = 'static/boards/spotpear-c3-minitv-144/';
+        const folder = `${base}firmware/c65a092c3f/`;
+        expect(espFirmwareFolder(c3, base)).toBe(folder);
+        expect(espFirmwareFolder({images: [{url: 'https://example.org/fw/app.bin'}]}, base))
+            .toBe('https://example.org/fw/');
+        expect(espFirmwareFolder({images: []}, base)).toBeNull();
+        const target = {kind: 'esp', chip: 'esp32c3', backend: 'riscv'};
+        expect(firmwareFileName(1, target)).toBe('spotpear-esp32c3-abi1');
+        expect(firmwareFileName(2, null)).toBe('spotpear-microbit-abi2');
+        const fetch = fakeSite({
+            [`${folder}spotpear-esp32c3-abi1.headers.tar.gz`]: BUNDLE,
+            [`${folder}SHA256SUMS`]: `${sha256(BUNDLE)}  spotpear-esp32c3-abi1.headers.tar.gz\n`
+        });
+        const bytes = await loadHeaderBundle({
+            abi: 1, target, firmware: c3, boardBaseUrl: base, pin: PIN, fetch, caches: null, crypto: webcrypto
+        });
+        expect(Array.from(bytes)).toEqual(Array.from(BUNDLE));
+        await expect(loadHeaderBundle({abi: 1, target, firmware: {images: []}, boardBaseUrl: base, pin: PIN, fetch}))
+            .rejects.toMatchObject({code: 'missing', message: expect.stringContaining('SpotPear ESP ABI 1')});
+    });
+
+    test('an ESP32 board\'s description is named after its chip', async () => {
+        const fetch = fakeSite({'static/toolchain/native-build/spotpear-esp32s3-abi1.json': '{"arch":"xtensawin"}'});
+        expect(await loadFirmwareInfo(1, {fetch, target: {kind: 'esp', chip: 'esp32s3'}}))
+            .toEqual({arch: 'xtensawin'});
+    });
+
+    test('a build without the ESP32 compiler says which back end it lacks', async () => {
+        await expect(loadClangWasm({backend: 'riscv', fetch: fakeSite({})}))
+            .rejects.toMatchObject({code: 'missing', message: expect.stringContaining('riscv')});
     });
 
     test('the description comes from the files @spotpear/native-build ships', async () => {

@@ -38,7 +38,9 @@ describe('glue', () => {
   test('generates the glue of build_module.py, plus the static constructor loop', () => {
     const { found } = findFunctions('IR.cpp', IR_LIKE)
     const glue = genGlue('pybit_infrared', found)
+    // build_module.py writes STATIC, a macro for static that MicroPython 1.29 no longer has.
     const expected = fixtureText('gcc-pybit/module.c')
+      .replaceAll('STATIC ', 'static ')
       .replace(
         'mp_obj_t mpy_init',
         [
@@ -101,9 +103,9 @@ int later(Action a) { return 0; }
     expect(glue).toContain('spotpear_pxt_buffer_back(args[0], p0);')
     expect(glue).toContain('void * r = spotpear_ext_greet(p0, n_args > 1 ? mp_obj_get_int(args[1]) : 0, n_args);')
     expect(glue).toContain('return spotpear_pxt_to_mp(r);')
-    expect(glue).toContain('STATIC MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(greet_obj, 1, 2, greet_py);')
+    expect(glue).toContain('static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(greet_obj, 1, 2, greet_py);')
     expect(glue).toContain(
-      'STATIC mp_obj_t half_py(mp_obj_t a0) { return mp_obj_new_float(spotpear_ext_half(mp_obj_get_float(a0))); }',
+      'static mp_obj_t half_py(mp_obj_t a0) { return mp_obj_new_float(spotpear_ext_half(mp_obj_get_float(a0))); }',
     )
   })
 

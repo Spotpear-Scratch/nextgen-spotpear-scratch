@@ -126,10 +126,12 @@ const buildPackCatalogue = (vm, defaultIcon = '') => {
             removable: entry.source !== 'board',
             // imported from MakeCode by machine: nobody has checked it
             draft: entry.source === 'makecode',
-            // blocks that run the extension's C++: built for a SpotPear micro:bit firmware ABI, or not built
+            // blocks that run the extension's C++: built for a SpotPear micro:bit firmware ABI (or, `esp`, only for
+            // ESP32 boards with the ESP32 runtime), or not built
             native: entry.nativeBlocks && entry.nativeBlocks.length ? {
                 built: Boolean(entry.natives && entry.natives.length),
-                abi: entry.natives && entry.natives.length ? entry.natives[0].abi : null
+                abi: entry.natives && entry.natives.length ? entry.natives[0].abi : null,
+                esp: Boolean(entry.natives && entry.natives.length && entry.natives.every(native => native.board))
             } : null,
             placeholder: entry.placeholder,
             capability: entry.placeholder ?

@@ -1035,22 +1035,32 @@ class WebSerialLinkSocket {
 
     /**
      * Refuse native modules the board's firmware cannot load: they are linked against the function table of the
-     * SpotPear micro:bit firmware, whose banner says `SpotPear ABI <n>`; any other firmware would crash on them.
-     * @param {Array.<{path: string, abi: ?number}>} drivers - the modules to upload.
+     * SpotPear micro:bit firmware, whose banner says `SpotPear ABI <n>`, or of an ESP32 board's SpotPear firmware
+     * with the ESP32 runtime (`esp`), whose banner says `SpotPear ESP ABI <n>`; any other firmware would refuse or
+     * crash on them.
+     * @param {Array.<{path: string, abi: ?number, esp: ?boolean}>} drivers - the modules to upload.
      * @throws {Error} when a module needs another firmware than the board's
      */
     _checkNativeModules (drivers) {
         const natives = drivers.filter(driver => driver.bytes && driver.abi);
         if (!natives.length) return;
         const machine = (this._compatibility && this._compatibility.machine) || '';
-        const match = /SpotPear ABI (\d+)/.exec(machine);
-        const abi = match ? parseInt(match[1], 10) : null;
-        const wrong = natives.filter(driver => driver.abi !== abi);
+        const abiOf = regex => {
+            const match = regex.exec(machine);
+            return match ? parseInt(match[1], 10) : null;
+        };
+        const abi = abiOf(/SpotPear ABI (\d+)/);
+        const espAbi = abiOf(/SpotPear ESP ABI (\d+)/);
+        const wrong = natives.filter(driver => driver.abi !== (driver.esp ? espAbi : abi));
         if (!wrong.length) return;
         const names = wrong.map(driver => driver.path.slice(driver.path.lastIndexOf('/') + 1)).join(', ');
-        throw new Error(`${names} need${wrong.length === 1 ? 's' : ''} the SpotPear micro:bit firmware ` +
-            `(V2, SpotPear ABI ${wrong[0].abi}), but this board says "${machine || 'nothing'}". Install that ` +
-            'firmware from the board information (i) button, or remove the blocks that use C++.');
+        const need = wrong[0].esp ?
+            `a SpotPear firmware with the ESP32 runtime for MakeCode C++ (SpotPear ESP ABI ${wrong[0].abi})` :
+            `the SpotPear micro:bit firmware (V2, SpotPear ABI ${wrong[0].abi})`;
+        const how = wrong[0].esp ? 'Update the board\'s firmware' :
+            'Install that firmware from the board information (i) button';
+        throw new Error(`${names} need${wrong.length === 1 ? 's' : ''} ${need}, but this board says "${
+            machine || 'nothing'}". ${how}, or remove the blocks that use C++.`);
     }
 
     /**

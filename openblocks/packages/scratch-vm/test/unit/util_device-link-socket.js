@@ -1155,6 +1155,18 @@ test('native modules are refused on a micro:bit without the SpotPear firmware th
     t.end();
 });
 
+test('native modules built for an ESP32 board need its SpotPear ESP ABI, not the micro:bit\'s', async t => {
+    const rig = await discoverMicrobit({machine: 'micro:bit with nRF52833 (SpotPear ABI 1)'});
+    const drivers = [{path: '/lib/pybit_infrared.mpy', bytes: new Uint8Array([77, 6]), abi: 1, esp: true}];
+    const {done} = await uploadTo(rig, 'import mc_pybit\n', {drivers});
+    t.equal(done.method, 'uploadError');
+    t.match(done.params.message, new RegExp('^pybit_infrared\\.mpy needs a SpotPear firmware with the ESP32 ' +
+        'runtime for MakeCode C\\+\\+ \\(SpotPear ESP ABI 1\\), but this board says'));
+    t.notOk(rig.port.board.exists('/pybit_infrared.mpy'), 'nothing was sent');
+    rig.socket.close();
+    t.end();
+});
+
 // ---- compiled pack drivers (devices/compiled-modules.js) ----
 
 /**

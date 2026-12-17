@@ -4,9 +4,9 @@
  * `main.py` (the serial link skips the write when the board already has the same content). A board without
  * folders (the micro:bit) gets it next to `main.py` as `<module>.py`. A pack's `targets` may give a board a driver
  * of its own (an imported MakeCode extension's driver for the ESP32 boards): that one is uploaded there, under the
- * same module name. The native modules a driver imports (built from a MakeCode extension's C++ for the micro:bit,
- * `<module>.mpy`) go with the pack's own driver: it imports them where it calls them, so the program's own imports
- * do not name them.
+ * same module name. The native modules a driver imports (built from a MakeCode extension's C++, `<module>.mpy`) go
+ * with it: it imports them where it calls them, so the program's own imports do not name them. Those built for the
+ * micro:bit go with the pack's own driver, those built for an ESP32 board (`board`) with that board's driver.
  */
 
 /**
@@ -31,7 +31,8 @@ const programImports = (code, module) => {
  * @param {string} boardId - the board the program targets
  * @param {string} code - the program
  * @returns {Array.<{path: string, module: string, pack: string, text: ?string, bytes: ?Uint8Array, abi: ?number}>}
- * in registration order, each driver followed by its native modules (`bytes`, and the firmware `abi` they need)
+ * in registration order, each driver followed by its native modules (`bytes`, and the firmware `abi` they need:
+ * a SpotPear ESP ABI when `esp`)
  */
 const driversForProgram = (runtime, boardId, code) => {
     if (!runtime || !runtime.packs) return [];
@@ -56,13 +57,16 @@ const driversForProgram = (runtime, boardId, code) => {
             module: entry.driverModule,
             pack: entry.id,
             text: driver
-        }].concat((driver === entry.driver ? entry.natives || [] : []).map(native => ({
-            path: `/lib/${native.module}.mpy`,
-            module: native.module,
-            pack: entry.id,
-            bytes: native.mpy,
-            abi: native.abi
-        }))));
+        }].concat((entry.natives || [])
+            .filter(native => (native.board ? native.board === boardId : driver === entry.driver))
+            .map(native => ({
+                path: `/lib/${native.module}.mpy`,
+                module: native.module,
+                pack: entry.id,
+                bytes: native.mpy,
+                abi: native.abi,
+                ...(native.board ? {esp: true} : {})
+            }))));
 };
 
 module.exports = {driversForProgram, programImports};

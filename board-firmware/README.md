@@ -34,6 +34,9 @@ board-firmware/
   cmodules/gc9a01/          user C module: esp_lcd_panel_io_spi (4-wire) for the 1.28 BOX's GC9A01A
   cmodules/spotpear_pdm/    user C module: the I2S PDM transmitter, sampled sound and sine tones on one pin (both images)
   cmodules/spotpear_adpcm/  user C module: IMA ADPCM block decoder + PCM gain for the sound files (both images)
+  cmodules/spotpear_codal/  the runtime for MakeCode extensions' C++ (CODAL-shaped headers in include/, C and C++),
+                            its append-only function-table.txt (SpotPear ESP ABI 1) and spotpear_abi (the C3, the
+                            S3 LCD BOX and the S3 AMOLED)
   tests/                    MicroPython test set (run-tests.sh, *.py + *.py.exp, fakes/)
   tools/gen_api.py          api.json + frozen spotpear_api.py from the board modules (ast)
   tools/check_api_compat.py append-only check between two api.json files
@@ -80,6 +83,7 @@ build, depends on it. Each file starts with a few lines on why it exists; "1.24.
 | `0004-esp32-machine-i2s-mck.patch` (0005) | `ports/esp32/machine_i2s.c` + `mpconfigport.h`: `machine.I2S(..., mck=Pin(n))` drives the I2S master clock out of a pin (`MICROPY_PY_MACHINE_I2S_MCK`). 1.29's extmod parses and prints `mck=`, but the ESP32 port still hard-codes `mclk = I2S_GPIO_UNUSED` and leaves the option off. The ES8311 of the S3 boards needs MCLK = 256 x the sample rate; without the patch every `machine.I2S(mck=...)` raises `TypeError: extra keyword arguments given` (no playback, no tone, no recording). The 1.24.1 patch also added `Q(mck)`, which 1.29 no longer needs. |
 | `0005-esp32-dupterm-before-heap-sweep.patch` (new) | `ports/esp32/main.c` empties the `os.dupterm()` slots at the start of the soft-reset teardown. The S3 boards attach BLE serial (`ble_serial.py`, a Python stream object on the heap) with `os.dupterm()` in `_boot.py`; the `MPY: soft reboot` line is written after `gc_sweep_all()`, through the freed object. 1.24.1 had the same order and got away with it (the freed block still held the object); on 1.29 the S3 LCD BOX panicked (`LoadProhibited` in `mp_os_dupterm_tx_strn`) on the soft reset of most uploads from the editor, which then timed out (found 2026-12-17). A candidate for upstream. |
 | `0006-esp32-machine-timer-repr-mode.patch` (new) | `ports/esp32/machine_timer.c`: 1.29's `Timer` printed `mode=ONE_SHOT` for a periodic timer and `mode=PERIODIC` for a one-shot one (the names are swapped in `machine_timer_print`); only the text was wrong, the timers run in the mode asked for. A candidate for upstream. |
+| `0007-spotpear-native-table-and-soft-reset-hook.patch` (new) | `py/persistentcode.c` and `ports/esp32/main.c` for `cmodules/spotpear_codal`. A board that defines `MICROPY_PORT_NATIVE_RELOC` gets the `.mpy` loader's relocation ops from `MICROPY_PORT_NATIVE_RELOC_FIRST_OP` on: 125 checks the module's SpotPear ESP ABI, and 126 adds the address of a function-table entry. 1.29 uses ops 0 to 8 and 9+n, so these are free. A board that defines `MICROPY_PORT_SOFT_RESET_HOOK` has it called before the heap is swept, which stops the runtime's timers and pin interrupts and frees what modules allocated. Boards that define neither build as before. Ours only. |
 | `lv_binding/0001-lv_conf-spotpear-fonts.patch` (0002) | The font set of the images in the binding's `lv_conf.h` (docs/design-display-drawing.md, decision 11): Montserrat 14/16 (4 bpp) off, UNSCII 8/16 on, `LV_FONT_CUSTOM_DECLARE` for the three fonts of `cmodules/spotpear_fonts/`, `LV_FONT_DEFAULT` = our 2-bit Montserrat 14. |
 | `lv_binding/0002-gen_mpy-micropython-1.29-int-to-bytes.patch` (new) | `gen/gen_mpy.py`: MicroPython 1.29 replaced `mp_obj_int_to_bytes_impl()` with `mp_obj_int_to_bytes()` (other argument order, signed and overflow flags); the generated `mp_obj_get_ull()` calls the one the MicroPython version has. |
 
@@ -156,6 +160,31 @@ If a build stops at the link with `undefined reference to mp_module_lvgl` / `mp_
 `build-<BOARD>/lv_mp.c` is empty: delete that file and build again. The cause is the binding's `micropython.cmake`,
 which runs `file(WRITE ${LV_MP} "")` on every CMake reconfigure (for example after a cmake file changes); the empty
 file is then newer than its inputs, so ninja never makes it again.
+
+**MakeCode C++ (SpotPear ESP ABI 1).** `cmodules/spotpear_codal` and patch 0007 let the C++ of an imported
+MakeCode extension run as a native module (README.MakeCode.md, section 5.10).
+- The images say `(SpotPear ESP ABI 1)` at the end of `os.uname().machine`, and `import spotpear_abi` gives
+  `ABI`, `COUNT` and `ARCH`.
+- `function-table.txt` is append-only. Adding entries keeps the ABI. Removing or reordering entries needs a new
+  ABI.
+- `make pxt-headers` fetches MakeCode's `pxt.h` and the headers it includes, checked by sha256, into
+  `../.tools/pxt-headers`. `link-boards` depends on it.
+
+The runtime's cost:
+- **C3:** the application grows from 2,779,984 to 2,826,112 bytes, leaving 319,616 free in the 3 MB partition.
+  The runtime is 13.4 KB of code and 3.7 KB of constant data, with 1.9 KB of RAM. The rest is the libc, libm and
+  libstdc++ functions the table keeps.
+- **S3 LCD BOX:** 2,583,040 → 2,618,752 bytes.
+
+Behaviour on the boards:
+- The micro:bit's pin Pn is `spotpear.PIN_MAP[n]`, looked up once per pin until a soft reset.
+- The BOX has no default I2C, so an extension's `uBit.i2c` raises "I2C #1 is not enabled" until
+  `spotpear_engines.enable_i2c(1, sda, scl)` runs. On the C3, I2C #1 is IO6/IO7.
+- The display path: after a soft reset, the BOX's `init_display()` resets the board by design. Test the display
+  after a hard reset (`mpremote resume exec`).
+
+If a cmake reconfigure leaves `build-<BOARD>/lv_mp.c` empty, delete it (and its `.pp`/`.json`) and build again.
+After a qstr change in a user C module, also delete `frozen_content.c`.
 
 **Next update.** Change `MICROPYTHON_TAG` / `MICROPYTHON_SHA` (and `LV_BINDING_SHA` / `ESP_IDF_TAG` if needed),
 `make mrproper setup`, re-make each patch against the new tree (drop the ones upstream took), then `make test`, the

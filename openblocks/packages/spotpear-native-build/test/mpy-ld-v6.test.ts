@@ -36,6 +36,40 @@ function link(
   })
 }
 
+/**
+ * The machine code of a native .mpy (v6): its one raw code's fun_data, before the loader relocates it.
+ * @param mpy the .mpy file
+ * @returns the machine code
+ */
+function nativeText(mpy: Uint8Array): Uint8Array {
+  let i = 4
+  const uint = () => {
+    let v = 0
+    for (;;) {
+      const b = mpy[i++]
+      v = (v << 7) | (b & 0x7f)
+      if (!(b & 0x80)) return v
+    }
+  }
+  const qstrs = uint()
+  uint() // constant objects: none in a native module
+  for (let q = 0; q < qstrs; q++) {
+    const len = uint()
+    if (!(len & 1)) i += (len >> 1) + 1
+  }
+  const size = uint() >> 3
+  return mpy.slice(i, i + size)
+}
+
+/**
+ * A little-endian 32-bit word.
+ * @param bytes the data
+ * @param offset where the word is
+ * @returns the word, unsigned
+ */
+const u32le = (bytes: Uint8Array, offset: number): number =>
+  (bytes[offset] | (bytes[offset + 1] << 8) | (bytes[offset + 2] << 16) | (bytes[offset + 3] << 24)) >>> 0
+
 describe('clangBackend', () => {
   test('picks the clang.wasm for the firmware', () => {
     expect(clangBackend('armv7em')).toBe('arm')
@@ -343,5 +377,108 @@ describe('linkMpyV6 and the RISC-V float ABI', () => {
 describe('readArchive', () => {
   test('refuses what is not an archive', () => {
     expect(() => readArchive('x.a', fixture('xtensa-gcc/features0.o'))).toThrow('x.a: not an ar archive')
+  })
+})
+
+// C++ modules against a SpotPear ESP32 firmware's function table (SpotPear ESP ABI 1): the Pybit IR.cpp for the
+// C3 and probe.cpp for the S3, compiled by clang.wasm with the header bundles of scripts/make-esp.ts --table.
+describe('linkMpyV6 with a function table', () => {
+  const table = (chip: string) => {
+    const fw = JSON.parse(
+      readFileSync(fileURLToPath(new URL(`../firmware/spotpear-${chip}-abi1.json`, import.meta.url)), 'utf8'),
+    ) as { abi: number; table: string[] }
+    return { abi: fw.abi, symbols: Object.fromEntries(fw.table.map((name, i) => [name, i])) }
+  }
+  const objects = (dir: string) => [
+    { name: 'module.o', data: fixture(`${dir}/module.o`) },
+    { name: 'bridge.o', data: fixture(`${dir}/bridge.o`) },
+  ]
+  /**
+   * Checks that the relocations start with the ABI op.
+   * @param mpy the module
+   * @param abi the ABI it must name
+   * @returns where the op is
+   */
+  const tableOps = (mpy: Uint8Array, abi: number) => {
+    const start = mpy.lastIndexOf(125 << 1, mpy.length - 1)
+    expect(start).toBeGreaterThan(0)
+    expect(mpy[start + 1]).toBe(abi)
+    return start
+  }
+
+  test('links a RISC-V module, its calls to the firmware through stubs', () => {
+    const r = linkMpyV6(objects('esp-table-riscv'), {
+      arch: 'rv32imc',
+      staticQstrs: esp32s3.qstrs,
+      qstrVals: qstrsFromConfigHeader(fixtureText('esp-table-riscv/pybit_infrared.config.h')).vals,
+      table: table('esp32c3'),
+    })
+    expect(r.tableUsed.sort()).toEqual(['_ZN3pxt4uBitE', 'spcodal_pin_get_digital', 'spcodal_time_us'])
+    // Its globals (ir_code, ir_addr, data) are in the text: RISC-V reaches static data PC-relative.
+    expect(r.bssSize).toBe(0)
+    tableOps(r.mpy, 1)
+  })
+
+  test('a store to a static variable stays a store (R_RISCV_PCREL_LO12_S)', () => {
+    // In table mode .bss is in the text, so the static variable links; its `sw a0,0(a2)` once lost its
+    // opcode and registers, and the module died on an illegal instruction.
+    const r = linkMpyV6([{ name: 'staticbss.o', data: fixture('riscv-clang/staticbss.o') }], {
+      arch: 'rv32imc',
+      staticQstrs: esp32s3.qstrs,
+      qstrVals: ['bump'],
+      table: table('esp32c3'),
+    })
+    const text = nativeText(r.mpy)
+    const sw = u32le(text, 0x62)
+    // sw a0, lo12(a2): opcode STORE, funct3 2, rs1 a2 (12), rs2 a0 (10)
+    expect(sw & 0x7f).toBe(0x23)
+    expect((sw >> 12) & 7).toBe(2)
+    expect((sw >> 15) & 31).toBe(12)
+    expect((sw >> 20) & 31).toBe(10)
+    // The same offset as the load from n that pairs with the same auipc (`lw a1, lo12(a2)` at 0x56).
+    const lw = u32le(text, 0x56)
+    expect(((sw >>> 25) << 5) | ((sw >> 7) & 31)).toBe(lw >>> 20)
+  })
+
+  test('links an Xtensa module, two objects with a .rodata each', () => {
+    const r = linkMpyV6(objects('esp-table-xtensa'), {
+      arch: 'xtensawin',
+      staticQstrs: esp32s3.qstrs,
+      qstrVals: qstrsFromConfigHeader(fixtureText('esp-table-xtensa/probe.config.h')).vals,
+      table: table('esp32s3'),
+    })
+    expect(r.tableUsed.sort()).toEqual(['_ZN3pxt4uBitE', 'spcodal_pin_get_digital'])
+    // Each object's literal to its own .rodata has a GOT entry of its own: they once shared one, and bridge.o's
+    // pointer table was read from module.o's function objects.
+    const literals = new Set<string>()
+    for (const { name, data } of objects('esp-table-xtensa')) {
+      const elf = readElf(data)
+      for (const { section, entries } of elf.relocations.values()) {
+        if (section.name !== '.rela.literal') continue
+        for (const rel of entries) {
+          const sym = elf.symbols[rel.symbol]
+          literals.add(sym.type === 3 ? `${name}:${elf.sections[sym.shndx].name}+${rel.addend}` : sym.name)
+        }
+      }
+    }
+    expect(literals.has('module.o:.rodata+0')).toBe(true)
+    expect(literals.has('bridge.o:.rodata+0')).toBe(true)
+    expect(r.gotEntries).toBe(literals.size)
+    tableOps(r.mpy, 1)
+  })
+
+  test('names the ABI when the table lacks a symbol', () => {
+    const { symbols } = table('esp32c3')
+    delete symbols.spcodal_time_us
+    expect(() =>
+      linkMpyV6(objects('esp-table-riscv'), {
+        arch: 'rv32imc',
+        staticQstrs: esp32s3.qstrs,
+        qstrVals: qstrsFromConfigHeader(fixtureText('esp-table-riscv/pybit_infrared.config.h')).vals,
+        table: { abi: 1, symbols },
+      }),
+    ).toThrow(
+      "bridge.o: undefined symbol: spcodal_time_us: neither the module nor the firmware's function table (SpotPear ESP ABI 1) defines it",
+    )
   })
 })

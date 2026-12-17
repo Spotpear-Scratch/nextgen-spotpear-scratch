@@ -8,6 +8,7 @@ import {
     microbitVersionOf,
     nativeTarget,
     parseSpotPearAbi,
+    parseSpotPearEspAbi,
     rememberBoardFirmware,
     rememberFirmware,
     resetFirmwareMemory
@@ -20,6 +21,8 @@ import {
 
 const OFFICIAL = 'micro:bit with nRF52833';
 const SPOTPEAR = 'micro:bit with nRF52833 (SpotPear ABI 1)';
+const C3_ESP = 'Spotpear C3-1.44 MiniTV (version c65a092c3f) with ESP32C3 (SpotPear ESP ABI 1)';
+const C3_OLD = 'Spotpear C3-1.44 MiniTV (version 4e19a2042b) with ESP32C3';
 
 beforeEach(() => {
     window.localStorage.clear();
@@ -32,6 +35,13 @@ describe('the banner', () => {
         expect(parseSpotPearAbi('v2.1.2 SpotPear ABI 12 on 2026-12-17')).toBe(12);
         expect(parseSpotPearAbi(OFFICIAL)).toBeNull();
         expect(parseSpotPearAbi(null)).toBeNull();
+    });
+
+    test('the SpotPear ESP ABI of an ESP32 firmware with the runtime for MakeCode C++', () => {
+        expect(parseSpotPearEspAbi(C3_ESP)).toBe(1);
+        expect(parseSpotPearEspAbi(C3_OLD)).toBeNull();
+        expect(parseSpotPearEspAbi(SPOTPEAR)).toBeNull();
+        expect(parseSpotPearAbi(C3_ESP)).toBeNull();
     });
 
     test('the micro:bit version, from its processor', () => {
@@ -63,6 +73,13 @@ describe('remembering the firmware', () => {
             .toMatchObject({machine: OFFICIAL, abi: null});
         expect(firmwareOf(null, 'other')).toBeNull();
     });
+
+    test('an ESP32 board is remembered with its SpotPear ESP ABI', () => {
+        expect(rememberFirmware({boardId: 'spotpear-c3-minitv-144', machine: C3_ESP})).toMatchObject({abi: 1});
+        expect(lastFirmware('spotpear-c3-minitv-144')).toMatchObject({machine: C3_ESP, abi: 1, version: null});
+        const vm = {runtime: {capabilities: {compatibility: {boardId: 'spotpear-c3-minitv-144', machine: C3_OLD}}}};
+        expect(firmwareOf(vm, 'spotpear-c3-minitv-144')).toMatchObject({abi: null});
+    });
 });
 
 describe('nativeTarget', () => {
@@ -73,7 +90,27 @@ describe('nativeTarget', () => {
         [microbit('v2'), null, {state: 'unknown', abi: null}],
         [microbit('v1'), {abi: 1, version: 'v2'}, {state: 'v1', abi: null}],
         [microbit('v2'), {abi: null, version: 'v1'}, {state: 'v1', abi: null}],
-        [{id: 'spotpear-c3-minitv-144'}, {abi: 1}, {state: 'not-microbit', abi: null}],
+        [{id: 'spotpear-c3-minitv-144'}, {abi: 1}, {
+            state: 'ready',
+            abi: 1,
+            kind: 'esp',
+            boardId: 'spotpear-c3-minitv-144',
+            arch: 'rv32imc',
+            chip: 'esp32c3',
+            backend: 'riscv'
+        }],
+        [{id: 'spotpear-s3-lcd-128-box'}, {abi: 1}, {
+            state: 'ready',
+            abi: 1,
+            kind: 'esp',
+            boardId: 'spotpear-s3-lcd-128-box',
+            arch: 'xtensawin',
+            chip: 'esp32s3',
+            backend: 'xtensa'
+        }],
+        [{id: 'spotpear-c3-minitv-144'}, {abi: null}, {state: 'esp-runtime', abi: null}],
+        [{id: 'spotpear-s3-amoled-143'}, null, {state: 'esp-unknown', abi: null}],
+        [{id: 'some-other-board'}, {abi: 1}, {state: 'not-microbit', abi: null}],
         [null, null, {state: 'not-microbit', abi: null}]
     ])('%j seen %j: %j', (board, seen, expected) => {
         expect(nativeTarget(board, seen)).toEqual(expected);

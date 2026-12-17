@@ -457,7 +457,7 @@ radio = _Radio()`,
     use: /__import__\("(\w+)"\)/,
     text: '',
     missing: (m) =>
-      `calls the extension's C++ (native module ${m[1]}): it needs the ESP32 runtime for MakeCode C++, not available yet`,
+      `calls the extension's C++ (native module ${m[1]}): it needs this board's native module, built when the extension is imported while the board runs a SpotPear firmware with the ESP32 runtime for MakeCode C++ (SpotPear ESP ABI)`,
   },
 ]
 
@@ -555,8 +555,17 @@ export function esp32Driver(parts: DriverParts, header: string[]): Esp32Driver {
     for (const n of [...new Set(wired)].sort((x, y) => x - y)) standins.push(`pin${n} = _Wired(${n})`)
   }
   if (code.includes('__import__("')) {
-    standins.push(`def _no_native(module):
-    raise RuntimeError(module + ": the extension's C++ needs the ESP32 runtime for MakeCode C++, not available yet")`)
+    // The native modules are built per board by the editor (a firmware with the ESP32 runtime, SpotPear ESP ABI)
+    // and uploaded with this driver; without one, the blocks that need it say why.
+    standins.push(`def _native(module):
+    try:
+        return __import__(module)
+    except ImportError as e:
+        if "no module named" not in str(e):
+            raise
+        raise RuntimeError(module + ": the extension's C++ was not built for this board; it needs a SpotPear "
+                           "firmware with the ESP32 runtime for MakeCode C++ (SpotPear ESP ABI), connected when the "
+                           "extension is imported")`)
   }
   if (standins.some((t) => t.includes('= _Missing('))) standins.unshift(missingObject)
   // The stand-ins for i2c, spi and uart take pins in init(), as the board's pins.
@@ -570,7 +579,7 @@ export function esp32Driver(parts: DriverParts, header: string[]): Esp32Driver {
   const py = [...header, '', ...[...imports].sort()]
   for (const text of standins) py.push('', '', text)
   for (const text of helperTexts) py.push('', '', text)
-  py.push(body.replace(/__import__\("(\w+)"\)/g, '_no_native("$1")'))
+  py.push(body.replace(/__import__\("(\w+)"\)/g, '_native("$1")'))
   return { driver: `${py.join('\n').replace(/\n{3,}/g, '\n\n\n')}\n`, missing }
 }
 

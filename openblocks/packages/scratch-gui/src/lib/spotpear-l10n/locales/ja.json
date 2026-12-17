@@ -519,7 +519,12 @@
         "gui.menuBar.packDriversCompiled": "ボードが読み込めるときはコンパイル済み (.mpy)",
         "gui.menuBar.packDriversSource": "常に Python ソース (.py)",
         "gui.packLibrary.makecode.target.esp32": "SpotPear ESP32 ボードでは：{count} 個のブロックのうち {working} 個が専用のドライバーで動きます",
-        "gui.packLibrary.makecode.target.leftOut": "これらのボードで省いたブロック（そこでは ✗ で表示）："
+        "gui.packLibrary.makecode.target.leftOut": "これらのボードで省いたブロック（そこでは ✗ で表示）：",
+        "gui.packLibrary.makecode.native.builtEsp": "ブラウザーの中でこのボード ({chip}、SpotPear ESP ABI {abi}) 用にビルドしました。モジュールはアップロードのときにボードのドライバーと一緒にボードに入ります。",
+        "gui.packLibrary.makecode.native.partialEsp": "このボード ({chip}、SpotPear ESP ABI {abi}) 用に一部だけビルドしました: {failed, plural, other {# 個のモジュール}}がコンパイルできませんでした。それを使うブロックはパックに残り、このボードでは使えないと表示されます。ほかのブロックは動きます。",
+        "gui.packLibrary.makecode.native.espRuntime": "ビルドしていません: このボードでは、拡張機能の C++ は MakeCode C++ 用の ESP32 ランタイムを持つ SpotPear ファームウェア (SpotPear ESP ABI) で動きますが、お使いのボードには古いファームウェアが入っています。更新してから拡張機能をもう一度インポートしてください。ブロックはパックに残り、このボードでは使えないと表示されます。",
+        "gui.packLibrary.makecode.native.espUnknown": "ビルドしていません: このボードはまだ接続されていないため、ファームウェアに MakeCode C++ 用の ESP32 ランタイムがあるかわかりません。接続してから拡張機能をもう一度インポートしてください。ブロックはパックに残り、このボードでは使えないと表示されます。",
+        "gui.packLibrary.nativeBuiltEspTooltip": "この C++ は、MakeCode C++ 用の ESP32 ランタイムを持つ SpotPear ファームウェア (SpotPear ESP ABI {abi}) の ESP32 ボード用に、ブラウザーの中でビルドされました。それを実行するブロックはそのボードで動きます。"
     },
     "findings": {
         "{a} must stay unconnected. {a.note}": "{a}には何もつながないでください。{a.note}",
@@ -665,7 +670,10 @@
         "{kind} on line {line}: {detail}": "{line} 行目の {kind}: {detail}",
         "{path} on the board has {found} bytes, {sent} were sent": "ボード上の {path} は {found} バイトですが、{sent} バイト送信しました",
         "{path} ({bytes} bytes) does not fit on the board": "{path} ({bytes} バイト) はボードに収まりません",
-        "This board has no folders: {path}": "このボードにはフォルダーがありません: {path}"
+        "This board has no folders: {path}": "このボードにはフォルダーがありません: {path}",
+        "Needs a SpotPear firmware with the ESP32 runtime for MakeCode C++ (SpotPear ESP ABI {abi}): this block runs the extension's C++.": "MakeCode C++ 用の ESP32 ランタイムを持つ SpotPear ファームウェア (SpotPear ESP ABI {abi}) が必要です: このブロックは拡張機能の C++ を実行します。",
+        "{names} needs a SpotPear firmware with the ESP32 runtime for MakeCode C++ (SpotPear ESP ABI {abi}), but this board says \"{machine}\". Update the board's firmware, or remove the blocks that use C++.": "{names} には MakeCode C++ 用の ESP32 ランタイムを持つ SpotPear ファームウェア (SpotPear ESP ABI {abi}) が必要ですが、このボードは「{machine}」と答えています。ボードのファームウェアを更新するか、C++ を使うブロックを取り除いてください。",
+        "{names} need a SpotPear firmware with the ESP32 runtime for MakeCode C++ (SpotPear ESP ABI {abi}), but this board says \"{machine}\". Update the board's firmware, or remove the blocks that use C++.": "{names} には MakeCode C++ 用の ESP32 ランタイムを持つ SpotPear ファームウェア (SpotPear ESP ABI {abi}) が必要ですが、このボードは「{machine}」と答えています。ボードのファームウェアを更新するか、C++ を使うブロックを取り除いてください。"
     },
     "texts": {
         "The pocket-sized computer with 25 LEDs, two buttons and a row of pins, in its V1 and V2 versions.": "25 個の LED、2 つのボタン、ピンの列があるポケットサイズのコンピューター。V1 と V2 があります。",

@@ -1,6 +1,7 @@
 export {
   buildNativeModule,
   BuildError,
+  isV6Arch,
   linkTarget,
   type BuildOptions,
   type BuildResult,

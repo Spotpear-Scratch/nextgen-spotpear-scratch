@@ -519,7 +519,12 @@
         "gui.menuBar.packDriversCompiled": "Kompiliert (.mpy), wo das Board sie laden kann",
         "gui.menuBar.packDriversSource": "Immer als Python-Quelltext (.py)",
         "gui.packLibrary.makecode.target.esp32": "Auf den SpotPear-ESP32-Boards: {working} von {count} Blöcken funktionieren, mit einem eigenen Treiber",
-        "gui.packLibrary.makecode.target.leftOut": "Auf diesen Boards weggelassen (dort mit ✗ markiert):"
+        "gui.packLibrary.makecode.target.leftOut": "Auf diesen Boards weggelassen (dort mit ✗ markiert):",
+        "gui.packLibrary.makecode.native.builtEsp": "Im Browser für dieses Board gebaut ({chip}, SpotPear ESP ABI {abi}). Die Module kommen beim Hochladen mit seinem Treiber auf das Board.",
+        "gui.packLibrary.makecode.native.partialEsp": "Teilweise für dieses Board gebaut ({chip}, SpotPear ESP ABI {abi}): {failed, plural, one {# Modul} other {# Module}} ließen sich nicht kompilieren. Die Blöcke, die sie brauchen, bleiben im Paket und sind als auf diesem Board nicht verfügbar markiert; die anderen funktionieren.",
+        "gui.packLibrary.makecode.native.espRuntime": "Nicht gebaut: Auf diesem Board läuft C++ aus Erweiterungen mit einer SpotPear-Firmware, die die ESP32-Laufzeit für MakeCode-C++ hat (SpotPear ESP ABI), und auf deinem Board läuft eine ältere Firmware. Aktualisiere sie und importiere die Erweiterung dann erneut. Die Blöcke bleiben im Paket und sind als auf diesem Board nicht verfügbar markiert.",
+        "gui.packLibrary.makecode.native.espUnknown": "Nicht gebaut: Dieses Board war noch nicht verbunden, daher ist nicht bekannt, ob seine Firmware die ESP32-Laufzeit für MakeCode-C++ hat. Verbinde es und importiere die Erweiterung dann erneut. Die Blöcke bleiben im Paket und sind als auf diesem Board nicht verfügbar markiert.",
+        "gui.packLibrary.nativeBuiltEspTooltip": "Sein C++ wurde im Browser für ein ESP32-Board gebaut, dessen SpotPear-Firmware die ESP32-Laufzeit für MakeCode-C++ hat (SpotPear ESP ABI {abi}). Die Blöcke, die es ausführen, funktionieren auf diesem Board."
     },
     "findings": {
         "{a} must stay unconnected. {a.note}": "{a} muss frei bleiben. {a.note}",
@@ -665,7 +670,10 @@
         "{kind} on line {line}: {detail}": "{kind} in Zeile {line}: {detail}",
         "{path} on the board has {found} bytes, {sent} were sent": "{path} auf dem Board hat {found} Bytes, gesendet wurden {sent}",
         "{path} ({bytes} bytes) does not fit on the board": "{path} ({bytes} Bytes) passt nicht auf das Board",
-        "This board has no folders: {path}": "Dieses Board hat keine Ordner: {path}"
+        "This board has no folders: {path}": "Dieses Board hat keine Ordner: {path}",
+        "Needs a SpotPear firmware with the ESP32 runtime for MakeCode C++ (SpotPear ESP ABI {abi}): this block runs the extension's C++.": "Braucht eine SpotPear-Firmware mit der ESP32-Laufzeit für MakeCode-C++ (SpotPear ESP ABI {abi}): Dieser Block führt C++ der Erweiterung aus.",
+        "{names} needs a SpotPear firmware with the ESP32 runtime for MakeCode C++ (SpotPear ESP ABI {abi}), but this board says \"{machine}\". Update the board's firmware, or remove the blocks that use C++.": "{names} braucht eine SpotPear-Firmware mit der ESP32-Laufzeit für MakeCode-C++ (SpotPear ESP ABI {abi}), aber dieses Board meldet „{machine}“. Aktualisiere die Firmware des Boards oder entferne die Blöcke, die C++ verwenden.",
+        "{names} need a SpotPear firmware with the ESP32 runtime for MakeCode C++ (SpotPear ESP ABI {abi}), but this board says \"{machine}\". Update the board's firmware, or remove the blocks that use C++.": "{names} brauchen eine SpotPear-Firmware mit der ESP32-Laufzeit für MakeCode-C++ (SpotPear ESP ABI {abi}), aber dieses Board meldet „{machine}“. Aktualisiere die Firmware des Boards oder entferne die Blöcke, die C++ verwenden."
     },
     "texts": {
         "The pocket-sized computer with 25 LEDs, two buttons and a row of pins, in its V1 and V2 versions.": "Der Computer im Taschenformat mit 25 LEDs, zwei Knöpfen und einer Reihe von Pins, als V1 und als V2.",

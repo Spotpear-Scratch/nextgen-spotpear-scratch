@@ -12,7 +12,13 @@
 
 #define SPOTPEAR_BOARD_ID "spotpear-s3-amoled-143"
 #define MICROPY_HW_BOARD_NAME "Spotpear S3-1.43 AMOLED (version " SPOTPEAR_FW_VERSION ")"
-#define MICROPY_HW_MCU_NAME "ESP32S3"
+// The SpotPear ESP ABI of the native-module runtime (board-firmware/cmodules/spotpear_codal, its function-table.txt):
+// os.uname().machine ends in "(SpotPear ESP ABI 1)", which tells the editor it may build MakeCode C++ for the board.
+#define SPOTPEAR_ESP_ABI 1
+#define MICROPY_HW_MCU_NAME "ESP32S3 (SpotPear ESP ABI 1)"
+#define MICROPY_PORT_NATIVE_RELOC spotpear_native_reloc
+#define MICROPY_PORT_NATIVE_RELOC_FIRST_OP (125)
+#define MICROPY_PORT_SOFT_RESET_HOOK spotpear_codal_soft_reset
 
 // Console on the USB-Serial-JTAG peripheral (USB VID 303A PID 1001, the same PNP id the editor
 // filters on for the C3), not TinyUSB CDC. The ROM download mode after machine.bootloader() then

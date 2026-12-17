@@ -32,6 +32,16 @@ const devToolchainDir = process.env.SPOTPEAR_TOOLCHAIN_DIR ||
     path.join(os.homedir(), '.cache', 'spotpear', 'clang-wasm');
 const devToolchain = process.env.NODE_ENV !== 'production' &&
     fs.existsSync(path.join(devToolchainDir, 'clang.wasm.gz'));
+// The ESP32 boards' back ends (toolchain/clang-wasm-xtensa.json, clang-wasm-riscv.json), the same way: the development
+// server serves SPOTPEAR_TOOLCHAIN_DIR_XTENSA / _RISCV (a clang.wasm.gz, the ESP header bundles and a SHA256SUMS
+// listing them) when they exist.
+const espToolchains = ['xtensa', 'riscv'].map(backend => {
+    const pin = require(`../../../toolchain/clang-wasm-${backend}.json`);
+    const dir = process.env[`SPOTPEAR_TOOLCHAIN_DIR_${backend.toUpperCase()}`] ||
+        path.join(os.homedir(), '.cache', 'spotpear', `clang-wasm-${backend}`, 'out');
+    const dev = process.env.NODE_ENV !== 'production' && fs.existsSync(path.join(dir, 'clang.wasm.gz'));
+    return {backend, pin, dir, dev};
+});
 
 const cssModuleExceptions = [
     /\.raw\.css$/, // Allow for overriding CSS classes from libraries
@@ -95,7 +105,9 @@ const baseConfig = new ScratchWebpackConfigBuilder(
         'process.env.GA_ID': `"${process.env.GA_ID || 'UA-000000-01'}"`,
         'process.env.GTM_ENV_AUTH': `"${process.env.GTM_ENV_AUTH || ''}"`,
         'process.env.GTM_ID': process.env.GTM_ID ? `"${process.env.GTM_ID}"` : null,
-        'process.env.SPOTPEAR_CLANG_PIN': JSON.stringify(Object.assign({}, clangPin, {dev: devToolchain}))
+        'process.env.SPOTPEAR_CLANG_PIN': JSON.stringify(Object.assign({}, clangPin, {dev: devToolchain})),
+        'process.env.SPOTPEAR_CLANG_PINS': JSON.stringify(Object.fromEntries(espToolchains.map(
+            ({backend, pin, dev}) => [backend, Object.assign({}, pin, {dev})])))
     }))
     .addPlugin(new CopyWebpackPlugin({
         patterns: [
@@ -142,14 +154,18 @@ const baseConfig = new ScratchWebpackConfigBuilder(
         ]
     }));
 
-if (devToolchain) {
+const devStatic = [
+    ...(devToolchain ? [{dir: devToolchainDir, tag: clangPin.tag}] : []),
+    ...espToolchains.filter(({dev}) => dev).map(({dir, pin}) => ({dir, tag: pin.tag}))
+];
+if (devStatic.length) {
     baseConfig.merge({
         devServer: {
-            static: [{
-                directory: devToolchainDir,
-                publicPath: `/static/toolchain/clang/${clangPin.tag}`,
+            static: devStatic.map(({dir, tag}) => ({
+                directory: dir,
+                publicPath: `/static/toolchain/clang/${tag}`,
                 watch: false
-            }]
+            }))
         }
     });
 }

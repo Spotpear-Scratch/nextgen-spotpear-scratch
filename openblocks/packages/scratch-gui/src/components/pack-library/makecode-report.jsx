@@ -26,9 +26,19 @@ const INSTALL_HOW = (
  * @returns {React.ReactElement} the sentence
  */
 const nativeStatus = native => {
+    const esp = native.kind === 'esp';
     switch (native.state) {
     case 'built':
-        return (
+        return esp ? (
+            <FormattedMessage
+                defaultMessage={'Built in your browser for this board ({chip}, SpotPear ESP ABI {abi}). The ' +
+                    'modules go onto the board with its driver when you upload.'}
+                description={'MakeCode import report: the extension\'s C++ was built into native modules for an ' +
+                    'ESP32 board. {chip} is the chip, e.g. ESP32C3'}
+                id="gui.packLibrary.makecode.native.builtEsp"
+                values={{abi: native.abi, chip: String(native.chip || '').toUpperCase()}}
+            />
+        ) : (
             <FormattedMessage
                 defaultMessage={'Built in your browser for the SpotPear micro:bit firmware (V2, SpotPear ABI ' +
                     '{abi}). The modules go onto the board with the driver when you upload.'}
@@ -38,7 +48,21 @@ const nativeStatus = native => {
             />
         );
     case 'partial':
-        return (
+        return esp ? (
+            <FormattedMessage
+                defaultMessage={'Built in part for this board ({chip}, SpotPear ESP ABI {abi}): ' +
+                    '{failed, plural, one {# module} other {# modules}} did not compile. The blocks that need ' +
+                    'them stay in the pack, marked as not on this board; the others work.'}
+                description={'MakeCode import report: some of the C++ native modules were built for an ESP32 ' +
+                    'board, others did not compile. {chip} is the chip, e.g. ESP32C3'}
+                id="gui.packLibrary.makecode.native.partialEsp"
+                values={{
+                    abi: native.abi,
+                    chip: String(native.chip || '').toUpperCase(),
+                    failed: native.modules.filter(module => module.error).length
+                }}
+            />
+        ) : (
             <FormattedMessage
                 defaultMessage={'Built in part for the SpotPear micro:bit firmware (V2, SpotPear ABI {abi}): ' +
                     '{failed, plural, one {# module} other {# modules}} did not compile. The blocks that need ' +
@@ -82,6 +106,28 @@ const nativeStatus = native => {
                     'micro:bit firmware, not on a V1. The blocks stay in the pack, marked as needing it.'}
                 description="MakeCode import report: the micro:bit is a V1, which cannot run extension C++"
                 id="gui.packLibrary.makecode.native.v1"
+            />
+        );
+    case 'esp-runtime':
+        return (
+            <FormattedMessage
+                defaultMessage={'Not built: on this board, C++ from extensions runs with a SpotPear firmware that ' +
+                    'has the ESP32 runtime for MakeCode C++ (SpotPear ESP ABI), and your board runs an older ' +
+                    'firmware. Update it, then import the extension again. The blocks stay in the pack, marked as ' +
+                    'not on this board.'}
+                description={'MakeCode import report: the ESP32 board\'s firmware has no runtime for extension ' +
+                    'C++, so no C++ was built'}
+                id="gui.packLibrary.makecode.native.espRuntime"
+            />
+        );
+    case 'esp-unknown':
+        return (
+            <FormattedMessage
+                defaultMessage={'Not built: this board has not been connected yet, so it is not known whether its ' +
+                    'firmware has the ESP32 runtime for MakeCode C++. Connect it, then import the extension ' +
+                    'again. The blocks stay in the pack, marked as not on this board.'}
+                description="MakeCode import report: the ESP32 board was not seen yet, so no C++ was built"
+                id="gui.packLibrary.makecode.native.espUnknown"
             />
         );
     case 'not-microbit':
@@ -211,8 +257,10 @@ const NativeSection = ({report, native}) => {
 NativeSection.propTypes = {
     native: PropTypes.shape({
         abi: PropTypes.number,
+        chip: PropTypes.string,
         code: PropTypes.string,
         error: PropTypes.string,
+        kind: PropTypes.string,
         modules: PropTypes.arrayOf(PropTypes.object),
         state: PropTypes.string
     }),
