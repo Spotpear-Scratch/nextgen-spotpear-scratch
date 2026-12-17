@@ -29,6 +29,19 @@ const fakeGitHub = (repo, dir) => jest.fn(url => {
     return Promise.resolve({ok: true, status: 200, headers: {get: () => null}, text: () => Promise.resolve(body)});
 });
 
+/**
+ * A fetch serving extensions given as files, at any ref, as raw.githubusercontent.com does.
+ * @param {object} repos - `owner/repo` -> path -> text
+ * @returns {function(string): Promise<object>} the fetch
+ */
+const fakeRepos = repos => jest.fn(url => {
+    const raw = /^https:\/\/raw\.githubusercontent\.com\/([^/]+\/[^/]+)\/[^/]+\/(.+)$/.exec(url);
+    const body = raw && repos[raw[1]] ? repos[raw[1]][decodeURIComponent(raw[2])] : null;
+    return Promise.resolve(typeof body === 'string' ?
+        {ok: true, status: 200, headers: {get: () => null}, text: () => Promise.resolve(body)} :
+        {ok: false, status: 404, headers: {get: () => null}, text: () => Promise.resolve('')});
+});
+
 describe('isMakeCodeUrl', () => {
     test('GitHub repositories are MakeCode extensions; pack and index URLs are not', () => {
         expect(isMakeCodeUrl('https://github.com/siyeenove/pxt_pybit')).toBe(true);
@@ -56,10 +69,37 @@ describe('importMakeCodeExtension', () => {
         expect(validateBlocks(record.blocks).ok).toBe(true);
         expect(record.driver).toMatch(/^# mc_pybit: MicroPython translation/);
         expect(record.hash).toMatch(/^([0-9a-f]{64}|fnv1a64-[0-9a-f]{16})$/);
-        expect(record.locales['zh-cn']).toBeDefined();
+        expect(record.translations['zh-cn'].texts['on IR receiving']).toBe('当接收到红外信号');
+        // The ESP32 boards' driver, as pack.targets names it.
+        expect(record.pack.targets['spotpear-c3-minitv-144'].driver).toBe('esp32/mc_pybit.py');
+        expect(record.targetDrivers['esp32/mc_pybit.py']).toMatch(/^# mc_pybit: .*\n# for the SpotPear ESP32 boards/);
+        expect(report.targets[0].unavailable.map(item => item.opcode)).toContain('sonar');
         expect(report.blockCount).toBe(26);
         expect(report.native[0].module).toBe('pybit_infrared.ir_code');
         expect(fetched.requests).toEqual({raw: 6, api: 0});
+    });
+
+    test('a GitHub dependency becomes a draft of its own, before the extension that needs it', async () => {
+        const pxt = (name, dependencies) => JSON.stringify({name, version: '1.0.0', files: ['main.ts'], dependencies});
+        const fetch = fakeRepos({
+            'me/alarm': {
+                'pxt.json': pxt('alarm', {core: '*', clock: 'github:me/clock#v1', gone: 'github:me/gone'}),
+                'main.ts': 'namespace alarm {\n//% block="alarm hour"\nexport function h(): number ' +
+                    '{ return clock.hour() + 1 }\n}'
+            },
+            'me/clock': {
+                'pxt.json': pxt('clock', {}),
+                'main.ts': 'namespace clock {\n//% block="hour"\nexport function hour(): number { return 7 }\n}'
+            }
+        });
+        const {record, report, requests, dependencies} = await importMakeCodeExtension('github:me/alarm', {fetch});
+        expect(dependencies.map(dep => dep.record.id)).toEqual(['makecode-clock']);
+        expect(dependencies[0].record).toMatchObject({source: MAKECODE_SOURCE, url: 'https://github.com/me/clock/tree/v1'});
+        expect(record.driver).toContain('mc_clock.hour() + 1');
+        expect(report.dependencies.map(dep => [dep.name, dep.status])).toEqual([
+            ['core', 'core'], ['clock', 'imported'], ['gone', 'not imported']
+        ]);
+        expect(requests).toBe(fetch.mock.calls.length);
     });
 
     test('GitHub and import failures are PackLoadErrors with the reason', async () => {
@@ -89,10 +129,13 @@ describe('importMakeCodeExtension with C++', () => {
         expect(args.board).toBe(board);
         expect(args.onProgress).toBe(onProgress);
         expect(Object.keys(args.files)).toContain('IR.cpp');
-        expect(args.report.nativeModules).toEqual([{module: 'pybit_infrared', functions: ['ir_code']}]);
+        expect(args.report.nativeModules).toEqual([
+            {module: 'pybit_infrared', functions: ['ir_code'], blocks: ['event_mcpybit_irCallBack']}
+        ]);
         expect(native).toMatchObject({state: 'built', abi: 1, error: null});
         expect(record.natives).toEqual([{module: 'pybit_infrared', abi: 1, mpy}]);
-        expect(record.nativeBlocks).toEqual([]);
+        expect(record.nativeBlocks).toEqual(['event_mcpybit_irCallBack']);
+        expect(record.unbuiltBlocks).toEqual([]);
     });
 
     test.each([
@@ -129,12 +172,34 @@ describe('importMakeCodeExtension with C++', () => {
     test('a module that does not link says which module and why', async () => {
         const fetch = fakeGitHub('siyeenove/pxt_pybit', 'siyeenove_pxt_pybit');
         const buildNative = () => Promise.resolve([
-            {module: 'pybit_infrared', error: 'bridge.o: undefined symbol: f'}
+            {module: 'pybit_infrared', error: 'bridge.o: undefined symbol: f', log: 'ld: undefined symbol: f'}
         ]);
         const {record, native} = await importMakeCodeExtension(url,
             {fetch, board, target: {state: 'ready', abi: 1}, buildNative});
         expect(native).toMatchObject({state: 'failed', error: 'pybit_infrared: bridge.o: undefined symbol: f'});
+        expect(native.modules[0].log).toBe('ld: undefined symbol: f');
         expect(record.natives).toEqual([]);
+    });
+
+    test('when one module does not compile, the others are kept and only its blocks are marked', async () => {
+        const files = {
+            'pxt.json': JSON.stringify({name: 'kit', files: ['shims.d.ts', 'a.cpp']}),
+            'shims.d.ts': 'declare namespace kit {\n//% block="distance" shim=sonar::distance\n' +
+                'function distance(): number;\n//% block="IR code" shim=infrared::code\nfunction code(): number;\n}',
+            'a.cpp': '// C++'
+        };
+        const fetch = fakeRepos({'me/kit': files});
+        const mpy = new Uint8Array([77, 6, 0x2b, 31]);
+        const buildNative = () => Promise.resolve([
+            {module: 'sonar', abi: 1, mpy, size: 4, functions: ['distance'], missing: []},
+            {module: 'infrared', error: 'a.cpp:3: error: expected ;', log: 'a.cpp:3:5: error: expected \';\''}
+        ]);
+        const {record, native} = await importMakeCodeExtension('github:me/kit',
+            {fetch, board, target: {state: 'ready', abi: 1}, buildNative});
+        expect(native).toMatchObject({state: 'partial', error: 'infrared: a.cpp:3: error: expected ;'});
+        expect(record.natives).toEqual([{module: 'sonar', abi: 1, mpy}]);
+        expect(record.nativeBlocks).toEqual(['distance', 'code']);
+        expect(record.unbuiltBlocks).toEqual(['code']);
     });
 
     test('an extension without C++ has no C++ part', async () => {

@@ -977,6 +977,16 @@ const InstallMicroPythonStep = props => (
             tone="update"
         />
         <p
+            className={classNames(styles.boardStepDetail, styles.boardStepWarning)}
+            data-testid="connect-erase-warning"
+        >
+            <FormattedMessage
+                defaultMessage="Installing erases every file on the micro:bit: the program and any files saved on it. Keep a copy of what you need first." // eslint-disable-line @stylistic/max-len
+                description="Warning before installing MicroPython or the SpotPear firmware on a micro:bit: the files on the board are erased" // eslint-disable-line @stylistic/max-len
+                id="gui.connection.installMicroPython.erases"
+            />
+        </p>
+        <p
             className={styles.boardStepDetail}
             data-testid="connect-usb-hint"
         >

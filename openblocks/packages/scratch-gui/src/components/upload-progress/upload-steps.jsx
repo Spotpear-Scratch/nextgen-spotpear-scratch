@@ -223,8 +223,9 @@ const VERDICTS = {
 /**
  * The upload dialog's body.
  * @param {object} props - `phase` uploading | success | error | timeout | aborted; `stage` (STAGES); `sending`
- * `{path, written, total}`; `result` `{bytes, seconds}`; `cause` (uploadCause); `log`; `abortEnabled`;
- * `autoCloseCount`; `onAbort`, `onCancel`, `onRetry`
+ * `{path, written, total}`; `result` `{bytes, seconds}`; `cause` (uploadCause); `log`; `warnings` (sentences the person
+ * should see, a pack driver sent as Python because it did not compile); `abortEnabled`; `autoCloseCount`;
+ * `onAbort`, `onCancel`, `onRetry`
  * @returns {React.ReactElement} the step
  */
 const UploadStep = props => {
@@ -331,6 +332,15 @@ const UploadStep = props => {
                 testId="upload-stages"
             />
             {failed ? null : bar}
+            {props.warnings && props.warnings.length ? (
+                <div
+                    className={`${styles.boardStepDetail} ${styles.boardStepWarning}`}
+                    data-testid="upload-warnings"
+                    role="status"
+                >
+                    {props.warnings.map(warning => <div key={warning}>{`⚠ ${warning}`}</div>)}
+                </div>
+            ) : null}
             <FoldOut
                 defaultOpen={cause === 'other'}
                 label={(
@@ -362,6 +372,7 @@ UploadStep.propTypes = {
     result: PropTypes.shape({bytes: PropTypes.number, seconds: PropTypes.number}),
     sending: PropTypes.shape({path: PropTypes.string, written: PropTypes.number, total: PropTypes.number}),
     stage: PropTypes.oneOf(STAGES),
+    warnings: PropTypes.arrayOf(PropTypes.string),
     onAbort: PropTypes.func.isRequired,
     onCancel: PropTypes.func.isRequired,
     onRetry: PropTypes.func.isRequired

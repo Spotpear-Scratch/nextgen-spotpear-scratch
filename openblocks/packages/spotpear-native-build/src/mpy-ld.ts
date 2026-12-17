@@ -8,6 +8,16 @@
 // -mlong-calls loads a callee's address from a literal pool, where GCC goes through the GOT),
 // weak symbols (C++ inline functions), data relocations to symbols of another object or of the
 // firmware, and any .rodata*/.data.rel.ro* section name in a data relocation.
+//
+// Writable data (.data, .data.rel*: initialised globals, which C++ extensions have and mpy_ld.py
+// refuses) is placed in the text, which the loader copies to RAM. So is the .bss when the code
+// reaches a variable in it relative to the PC (a static variable, with clang's -fpic): the loader
+// puts the .bss in a block of its own, at no fixed distance from the text.
+//
+// Static constructors (C++ global objects with a constructor): MicroPython's loader runs no
+// .init_array, so the linker puts every object's .init_array together in the text, between the
+// symbols __init_array_start and __init_array_end, and the module's mpy_init calls each entry
+// (the generated glue does, see glue.ts) before it registers the module's functions.
 import {
   EM_ARM,
   readElf,
@@ -37,17 +47,20 @@ const R_ARM_THM_CALL = 10
 const R_ARM_BASE_PREL = 25
 const R_ARM_GOT_BREL = 26
 const R_ARM_THM_JUMP24 = 30
+const R_ARM_TARGET1 = 38 // ABS32 on this target; what .init_array entries use
 const R_ARM_GOT_PREL = 96
 
-/** MicroPython's native architectures for ARM Cortex-M. The micro:bit V2 firmware is `armv7em`. */
 const SHT_INIT_ARRAY = 14
+const INIT_ARRAY = '.data.rel.ro.init_array'
 
+/** MicroPython's native architectures for ARM Cortex-M. The micro:bit V2 firmware is `armv7em`. */
 export const ARM_ARCHS = { armv7m: 5, armv7em: 6, armv7emsp: 7, armv7emdp: 8 } as const
 export type ArmArch = keyof typeof ARM_ARCHS
 
 const WORD_SIZE = 4
 const QSTR_ENTRY_SIZE = 2
 const ARCH_GOT = new Set([R_ARM_GOT_BREL, R_ARM_GOT_PREL])
+const PC_RELATIVE = new Set([R_ARM_REL32, R_ARM_THM_CALL, R_ARM_THM_JUMP24])
 
 // Objects mp_fun_table holds at fixed indices (py/nativeglue.h).
 const FUN_TABLE: Record<string, number> = Object.fromEntries(
@@ -118,6 +131,10 @@ type MpyRelocKind = string | number | { entry: number }
 
 class Env {
   sections: Section[] = []
+  /** Every object's .init_array, in link order. */
+  initArrays: Section[] = []
+  /** The .bss goes in the text (see the top of this file). */
+  bssInText = false
   knownSyms = new Map<string, Sym>()
   unresolvedSyms: Sym[] = []
   mpyRelocs: [string, number, MpyRelocKind][] = []
@@ -140,6 +157,16 @@ class Env {
     if (!s?.section) throw new LinkError(`unknown symbol: ${name}`)
     return s.section.addr + s.value
   }
+}
+
+/**
+ * Whether a section is in the module's .bss block rather than in its text.
+ * @param env the link
+ * @param sec the section
+ * @returns true for a .bss section the loader allocates separately
+ */
+function inBss(env: Env, sec: Section): boolean {
+  return sec.name.startsWith('.bss') && !env.bssInText
 }
 
 function alignTo(value: number, align: number): number {
@@ -179,24 +206,25 @@ function loadObjectFile(env: Env, filename: string, bytes: Uint8Array): void {
 
   const sectionsByIndex = new Map<number, Section>()
   for (const s of elf.sections) {
-    if ((s.type === SHT_INIT_ARRAY || s.name.startsWith('.init_array')) && s.size > 0) {
-      // MicroPython's loader never runs them: the objects would stay zero, silently.
-      throw new LinkError(`${filename}: static constructors (global objects with a constructor) are not supported`)
+    if (s.type === SHT_INIT_ARRAY || s.name.startsWith('.init_array')) {
+      if (s.size === 0) continue
+      const sec = new Section(`${INIT_ARRAY}.${env.initArrays.length}`, s.data, s.addralign, filename)
+      sectionsByIndex.set(s.index, sec)
+      env.initArrays.push(sec)
+      continue
     }
     if (s.type === SHT_PROGBITS || s.type === SHT_NOBITS) {
       if (s.size === 0) continue
       if (
         s.name.startsWith('.text') ||
         s.name.startsWith('.rodata') ||
-        s.name.startsWith('.data.rel.ro') ||
+        s.name.startsWith('.data') ||
         s.name.startsWith('.bss')
       ) {
         if (s.addr !== 0) throw new LinkError(`${filename}: section ${s.name} has an address`)
         const sec = new Section(s.name, s.data, s.addralign, filename)
         sectionsByIndex.set(s.index, sec)
         env.sections.push(sec)
-      } else if (s.name.startsWith('.data')) {
-        throw new LinkError(`${filename}: ${s.name} non-empty`)
       }
     }
   }
@@ -226,6 +254,44 @@ function loadObjectFile(env: Env, filename: string, bytes: Uint8Array): void {
   }
 }
 
+/**
+ * Lays the .init_arrays out one after the other at the end of the module's own sections, between
+ * two empty sections that hold __init_array_start and __init_array_end (both always defined, so
+ * the glue's loop runs no times without constructors).
+ * @param env the link
+ */
+function placeInitArrays(env: Env): void {
+  const marker = (name: string, suffix: string) => {
+    const sec = new Section(`${INIT_ARRAY}${suffix}`, new Uint8Array(0), WORD_SIZE)
+    const sym: Sym = {
+      index: 0,
+      name,
+      value: 0,
+      size: 0,
+      bind: STB_GLOBAL,
+      type: STT_OBJECT,
+      other: 0,
+      shndx: 0,
+      filename: '(linker)',
+      section: sec,
+    }
+    if (env.knownSyms.has(name)) throw new LinkError(`duplicate symbol: ${name}`)
+    env.knownSyms.set(name, sym)
+    return sec
+  }
+  env.sections.push(marker('__init_array_start', '_start'), ...env.initArrays, marker('__init_array_end', '_end'))
+}
+
+/**
+ * The section a global symbol of another object is defined in, before symbols are resolved.
+ * @param env the link
+ * @param sym an undefined symbol
+ * @returns its section, if a loaded object defines it
+ */
+function knownSection(env: Env, sym: Sym): Section | undefined {
+  return sym.shndx === SHN_UNDEF && sym.name ? env.knownSyms.get(sym.name)?.section : undefined
+}
+
 function buildGot(env: Env): void {
   for (const sec of env.sections) {
     for (const r of sec.reloc) {
@@ -252,7 +318,7 @@ function populateGot(env: Env): void {
   const rank = (g: GotEntry) =>
     Number(g.secName.startsWith('.external') || g.secName === '.table') +
     2 * Number(g.secName.startsWith('.text')) +
-    3 * Number(g.secName.startsWith('.rodata') || g.secName.startsWith('.data.rel.ro')) +
+    3 * Number(g.secName.startsWith('.rodata') || g.secName.startsWith('.data')) +
     4 * Number(g.secName.startsWith('.bss'))
   // Sorted by kind so the .mpy relocations of consecutive entries can be combined.
   const entry = (g: GotEntry) => (g.sym.resolved ?? g.sym).tableIndex ?? 0
@@ -271,8 +337,8 @@ function populateGot(env: Env): void {
     else if (g.secName === '.table') dest = { entry: entry(g) }
     else if (g.secName.startsWith('.text')) dest = '.text'
     else if (g.secName.startsWith('.rodata')) dest = '.rodata'
-    else if (g.secName.startsWith('.data.rel.ro')) dest = '.data.rel.ro'
-    else if (g.secName.startsWith('.bss')) dest = '.bss'
+    else if (g.secName.startsWith('.data')) dest = '.data.rel.ro'
+    else if (g.secName.startsWith('.bss')) dest = env.bssInText ? '.text' : '.bss'
     else if (g.secName === '.absolute')
       continue // a firmware symbol at a fixed address
     else throw new LinkError(`GOT entry ${g.name} in section ${g.secName}`)
@@ -301,9 +367,7 @@ function doRelocationText(env: Env, textAddr: number, r: Reloc): void {
     s = s.resolved ?? s
     const sec = s.section
     if (!sec) throw new LinkError(`${s.filename}: symbol ${s.name} has no section`)
-    if (sec.name.startsWith('.bss')) {
-      throw new LinkError(`${s.filename}: fixed relocation to bss (bss variables can't be static)`)
-    }
+    if (inBss(env, sec)) throw new LinkError(`${s.filename}: fixed relocation to bss`)
     if (sec.name.startsWith('.external') || sec.name === '.absolute' || sec.name === '.table') {
       throw new LinkError(`${s.filename}: fixed relocation to external symbol: ${s.name}`)
     }
@@ -345,7 +409,7 @@ function gotEntry(env: Env, s: Sym): GotEntry {
 function doRelocationData(env: Env, textAddr: number, r: Reloc): void {
   const s = r.sym.resolved ?? r.sym
   const rOffset = r.offset + textAddr
-  if (r.type !== R_ARM_ABS32) {
+  if (r.type !== R_ARM_ABS32 && r.type !== R_ARM_TARGET1) {
     throw new LinkError(`${s.filename}: unsupported data relocation type ${r.type} for ${s.name}`)
   }
   const sec = s.section
@@ -354,9 +418,9 @@ function doRelocationData(env: Env, textAddr: number, r: Reloc): void {
   const addr = sec.addr + s.value + r.addend
   const existing = readU32(env.fullText, rOffset)
   let kind: MpyRelocKind
-  if (['.text', '.rodata', '.data.rel.ro', '.bss'].some((p) => sec.name.startsWith(p))) {
+  if (['.text', '.rodata', '.data', '.bss'].some((p) => sec.name.startsWith(p))) {
     writeU32(env.fullText, rOffset, existing + addr)
-    kind = sec.name
+    kind = inBss(env, sec) ? '.bss' : '.text'
   } else if (sec.name === '.external.mp_fun_table') {
     if (addr !== 0) throw new LinkError(`${s.filename}: offset into ${s.name}`)
     kind = s.funTableOffset ?? 0
@@ -375,6 +439,13 @@ function doRelocationData(env: Env, textAddr: number, r: Reloc): void {
 }
 
 function linkObjects(env: Env, nQstrVals: number, nQstrObjs: number): void {
+  placeInitArrays(env)
+  env.bssInText = env.sections.some((sec) =>
+    sec.reloc.some((r) => {
+      const target = r.sym.resolved?.section ?? r.sym.section ?? knownSection(env, r.sym)
+      return PC_RELATIVE.has(r.type) && !!target?.name.startsWith('.bss')
+    }),
+  )
   buildGot(env)
   env.gotSection = new Section('GOT', new Uint8Array(env.gotEntries.size * WORD_SIZE), WORD_SIZE)
   env.sections.push(env.gotSection)
@@ -418,7 +489,7 @@ function linkObjects(env: Env, nQstrVals: number, nQstrObjs: number): void {
 
   env.fullText = asmJumpArm(8) // placeholder, filled in by buildMpy
   for (const sec of env.sections) {
-    const data = sec.name.startsWith('.bss') ? env.fullBss : env.fullText
+    const data = inBss(env, sec) ? env.fullBss : env.fullText
     sec.addr = alignTo(data.length, sec.alignment)
     while (data.length < sec.addr) data.push(0)
     for (const b of sec.data) data.push(b)
@@ -429,7 +500,7 @@ function linkObjects(env: Env, nQstrVals: number, nQstrObjs: number): void {
   for (const sec of env.sections) {
     for (const r of sec.reloc) {
       if (sec.name.startsWith('.text') || sec.name.startsWith('.rodata')) doRelocationText(env, sec.addr, r)
-      else if (sec.name.startsWith('.data.rel.ro')) doRelocationData(env, sec.addr, r)
+      else if (sec.name.startsWith('.data')) doRelocationData(env, sec.addr, r)
       else throw new LinkError(`relocations in section ${sec.name}`)
     }
   }

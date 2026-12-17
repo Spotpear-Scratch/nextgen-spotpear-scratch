@@ -10,7 +10,7 @@ const {badgeStateOf, BADGE_FIELD, getBundledBoard, getBundledPack} = require('@s
 const Runtime = require('../../src/engine/runtime');
 const VirtualMachine = require('../../src/virtual-machine');
 const {driversForProgram, programImports} = require('../../src/devices/drivers');
-const {NATIVE_NOT_BUILT, markNativeBlocks} = require('../../src/devices/capabilities');
+const {NATIVE_BUILD_FAILED, NATIVE_NOT_BUILT, markNativeBlocks} = require('../../src/devices/capabilities');
 const makeTestStorage = require('../fixtures/make-test-storage');
 const readFileToBuffer = require('../fixtures/readProjectFile').readFileToBuffer;
 
@@ -332,6 +332,18 @@ test('driversForProgram: the drivers of the packs a program imports, in /lib/', 
     t.end();
 });
 
+test('driversForProgram: a driver brings the drivers it imports', async t => {
+    const vm = await loadC3();
+    vm.addBlockPack(example.pack, example.blocks, {source: 'bundled', driver: example.driver});
+    const sensors = sensorPack();
+    vm.addBlockPack(sensors.pack, sensors.blocks, {driver: 'import ledstrip\n\ndef read():\n    return 1\n'});
+    t.same(driversForProgram(vm.runtime, C3, 'import sensors\n').map(d => d.path),
+        ['/lib/ledstrip.py', '/lib/sensors.py']);
+    t.same(driversForProgram(vm.runtime, C3, 'import ledstrip\n').map(d => d.path), ['/lib/ledstrip.py'],
+        'not the drivers that import it');
+    t.end();
+});
+
 test('driversForProgram: a driver brings the native modules it imports, as bytes with their ABI', async t => {
     const vm = await loadC3();
     const sensors = sensorPack();
@@ -381,6 +393,67 @@ test('blocks that reach C++ are ✗ until a board with the SpotPear firmware the
         t.equal(firmwareReason(), undefined, 'the firmware it was built for');
         t.end();
     });
+
+const targetPack = () => {
+    const sensors = sensorPack();
+    sensors.pack.packVersion = 2;
+    sensors.pack.boards = ['bbc-microbit', C3];
+    sensors.pack.targets = {[C3]: {driver: 'esp32/sensors.py', unavailable: {temperature: 'needs the compass'}}};
+    return sensors;
+};
+
+test('driversForProgram: a board with a driver of its own in pack.targets gets that one, without natives', async t => {
+    const vm = await loadC3();
+    const sensors = targetPack();
+    const esp32 = 'import machine\n\ndef temperature():\n    return 2\n';
+    vm.addBlockPack(sensors.pack, sensors.blocks, {
+        driver: sensors.driver,
+        natives: [{module: 'sensors_ir', abi: 1, mpy: new Uint8Array(4)}],
+        nativeBlocks: ['temperature'],
+        targetDrivers: {'esp32/sensors.py': esp32}
+    });
+    t.same(driversForProgram(vm.runtime, C3, 'import sensors\n'),
+        [{path: '/lib/sensors.py', module: 'sensors', pack: 'test-sensors', text: esp32}]);
+    t.same(driversForProgram(vm.runtime, 'bbc-microbit', 'import sensors\n').map(d => d.path),
+        ['/lib/sensors.py', '/lib/sensors_ir.mpy'], 'the micro:bit gets the pack\'s own driver and its natives');
+    t.end();
+});
+
+test('blocks a pack\'s target lists are ✗ on that board, with why; its natives are not asked for', async t => {
+    const vm = await loadC3();
+    const sensors = targetPack();
+    vm.addBlockPack(sensors.pack, sensors.blocks, {
+        driver: sensors.driver,
+        natives: [],
+        nativeBlocks: ['temperature', 'nope'],
+        targetDrivers: {'esp32/sensors.py': sensors.driver}
+    });
+    await vm.runtime.capabilities.check();
+    const reasons = opcode => vm.runtime.capabilities.report.blocks[opcode].reasons;
+    t.equal(vm.runtime.capabilities.stateOf('spotpear_sensors_temperature'), 'missing');
+    t.same(reasons('spotpear_sensors_temperature')[0], {kind: 'board', text: 'Not on this board: needs the compass'});
+    t.notOk(reasons('spotpear_sensors_nope').some(reason => reason.kind === 'firmware'),
+        'no firmware reason: the C3 has its own driver');
+    t.end();
+});
+
+test('markNativeBlocks: only the blocks of a module that did not compile are ✗ when others did', t => {
+    const report = {blocks: {
+        a_s_ir: {state: 'ok', reasons: []},
+        a_s_sonar: {state: 'ok', reasons: []}
+    }};
+    const pack = {
+        blocks: {categories: [{id: 's'}]},
+        nativeBlocks: ['ir', 'sonar'],
+        unbuiltBlocks: ['sonar'],
+        natives: [{module: 'ir', abi: 1}]
+    };
+    const marked = markNativeBlocks(report, 'a', [pack], {machine: 'micro:bit (SpotPear ABI 1)'});
+    t.equal(marked.blocks.a_s_ir.state, 'ok');
+    t.equal(marked.blocks.a_s_sonar.state, 'missing');
+    t.equal(marked.blocks.a_s_sonar.reasons[0].text, NATIVE_BUILD_FAILED);
+    t.end();
+});
 
 test('markNativeBlocks leaves a report alone when no pack reaches C++', t => {
     const report = {blocks: {a_b_c: {state: 'ok', reasons: []}}};

@@ -15,7 +15,8 @@ const CPP_FILE = /\.(cpp|c|h)$/i;
  * (`{stage: 'download', received, total}` then `{stage: 'build', module, index, count}`), `deps` (tests:
  * `loadClangWasm`, `loadHeaderBundle`, `loadFirmwareInfo`, `run`)
  * @returns {Promise<Array<object>>} one entry per module: `{module, abi, mpy, size, functions, missing, warnings}`
- * when built (`missing`: functions the driver calls that the module does not have), `{module, error}` when not
+ * when built (`missing`: functions the driver calls that the module does not have), `{module, error, log}` when
+ * not (`log`: the compiler's messages)
  */
 const buildNativeModules = async options => {
     const {report, files, abi, board} = options;
@@ -56,7 +57,7 @@ const buildNativeModules = async options => {
         onProgress: ({module, index}) => onProgress({stage: 'build', module, index, count: jobs.length})
     });
     return results.map(result => {
-        if (result.error) return {module: result.module, error: result.error.message};
+        if (result.error) return {module: result.module, error: result.error.message, log: result.error.log || ''};
         const wanted = (report.nativeModules.find(native => native.module === result.module) || {functions: []})
             .functions;
         return {

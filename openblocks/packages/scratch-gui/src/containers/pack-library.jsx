@@ -96,7 +96,12 @@ class PackLibrary extends React.Component {
                 driver: record.driver,
                 ...(record.natives && record.natives.length ? {natives: record.natives} : {}),
                 ...(record.nativeBlocks && record.nativeBlocks.length ? {nativeBlocks: record.nativeBlocks} : {}),
-                ...(record.locales ? {locales: record.locales} : {})
+                ...(record.unbuiltBlocks && record.unbuiltBlocks.length ?
+                    {unbuiltBlocks: record.unbuiltBlocks} : {}),
+                ...(record.translations && Object.keys(record.translations).length ?
+                    {translations: record.translations} : {}),
+                ...(record.targetDrivers && Object.keys(record.targetDrivers).length ?
+                    {targetDrivers: record.targetDrivers} : {})
             };
         return (remember ? putCachedPack(stored) : Promise.resolve()).then(() => {
             const device = vm.runtime.getDevice();
@@ -160,17 +165,24 @@ class PackLibrary extends React.Component {
                 if (!this.unmounted) this.setState({importProgress: progress});
             }
         })
-            .then(({record, report, fetched, native}) => {
+            .then(({record, report, fetched, native, requests, dependencies}) => {
                 if (this.unmounted) return;
                 this.setState({
                     busy: false,
                     importProgress: null,
                     importRecord: record,
+                    importDependencies: dependencies.map(dependency => dependency.record),
                     importResult: {
                         report,
                         native,
-                        requests: fetched.requests.raw + fetched.requests.api,
-                        rateLimit: fetched.rateLimit
+                        requests,
+                        rateLimit: fetched.rateLimit,
+                        dependencies: dependencies.map(dependency => ({
+                            name: dependency.record.pack.name,
+                            id: dependency.record.id,
+                            report: dependency.report,
+                            native: dependency.native
+                        }))
                     }
                 });
             })
@@ -184,12 +196,15 @@ class PackLibrary extends React.Component {
         const record = this.state.importRecord;
         if (!record) return;
         const vm = this.props.vm;
-        // Importing the same extension again replaces the earlier draft.
-        const existing = vm.runtime.packs.get(record.id);
-        if (existing && existing.source === MAKECODE_SOURCE) vm.removeBlockPack(record.id);
+        // The extensions it depends on first, each a draft of its own. Importing the same extension again
+        // replaces the earlier drafts.
+        const records = (this.state.importDependencies || []).concat(record);
+        records.forEach(each => {
+            const existing = vm.runtime.packs.get(each.id);
+            if (existing && existing.source === MAKECODE_SOURCE) vm.removeBlockPack(each.id);
+        });
         this.setState({busy: true, error: null});
-        Promise.resolve()
-            .then(() => this.addRecord(record))
+        records.reduce((chain, each) => chain.then(() => this.addRecord(each)), Promise.resolve())
             .then(() => {
                 if (this.unmounted) return;
                 this.setState({busy: false, addPackVisible: false, url: '', importRecord: null, importResult: null});

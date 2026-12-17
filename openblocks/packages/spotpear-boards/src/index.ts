@@ -139,6 +139,7 @@ export {
   packAppliesToBoard,
   validatePack,
   validatePackIndex,
+  validatePackTranslation,
 } from './validate-pack'
 export {
   engineItems,
@@ -208,6 +209,7 @@ export {
   type PackIndex,
   type PackPeripheral,
   type PackRequires,
+  type PackTarget,
   type BoardArgument,
   type BoardArgumentType,
   type BoardBlock,

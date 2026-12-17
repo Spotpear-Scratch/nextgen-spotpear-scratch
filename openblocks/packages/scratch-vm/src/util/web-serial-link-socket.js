@@ -9,7 +9,8 @@
  *   fsRename, fsStatvfs, assetList, assetPut, assetRemove, factoryReset, readMainPy
  * - the live peripheral probe (TODO 41): probe
  * - notifications: didDiscoverPeripheral, onMessage, uploadStdout, uploadStage, uploadBytes, uploadError,
- *   uploadSuccess, setUploadAbortEnabled, firmwareUpdateRequired, boardCompatibility, peripheralUnplug, fsProgress
+ *   uploadWarning, uploadSuccess, setUploadAbortEnabled, firmwareUpdateRequired, boardCompatibility, peripheralUnplug,
+ *   fsProgress
  *
  * Connect policy (docs/design-packs-and-capabilities.md section 3): `discover` probes the board
  * (`spotpear_board.info()`), fetches `spotpear_board.api()` and classifies the result against the board
@@ -36,6 +37,7 @@
 const Buffer = require('buffer').Buffer;
 const log = require('./log');
 const {fetcherForFiles, flashFailure} = require('../devices/firmware-files');
+const {compileDrivers} = require('../devices/compiled-modules');
 
 const FIRMWARE_FLASH_BAUDRATE = 921600;
 /** A bus scan with id reads and a OneWire search on a few pins takes well under a second; allow for slow boards. */
@@ -197,6 +199,11 @@ class WebSerialLinkSocket {
         // actually perform; built at the first scan, kept while the board stays the same.
         this._capabilities = null;
         this._compatibility = null;
+        /**
+         * device-link `MpyFormat`: the compiled modules the board loads (null: none); undefined until asked, again
+         * after each identification and each new REPL session.
+         */
+        this._mpyFormat = void 0;
         /** How the open port reaches the board (device-link `describeConnection`); null before a port is open. */
         this._connection = null;
         this._uploadAbort = null;
@@ -426,6 +433,7 @@ class WebSerialLinkSocket {
         this._session = session;
         this._repl = new Repl(session, replOptions);
         this._files = null;
+        this._mpyFormat = void 0;
     }
 
     /**
@@ -772,6 +780,7 @@ class WebSerialLinkSocket {
         if (info) await this._repl.exitRaw();
         const name = info ? info.machine : 'Unknown device (no MicroPython)';
         this._compatibility = classifyBoard({info, api, error, diagnosis}, firmware, this._link);
+        this._mpyFormat = void 0;
         return {info, name};
     }
 
@@ -813,7 +822,9 @@ class WebSerialLinkSocket {
         const drivers = (params.config && params.config.drivers) || [];
         const sprites = (params.config && params.config.sprites) || [];
         const sounds = (params.config && params.config.sounds) || [];
-        this._enqueue(() => this._uploadProgram(source, drivers, sprites, sounds)).catch(error => {
+        // The editor's compiler for pack drivers (devices/compiled-modules.js); the VM passes it in the config.
+        const compileModule = (params.config && params.config.compileModule) || null;
+        this._enqueue(() => this._uploadProgram(source, drivers, sprites, sounds, compileModule)).catch(error => {
             this._uploadStdout(`Failed: ${error.message}\n`);
             // The dialog names the stage and the cause (docs/design-connect-flow.md decision 32).
             this._notify('uploadError', {
@@ -967,8 +978,9 @@ class WebSerialLinkSocket {
      * @param {Array} drivers - pack driver modules (devices/drivers.js).
      * @param {Array} sprites - sprite bundles (devices/sprites.js).
      * @param {Array} sounds - project sounds (devices/sounds.js).
+     * @param {?function} compileModule - compiles a Python driver to a `.mpy` file (devices/compiled-modules.js).
      */
-    async _uploadProgram (source, drivers = [], sprites = [], sounds = []) {
+    async _uploadProgram (source, drivers = [], sprites = [], sounds = [], compileModule = null) {
         const {uploadProgram} = deviceLink();
         const flat = this._flat();
         this._checkNativeModules(drivers);
@@ -977,7 +989,7 @@ class WebSerialLinkSocket {
             const extras = [[sprites, 'sprite costumes'], [sounds, 'sounds']]
                 .filter(([list]) => list.length).map(([, what]) => what);
             if (extras.length) {
-                throw new Error(`This board has no folders, so it cannot hold ${extras.join(', ')}: ` +
+                throw new Error(`This board has no folders, so it cannot hold ${extras.join(' and ')}: ` +
                     'remove the blocks that need them.');
             }
         }
@@ -993,7 +1005,9 @@ class WebSerialLinkSocket {
                 if (this._uploadAbort.signal.aborted) return {aborted: true, bytes: 0, durationMs: 0, roundTrips: 0};
                 if (attempt > 0) this._uploadStdout(`Starting the upload again (attempt ${attempt + 1})...\n`);
                 this._uploadStage('stop');
-                if (drivers.length) await this._uploadDrivers(drivers, this._uploadAbort.signal, flat);
+                if (drivers.length) {
+                    await this._uploadDrivers(drivers, this._uploadAbort.signal, flat, compileModule);
+                }
                 if (sprites.length) await this._uploadSprites(sprites, this._uploadAbort.signal);
                 if (sounds.length) await this._uploadSounds(sounds, this._uploadAbort.signal);
                 this._uploadStdout(`Uploading main.py (${source.length} bytes)...\n`);
@@ -1044,19 +1058,43 @@ class WebSerialLinkSocket {
      * the same content (one read per driver instead of a hash sidecar: drivers are a few KB). A board without
      * folders (the micro:bit) gets them next to main.py, `<module>.py`, where its MicroPython finds them too;
      * they are written in place by the program upload's writer, which removes a driver that is not whole. A
-     * native module (`bytes`, a MakeCode extension's C++) is written the same way.
+     * native module (`bytes`, a MakeCode extension's C++) is written the same way. Where the board loads compiled
+     * modules, a Python driver goes as `<module>.mpy`, compiled by `compileModule` (devices/compiled-modules.js);
+     * one that does not compile goes as Python, and the upload says why (`uploadWarning`).
      * @param {Array.<{path: string, text: ?string, bytes: ?Uint8Array, pack?: string}>} drivers - the modules.
      * @param {AbortSignal} abortSignal - the upload's abort signal.
      * @param {boolean} flat - the board's filesystem has no folders.
+     * @param {?function} compileModule - the editor's compiler, null to send Python drivers as they are.
      */
-    async _uploadDrivers (drivers, abortSignal, flat) {
-        const {Files, writeInPlace} = deviceLink();
+    async _uploadDrivers (drivers, abortSignal, flat, compileModule) {
+        const {Files, readMpyFormat, writeInPlace} = deviceLink();
         await this._repl.enterRaw({softReset: true});
         this._uploadStage('send');
         const files = new Files(this._repl, {flat});
-        for (const driver of drivers) {
+        if (compileModule && this._mpyFormat === void 0 && drivers.some(driver => typeof driver.text === 'string')) {
+            this._mpyFormat = await readMpyFormat(this._repl);
+        }
+        const modules = await compileDrivers(drivers, this._mpyFormat || null, compileModule);
+        const onBoard = flat ? path => path.slice(path.lastIndexOf('/') + 1) : path => path;
+        // The names in each folder, listed once, to find the files a module leaves behind under its other name.
+        const listings = new Map();
+        const exists = async path => {
+            const dir = flat ? '/' : (path.slice(0, path.lastIndexOf('/')) || '/');
+            if (!listings.has(dir)) {
+                let names = [];
+                try {
+                    names = (await files.ls(dir)).map(entry => entry.name);
+                } catch (e) {
+                    if (!/ENOENT/.test(e.message)) throw e;
+                }
+                listings.set(dir, new Set(names));
+            }
+            return listings.get(dir).has(path.slice(path.lastIndexOf('/') + 1));
+        };
+        for (const driver of modules) {
             if (abortSignal.aborted) return;
-            const path = flat ? driver.path.slice(driver.path.lastIndexOf('/') + 1) : driver.path;
+            const path = onBoard(driver.path);
+            if (driver.compileError) this._reportCompileError(path, driver.compileError);
             const wanted = driver.bytes ? Uint8Array.from(driver.bytes) : new TextEncoder().encode(driver.text);
             let existing = null;
             try {
@@ -1066,24 +1104,64 @@ class WebSerialLinkSocket {
             }
             if (existing && existing.length === wanted.length && existing.every((b, i) => b === wanted[i])) {
                 this._uploadStdout(`Driver ${path} is up to date.\n`);
-                continue;
-            }
-            this._uploadStdout(`Uploading driver ${path} (${wanted.length} bytes)...\n`);
-            const onProgress = (written, total) => this._uploadBytes(path, written, total);
-            if (flat) {
-                await writeInPlace(files, path, wanted, {abortSignal, onProgress});
-                continue;
-            }
-            const dir = path.slice(0, path.lastIndexOf('/')) || '/';
-            if (dir !== '/') {
-                try {
-                    await files.mkdir(dir);
-                } catch (e) {
-                    if (!/EEXIST/.test(e.message)) throw e;
+            } else {
+                if (driver.compiledFrom) {
+                    this._uploadStdout(`Compiled ${driver.compiledFrom} for MicroPython ${driver.micropython}.\n`);
                 }
+                this._uploadStdout(`Uploading driver ${path} (${wanted.length} bytes)...\n`);
+                await this._writeDriver(files, path, wanted, abortSignal, flat, writeInPlace);
             }
-            await files.write(path, wanted, {abortSignal, onProgress});
+            const stale = driver.stale && onBoard(driver.stale);
+            if (stale && !abortSignal.aborted && await exists(stale)) {
+                await files.remove(stale);
+                this._uploadStdout(`Removed ${stale}, left over from an earlier upload.\n`);
+            }
         }
+    }
+
+    /**
+     * Write one driver module: in place on a board without folders, else after making its folder.
+     * @param {Files} files - device-link `Files` on the board.
+     * @param {string} path - where it goes.
+     * @param {Uint8Array} bytes - its content.
+     * @param {AbortSignal} abortSignal - the upload's abort signal.
+     * @param {boolean} flat - the board's filesystem has no folders.
+     * @param {function} writeInPlace - device-link `writeInPlace`.
+     */
+    async _writeDriver (files, path, bytes, abortSignal, flat, writeInPlace) {
+        const onProgress = (written, total) => this._uploadBytes(path, written, total);
+        if (flat) {
+            await writeInPlace(files, path, bytes, {abortSignal, onProgress});
+            return;
+        }
+        const dir = path.slice(0, path.lastIndexOf('/')) || '/';
+        if (dir !== '/') {
+            try {
+                await files.mkdir(dir);
+            } catch (e) {
+                if (!/EEXIST/.test(e.message)) throw e;
+            }
+        }
+        await files.write(path, bytes, {abortSignal, onProgress});
+    }
+
+    /**
+     * Say that a driver could not be compiled and goes to the board as Python: in the log, and as `uploadWarning`
+     * for the upload dialog (a mistake in a pack's driver should not pass unseen).
+     * @param {string} path - the driver as it goes to the board.
+     * @param {Error} error - what the compiler said (`@spotpear/mpy-cross` `MpyCrossError`: `kind`, `line`).
+     */
+    _reportCompileError (path, error) {
+        const file = path.slice(path.lastIndexOf('/') + 1);
+        const message = `${file} could not be compiled (${error.message}); it is uploaded as Python source instead.`;
+        log.warn(`WebSerialLinkSocket: ${message}`);
+        this._uploadStdout(`${message}\n`);
+        this._notify('uploadWarning', {
+            message,
+            file,
+            kind: error.kind || null,
+            line: typeof error.line === 'number' ? error.line : null
+        });
     }
 
     /**

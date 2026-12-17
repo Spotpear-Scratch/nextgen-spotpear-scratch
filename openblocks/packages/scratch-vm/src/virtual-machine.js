@@ -2269,6 +2269,16 @@ class VirtualMachine extends EventEmitter {
     }
 
     /**
+     * OpenBlock / SpotPear: the compiler that turns pack drivers into `.mpy` files where the board loads them
+     * (devices/compiled-modules.js). The editor provides it, so the VM carries no WebAssembly.
+     * @param {?function(string, object): Promise<?{mpy: Uint8Array}>} compiler - called with a driver's source and
+     * `{micropython, march, file}`; resolves to null to send the source as it is. Null turns compiling off.
+     */
+    setModuleCompiler (compiler) {
+        this.runtime.moduleCompiler = compiler || null;
+    }
+
+    /**
      * Allow VM consumer to configure the ScratchLink socket creator.
      * @param {Function} factory The custom ScratchLink socket factory.
      */

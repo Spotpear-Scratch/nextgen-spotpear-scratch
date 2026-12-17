@@ -38,6 +38,7 @@ const UploadProgressComponent = props => (
                 result={props.result}
                 sending={props.sending}
                 stage={props.stage}
+                warnings={props.warnings}
                 onAbort={props.onAbort}
                 onCancel={props.onCancel}
                 onRetry={props.onRetry}
@@ -63,6 +64,7 @@ UploadProgressComponent.propTypes = {
     result: PropTypes.shape({bytes: PropTypes.number, seconds: PropTypes.number}),
     sending: PropTypes.shape({path: PropTypes.string, written: PropTypes.number, total: PropTypes.number}),
     stage: PropTypes.string,
+    warnings: PropTypes.arrayOf(PropTypes.string),
     onRetry: PropTypes.func.isRequired
 };
 

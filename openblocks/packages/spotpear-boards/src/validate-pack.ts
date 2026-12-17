@@ -3,6 +3,7 @@
  * `driver.py` and an optional icon. A pack index (`{packsVersion, name, packs: [{id, url}]}`) lists packs at URLs.
  */
 import { FEATURES } from './features'
+import type { TextPack } from './l10n'
 import { PACK_VERSIONS, PACKS_INDEX_VERSION, type BlockPack, type PackIndex, type ValidationResult } from './types'
 import { SEMVER } from './validate-manifest'
 import { BoardValidationError, CATEGORY_ID, Checker, KEBAB_ID } from './validation'
@@ -20,7 +21,10 @@ const PACK_KEYS = [
   'driver',
   'blocks',
   'provides',
+  'translations',
+  'targets',
 ]
+const TARGET_KEYS = ['driver', 'unavailable']
 const REQUIRES_KEYS = ['api', 'features']
 const PROVIDES_KEYS = ['engines']
 const ENGINE_KEYS = ['protocol', 'id', 'name', 'pins', 'sampled', 'tones', 'rates']
@@ -33,6 +37,8 @@ const BUSES = ['i2c', 'onewire', 'gpio', 'spi', 'uart'] as const
 /** `>=1.0`, `^1.2`, `=1.0`, `1.0`. */
 export const API_SPEC = /^(>=|\^|=)?\d+(?:\.\d+){0,2}$/
 const HEX = /^0[xX][0-9a-fA-F]+$/
+/** A language as the editor names it: lower case, `de`, `zh-cn`, `es-419`. */
+export const LANGUAGE = /^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/
 /** A driver is `<module>.py` (possibly in a sub-folder); the module name is what the blocks import. */
 export const DRIVER_FILE = /(?:^|\/)[A-Za-z_][A-Za-z0-9_]*\.py$/
 
@@ -119,6 +125,32 @@ export function validatePack(input: unknown): ValidationResult<BlockPack> {
     'expected a "<module>.py" file name (the module uploaded to /lib/)',
   )
   c.string('pack.blocks', p.blocks)
+  const translations = c.object('pack.translations', p.translations, false)
+  if (translations) {
+    for (const [language, file] of Object.entries(translations)) {
+      const path = `pack.translations.${language}`
+      if (!LANGUAGE.test(language)) c.fail(path, 'expected a language in lower case ("de", "zh-cn")')
+      c.string(path, file)
+    }
+  }
+  const targets = c.object('pack.targets', p.targets, false)
+  if (targets) {
+    const module = (file: unknown) => (typeof file === 'string' ? file.replace(/^.*\//, '') : null)
+    for (const [board, target] of Object.entries(targets)) {
+      const path = `pack.targets.${board}`
+      if (!boards?.includes(board) && !boards?.includes('*')) c.fail(path, 'the board is not in pack.boards')
+      const t = c.object(path, target)
+      if (!t) continue
+      c.onlyKeys(path, t, TARGET_KEYS)
+      const driver = c.string(`${path}.driver`, t.driver, false, DRIVER_FILE, 'expected a "<module>.py" file name')
+      if (driver !== null && module(driver) !== module(p.driver)) {
+        c.fail(`${path}.driver`, 'must have the same module name as pack.driver: the blocks import that module')
+      }
+      const unavailable = c.object(`${path}.unavailable`, t.unavailable, false)
+      if (unavailable)
+        for (const [opcode, why] of Object.entries(unavailable)) c.string(`${path}.unavailable.${opcode}`, why)
+    }
+  }
   const provides = c.object('pack.provides', p.provides, false)
   if (provides) {
     if (version === 1) c.fail('pack.provides', 'needs packVersion 2')
@@ -147,6 +179,25 @@ export function validatePack(input: unknown): ValidationResult<BlockPack> {
     })
   }
   return c.result(p as unknown as BlockPack)
+}
+
+/**
+ * Checks a pack's translation file (`pack.translations`): the texts of its blocks, categories and menus by their
+ * English text, as the editor's own language packs give them (`makeTranslator`).
+ * @param input - the parsed JSON
+ * @returns the translation (typed) or the list of errors
+ */
+export function validatePackTranslation(input: unknown): ValidationResult<TextPack> {
+  const c = new Checker('translation')
+  const x = c.object('translation', input)
+  if (!x) return c.result(null as unknown as TextPack)
+  c.onlyKeys('translation', x, ['texts'])
+  const texts = c.object('translation.texts', x.texts)
+  if (texts) {
+    for (const [english, text] of Object.entries(texts))
+      c.string(`translation.texts[${JSON.stringify(english)}]`, text)
+  }
+  return c.result<TextPack>(x)
 }
 
 /**

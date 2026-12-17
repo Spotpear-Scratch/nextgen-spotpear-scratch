@@ -50,6 +50,17 @@ describe('buildNativeModule', () => {
     expect(r.sources.bridge).toContain('#include "/work/src/IR.cpp"')
   })
 
+  test('leaves out a second function with the same Python name', async () => {
+    const r = await buildNativeModule({
+      cpp: { 'IR.cpp': `${IR_LIKE}namespace other {\n//%\nint irCode(){ return 1; }\n}\n` },
+      module: 'pybit_infrared',
+      firmware: pocFirmware,
+      clang: gccObjects([]),
+    })
+    expect(r.functions.map((f) => f.python)).toEqual(['ir_code', 'read_pulse_in'])
+    expect(r.warnings).toContain('IR.cpp: skipped other::irCode (same Python name as pybitInfrared::irCode)')
+  })
+
   test("binds the module to a SpotPear firmware's function table", async () => {
     const calls: string[][] = []
     const r = await buildNativeModule({

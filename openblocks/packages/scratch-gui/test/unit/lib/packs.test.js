@@ -11,7 +11,7 @@ import {
     putCachedPack
 } from '../../../src/lib/packs/pack-store';
 import {buildPackCatalogue, staticCapability} from '../../../src/lib/packs/catalogue';
-import {registerPackInVM, resolveRecordedPack} from '../../../src/lib/packs/pack-loader';
+import {fetchPackFromUrl, registerPackInVM, resolveRecordedPack} from '../../../src/lib/packs/pack-loader';
 
 const c3Manifest = {
     id: 'spotpear-c3-minitv-144',
@@ -55,6 +55,10 @@ describe('pack hash', () => {
         expect(a).toMatch(/^([0-9a-f]{64}|fnv1a64-[0-9a-f]{16})$/);
         expect(fnv1a64('abc')).toMatch(/^fnv1a64-[0-9a-f]{16}$/);
         expect(fnv1a64('abc')).not.toBe(fnv1a64('abd'));
+        // The drivers of pack.targets count when there are any; none hashes as before.
+        expect(await packHash({pack: {id: 'p', name: 'P'}, blocks: {categories: []}, targetDrivers: {}})).toBe(a);
+        expect(await packHash({pack: {id: 'p', name: 'P'}, blocks: {categories: []}, targetDrivers: {'e/p.py': 'x'}}))
+            .not.toBe(a);
     });
 });
 
@@ -163,9 +167,59 @@ describe('loader', () => {
         const record = {id: 'p', pack: {id: 'p'}, blocks: {}, baseUrl: 'b/', url: 'u', hash: 'h', source: 'url', icon: null, driver: 'x'};
         expect(registerPackInVM(vm, record)).toBe(true);
         expect(vm.addBlockPack).toHaveBeenCalledWith({id: 'p'}, {}, {
-            baseUrl: 'b/', url: 'u', hash: 'h', source: 'url', icon: null, driver: 'x', natives: [], nativeBlocks: []
+            baseUrl: 'b/',
+            url: 'u',
+            hash: 'h',
+            source: 'url',
+            icon: null,
+            driver: 'x',
+            natives: [],
+            nativeBlocks: [],
+            unbuiltBlocks: [],
+            translations: {},
+            targetDrivers: {}
         });
         expect(registerPackInVM(fakeVm([{id: 'p'}]), record)).toBe(false);
+    });
+
+    test('fetchPackFromUrl brings the translations and target drivers; a bad translation is left out', async () => {
+        const files = {
+            'https://packs.test/p/pack.json': {
+                packVersion: 2,
+                id: 'p',
+                name: 'P',
+                boards: ['*'],
+                driver: 'p.py',
+                blocks: 'blocks.json',
+                translations: {'zh-cn': 'translations/zh-cn.json', 'ja': 'translations/ja.json'},
+                targets: {'spotpear-c3-minitv-144': {driver: 'esp32/p.py'}}
+            },
+            'https://packs.test/p/blocks.json': {categories: [{
+                id: 'pp',
+                name: 'P',
+                color1: '#123456',
+                color2: '#123456',
+                color3: '#123456',
+                blocks: [{opcode: 'go', blockType: 'command', text: 'go', python: {code: 'go()\n'}}],
+                menus: {}
+            }]},
+            'https://packs.test/p/translations/zh-cn.json': {texts: {go: '走'}},
+            'https://packs.test/p/translations/ja.json': {texts: {go: 1}},
+            'https://packs.test/p/p.py': 'def go():\n    pass\n',
+            'https://packs.test/p/esp32/p.py': 'import machine\n'
+        };
+        const saved = global.fetch;
+        const textOf = url => (typeof files[url] === 'string' ? files[url] : JSON.stringify(files[url]));
+        global.fetch = jest.fn(url => Promise.resolve(files[url] ?
+            {ok: true, status: 200, text: () => Promise.resolve(textOf(url))} :
+            {ok: false, status: 404}));
+        try {
+            const record = await fetchPackFromUrl('https://packs.test/p/pack.json');
+            expect(record.translations).toEqual({'zh-cn': {texts: {go: '走'}}});
+            expect(record.targetDrivers).toEqual({'esp32/p.py': 'import machine\n'});
+        } finally {
+            global.fetch = saved;
+        }
     });
 
     test('resolveRecordedPack: bundled by id, then the store, else null', async () => {

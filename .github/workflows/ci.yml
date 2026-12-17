@@ -64,8 +64,8 @@ jobs:
         working-directory: openblocks
       - run: npm --workspace @spotpear/python-generator run build
         working-directory: openblocks
-      # The MakeCode importer and the C++ route the GUI loads lazily
-      - run: npm --workspace @spotpear/makecode-import run build && npm --workspace @spotpear/native-build run build
+      # mpy-cross (compiled pack drivers), the MakeCode importer and the C++ route the GUI loads lazily
+      - run: npm --workspace @spotpear/mpy-cross run build && npm --workspace @spotpear/makecode-import run build && npm --workspace @spotpear/native-build run build
         working-directory: openblocks
       - run: npm --workspace @scratch/scratch-gui run build:dev
         working-directory: openblocks

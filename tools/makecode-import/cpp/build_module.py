@@ -1,6 +1,12 @@
 #!/usr/bin/env python3
 """Build a MakeCode extension's C++ into a MicroPython native module (.mpy) for the micro:bit V2.
 
+LEGACY, proof of concept only. Do not use it for the SpotPear micro:bit firmware: it links against
+one firmware ELF's addresses (externs), knows nothing of the firmware's function table (SpotPear
+ABI) or MakeCode's runtime helpers, and refuses static constructors. Modules for the SpotPear
+firmware are built by @spotpear/native-build (openblocks/packages/spotpear-native-build), in the
+browser or with its scripts/build-module.ts.
+
 Proof of concept for the "C++ route" of README.MakeCode.md (section 5.3):
 
   1. Find the `//%` functions in the extension's .cpp files (the ones MakeCode exposes to blocks).

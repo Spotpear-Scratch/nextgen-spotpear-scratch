@@ -64,6 +64,18 @@ const SpotpearFirmware = ({alternative, state, onInstall}) => (
                     values={{version: alternative.version || ''}}
                 />
                 {state === 'offer' || state === 'other-abi' ? (
+                    <div
+                        className={styles.boardInfoWarning}
+                        data-testid="install-spotpear-firmware-erases"
+                    >
+                        <FormattedMessage
+                            defaultMessage="Installing erases every file on the micro:bit: the program and any files saved on it." // eslint-disable-line @stylistic/max-len
+                            description="Board information: warning before installing the SpotPear micro:bit firmware" // eslint-disable-line @stylistic/max-len
+                            id="gui.hardwareHeader.spotpearFirmware.erases"
+                        />
+                    </div>
+                ) : null}
+                {state === 'offer' || state === 'other-abi' ? (
                     <button
                         className={styles.boardInfoAction}
                         data-testid="install-spotpear-firmware"

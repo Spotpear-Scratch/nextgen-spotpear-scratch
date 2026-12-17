@@ -29,7 +29,7 @@ describe('the Pybit extension (siyeenove/pxt_pybit)', async () => {
     expect(result.report.checks.pack.ok && result.report.checks.blocks.ok).toBe(true)
     expect(result.pack).toMatchObject({
       id: 'makecode-pxt-pybit',
-      boards: ['bbc-microbit'],
+      boards: ['bbc-microbit', 'spotpear-c3-minitv-144', 'spotpear-s3-amoled-143', 'spotpear-s3-lcd-128-box'],
       driver: 'mc_pybit.py',
       version: '1.0.2',
       requires: { features: ['gpio', 'i2c'] },
@@ -50,15 +50,10 @@ describe('the Pybit extension (siyeenove/pxt_pybit)', async () => {
     }
   })
 
-  test('report: one item for a person, the C++ function, the event block, core dependency', () => {
+  test('report: nothing for a person, the C++ function, the event hat, core dependency', () => {
     const { report } = result
-    expect(report.translated).toHaveLength(26)
-    expect(report.flagged).toEqual([
-      expect.objectContaining({
-        name: 'pybit.irCallBack',
-        reason: 'no MicroPython mapping for control.inBackground',
-      }),
-    ])
+    expect(report.translated).toHaveLength(27)
+    expect(report.flagged).toEqual([])
     expect(report.native).toEqual([
       {
         name: 'pybit.irCode',
@@ -69,30 +64,90 @@ describe('the Pybit extension (siyeenove/pxt_pybit)', async () => {
         cpp: 'irCode',
       },
     ])
-    expect(report.nativeModules).toEqual([{ module: 'pybit_infrared', functions: ['ir_code'] }])
-    // irCode is only called by the IR handler, which no block reaches yet
-    expect(report.nativeBlocks).toEqual([])
+    expect(report.nativeModules).toEqual([
+      { module: 'pybit_infrared', functions: ['ir_code'], blocks: ['event_mcpybit_irCallBack'] },
+    ])
+    // irCode is called by the IR handler only: its hat is what reaches C++
+    expect(report.nativeBlocks).toEqual(['event_mcpybit_irCallBack'])
     expect(report.cppFiles).toEqual(['IR.cpp'])
-    expect(report.events).toEqual([{ name: 'pybit.irCallBack', block: 'on IR receiving' }])
-    expect(report.dependencies).toEqual([{ name: 'core', spec: '*', kind: 'core' }])
+    expect(report.events).toEqual([
+      {
+        name: 'pybit.irCallBack',
+        block: 'on IR receiving',
+        hat: 'event_mcpybit_irCallBack',
+        reason: null,
+        values: [],
+      },
+    ])
+    expect(report.dependencies).toEqual([
+      { name: 'core', spec: '*', kind: 'core', status: 'core', note: "the micro:bit's own API" },
+    ])
     expect(formatReport(report)).toContain('| pybit.irCode | `pybitInfrared::irCode` | `pybit_infrared.ir_code` |')
   })
 
-  test('the IR handler closure becomes a nested def that updates the module variable', () => {
-    expect(result.driver).toContain('    def _handler1():\n        global irVal\n')
+  test('the IR handler runs in the background: a generator whose pause hands the board back', () => {
+    expect(result.driver).toContain(
+      '    def _handler1():\n        global irVal\n        while True:\n            irVal = ir_code()\n' +
+        '            if irVal > 0xff:\n                handler()\n            yield 20\n    _background(_handler1)\n',
+    )
+    expect(result.driver).toContain(
+      'def when_ir_call_back():\n    return _when(("ir_call_back",), lambda h: ir_call_back(h))',
+    )
   })
 
-  test('Chinese texts from _locales, by opcode and menu item', () => {
+  test('the event function is a hat the program polls', () => {
+    expect(result.blocks.hats).toEqual([
+      {
+        opcode: 'event_mcpybit_irCallBack',
+        blockType: 'hat',
+        text: 'on IR receiving',
+        python: {
+          hat: {
+            kind: 'poll',
+            name: 'on_mc_pybit_ir_call_back',
+            condition: 'mc_pybit.when_ir_call_back()',
+            imports: ['import mc_pybit'],
+          },
+        },
+      },
+    ])
+  })
+
+  test('Chinese texts from _locales, by their English text', () => {
     expect(result.report.languages).toEqual(['zh-cn'])
-    const zh = result.locales['zh-cn']
-    expect(zh['PybitWheels.LeftWheel']).toBe('左轮')
-    expect(Object.keys(zh).filter((k) => !k.includes('.') && !k.includes('|')).length).toBeGreaterThan(20)
+    expect(result.pack.translations).toEqual({ 'zh-cn': 'translations/zh-cn.json' })
+    const zh = result.translations['zh-cn'].texts
+    expect(zh['left wheel']).toBe('左轮')
+    expect(zh['on IR receiving']).toBe('当接收到红外信号')
+    expect(zh['set [WHEEL] to stop']).toBe('设置 [WHEEL] 停止')
+    expect(Object.keys(zh).length).toBeGreaterThan(40)
   })
 
   test.runIf(python3)('the driver is valid Python', () => {
     // compile() only parses: nothing of the driver runs.
     execFileSync('python3', ['-I', '-c', 'import sys; compile(sys.stdin.read(), "mc_pybit.py", "exec")'], {
       input: result.driver,
+    })
+  })
+
+  test('an ESP32 driver for the SpotPear boards: the blocks that need the micro:bit are listed with why', () => {
+    expect(result.pack.targets['spotpear-c3-minitv-144'].driver).toBe('esp32/mc_pybit.py')
+    const esp32 = result.targetDrivers['esp32/mc_pybit.py']
+    expect(esp32).toContain('import spotpear_engines')
+    expect(esp32).not.toContain('from microbit import')
+    expect(esp32).toContain('pin13 = _Wired(13)')
+    expect(esp32).toContain('return _no_native("pybit_infrared").ir_code()')
+    const unavailable = result.pack.targets['spotpear-s3-lcd-128-box'].unavailable
+    expect(unavailable.sonar).toMatch(/pin P13 directly/)
+    expect(unavailable.event_mcpybit_irCallBack).toMatch(/pin P9 directly/)
+    // The motors are on I2C: they work on the ESP32 boards' I2C #1.
+    expect(unavailable.wheelStop).toBeUndefined()
+    expect(result.report.targets[0].flagged.map((f) => f.name)).toContain('ir_code')
+  })
+
+  test.runIf(python3)('the ESP32 driver is valid Python', () => {
+    execFileSync('python3', ['-I', '-c', 'import sys; compile(sys.stdin.read(), "mc_pybit.py", "exec")'], {
+      input: result.targetDrivers['esp32/mc_pybit.py'],
     })
   })
 })
@@ -103,18 +158,21 @@ describe('the Tinker Kit extension (pisupply/pxt-tinker-kit)', async () => {
   test('top-level enums become menus and classes; pins are a menu of pin objects', () => {
     expect(result.driver).toContain('class ADKeys:\n    A = 1')
     const led = blocksOf(result).find((b) => b.opcode === 'LED')
-    expect(led.arguments.P).toEqual({ type: 'string', menu: 'DigitalPin', default: 'pin0' })
+    expect(led.arguments.P).toEqual({ type: 'string', menu: 'DigitalPin' })
     expect(led.python.code).toBe('mc_tinker_kit.led(${P:field}, ${STATE:field})')
-    expect(result.blocks.categories[0].menus.DigitalPin.items[1]).toEqual({ text: 'P1', value: 'pin1' })
-    expect(result.driver).toMatch(/def led\(p, state\):\n {4}p\.write_digital\(state\)/)
+    // The board's pins: on the micro:bit P0..P20, on an ESP32 board its header pins (the menu's value is the pin's id).
+    expect(result.blocks.categories[0].menus.DigitalPin).toEqual({ source: 'pins' })
+    expect(result.driver).toMatch(/def led\(p, state\):\n {4}_pin\(p\)\.write_digital\(state\)/)
     expect(validateBlocks(result.blocks).ok).toBe(true)
   })
 
-  test('a GitHub dependency is reported, not fetched', () => {
+  test('a GitHub dependency importExtension is not given is reported as not imported', () => {
     expect(result.report.dependencies).toContainEqual({
       name: 'OLED',
       spec: 'github:PiSupply/pxt-oled-ssd1306',
       kind: 'github',
+      status: 'not imported',
+      note: 'not fetched',
     })
     expect(result.report.warnings.join('\n')).toMatch(/OLED \(github:PiSupply\/pxt-oled-ssd1306\).*not imported/)
   })
@@ -137,7 +195,9 @@ declare namespace robot {
     expect(blocksOf(result).map((b) => b.opcode)).toEqual(['turnLeft', 'speed'])
     expect(result.driver).toContain('def speed(s):\n    return __import__("robot").speed(s)')
     expect(result.report.native.map((n) => n.module)).toEqual(['robot.turn_left', 'robot.speed'])
-    expect(result.report.nativeModules).toEqual([{ module: 'robot', functions: ['turn_left', 'speed'] }])
+    expect(result.report.nativeModules).toEqual([
+      { module: 'robot', functions: ['turn_left', 'speed'], blocks: ['turnLeft', 'speed'] },
+    ])
     expect(result.report.nativeBlocks).toEqual(['turnLeft', 'speed'])
   })
 
@@ -157,8 +217,27 @@ namespace car {
       }),
       { typescript: ts },
     )
-    expect(result.report.nativeModules).toEqual([{ module: 'car_ir', functions: ['code'] }])
+    expect(result.report.nativeModules).toEqual([{ module: 'car_ir', functions: ['code'], blocks: ['value'] }])
     expect(result.report.nativeBlocks).toEqual(['value'])
+  })
+
+  test('each native module lists the blocks that reach it', async () => {
+    const result = await importExtension(
+      extension({
+        'shims.d.ts': `
+declare namespace kit {
+    //% block="distance" shim=sonar::distance
+    function distance(): number;
+    //% block="IR code" shim=infrared::code
+    function code(): number;
+}`,
+      }),
+      { typescript: ts },
+    )
+    expect(result.report.nativeModules).toEqual([
+      { module: 'sonar', functions: ['distance'], blocks: ['distance'] },
+      { module: 'infrared', functions: ['code'], blocks: ['code'] },
+    ])
   })
 
   test('native function names follow @spotpear/native-build, acronyms included', async () => {
@@ -174,7 +253,9 @@ declare namespace sensorIR {
     )
     // native-build's snake(): an underscore only after a lower-case letter or a digit
     expect(result.driver).toContain('__import__("sensor_ir").read_ircode()')
-    expect(result.report.nativeModules).toEqual([{ module: 'sensor_ir', functions: ['read_ircode'] }])
+    expect(result.report.nativeModules).toEqual([
+      { module: 'sensor_ir', functions: ['read_ircode'], blocks: ['readIRCode'] },
+    ])
     expect(result.report.checks.blocks.ok).toBe(true)
   })
 
@@ -286,11 +367,12 @@ namespace demo {
       { typescript: ts },
     )
     expect(result.driver).toContain('def f(a=1, b=None, c=None):')
+    // a break before the end of a case: the cases run inside a loop that runs once
     expect(result.driver).toContain(
-      '        if k == 1:\n            if e.from_:\n                _todo("break inside a switch case")',
+      '        while True:\n            if k == 1:\n                if e.from_:\n                    break\n' +
+        '                k = 2\n            else:\n                pass\n            break\n        break\n',
     )
-    expect(result.driver).toMatch(/ {8}else:\n {12}pass\n {8}break\n/)
-    expect(result.report.flagged.map((f) => f.reason)).toEqual(['break inside a switch case'])
+    expect(result.report.flagged).toEqual([])
   })
 
   test('literal square brackets in a block text are shown in parentheses', async () => {
@@ -309,6 +391,39 @@ namespace demo {
     expect(blocksOf(result).map((b) => b.text)).toEqual(['CO2 [V] (ppm)', '(Grove - LCD) clear'])
     expect(result.report.droppedBlocks).toEqual([])
     expect(result.report.checks.blocks.ok).toBe(true)
+  })
+
+  test('a variable or parameter that holds a function is called by its own name', async () => {
+    const result = await importExtension(
+      extension({
+        'main.ts': `
+namespace morse {
+    let symbolHandler: (s: string) => void = null
+    //% block="on symbol"
+    export function onSymbol(handler: (s: string) => void): void { symbolHandler = handler }
+    //% block="dot"
+    export function dot(): void { if (symbolHandler) symbolHandler(".") }
+    export function each(onItem: (n: number) => void): void { onItem(1) }
+}`,
+      }),
+      { typescript: ts },
+    )
+    expect(result.driver).toContain('symbolHandler(".")')
+    expect(result.driver).toContain('onItem(1)')
+  })
+
+  test('Math.idiv and Math.pow keep their arguments together', async () => {
+    const result = await importExtension(
+      extension({
+        'main.ts': `
+namespace calc {
+    //% block="half %n"
+    export function half(n: number): number { return Math.idiv(n - 1, 2) + Math.pow(n + 1, 2) }
+}`,
+      }),
+      { typescript: ts },
+    )
+    expect(result.driver).toContain('return int((n - 1) / 2) + ((n + 1) ** 2)')
   })
 
   test('an extension without code is an ImportError, not a crash', async () => {

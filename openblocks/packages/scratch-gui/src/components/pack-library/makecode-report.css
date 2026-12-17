@@ -65,3 +65,22 @@
     font-size: inherit;
     opacity: .8;
 }
+
+.log {
+    margin: .25rem 0 0;
+}
+
+.log summary {
+    cursor: pointer;
+}
+
+.log pre {
+    max-height: 12rem;
+    overflow: auto;
+    margin: .25rem 0 0;
+    padding: .25rem .5rem;
+    border-radius: $form-radius;
+    background: #f3f3f3;
+    font-size: .7rem;
+    white-space: pre-wrap;
+}

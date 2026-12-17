@@ -157,6 +157,7 @@ const AddPackModal = props => {
                 ) : null}
                 {importResult ? (
                     <MakeCodeReport
+                        dependencies={importResult.dependencies}
                         native={importResult.native}
                         rateLimit={importResult.rateLimit}
                         report={importResult.report}
@@ -203,6 +204,7 @@ AddPackModal.propTypes = {
     }),
     /** The report of a MakeCode import waiting to be added as a draft, with the GitHub requests it made. */
     importResult: PropTypes.shape({
+        dependencies: MakeCodeReport.propTypes.dependencies,
         native: MakeCodeReport.propTypes.native,
         rateLimit: PropTypes.shape({limit: PropTypes.number, remaining: PropTypes.number}),
         report: MakeCodeReport.propTypes.report,

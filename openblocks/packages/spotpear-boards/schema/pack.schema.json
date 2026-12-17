@@ -144,6 +144,24 @@
     "blocks": {
       "type": "string",
       "description": "blocks.json location, relative to pack.json unless absolute"
+    },
+    "translations": {
+      "type": "object",
+      "description": "the blocks in other languages: language in lower case (de, zh-cn) -> a JSON file, relative to pack.json unless absolute, {\"texts\": {English text: translation}} for the pack's blocks, categories and menus",
+      "propertyNames": { "pattern": "^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$" },
+      "additionalProperties": { "type": "string" }
+    },
+    "targets": {
+      "type": "object",
+      "description": "what differs on some of the pack's boards (each one in boards): board id -> its own driver (the same module name as driver, another file) and the blocks that do not work there (opcode -> why)",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "driver": { "type": "string", "pattern": "(?:^|/)[A-Za-z_][A-Za-z0-9_]*\\.py$" },
+          "unavailable": { "type": "object", "additionalProperties": { "type": "string" } }
+        }
+      }
     }
   },
   "$defs": {

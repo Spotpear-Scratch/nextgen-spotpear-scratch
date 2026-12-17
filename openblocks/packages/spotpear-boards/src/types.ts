@@ -418,7 +418,7 @@ export interface BoardHatPython {
    * `name`. The C3 uses a shared prefix for its button and timer hats.
    */
   suffixKey?: string
-  /** Import lines added when the hat is used; defaults to the manifest's `python.imports`. */
+  /** Import lines added when the hat is used, after the manifest's `python.imports`. */
   imports?: string[]
   /** `begin`: code emitted before the hat's body; defaults to the manifest's `python.setup`. */
   preamble?: string
@@ -651,6 +651,24 @@ export interface BlockPack {
   blocks: string
   /** Version 2: engines the pack adds (a sound output the Sound blocks can be routed to). */
   provides?: PackProvides
+  /**
+   * The blocks in other languages: language (`zh-cn`) -> a JSON file, relative to `pack.json` unless absolute,
+   * with the texts of the pack's blocks, categories and menus by their English text (`{"texts": {...}}`).
+   */
+  translations?: Record<string, string>
+  /**
+   * What differs on some of the pack's boards: board id -> its own driver and the blocks that do not work there.
+   * An imported MakeCode extension has a micro:bit driver (`driver`) and one for the SpotPear ESP32 boards.
+   */
+  targets?: Record<string, PackTarget>
+}
+
+/** One board's part of `pack.targets`. */
+export interface PackTarget {
+  /** The driver for this board, used in place of `driver`: the same module name, another file. */
+  driver?: string
+  /** Blocks (opcodes) that do not work on this board, with why; the editor shows them as unavailable. */
+  unavailable?: Record<string, string>
 }
 
 /** `index.json`: a list of packs at URLs, added all at once. */

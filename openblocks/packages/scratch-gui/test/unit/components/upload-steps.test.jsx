@@ -55,6 +55,18 @@ describe('upload step', () => {
         expect(screen.getByText('Send: assets/sounds/Meow.wav, 300 of 700 bytes')).toBeTruthy();
     });
 
+    test('warnings show in the dialog itself, not only in the folded log', () => {
+        const warning = 'pybit.py could not be compiled (SyntaxError on line 3: invalid syntax); ' +
+            'it is uploaded as Python source instead.';
+        step({phase: 'success', stage: 'restart', warnings: [warning]});
+        expect(screen.getByTestId('upload-warnings').textContent).toBe(`⚠ ${warning}`);
+    });
+
+    test('no warnings, no warning box', () => {
+        step();
+        expect(screen.queryByTestId('upload-warnings')).toBeNull();
+    });
+
     test('the log stays folded under Show the log while things go well', () => {
         step();
         expect(screen.queryByTestId('upload-log')).toBeNull();

@@ -112,6 +112,8 @@ describe('the board information popover', () => {
         const section = container.querySelector('[data-spotpear-firmware]');
         expect(section.getAttribute('data-spotpear-firmware')).toBe('offer');
         expect(section.textContent).toContain('also loads MakeCode extensions with C++. For the micro:bit V2 only.');
+        expect(getByTestId('install-spotpear-firmware-erases').textContent)
+            .toBe('Installing erases every file on the micro:bit: the program and any files saved on it.');
         fireEvent.click(getByTestId('install-spotpear-firmware'));
         const [deviceId, files, descriptor] = vm.uploadFirmwareToPeripheral.mock.calls[0];
         expect([deviceId, files]).toEqual(['bbc-microbit', null]);
@@ -130,6 +132,7 @@ describe('the board information popover', () => {
         expect(installed.container.querySelector('[data-spotpear-firmware]').textContent)
             .toContain('runs the SpotPear micro:bit firmware (SpotPear ABI 1)');
         expect(installed.queryByTestId('install-spotpear-firmware')).toBeNull();
+        expect(installed.queryByTestId('install-spotpear-firmware-erases')).toBeNull();
         installed.unmount();
 
         const v1 = renderWithIntl(<BoardInfoPopoverBase

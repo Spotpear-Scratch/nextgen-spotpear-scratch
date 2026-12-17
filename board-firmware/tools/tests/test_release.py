@@ -132,3 +132,71 @@ def test_the_tag_points_at_the_commit_the_image_was_built_from(tmp_path, monkeyp
                          "--git-dir", str(tmp_path)]) == 1
     assert "not a commit of" in capsys.readouterr().err
     assert all(c[0] == "git" for c in calls)
+
+
+def staged_alternative(tmp_path, headers_ok=True):
+    """The BBC micro:bit's shape: the official images, and the SpotPear firmware as an alternative."""
+    board = tmp_path / "board"
+    version = "2.1.2_spotpear2"
+    folder = board / "firmware" / version
+    folder.mkdir(parents=True)
+    hexdata, bundle = b":00000001FF\n", b"headers"
+    (folder / "spotpear.hex").write_bytes(hexdata)
+    (folder / "spotpear-microbit-abi1.headers.tar.gz").write_bytes(bundle)
+    (folder / "README.md").write_text("what it is")
+    (folder / "LICENSE-CODAL.txt").write_text("MIT")
+    (folder / "firmware.json").write_text(json.dumps({"headers": {
+        "file": "spotpear-microbit-abi1.headers.tar.gz", "size": len(bundle),
+        "sha256": hashlib.sha256(bundle if headers_ok else b"other").hexdigest()}}))
+    (board / "manifest.json").write_text(json.dumps({"id": "bbc-microbit", "firmware": {
+        "version": "1.1.1_2.1.2", "flasher": "daplink", "release": "fw-bbc-microbit-1.1.1_2.1.2", "images": [],
+        "alternatives": [{"id": "spotpear", "name": "SpotPear micro:bit firmware", "version": version,
+                          "release": f"fw-bbc-microbit-{version}", "abi": 1, "requires": ["v2"],
+                          "images": [{"name": "v2", "url": f"firmware/{version}/spotpear.hex", "size": len(hexdata),
+                                      "sha256": hashlib.sha256(hexdata).hexdigest(), "usbBoardIds": ["9903"]}]}]}}))
+    return board, folder
+
+
+def test_an_alternative_is_released_with_its_header_bundle(tmp_path, capsys):
+    board, folder = staged_alternative(tmp_path)
+    rc = release.main(["--board-dir", str(board), "--repo", "Org/repo", "--alternative", "spotpear",
+                       "--work-dir", str(tmp_path / "o"), "--dry-run"])
+    assert rc == 0
+    out = capsys.readouterr().out
+    assert "gh release create fw-bbc-microbit-2.1.2_spotpear2 --repo Org/repo" in out
+    listed = [line.strip() for line in out.splitlines()[1:]]
+    assert [os.path.basename(p) for p in listed] == [
+        "spotpear.hex", "firmware.json", "README.md", "spotpear-microbit-abi1.headers.tar.gz", "SHA256SUMS",
+        "LICENSE-CODAL.txt"]
+    sums = (tmp_path / "o" / "SHA256SUMS").read_text()
+    assert "spotpear-microbit-abi1.headers.tar.gz" in sums and "spotpear.hex" in sums
+
+
+def test_an_alternative_needs_its_entry_and_a_matching_bundle(tmp_path, capsys):
+    board, _ = staged_alternative(tmp_path, headers_ok=False)
+    args = ["--board-dir", str(board), "--repo", "O/r", "--work-dir", str(tmp_path / "o"), "--dry-run"]
+    assert release.main(args + ["--alternative", "other"]) == 1
+    assert "no firmware.alternatives entry other" in capsys.readouterr().err
+    assert release.main(args + ["--alternative", "spotpear"]) == 1
+    assert "does not match the sha256 in firmware.json" in capsys.readouterr().err
+    assert release.main(args + ["--alternative", "spotpear", "--git-dir", str(tmp_path)]) == 1
+    assert "--git-dir is for the board's own firmware" in capsys.readouterr().err
+
+
+def test_publishing_an_alternative_names_it_in_the_notes(tmp_path, monkeypatch):
+    board, _ = staged_alternative(tmp_path)
+    calls = []
+
+    def fake_run(argv, **kwargs):
+        calls.append(argv)
+
+        class R:
+            returncode = 1 if argv[:3] == ["gh", "release", "view"] else 0
+        return R()
+    monkeypatch.setattr(release.subprocess, "run", fake_run)
+    assert release.main(["--board-dir", str(board), "--repo", "O/r", "--alternative", "spotpear",
+                         "--work-dir", str(tmp_path / "o")]) == 0
+    create = next(c for c in calls if c[:3] == ["gh", "release", "create"])
+    notes = create[create.index("--notes") + 1]
+    assert "SpotPear micro:bit firmware 2.1.2_spotpear2 (SpotPear ABI 1)" in notes
+    assert "not an official build" in notes

@@ -343,9 +343,9 @@ For existing MakeCode C++, which cannot be translated to Python automatically.
 | Board | Chip | Main route | C++ route |
 |---|---|---|---|
 | micro:bit V2 | nRF52833, Cortex-M4F | yes, with our firmware (`.mpy` loading on) | yes, with our firmware plus exported symbols |
-| ESP32-C3 boards | RISC-V | yes (tested on v1.24.1, section 6.3) | native C modules work (tested, section 6.3) and build in the browser with the RISC-V clang.wasm; for MakeCode C++ there is no CODAL, so it needs its own function table |
+| ESP32-C3 boards | RISC-V | yes (tested on v1.24.1, section 6.3); imported drivers per section 5.9 | native C modules work (tested, section 6.3) and build in the browser with the RISC-V clang.wasm; for MakeCode C++ there is no CODAL, so it needs its own function table |
 | ESP32-S3 boards, AI Dog | Xtensa | yes (`mpy-cross` supports `xtensawin`) | no CODAL, as for the C3; plain C native modules build in the browser with the Xtensa clang.wasm (Espressif's LLVM, section 6.3) |
-| Other ESP32 chips (ESP32, S2, C2, C5, C6, C61, H2, H21, P4, H4, S31) | Xtensa or RISC-V | as for the S3 and C3 | native C modules build and link for every chip (section 5.8); run in QEMU on the ESP32 only |
+| Other ESP32 chips (ESP32, S2, C2, C5, C6, C61, H2, H21, P4, H4, S31) | Xtensa or RISC-V | as for the S3 and C3 | native C modules build and link for every chip (section 5.10); run in QEMU on the ESP32 only |
 | micro:bit V1 | nRF51822 | no (`.mpy` loading off, almost no flash) | no |
 
 ### 5.5 Limits
@@ -360,7 +360,7 @@ For existing MakeCode C++, which cannot be translated to Python automatically.
   redirecting it cuts the connection until a reset, so device-link needs a
   reset-and-recover path.
 - **Background tasks:** `control.inBackground` has no MicroPython equivalent on the
-  micro:bit (no threads); our code generator has to schedule such loops itself.
+  micro:bit (no threads); the importer schedules such loops itself (section 5.8).
 - **Firmware divergence:** the micro:bit runs our build of MicroPython, not the official
   one, so we follow official releases ourselves.
 
@@ -389,7 +389,106 @@ For existing MakeCode C++, which cannot be translated to Python automatically.
 | WebAssembly for MakeCode C++ | MakeCode C++ calls CODAL objects, registers and interrupts, which a sandbox forbids; a CODAL look-alike would reach about 74 of the 132 and need a second copy of the CODAL interface. Kept as an option for closed vendor code (`wasm2mpy`, WAMR, Wasm3) |
 | Compile C++ to WebAssembly and interpret it on the board | Same reason, plus WebAssembly's 64 KB memory pages do not fit the micro:bit's 64 KB heap until "custom page sizes" is supported |
 
-### 5.8 The ESP32 lineup
+### 5.8 Events, background work, translations and dependencies
+
+How the importer (`@spotpear/makecode-import`) handles what an extension does outside its plain
+functions:
+
+- **Event functions become hats.** A top-level function with a block whose last parameter is a
+  handler (`pybit.irCallBack(handler)`, "on IR receiving") becomes a hat block in Events, of the
+  `poll` kind: its condition is `mc_x.when_<function>(args)`, which the generated program checks in
+  its loop. The first call registers a handler with the driver's function that only notes the
+  event; later calls answer True once per noted event, so the hat's script runs from the
+  program's loop, never inside an interrupt or a background task. The hat's arguments must be
+  menus (or have a default); otherwise the function stays an event without a hat and the report
+  says why.
+- **Background work runs as generators.** micro:bit MicroPython has no threads. The closures given
+  to `control.inBackground`, `basic.forever`, `loops.everyInterval` and the like are translated as
+  generators: `basic.pause(ms)` in them becomes `yield ms`, and a loop that does not always pause
+  yields at the top of each turn. `_background(fn)` adds the generator to a task list and
+  `microbit.run_every(_step, ms=10)` (MicroPython 2.1 and later) steps the tasks that are due.
+  Without `run_every`, the hats' conditions step them (`_poll()`), so the tasks run while the
+  program loops. A task that blocks without pausing holds up the rest; that is the trade for no
+  threads.
+- **MakeCode's events are emulated.** `control.onEvent`/`control.raiseEvent` go through a handler
+  table in the driver. Pin, button, gesture, serial and radio events are watched by small
+  polling tasks (`_watch_pin` reads the pin every 10 ms, so pulses shorter than that are
+  missed); `micropython.schedule` from an interrupt is not used, since micro:bit MicroPython
+  has no pin interrupts.
+- **Translations.** The `_locales/<language>/*-strings.json` files become
+  `translations/<language>.json` files of the pack, keyed by the English text (`{texts}`, the same
+  shape as the app's language packs) and named in `pack.json`'s `translations`. The editor says a
+  pack's texts with the pack's own translation first, then the app's.
+- **Dependencies.** `core`, `base` and `microphone` are part of the micro:bit API; `radio` maps
+  to micro:bit MicroPython's `radio` and `neopixel` to MicroPython's `neopixel` module. Other
+  GitHub dependencies are fetched and imported as draft packs of their own (two levels deep,
+  five packs at most), before the pack that needs them; its driver calls theirs
+  (`import mc_clock`), and the upload sends every driver a driver imports. The report lists what
+  became of each, and the number of GitHub requests.
+
+### 5.9 Targets: the micro:bit and the SpotPear ESP32 boards
+
+One import makes one pack with two drivers. `pack.boards` names the micro:bit and the three SpotPear
+ESP32 boards (C3 MiniTV, S3 AMOLED, S3 LCD BOX). `pack.targets` gives each ESP32 board a driver of
+its own and lists the blocks that do not work there:
+
+```json
+"driver": "mc_pybit.py",
+"targets": {
+  "spotpear-c3-minitv-144": {
+    "driver": "esp32/mc_pybit.py",
+    "unavailable": {"sonar": "uses the micro:bit's pin P13 directly (wired for micro:bit hardware); ..."}
+  }
+}
+```
+
+`validatePack` checks that every target is one of the pack's boards. A target driver must have
+the same module name as `driver`, because the blocks import that module.
+
+- **Upload and capabilities.** The editor uploads the target's driver as `/lib/<module>.py` on
+  that board. The native modules (C++) go only with the micro:bit driver. The blocks a target
+  lists show ✗ on that board, with "Not on this board: <why>". The import report has a section
+  on the ESP32 boards that lists these blocks.
+- **Pins.** A pin menu of an imported block (`DigitalPin`, `AnalogPin`, `AnalogInPin`) is a
+  `pins` source menu (`pins:pwm`, `pins:adc`). The editor fills it from the selected board's
+  manifest: P0 to P20 on the micro:bit, IO1/IO6/IO7/IO20/IO21 on the C3. The value is the pin's
+  id. The driver's `_pin(n)` turns that id into the board's pin: `pinN` on the micro:bit,
+  `spotpear.PIN_MAP` on an ESP32 board.
+  - **Hats keep the micro:bit's pins.** A hat's menu is written into the block, so it cannot
+    follow the board. Hats with a pin menu are therefore listed as unavailable on the ESP32
+    boards.
+- **The ESP32 driver** (`src/esp32.ts`) has the same body as the micro:bit driver, with
+  stand-ins for the micro:bit names it uses:
+  - **Pins:** a `_Pin` class over `machine.Pin`. `read_digital` is `value()`, `write_analog` is
+    PWM duty 0..1023, `read_analog` is the ADC scaled to 0..1023, and `time_pulse_us` works on
+    the pin.
+  - **Buses:** `i2c`, `spi` and `uart` use #1 of `spotpear_engines`, on the board's default pins
+    or the pins `init()` names. Until `uart.init()` names pins, `uart` is the USB console.
+  - **Background work:** `run_every` becomes a `machine.Timer(-1)`.
+  - **Screen, sound, buttons and radio:**
+    - `display.scroll`/`show` write text and numbers on the screen.
+    - `music.pitch`/`stop` play tones.
+    - `button_a`/`button_b.was_pressed` count presses.
+    - `radio` is the board's ESP-NOW radio, which talks to other SpotPear boards, not to a
+      micro:bit.
+- **What is left out on ESP32, and why:** anything that uses the following raises a clear error
+  there, and the blocks that reach it (through other functions, or through a module variable
+  set to `pinN`) are listed as unavailable:
+  - the micro:bit's own pins by number (`pin13`), which are wired for micro:bit hardware;
+  - the 5×5 LEDs (pictures, `set_pixel`);
+  - the accelerometer, compass, microphone and touch logo;
+  - a button's live state (`is_pressed`);
+  - melodies and sound effects;
+  - the extension's C++, which "needs the ESP32 runtime for MakeCode C++, not available yet".
+  
+  The S3 AMOLED has no header pins (`PIN_MAP` is empty), and the S3 BOX has no I2C on its
+  header, so pin and I2C blocks raise there when they run.
+- **Numbers:** `scripts/regression.mjs` reports per target. Over the 572 surveyed extensions,
+  377 drafts have blocks that work on the ESP32 boards (4,658 of 7,500 blocks), and 100 have
+  nothing left out there. On the micro:bit, the numbers are 526 and 317. Blocks are left out
+  mostly because of fixed micro:bit pins (1,542 blocks) or the extension's C++ (1,078).
+
+### 5.10 The ESP32 lineup
 
 Every target of ESP-IDF 6.1 is a native-module target in
 [`scripts/esp-targets.ts`](openblocks/packages/spotpear-native-build/scripts/esp-targets.ts)
@@ -426,7 +525,7 @@ firmware and reads garbage back, with no error: the `.mpy` header has no float A
 - `linkMpyV6` reads each object's ELF float ABI (`e_flags`) and refuses one that differs from
   the firmware's (`firmware.config.cflags`) or from the other objects'.
 
-### 5.9 A new ESP32 board
+### 5.11 A new ESP32 board
 
 1. Find its chip in `ESP_CHIPS` (`espChip('esp32xx')` throws for a name ESP-IDF does not know).
    For a chip that is not there yet, add it from ESP-IDF:
@@ -447,7 +546,7 @@ firmware and reads garbage back, with no error: the `.mpy` header has no float A
 5. Run the gated test for it (`NATIVE_BUILD_ESP_CHIPS`, section 6.4), then `features0`,
    `features1` and the ABI test on the board (or in Espressif's QEMU for the ESP32), against
    GCC's modules of the same sources: the answers must match, `float` included.
-6. Add the board to the board catalogue with its firmware JSON, and to the table in section 5.8.
+6. Add the board to the board catalogue with its firmware JSON, and to the table in section 5.10.
 
 ## 6. Proof of concept
 
@@ -747,6 +846,124 @@ now and on later builds):
   it in `firmware.alternatives` (`id` `spotpear`, `abi` 1, `requires` `["v2"]`). The official
   firmware stays the default.
 
+2026-12-17, **MakeCode's runtime helpers in the SpotPear firmware** (`2.1.2_spotpear2`, still ABI 1):
+
+- **The helper layer:**
+  [`spotpear/spotpear_pxt.cpp`](tools/makecode-import/firmware/spotpear/spotpear_pxt.cpp) is
+  compiled against MakeCode's own `pxt.h` (pxt-microbit 1e04a22, pxt-common-packages f5af667,
+  now downloaded and checked by `build.sh`), so its objects have the layouts extensions
+  expect: `mkString`/`mkStringCore`, `mkBuffer`, `fromInt`/`fromDouble`/`toInt`/`toDouble` and
+  the rest of the number helpers, `valType`, `registerWithDal` and `lastEvent`, `gcAllocate`,
+  `registerGCPtr`, `getConfig` (gives the default), `numops::toString`,
+  `pins::createBuffer`, `light::sendWS2812Buffer`, the three vtables, `sprintf`, and
+  `pxt::bytecode`, whose entry 12 is the function `runAction0..3` (inline in `pxt.h`) call.
+  [`spotpear/spotpear_pxtmp.c`](tools/makecode-import/firmware/spotpear/spotpear_pxtmp.c) is
+  the MicroPython side; the two meet in
+  [`spotpear_pxtrt.h`](tools/makecode-import/firmware/spotpear/spotpear_pxtrt.h).
+- **Mapping:** a `String` is a `str` (a returned one a new `str`), a `Buffer` is `bytes` or a
+  `bytearray` (copied in; a `bytearray` gets the module's changes back; a returned `Buffer` is a
+  new `bytearray`), an `Action` is any callable (MicroPython objects pass through unchanged as
+  MakeCode values), a `TNumber` an `int` or `float`, `TValue` any of these, `None` or a `bool`.
+  An `Action` is called with as many arguments as the Python function takes (fewer are padded
+  with `None`). Called from MicroPython's own fiber in thread mode it runs at once and returns
+  its result; from another fiber or an interrupt (a CODAL event, a `create_fiber` loop) it is
+  queued (8 deep; more are dropped) and run by `mp_sched_schedule`, never from interrupt
+  context. A `registerWithDal` handler gets the event value. Up to 16 handlers; the callables
+  are kept from the garbage collector until a soft reset, which also forgets the handlers. An
+  exception in a handler is printed and the board goes on.
+- **The table:** 32 entries appended (245 → 277), so ABI 1 stays: modules for `2.1.2_spotpear1`
+  load unchanged, and one that uses a new entry is refused by `2.1.2_spotpear1` ("update it").
+  `function-table.py check` passes against the old list.
+- **The glue** (`@spotpear/native-build`): `//%` functions may take and return `String`,
+  `Buffer`, `Action`, `TNumber`, `TValue`, `float`/`double`, enums of the extension (as `int`),
+  and parameters with a default value (optional in Python); more than three arguments are
+  fine. The bridge is defined inside the function's namespace, with positional parameter names
+  (an extension's own name may hide the function or an enum). A second `//%` function with the
+  same Python name (in another namespace) is left out with a warning.
+- **Static constructors** are supported: before, 18 of the 127 extensions that compile were
+  refused for them alone. The linker turns each object's `.init_array` into part of the text
+  between `__init_array_start` and `__init_array_end`, and the generated `mpy_init` calls them
+  before it registers the functions. **`.data` and static `.bss`:** clang reaches a static
+  variable PC-relative, which the loader's separate `.bss` block cannot serve; when a module
+  does that, its `.bss` is placed in the text (the loader allocates text in RAM), and `.data`
+  sections are always linked like `.rodata`. Before, 18 extensions were refused for one or the
+  other.
+- **Coverage (192 surveyed extensions with C or C++, 127 compile with clang.wasm):** before,
+  **34 linked** completely (32 exposing every `//%` function, 55 functions); now **88 link**
+  (81 exposing every `//%` function, 417 functions; 7 leave out 1 or 2 functions of
+  unsupported types). Of the 39 that compile but do not link: 16 BLE or the radio, 7 the
+  power manager, data logger or display classes, 4 double maths (`exp2f`, `log`), 2
+  `pins::digitalWritePin`/`spiFormat`, 1 `pxt::redirectSamples`, 3 vendor libraries not in
+  the source, 3 no `//%` functions of supported types, 1 C only, and 2 bridge compile errors
+  (`.cpp` files that cannot share one translation unit, `bsiever/microbit-pxt-blehid` among
+  them). The median module is 1.5 KB
+  (largest 17 KB).
+- **Sizes:** code 366,088 bytes (+3,988 over `2.1.2_spotpear1`); it ends at `0x6aa00`, **9,728
+  bytes** below the filesystem. Heap after boot 63,664 bytes (144 fewer; the helpers' state is
+  allocated on first use). `.hex` 1,273,318 bytes; two builds from clean work dirs are
+  identical (`c2464cef…`). The header bundle is unchanged (`3f940416…`) and reproducible:
+  sorted entries, mode 0644, owner 0, mtime 0, gzip with mtime 0, no name and OS byte 3.
+- **On the micro:bit V2 in the Pybit** (the wheels never driven; the only I2C traffic went to
+  address 0x69, where nothing is connected): a test extension using every helper
+  (`String`, `Buffer` and `bytearray` write-back, `Action` called directly, from a
+  `create_fiber` fiber and from 51 CODAL events in a row, a bound method as handler, an
+  exception in a handler, `TNumber` 1e10, a default argument, an enum, `sprintf`, a static
+  constructor) gave the expected values and kept no handler over a soft reset.
+  `DFRobot/pxt-ds18b20` (pins and µs timing, on P0 with no sensor) returns 0 in 22 ms;
+  `bsiever/pxt-sen55` (I2C, `String`, `Action`, `float`, a static `String`) uses 8,336 bytes of
+  heap, reports "Read Device Status Error" through `last_error()` and its error handler, and
+  gives `nan` readings. The Pybit's `IR.cpp` module built for `2.1.2_spotpear1` (unchanged
+  file) and a fresh build both give `ir_code()` 0; `pybit.py` still imports (4,464 bytes) and
+  `pybit.version()` says `V2`.
+- **Release tooling:** `board-firmware/tools/release.py --alternative spotpear` publishes an
+  alternative's release (its images, `firmware.json`, README, licences and the header bundle
+  `firmware.json` names, each checked); tried with `--dry-run` and its tests only. The firmware
+  is staged in `boards/bbc-microbit/firmware/2.1.2_spotpear2/`, which replaces the unpublished
+  `2.1.2_spotpear1`.
+- **The Python route is legacy:** `cpp/build_module.py` and the `mpy_ld` externs patch link to
+  one firmware ELF's addresses and know nothing of the table; they stay as the proof of concept.
+  Modules for the SpotPear firmware come from `@spotpear/native-build` only.
+
+2026-12-17, **the importer's gaps** (section 5.8):
+
+- **Over the 572 surveyed extensions** (`scripts/regression.mjs`): 526 valid drafts as before, 0
+  crashes, 0 invalid; drafts with nothing left out 188 → **317**; items left out 5,495 → **2,726**
+  (548 of them are MakeCode Arcade colour images); functions translated cleanly 8,464 → 9,418. Of
+  359 event functions, **279 became hats**. All 546 drivers pass CPython's `compile()`.
+- **In the editor (a fake micro:bit V2 saying `SpotPear ABI 1`):** the Pybit imports with 26
+  blocks, nothing left out and its IR event as a hat; a program with that hat uploads `main.py`,
+  `mc_pybit.py` and `pybit_infrared.mpy`. With the editor in Chinese (`zh-cn`) the pack's blocks
+  and the hat use the extension's own translations ("当接收到红外信号"). In CPython, with stub
+  `microbit` and IR modules, the hat runs once per IR code, with `run_every` and without it.
+
+2026-12-17, **TypeScript-only extensions on the ESP32 boards** (section 5.9):
+
+- **Over the 572 surveyed extensions:** before this change no draft attached to an ESP32 board.
+  Now 377 of the 526 valid drafts have blocks that work there (4,658 of 7,500 blocks), and 100
+  have nothing left out there (micro:bit: 317). All 546 ESP32 drivers pass CPython's
+  `compile()`, and none uses a micro:bit name without a stand-in. Two translator bugs found on
+  the way were fixed for both targets:
+  - a call through a variable that holds a function used a snake_case name;
+  - `Math.idiv(a - 1, 2)` lost its grouping.
+- **On the boards** (`mpremote`, drivers in `/lib`): `bsiever/pxt-morse`, `pxt-simple-maths`,
+  `pisupply/pxt-tinker-kit` and `makecode-extensions/ds1307` were tested on the C3 (MicroPython
+  1.24.1) and the S3 LCD BOX (1.29.0). All four import and their functions return the expected
+  values:
+  - **Morse:** the background task runs on `machine.Timer`, and its hat answers True after the
+    silence.
+  - **Maths:** the numbers show on the screen.
+  - **Tinker Kit:** the pins come from the menu ids (IO1/ADC on the C3, P14/P9 on the BOX), and
+    pin 9 raises "this board's pins are [...]".
+  - **DS1307:** the I2C scan gives `[]` and a read raises `ENODEV` on the C3. On the BOX, which
+    has no I2C on its header, both raise "I2C #1 is not enabled".
+- **In the editor** (a fake C3 on the dev server):
+  - The Pybit imports with "23 of 26 blocks work" on the ESP32 boards and lists the three left
+    out. On the C3, `sonar` shows ✗ "Not on this board: ... pin P13" while the motor blocks
+    stay ✓.
+  - The Tinker Kit's pin menu lists IO1, IO6, IO7, IO20 and IO21, and the block generates
+    `mc_tinker_kit.led(4, 1)`.
+  - The upload writes the ESP32 driver to `/lib/mc_tinker_kit.py`.
+
 2026-12-17, **clang.wasm for the ESP32-S3 (Xtensa)**:
 
 - **Upstream LLVM is not enough; Espressif's fork is** (upstream judged from its source at
@@ -846,7 +1063,7 @@ now and on later builds):
   the S3 BOX the Xtensa modules linked with compiler-rt instead of libgcc (the ABI test, 2,169
   bytes against 2,168) give the same answers as before.
 
-2026-12-17, **the ESP32 lineup** (section 5.8):
+2026-12-17, **the ESP32 lineup** (section 5.10):
 
 - **Targets:** read from ESP-IDF 5.5.1 and 6.1.1 (`-march` per target, `SOC_CPU_HAS_FPU`): 11
   supported targets in 5.5 and 6.1, the S31 new in 6.1, the H21 and H4 in preview. No "ESP32-P3".
@@ -896,12 +1113,12 @@ now and on later builds):
 | [`tools/makecode-import/import.mjs`](tools/makecode-import/import.mjs) | the importer from the command line (an extension folder → `pack.json`, `blocks.json`, Python, translations, `report.md`); needs `npm run build` in the package above |
 | [`tools/makecode-import/firmware/build.sh`](tools/makecode-import/firmware/build.sh) | builds micro:bit MicroPython v2.1.2, unchanged (`official`), with `.mpy` loading (`mpyload`) or as the SpotPear micro:bit firmware (`spotpear`) |
 | [`tools/makecode-import/firmware/function-table.txt`](tools/makecode-import/firmware/function-table.txt), [`function-table.py`](tools/makecode-import/firmware/function-table.py) | the SpotPear firmware's function table (append only) and its tool: `gen` (C table), `check old new` (append-only check), `append` |
-| [`tools/makecode-import/firmware/spotpear/`](tools/makecode-import/firmware/spotpear/) | `spotpear_abi.h` (the relocation ops and the table's layout), `spotpear_abi.c` (the loader hook and the `spotpear_abi` module), `spotpear_pxt.cpp` (MakeCode's `pxt::getPin` and timing helpers) |
+| [`tools/makecode-import/firmware/spotpear/`](tools/makecode-import/firmware/spotpear/) | `spotpear_abi.h` (the relocation ops and the table's layout), `spotpear_abi.c` (the loader hook and the `spotpear_abi` module), `spotpear_pxt.cpp` (MakeCode's runtime helpers, compiled against MakeCode's `pxt.h`), `spotpear_pxtmp.c` (their MicroPython side: conversions, `Action` calls, the event queue), `spotpear_pxtrt.h` (between the two) |
 | [`tools/makecode-import/firmware/micropython-1.18-spotpear.patch`](tools/makecode-import/firmware/micropython-1.18-spotpear.patch), [`microbit-v2.1.2-spotpear.patch`](tools/makecode-import/firmware/microbit-v2.1.2-spotpear.patch) | the loader hook and `MICROPY_EMIT_NATIVE_COMPILE` in MicroPython; the port's settings, the `uname` marker and the module |
 | [`tools/makecode-import/firmware/microbit-v2.1.2-mpy-load.patch`](tools/makecode-import/firmware/microbit-v2.1.2-mpy-load.patch) | the firmware change: three settings and the `.mpy` file reader |
-| [`tools/makecode-import/cpp/mpy_ld-1.18-externs.patch`](tools/makecode-import/cpp/mpy_ld-1.18-externs.patch) | adds `--externs` to MicroPython 1.18's `mpy_ld` |
+| [`tools/makecode-import/cpp/mpy_ld-1.18-externs.patch`](tools/makecode-import/cpp/mpy_ld-1.18-externs.patch) | legacy (proof of concept): adds `--externs` to MicroPython 1.18's `mpy_ld`; not for the SpotPear firmware |
 | [`tools/makecode-import/cpp/pxt.h`](tools/makecode-import/cpp/pxt.h) | replacement `pxt.h` for extension C++ |
-| [`tools/makecode-import/cpp/build_module.py`](tools/makecode-import/cpp/build_module.py) | extension C++ → native `.mpy`: finds `//%` functions, generates the bridge and glue, compiles, links against the firmware ELF |
+| [`tools/makecode-import/cpp/build_module.py`](tools/makecode-import/cpp/build_module.py) | legacy (proof of concept): extension C++ → native `.mpy` linked against one firmware ELF's addresses; not for the SpotPear firmware (use `@spotpear/native-build`) |
 | [`tools/makecode-import/esp/build_natmod.py`](tools/makecode-import/esp/build_natmod.py) | C → native `.mpy` for our ESP32 firmwares (`rv32imc` for the C3, `xtensawin` for the S3), linked with MicroPython 1.29's `mpy_ld` |
 | [`tools/makecode-import/poc/`](tools/makecode-import/poc/) | `ir_py.py` and `ir_viper.py` (tests 1 and 2), `device_test.py` (runs tests 2 and 3 on the board), `listen.py` (decodes remote keys with all three decoders), `mb_upload.py` (copies files to the micro:bit and checks them) |
 | [`tools/makecode-import/cpp/clang-compat.h`](tools/makecode-import/cpp/clang-compat.h) | included first when clang compiles for the micro:bit: GCC's integer types, so names mangle as in the firmware |
@@ -926,7 +1143,7 @@ $MPYC -march=armv7em -o $WORK/ir_viper.mpy tools/makecode-import/poc/ir_viper.py
 $MPYC -o $WORK/ir_py.mpy tools/makecode-import/poc/ir_py.py
 $MPYC -o $WORK/pybit.mpy $WORK/import-pybit/pybit.py
 
-# Test 3: the Pybit's IR.cpp as a native module
+# Test 3: the Pybit's IR.cpp as a native module (legacy Python route, proof-of-concept firmware only)
 $WORK/venv/bin/python tools/makecode-import/cpp/build_module.py \
     --src ext/siyeenove_pxt_pybit/IR.cpp --module pybit_infrared \
     --firmware $WORK/mpmb --elf $WORK/MICROBIT-mpyload.elf --out $WORK/cpp-pybit
@@ -997,7 +1214,7 @@ NATIVE_BUILD_RISCV_CLANG_WASM=$R/out/clang.wasm \
     NATIVE_BUILD_RISCV_HEADERS=$WORK/spotpear-esp32c3-mp1.29.headers.tar.gz npm test   # skipped without these
 cd -
 
-# Every ESP32 chip (section 5.8): builtins per float ABI or Xtensa core, then a bundle per chip
+# Every ESP32 chip (section 5.10): builtins per float ABI or Xtensa core, then a bundle per chip
 cd openblocks/packages/spotpear-native-build
 X=$WORK/clang-wasm-xtensa R=$WORK/clang-wasm-riscv
 b() { node --experimental-strip-types scripts/make-builtins.ts --chip $1 --clang-wasm $2/out/clang.wasm \
@@ -1047,6 +1264,14 @@ Decided:
    the official firmware stays the default. It says `(SpotPear ABI <n>)` in
    `os.uname().machine`. Its `.hex` and header bundle are published in its own
    `fw-bbc-microbit-<version>` release.
+9. MakeCode's runtime helpers live in the SpotPear firmware, compiled against MakeCode's own
+   `pxt.h`, and map MakeCode values onto MicroPython objects: `String` ↔ `str`, `Buffer` ↔
+   `bytes`/`bytearray`, `Action` ↔ any callable, numbers ↔ `int`/`float`. Callbacks from other
+   fibers and CODAL events run through `mp_sched_schedule`, never in interrupt context. The
+   new entries are appended to the table, so ABI 1 stays (2026-12-17).
+10. Static constructors are run by the module's `mpy_init` (the linker gathers `.init_array`
+   into the text), and a module whose static variables clang reaches PC-relative gets its
+   `.bss` in the text: together they let 25 more extensions link (2026-12-17).
 
 Open:
 
@@ -1061,12 +1286,14 @@ Open:
    v1.24.1 (version 6). Do we keep two `mpy-cross` builds and our `mpy_ld` patch, or wait for
    a micro:bit MicroPython on a newer base?
 6. Answered (2026-12-17): the SpotPear firmware leaves the native emitter out and keeps the
-   native runtime; 13.7 KB of flash stay free for later table entries.
-7. Answered (2026-12-17): the SpotPear micro:bit firmware, ABI 1 (decision 8). Open: the
-   MakeCode helper layer (`Action` callbacks, `String`, `Buffer`) that 62 more extensions need;
-   static constructors (refused today); `build.sh` does not fetch MakeCode's headers for the
-   bundle yet; `board-firmware/tools/release.py` publishes only `firmware.release`, not an
-   alternative's release.
+   native runtime; 13.7 KB of flash stayed free for later table entries (9.7 KB after the
+   runtime helpers of `2.1.2_spotpear2`).
+7. Answered (2026-12-17): the SpotPear micro:bit firmware, ABI 1 (decision 8), with MakeCode's
+   runtime helpers and static constructors since `2.1.2_spotpear2` (decisions 9 and 10). Open:
+   what the next entries should be with 9.7 KB left (double maths `exp2f`/`log`, `pins::`
+   SPI and `digitalWritePin`, BLE and the radio are the largest groups still missing), and how
+   the editor tells a board with `2.1.2_spotpear1` to update before uploading a module that
+   needs a newer entry (the board refuses it with an ImportError today).
 
 ## 8. Appendix: all 195 extensions
 

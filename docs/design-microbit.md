@@ -148,16 +148,21 @@ drawings are plain shapes; there is no photograph and no logo in the tree.
 24. **Our own V2 firmware, as an alternative (2026-12-17).** The SpotPear micro:bit firmware is MicroPython
     v2.1.2 for the V2 that also loads `.mpy` files and C++ extension modules through a fixed, append-only
     function table (README.MakeCode.md, section 6.3 and decision 8). The manifest lists it in
-    `firmware.alternatives`: `{id: "spotpear", name, description, version: "2.1.2_spotpear1", release:
-    "fw-bbc-microbit-2.1.2_spotpear1", abi: 1, requires: ["v2"], images}`, the images shaped as
+    `firmware.alternatives`: `{id: "spotpear", name, description, version: "2.1.2_spotpear2", release:
+    "fw-bbc-microbit-2.1.2_spotpear2", abi: 1, requires: ["v2"], images}`, the images shaped as
     `firmware.images`. An alternative's release is `fw-<board id>-<version>`, its files sit in
     `firmware/<version>/`, and its version holds no `-` (the site takes the version from the tag's last part).
     The validator and the schema allow alternatives with the `daplink` flasher only. The official firmware
     stays the default; the SpotPear one is installed only when asked for. The board says which it runs in
     `os.uname().machine`: `micro:bit with nRF52833 (SpotPear ABI 1)`, which the `micro:bit with nRF52833`
-    prefix still matches. Its heap after boot and its filesystem are the official firmware's; it no longer
-    compiles `@micropython.native` and `@micropython.viper` functions on the board (native and viper `.mpy`
-    files still run).
+    prefix still matches. Its filesystem is the official firmware's and its heap after boot 63,664 bytes
+    (144 fewer than the official build); it no longer compiles `@micropython.native` and
+    `@micropython.viper` functions on the board (native and viper `.mpy` files still run).
+    `2.1.2_spotpear2` (still ABI 1, 277 entries) adds MakeCode's runtime helpers for C++ modules: `String`,
+    `Buffer` and `Action` arguments become `str`, `bytes`/`bytearray` and callables, and CODAL events
+    (`registerWithDal`) call a Python function through MicroPython's scheduler (README.MakeCode.md, 6.3).
+    A module that uses one of the new entries is refused by `2.1.2_spotpear1` with an ImportError asking for
+    an update; modules built for `2.1.2_spotpear1` load unchanged.
 
 ## Run on a real board (2026-12-15)
 
@@ -198,10 +203,10 @@ port; the browser tests use device-link's fake board in its `flat` mode, as a V1
 
 ### The rest
 
-- **The SpotPear firmware's release is not published either.** `fw-bbc-microbit-2.1.2_spotpear1` (the .hex,
+- **The SpotPear firmware's release is not published either.** `fw-bbc-microbit-2.1.2_spotpear2` (the .hex,
   `firmware.json`, README, licences and `spotpear-microbit-abi1.headers.tar.gz`) is staged in
-  `firmware/2.1.2_spotpear1/`; `board-firmware/tools/release.py` publishes only `firmware.release`, so it needs a
-  way to publish an alternative's release first.
+  `firmware/2.1.2_spotpear2/`. `board-firmware/tools/release.py --alternative spotpear` publishes it (its
+  `--dry-run` lists the files); `2.1.2_spotpear1` was never published and is replaced by it.
 - **The release is not published.** `fw-bbc-microbit-1.1.1_2.1.2` is staged on the machine that built this
   and exists nowhere else. It has to be published (`make release-microbit`) before this branch reaches `main`:
   the site's deploy copies every release a manifest names and fails when one is missing.
