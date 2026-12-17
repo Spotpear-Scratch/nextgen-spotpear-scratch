@@ -341,6 +341,9 @@ test.describe('Connect dialog (docs/design-connect-flow.md decisions 9-22)', () 
     });
 
     test('a board that does not come back: installed and verified, what to do, Try again (decision 21)', async ({page}) => {
+        // The dialog waits 20 s for the board (REIDENTIFY_TIMEOUT_MS) before it says it has not come back: with the
+        // editor's start and the scans around it, that is close to the default 30 s a test may take.
+        test.setTimeout(60000);
         const pageErrors = await openWithFakeBoard(page, {boardInfo: INFO, apiVersion: '1.0.0'});
         await connectAndExpect(page, 'version');
         await stubFlash(page, {verdict: false, successAfterMs: 1000});
