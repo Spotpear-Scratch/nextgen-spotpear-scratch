@@ -46,6 +46,8 @@ board-firmware/
   tools/stage_microbit.py   downloads and checks them, makes the universal hex, writes the provenance README
   tools/universal_hex.mjs   combines the two .hex files and checks the result against them
   tools/tests/              pytest for the tools
+  hw-tests/                 checks on real boards before a release (run.sh <board> <suite>, through the board lock;
+                            never flashes): hw-tests/README.md
   docs/                     hardware notes
 ```
 
@@ -591,6 +593,12 @@ pinned tag (`MP_CLONE_FLAGS`; `.tools/micropython` is cached per MicroPython com
 `make test-board`, `make check-api` (`gen_api.py --no-py` is plain Python) and `tools/check-function-tables.sh`,
 which checks that the two function tables only append, against their committed baselines and the last firmware
 release that has them. The `board-tools` job runs the tool tests.
+
+**On the boards.** [`hw-tests/`](hw-tests/README.md) checks an image on the real boards before a release: `info`
+(identity, board info, heap, timers), `abi` (SpotPear ESP ABI 1 and its function table), `natmod` (MakeCode C++ built
+as native modules: the Pybit IR, ds18b20, sen55, a plain C module) and `bench` (LVGL redraws, the Python loop, heap),
+with the reference numbers of 2026-12-17 and a pre-release checklist. Every command goes through the board lock,
+nothing is flashed, and each board's files are compared by sha256 before and after.
 
 ## Verified / not verified
 
