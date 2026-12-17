@@ -146,6 +146,7 @@ jobs:
         run: |
           pin() { sed -n "s/^$1 *?= *//p" board-firmware/Makefile; }
           echo "tag=$(pin MICROPYTHON_TAG)" >> "$GITHUB_OUTPUT"
+          echo "branch=$(pin MICROPYTHON_BRANCH)" >> "$GITHUB_OUTPUT"
           echo "sha=$(pin MICROPYTHON_SHA)" >> "$GITHUB_OUTPUT"
           echo "image=$ImageOS" >> "$GITHUB_OUTPUT"
       # MicroPython at the pinned commit with the unix port's submodules and its build, once per pin and runner image
@@ -154,7 +155,9 @@ jobs:
           path: .tools/micropython
           key: micropython-unix-${{ steps.pins.outputs.image }}-${{ steps.pins.outputs.sha }}
       - run: pkg-config --exists libffi || { sudo apt-get update && sudo apt-get install -y --no-install-recommends libffi-dev; }
-      - run: make -C board-firmware unix MP_CLONE_FLAGS="--depth 1 --branch ${{ steps.pins.outputs.tag }}"
+      # a tag pin: a shallow clone of the tag; a branch pin (MICROPYTHON_TAG empty): of the branch, then the Makefile
+      # fetches the pinned commit one deep
+      - run: make -C board-firmware unix MP_CLONE_FLAGS="--depth 1 --branch ${{ steps.pins.outputs.tag || steps.pins.outputs.branch }}"
       - run: make -C board-firmware test-board
       - run: make -C board-firmware check-api
       - run: tools/check-function-tables.sh

@@ -33,18 +33,28 @@ LVB   := $(MPDIR)/user_modules/lv_binding_micropython
 # ---- pins -----------------------------------------------------------------------------------
 # (Comments on lines of their own: make keeps the spaces before a trailing comment in the value.)
 MICROPYTHON_REPO    ?= https://github.com/micropython/micropython.git
-# MicroPython v1.29.0
-MICROPYTHON_TAG     ?= v1.29.0
-MICROPYTHON_SHA     ?= 0fd6c573ea815774668bbb16b8e197c8822368b2
+# MicroPython master, the 1.30 preview (v1.30.0-preview-503-g483a622c4): a pinned commit of MICROPYTHON_BRANCH, not a
+# release. MICROPYTHON_TAG names the release tag when the pin is one (`make pin` then also checks that HEAD is
+# exactly at it, and fetches the tag); empty for a commit of a branch, fetched by its SHA.
+MICROPYTHON_TAG     ?=
+MICROPYTHON_BRANCH  ?= master
+MICROPYTHON_SHA     ?= 483a622c44df09ef52c32381fddf0a32d605b9fd
 # The LVGL binding, LVGL 9.3.0 (the same commit lv_micropython 1.24.1 carried as a submodule)
 LV_BINDING_REPO     ?= https://github.com/lvgl/lv_binding_micropython.git
 LV_BINDING_SHA      ?= f33add088fb69b41fd01f0a9e5f3424005bf04f2
-# MicroPython 1.29 supports ESP-IDF 5.3 to 5.5.4 (5.5.2 recommended); we build with 5.5.1.
-ESP_IDF_TAG         ?= v5.5.1
-IDF_PATH            ?= $(HOME)/TOOLS/esp/v5.5.1/esp-idf
-IDF_PYTHON_ENV_PATH ?= $(HOME)/.espressif/python_env/idf5.5_py3.13_env
-# CMake from the ESP-IDF tools install; put first on PATH (a stray ~/.local/bin/cmake shim broke idf.py).
-CMAKE_BIN           ?= $(HOME)/.espressif/tools/cmake/3.30.2/bin
+# ESP-IDF 6.1.1 with Espressif's GCC esp-15.2.0. Each IDF version lives in a folder of its own with its own tools:
+# ESP_IDF_ROOT/esp-idf (the clone) and ESP_IDF_ROOT/tools (IDF_TOOLS_PATH: the compilers and the Python env),
+# so its install.sh never touches another version's ~/.espressif (README.md, "ESP-IDF"). Override IDF_PATH,
+# IDF_TOOLS_PATH, IDF_PYTHON_ENV_PATH and CMAKE_BIN for an IDF installed elsewhere.
+ESP_IDF_TAG         ?= v6.1.1
+ESP_IDF_ROOT        ?= $(HOME)/TOOLS/esp/$(ESP_IDF_TAG)
+IDF_PATH            ?= $(ESP_IDF_ROOT)/esp-idf
+IDF_TOOLS_PATH      ?= $(ESP_IDF_ROOT)/tools
+# The Python env install.sh made in IDF_TOOLS_PATH (idf6.1_py3.<n>_env: named after the host's Python).
+IDF_PYTHON_ENV_PATH ?= $(firstword $(wildcard $(IDF_TOOLS_PATH)/python_env/idf*_env) $(IDF_TOOLS_PATH)/python_env/idf6.1_py3.14_env)
+# CMake, put first on PATH (a stray ~/.local/bin/cmake shim broke idf.py): IDF 6.1's install.sh installs none by
+# default (`idf_tools.py install cmake` does, into IDF_TOOLS_PATH); else the one an IDF 5.5 install left in ~/.espressif.
+CMAKE_BIN           ?= $(firstword $(wildcard $(IDF_TOOLS_PATH)/tools/cmake/*/bin) $(wildcard $(HOME)/.espressif/tools/cmake/*/bin))
 
 # Submodules needed by the esp32 and unix ports and by the frozen manifests.
 MP_SUBMODULES := lib/micropython-lib lib/berkeley-db-1.xx lib/tinyusb lib/mbedtls lib/axtls lib/libffi lib/lwip
@@ -73,8 +83,8 @@ UNIX_MPY  := $(MPDIR)/ports/unix/build-standard/micropython
 # Shell fragment that activates ESP-IDF for the esp32 targets. idf.py runs ninja with one job per core and has
 # no option for fewer, so tools/ninja-jobs/ninja (first on PATH) passes -j $(JOBS) to the real one.
 define IDF_ENV
-export IDF_PATH=$(IDF_PATH); export IDF_PYTHON_ENV_PATH=$(IDF_PYTHON_ENV_PATH); \
-. $(IDF_PATH)/export.sh >/dev/null 2>&1 && export PATH=$(CMAKE_BIN):$$PATH || { echo "ESP-IDF export failed (run: IDF_PYTHON_ENV_PATH=$(IDF_PYTHON_ENV_PATH) $(IDF_PATH)/install.sh esp32c3,esp32s3)"; exit 1; }; \
+export IDF_PATH=$(IDF_PATH) IDF_TOOLS_PATH=$(IDF_TOOLS_PATH) IDF_PYTHON_ENV_PATH=$(IDF_PYTHON_ENV_PATH); \
+. $(IDF_PATH)/export.sh >/dev/null 2>&1 && export PATH=$(if $(CMAKE_BIN),$(CMAKE_BIN):)$$PATH || { echo "ESP-IDF export failed (IDF_PATH=$(IDF_PATH), IDF_TOOLS_PATH=$(IDF_TOOLS_PATH): README.md, \"ESP-IDF\", says how to install it)"; exit 1; }; \
 export NINJA_JOBS=$(JOBS) PATH=$(ROOT)/tools/ninja-jobs:$$PATH
 endef
 
@@ -91,18 +101,23 @@ setup: pin link-boards mpy-cross
 pin: $(MPDIR)/.spotpear-pinned
 
 # MicroPython alone, without its submodules or the LVGL binding: all the host interpreter (make unix, make test)
-# needs; the unix port fetches its own submodules. MP_CLONE_FLAGS is for CI (a shallow clone of the tag).
+# needs; the unix port fetches its own submodules. MP_CLONE_FLAGS is for CI (a shallow clone of the tag or branch).
 MP_CLONE_FLAGS ?=
+# A tag pin fetches the tag (so that `git describe`, the version the firmware prints, names it); a branch pin fetches
+# the commit itself (GitHub serves any commit of the repository by its SHA), one commit deep in a shallow clone.
+MP_FETCH_REF  = $(if $(MICROPYTHON_TAG),tag $(MICROPYTHON_TAG),$(MICROPYTHON_SHA))
+# HEAD is the pinned commit, and exactly at the tag when there is one.
+MP_PIN_CHECK  = test "$$(git rev-parse HEAD)" = "$(MICROPYTHON_SHA)" $(if $(MICROPYTHON_TAG),&& test "$$(git describe --tags --exact-match)" = "$(MICROPYTHON_TAG)")
 pin-micropython: $(MPDIR)/.spotpear-pinned-mp
 
 $(MPDIR)/.spotpear-pinned-mp:
 	set -e
 	if [ ! -d $(MPDIR)/.git ]; then git clone $(MP_CLONE_FLAGS) $(MICROPYTHON_REPO) $(MPDIR); fi
 	cd $(MPDIR)
-	git rev-parse -q --verify $(MICROPYTHON_SHA)^{commit} >/dev/null || git fetch -q origin tag $(MICROPYTHON_TAG)
+	depth=; [ "$$(git rev-parse --is-shallow-repository)" = true ] && depth="--depth 1"
+	git rev-parse -q --verify $(MICROPYTHON_SHA)^{commit} >/dev/null || git fetch -q $$depth origin $(MP_FETCH_REF)
 	git checkout -q $(MICROPYTHON_SHA)
-	test "$$(git rev-parse HEAD)" = "$(MICROPYTHON_SHA)"
-	test "$$(git describe --tags --exact-match)" = "$(MICROPYTHON_TAG)"
+	$(MP_PIN_CHECK)
 	echo "$(MICROPYTHON_SHA)" > $@
 
 $(MPDIR)/.spotpear-pinned: $(MPDIR)/.spotpear-pinned-mp
@@ -112,8 +127,7 @@ $(MPDIR)/.spotpear-pinned: $(MPDIR)/.spotpear-pinned-mp
 	if [ ! -d $(LVB)/.git ]; then mkdir -p user_modules; git clone $(LV_BINDING_REPO) $(LVB); fi
 	(cd $(LVB) && { git rev-parse -q --verify $(LV_BINDING_SHA)^{commit} >/dev/null || git fetch -q origin; } \
 	  && git checkout -q $(LV_BINDING_SHA) && git submodule update --init lvgl pycparser)
-	test "$$(git rev-parse HEAD)" = "$(MICROPYTHON_SHA)"
-	test "$$(git describe --tags --exact-match)" = "$(MICROPYTHON_TAG)"
+	$(MP_PIN_CHECK)
 	test "$$(git -C $(LVB) rev-parse HEAD)" = "$(LV_BINDING_SHA)"
 	echo "$(MICROPYTHON_SHA) $(LV_BINDING_SHA)" > $@
 
@@ -233,7 +247,8 @@ check-api:
 # The C3 is RISC-V (rv32imc), the S3 boards Xtensa (xtensawin).
 NATIVE_BUILD     := $(REPO)/openblocks/packages/spotpear-native-build
 NODE             ?= node
-ESP_GCC_VERSION  ?= esp-14.2.0_20241119
+# The ESP-IDF's GCC (IDF 6.1.1: esp-15.2.0), in IDF_TOOLS_PATH.
+ESP_GCC_VERSION  ?= esp-15.2.0_20251204
 # clang.wasm's resource headers per back end (tools/makecode-import/clang-wasm/build.sh <dir> <jobs> riscv|xtensa)
 # and the compiler-rt builtins per arch (scripts/make-builtins.ts), from the machine that builds the toolchain.
 CLANG_HEADERS_riscv  ?= $(HOME)/.cache/spotpear/clang-wasm-riscv/out/clang-resource-headers
@@ -255,7 +270,7 @@ headers-%: pxt-headers
 	clang_headers=$(CLANG_HEADERS_riscv); [ $$backend = xtensa ] && clang_headers=$(CLANG_HEADERS_xtensa)
 	cd $(NATIVE_BUILD)
 	TMPDIR=$$tmp $(NODE) --no-warnings --experimental-strip-types scripts/make-esp.ts --arch $$arch --tree $(MPDIR) \
-	  --gcc $(HOME)/.espressif/tools/$$toolchain/$(ESP_GCC_VERSION)/$$toolchain --clang-headers $$clang_headers \
+	  --gcc $(IDF_TOOLS_PATH)/tools/$$toolchain/$(ESP_GCC_VERSION)/$$toolchain --clang-headers $$clang_headers \
 	  --lib $(BUILTINS_DIR)/libclang_rt.builtins-$$arch.a \
 	  --name "SpotPear $$label firmware (SpotPear ESP ABI $(ESP_ABI))" --table $(ESP_TABLE) \
 	  --codal $(ROOT)/cmodules/spotpear_codal --pxt $(TOOLS)/pxt-headers --spotpear $(REPO)/tools/makecode-import/cpp \
