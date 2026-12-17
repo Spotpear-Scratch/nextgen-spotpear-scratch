@@ -39,9 +39,10 @@ MICROPYTHON_REPO    ?= https://github.com/micropython/micropython.git
 MICROPYTHON_TAG     ?=
 MICROPYTHON_BRANCH  ?= master
 MICROPYTHON_SHA     ?= 483a622c44df09ef52c32381fddf0a32d605b9fd
-# The LVGL binding, LVGL 9.3.0 (the same commit lv_micropython 1.24.1 carried as a submodule)
+# The LVGL binding's master (2026-09-06), still LVGL 9.3.0: the same machine code as f33add0, the commit lv_micropython
+# 1.24.1 carried (README.md, "Pinned versions")
 LV_BINDING_REPO     ?= https://github.com/lvgl/lv_binding_micropython.git
-LV_BINDING_SHA      ?= f33add088fb69b41fd01f0a9e5f3424005bf04f2
+LV_BINDING_SHA      ?= 032dda4b7e8419702a4b9c4c8748a4d85d51be61
 # ESP-IDF 6.1.1 with Espressif's GCC esp-15.2.0. Each IDF version lives in a folder of its own with its own tools:
 # ESP_IDF_ROOT/esp-idf (the clone) and ESP_IDF_ROOT/tools (IDF_TOOLS_PATH: the compilers and the Python env),
 # so its install.sh never touches another version's ~/.espressif (README.md, "ESP-IDF"). Override IDF_PATH,
