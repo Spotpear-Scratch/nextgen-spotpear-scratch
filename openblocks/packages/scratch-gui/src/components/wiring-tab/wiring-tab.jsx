@@ -467,6 +467,9 @@ const WiringTab = props => {
                     {toast ? (
                         <div
                             className={classNames(styles.toast, styles[`toast-${toast.level}`])}
+                            data-testid="wiring-toast"
+                            data-level={toast.level}
+                            data-code={toast.code || null}
                             role="alert"
                         >
                             <div className={styles.toastText}>
