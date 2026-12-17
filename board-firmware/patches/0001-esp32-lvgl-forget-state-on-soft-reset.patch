@@ -1,8 +1,11 @@
+LVGL state on a soft reset (MicroPython 1.24.1 set: 0001). LVGL allocates on the MicroPython heap, so
+ports/esp32/main.c forgets its globals before gc_sweep_all() instead of keeping pointers into the swept heap.
+
 diff --git a/ports/esp32/main.c b/ports/esp32/main.c
-index 18ef9d735..4f5c30e24 100644
+index 697f4ef..56ac5ed 100644
 --- a/ports/esp32/main.c
 +++ b/ports/esp32/main.c
-@@ -46,6 +46,14 @@
+@@ -47,6 +47,14 @@
  #include "py/nlr.h"
  #include "py/compile.h"
  #include "py/runtime.h"
@@ -17,8 +20,8 @@ index 18ef9d735..4f5c30e24 100644
  #include "py/persistentcode.h"
  #include "py/repl.h"
  #include "py/gc.h"
-@@ -183,6 +191,19 @@ soft_reset_exit:
-     mp_thread_deinit();
+@@ -213,6 +221,19 @@ soft_reset_exit:
+     mp_usbd_deinit();
      #endif
  
 +    // SpotPear: LVGL allocates on the MicroPython heap (LV_STDLIB_MICROPYTHON), so its displays,

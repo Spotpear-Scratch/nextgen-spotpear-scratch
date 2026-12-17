@@ -1,0 +1,7 @@
+#!/bin/sh
+# idf.py runs ninja with one job per core and has no option for fewer. board-firmware/Makefile puts this
+# directory first on PATH and sets NINJA_JOBS; this runs the real ninja (the next one on PATH) with -j $NINJA_JOBS.
+here=$(cd "$(dirname "$0")" && pwd)
+PATH=$(printf '%s\n' "$PATH" | tr ':' '\n' | grep -vxF "$here" | paste -sd: -)
+export PATH
+exec ninja ${NINJA_JOBS:+-j "$NINJA_JOBS"} "$@"

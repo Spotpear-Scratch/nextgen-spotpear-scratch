@@ -1,9 +1,11 @@
-# SpotPear board firmware (WS7): lv_micropython overlay for the C3 MiniTV and the S3 AMOLED board.
+# SpotPear board firmware (WS7): upstream MicroPython + the LVGL binding (a user C module) for the C3 MiniTV,
+# the S3 AMOLED and the S3 LCD BOX.
 #
-# Everything is pinned. The work tree lives outside this directory (.tools/lv_micropython at the repository root,
-# ignored by git) and the board directories in ./boards are symlinked into ports/esp32/boards.
+# Everything is pinned. The work tree lives outside this directory (.tools/micropython at the repository root,
+# ignored by git; the binding is cloned into its user_modules/lv_binding_micropython) and the board directories
+# in ./boards are symlinked into ports/esp32/boards.
 #
-#   make setup                     clone + pin lv_micropython, init submodules, build mpy-cross
+#   make setup                     clone + pin MicroPython and the LVGL binding, apply patches/, build mpy-cross
 #   make unix                      host interpreter used by `make test`
 #   make test                      MicroPython test set in ./tests (+ upstream tests/basics)
 #   make api-SPOTPEARC3            regenerate boards/<BOARD>/api.json + modules/spotpear_api.py (tools/gen_api.py)
@@ -24,28 +26,32 @@ SHELL := /bin/bash
 ROOT  := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 REPO  := $(abspath $(ROOT)/..)
 TOOLS := $(REPO)/.tools
-LVMP  := $(TOOLS)/lv_micropython
+MPDIR := $(TOOLS)/micropython
+LVB   := $(MPDIR)/user_modules/lv_binding_micropython
 
 # ---- pins -----------------------------------------------------------------------------------
-LV_MICROPYTHON_REPO ?= https://github.com/lvgl/lv_micropython.git
 # (Comments on lines of their own: make keeps the spaces before a trailing comment in the value.)
-# MicroPython v1.24.1 + LVGL binding
-LV_MICROPYTHON_SHA  ?= acfeb7b7ead9eedc636d2d82c8a8d9908ea5ffac
-# user_modules/lv_binding_micropython, LVGL 9.3.0
+MICROPYTHON_REPO    ?= https://github.com/micropython/micropython.git
+# MicroPython v1.29.0
+MICROPYTHON_TAG     ?= v1.29.0
+MICROPYTHON_SHA     ?= 0fd6c573ea815774668bbb16b8e197c8822368b2
+# The LVGL binding, LVGL 9.3.0 (the same commit lv_micropython 1.24.1 carried as a submodule)
+LV_BINDING_REPO     ?= https://github.com/lvgl/lv_binding_micropython.git
 LV_BINDING_SHA      ?= f33add088fb69b41fd01f0a9e5f3424005bf04f2
-ESP_IDF_TAG         ?= v5.2.2
-IDF_PATH            ?= $(abspath $(REPO)/../Web-Polyfill-Serial/upLGVL/esp-idf)
-IDF_PYTHON_ENV_PATH ?= $(HOME)/.espressif/python_env/idf5.2_py3.13_env
+# MicroPython 1.29 supports ESP-IDF 5.3 to 5.5.4 (5.5.2 recommended); we build with 5.5.1.
+ESP_IDF_TAG         ?= v5.5.1
+IDF_PATH            ?= $(HOME)/TOOLS/esp/v5.5.1/esp-idf
+IDF_PYTHON_ENV_PATH ?= $(HOME)/.espressif/python_env/idf5.5_py3.13_env
 # CMake from the ESP-IDF tools install; put first on PATH (a stray ~/.local/bin/cmake shim broke idf.py).
 CMAKE_BIN           ?= $(HOME)/.espressif/tools/cmake/3.30.2/bin
 
 # Submodules needed by the esp32 and unix ports and by the frozen manifests.
-LVMP_SUBMODULES := user_modules/lv_binding_micropython lib/micropython-lib lib/berkeley-db-1.xx \
-                   lib/tinyusb lib/mbedtls lib/axtls lib/libffi lib/lwip
+MP_SUBMODULES := lib/micropython-lib lib/berkeley-db-1.xx lib/tinyusb lib/mbedtls lib/axtls lib/libffi lib/lwip
 
 # GCC 15+ promotes -Wunterminated-string-initialization to an error under MicroPython's -Werror.
 HOST_CFLAGS_EXTRA ?= -Wno-unterminated-string-initialization
-JOBS ?= $(shell nproc 2>/dev/null || echo 4)
+# Other heavy builds share this machine: at most 6 compile jobs unless JOBS says otherwise.
+JOBS ?= $(shell n=$$(nproc 2>/dev/null || echo 4); [ $$n -gt 6 ] && n=6; echo $$n)
 PORT ?= /dev/ttyACM0
 
 # Version string baked into MICROPY_HW_BOARD_NAME ("... (version <sha>)"); the GUI compares it with
@@ -60,13 +66,15 @@ STAGE_SUBDIR_SPOTPEARS3AMOLED143 := spotpear-s3-amoled-143
 STAGE_SUBDIR_SPOTPEARS3LCD128BOX := spotpear-s3-lcd-128-box
 
 BOARDS := $(notdir $(wildcard $(ROOT)/boards/*))
-MPY_CROSS := $(LVMP)/mpy-cross/build/mpy-cross
-UNIX_MPY  := $(LVMP)/ports/unix/build-standard/micropython
+MPY_CROSS := $(MPDIR)/mpy-cross/build/mpy-cross
+UNIX_MPY  := $(MPDIR)/ports/unix/build-standard/micropython
 
-# Shell fragment that activates ESP-IDF for the esp32 targets.
+# Shell fragment that activates ESP-IDF for the esp32 targets. idf.py runs ninja with one job per core and has
+# no option for fewer, so tools/ninja-jobs/ninja (first on PATH) passes -j $(JOBS) to the real one.
 define IDF_ENV
 export IDF_PATH=$(IDF_PATH); export IDF_PYTHON_ENV_PATH=$(IDF_PYTHON_ENV_PATH); \
-. $(IDF_PATH)/export.sh >/dev/null 2>&1 && export PATH=$(CMAKE_BIN):$$PATH || { echo "ESP-IDF export failed (run: IDF_PYTHON_ENV_PATH=$(IDF_PYTHON_ENV_PATH) $(IDF_PATH)/install.sh esp32c3,esp32s3)"; exit 1; }
+. $(IDF_PATH)/export.sh >/dev/null 2>&1 && export PATH=$(CMAKE_BIN):$$PATH || { echo "ESP-IDF export failed (run: IDF_PYTHON_ENV_PATH=$(IDF_PYTHON_ENV_PATH) $(IDF_PATH)/install.sh esp32c3,esp32s3)"; exit 1; }; \
+export NINJA_JOBS=$(JOBS) PATH=$(ROOT)/tools/ninja-jobs:$$PATH
 endef
 
 # Note: the build-%/deploy-%/stage-% pattern rules must NOT be listed in .PHONY (make skips the
@@ -74,51 +82,57 @@ endef
 .PHONY: stage-microbit release-microbit help setup pin check-idf link-boards mpy-cross unix api check-api test test-tools test-basics clean mrproper
 
 help:
-	@sed -n '2,17p' $(ROOT)/Makefile
+	@sed -n '1,19p' $(ROOT)/Makefile
 
 # ---- work tree -------------------------------------------------------------------------------
 setup: pin link-boards mpy-cross
 
-pin: $(LVMP)/.spotpear-pinned
+pin: $(MPDIR)/.spotpear-pinned
 
-$(LVMP)/.spotpear-pinned:
+$(MPDIR)/.spotpear-pinned:
 	set -e
-	if [ ! -d $(LVMP)/.git ]; then git clone $(LV_MICROPYTHON_REPO) $(LVMP); fi
-	cd $(LVMP)
-	git fetch -q origin || true
-	git checkout -q $(LV_MICROPYTHON_SHA)
-	git submodule update --init $(LVMP_SUBMODULES)
-	(cd user_modules/lv_binding_micropython && git checkout -q $(LV_BINDING_SHA) && git submodule update --init lvgl pycparser)
-	test "$$(git rev-parse HEAD)" = "$(LV_MICROPYTHON_SHA)"
-	test "$$(git -C user_modules/lv_binding_micropython rev-parse HEAD)" = "$(LV_BINDING_SHA)"
-	echo "$(LV_MICROPYTHON_SHA) $(LV_BINDING_SHA)" > $@
+	if [ ! -d $(MPDIR)/.git ]; then git clone $(MICROPYTHON_REPO) $(MPDIR); fi
+	cd $(MPDIR)
+	git rev-parse -q --verify $(MICROPYTHON_SHA)^{commit} >/dev/null || git fetch -q origin tag $(MICROPYTHON_TAG)
+	git checkout -q $(MICROPYTHON_SHA)
+	git submodule update --init $(MP_SUBMODULES)
+	if [ ! -d $(LVB)/.git ]; then mkdir -p user_modules; git clone $(LV_BINDING_REPO) $(LVB); fi
+	(cd $(LVB) && { git rev-parse -q --verify $(LV_BINDING_SHA)^{commit} >/dev/null || git fetch -q origin; } \
+	  && git checkout -q $(LV_BINDING_SHA) && git submodule update --init lvgl pycparser)
+	test "$$(git rev-parse HEAD)" = "$(MICROPYTHON_SHA)"
+	test "$$(git describe --tags --exact-match)" = "$(MICROPYTHON_TAG)"
+	test "$$(git -C $(LVB) rev-parse HEAD)" = "$(LV_BINDING_SHA)"
+	echo "$(MICROPYTHON_SHA) $(LV_BINDING_SHA)" > $@
 
 check-idf:
 	@tag=$$(git -C $(IDF_PATH) describe --tags --exact-match 2>/dev/null || echo none); \
 	if [ "$$tag" != "$(ESP_IDF_TAG)" ]; then echo "IDF_PATH=$(IDF_PATH) is at '$$tag', expected $(ESP_IDF_TAG)"; exit 1; fi
 
-# ---- patches to the pinned tree (board-firmware/patches/*.patch, applied once, idempotent) -------
-PATCHES := $(wildcard $(ROOT)/patches/*.patch)
+# ---- patches to the pinned trees, applied once, idempotent -----------------------------------------
+# patches/*.patch apply to the MicroPython tree, patches/lv_binding/*.patch to the LVGL binding. Each patch is
+# skipped when `git apply --check -R` says it is already in. README.md "Patches" says why each one exists.
+PATCHES    := $(sort $(wildcard $(ROOT)/patches/*.patch))
+LV_PATCHES := $(sort $(wildcard $(ROOT)/patches/lv_binding/*.patch))
 
-patch: pin $(LVMP)/.spotpear-patched
+patch: pin $(MPDIR)/.spotpear-patched
 
-$(LVMP)/.spotpear-patched: $(PATCHES)
+$(MPDIR)/.spotpear-patched: $(PATCHES) $(LV_PATCHES)
 	set -e
-	cd $(LVMP)
-	for p in $(PATCHES); do git apply --check -R $$p >/dev/null 2>&1 || git apply $$p; done
-	echo "$(PATCHES)" > $@
+	for p in $(PATCHES); do git -C $(MPDIR) apply --check -R $$p >/dev/null 2>&1 || git -C $(MPDIR) apply $$p; done
+	for p in $(LV_PATCHES); do git -C $(LVB) apply --check -R $$p >/dev/null 2>&1 || git -C $(LVB) apply $$p; done
+	echo "$(notdir $(PATCHES)) $(notdir $(LV_PATCHES))" > $@
 
 link-boards: pin patch
-	@for b in $(BOARDS); do ln -sfn $(ROOT)/boards/$$b $(LVMP)/ports/esp32/boards/$$b; done
+	@for b in $(BOARDS); do ln -sfn $(ROOT)/boards/$$b $(MPDIR)/ports/esp32/boards/$$b; done
 
 mpy-cross: $(MPY_CROSS)
 $(MPY_CROSS): pin
-	$(MAKE) -C $(LVMP)/mpy-cross -j$(JOBS) CFLAGS_EXTRA="$(HOST_CFLAGS_EXTRA)"
+	$(MAKE) -C $(MPDIR)/mpy-cross -j$(JOBS) CFLAGS_EXTRA="$(HOST_CFLAGS_EXTRA)"
 
 unix: $(UNIX_MPY)
 $(UNIX_MPY): pin
-	$(MAKE) -C $(LVMP)/ports/unix submodules
-	$(MAKE) -C $(LVMP)/ports/unix -j$(JOBS) CFLAGS_EXTRA="$(HOST_CFLAGS_EXTRA)"
+	$(MAKE) -C $(MPDIR)/ports/unix submodules
+	$(MAKE) -C $(MPDIR)/ports/unix -j$(JOBS) CFLAGS_EXTRA="$(HOST_CFLAGS_EXTRA)"
 
 # ---- boards ----------------------------------------------------------------------------------
 # Version header (untracked) consumed by mpconfigboard.h; only rewritten when it changes so ninja
@@ -129,21 +143,21 @@ version-%:
 	if [ ! -f $$f ] || [ "$$(cat $$f)" != "$$new" ]; then echo "$$new" > $$f; echo "version $(VERSION) -> $$f"; fi
 
 submodules-%: check-idf link-boards
-	$(IDF_ENV); $(MAKE) -C $(LVMP)/ports/esp32 BOARD=$* submodules
+	$(IDF_ENV); $(MAKE) -C $(MPDIR)/ports/esp32 BOARD=$* submodules
 
 build-%: check-idf link-boards mpy-cross version-% api-%
-	$(IDF_ENV); $(MAKE) -C $(LVMP)/ports/esp32 BOARD=$* PORT=$(PORT)
+	$(IDF_ENV); $(MAKE) -C $(MPDIR)/ports/esp32 BOARD=$* PORT=$(PORT)
 
 deploy-%: check-idf link-boards
-	$(IDF_ENV); $(MAKE) -C $(LVMP)/ports/esp32 BOARD=$* PORT=$(PORT) deploy
+	$(IDF_ENV); $(MAKE) -C $(MPDIR)/ports/esp32 BOARD=$* PORT=$(PORT) deploy
 	@$(MAKE) --no-print-directory serial-ready
 
 monitor-%: check-idf link-boards
-	$(IDF_ENV); $(MAKE) -C $(LVMP)/ports/esp32 BOARD=$* PORT=$(PORT) monitor
+	$(IDF_ENV); $(MAKE) -C $(MPDIR)/ports/esp32 BOARD=$* PORT=$(PORT) monitor
 	@$(MAKE) --no-print-directory serial-ready
 
 erase-%: check-idf link-boards
-	$(IDF_ENV); $(MAKE) -C $(LVMP)/ports/esp32 BOARD=$* PORT=$(PORT) erase
+	$(IDF_ENV); $(MAKE) -C $(MPDIR)/ports/esp32 BOARD=$* PORT=$(PORT) erase
 	@$(MAKE) --no-print-directory serial-ready
 
 # esptool (and anything else built on pyserial) leaves the tty with VMIN = 0, where a read with no
@@ -183,7 +197,7 @@ check-api:
 # unless the build products exist (i.e. the build succeeded); never deletes files: images of another
 # version already staged are moved to $(ROOT)/.staged/<BOARD>/previous-<version>/ (git-ignored).
 stage-%: api-%
-	@b=$(LVMP)/ports/esp32/build-$*; \
+	@b=$(MPDIR)/ports/esp32/build-$*; \
 	for f in $$b/bootloader/bootloader.bin $$b/partition_table/partition-table.bin $$b/micropython.bin $$b/flasher_args.json; do \
 	  [ -f $$f ] || { echo "missing $$f: run make build-$* first"; exit 1; }; done; \
 	sub=$(STAGE_SUBDIR_$*); [ -n "$$sub" ] || { echo "no STAGE_SUBDIR for $*"; exit 1; }; \
@@ -200,7 +214,7 @@ stage-%: api-%
 # `make release-<BOARD>` checks the staged files against the manifest and publishes them, with SHA256SUMS and the
 # licences of what the images contain, as release `firmware.release`; DRY_RUN=1 only checks and prints.
 FIRMWARE_REPO ?= Spotpear-Scratch/nextgen-spotpear-scratch
-LICENSES      := MicroPython=$(LVMP)/LICENSE LVGL=$(LVMP)/user_modules/lv_binding_micropython/lvgl/LICENCE.txt \
+LICENSES      := MicroPython=$(MPDIR)/LICENSE LVGL=$(MPDIR)/user_modules/lv_binding_micropython/lvgl/LICENCE.txt \
                  ESP-IDF=$(IDF_PATH)/LICENSE
 # ---- the BBC micro:bit: the official MicroPython builds, not built here (docs/design-microbit.md) -----
 # `make stage-microbit` downloads the files microbit/sources.json names, checks them against its sha256, makes
@@ -235,14 +249,14 @@ test-tools:
 
 # Upstream sanity check of the host binary (same tree, same toolchain).
 test-basics: unix
-	cd $(LVMP)/tests && MICROPY_MICROPYTHON=$(UNIX_MPY) PYTHONWARNINGS=ignore python3 ./run-tests.py -d basics
+	cd $(MPDIR)/tests && MICROPY_MICROPYTHON=$(UNIX_MPY) PYTHONWARNINGS=ignore python3 ./run-tests.py -d basics
 
 # ---- cleaning --------------------------------------------------------------------------------
 clean:
-	-for b in $(BOARDS); do rm -rf $(LVMP)/ports/esp32/build-$$b; done
-	-rm -rf $(LVMP)/ports/unix/build-standard $(LVMP)/mpy-cross/build
+	-for b in $(BOARDS); do rm -rf $(MPDIR)/ports/esp32/build-$$b; done
+	-rm -rf $(MPDIR)/ports/unix/build-standard $(MPDIR)/mpy-cross/build
 	-rm -f $(ROOT)/boards/*/spotpear_version.h $(ROOT)/boards/*/api.json $(ROOT)/boards/*/modules/spotpear_api.py
 	-find $(ROOT)/tests -name '*.out' -delete
 
 mrproper: clean
-	rm -rf $(LVMP)
+	rm -rf $(MPDIR)
