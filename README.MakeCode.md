@@ -340,8 +340,8 @@ For existing MakeCode C++, which cannot be translated to Python automatically.
 | Board | Chip | Main route | C++ route |
 |---|---|---|---|
 | micro:bit V2 | nRF52833, Cortex-M4F | yes, with our firmware (`.mpy` loading on) | yes, with our firmware plus exported symbols |
-| ESP32-C3 boards | RISC-V | yes (tested on v1.24.1, section 6.3); imported drivers per section 5.9 | native C modules work (tested, section 6.3); for MakeCode C++ there is no CODAL, so it needs its own function table |
-| ESP32-S3 boards, AI Dog | Xtensa | yes (`mpy-cross` supports `xtensawin`) | no CODAL, as for the C3; plain C native modules build in the browser with the Xtensa clang.wasm (Espressif's LLVM, section 6.3) |
+| ESP32-C3 boards | RISC-V | yes (tested on v1.24.1, section 6.3); imported drivers per section 5.9 | yes, with our 1.29 firmware's CODAL-shaped runtime and function table (SpotPear ESP ABI 1, section 5.10) |
+| ESP32-S3 boards, AI Dog | Xtensa | yes (`mpy-cross` supports `xtensawin`) | yes, as for the C3 (section 5.10), with the Xtensa clang.wasm (Espressif's LLVM) |
 | micro:bit V1 | nRF51822 | no (`.mpy` loading off, almost no flash) | no |
 
 ### 5.5 Limits
@@ -442,7 +442,8 @@ its own and lists the blocks that do not work there:
 the same module name as `driver`, because the blocks import that module.
 
 - **Upload and capabilities.** The editor uploads the target's driver as `/lib/<module>.py` on
-  that board. The native modules (C++) go only with the micro:bit driver. The blocks a target
+  that board. The native modules (C++) go with the micro:bit driver, and with an ESP32 board's
+  driver when they were built for that board (section 5.10). The blocks a target
   lists show ✗ on that board, with "Not on this board: <why>". The import report has a section
   on the ESP32 boards that lists these blocks.
 - **Pins.** A pin menu of an imported block (`DigitalPin`, `AnalogPin`, `AnalogInPin`) is a
@@ -475,7 +476,9 @@ the same module name as `driver`, because the blocks import that module.
   - the accelerometer, compass, microphone and touch logo;
   - a button's live state (`is_pressed`);
   - melodies and sound effects;
-  - the extension's C++, which "needs the ESP32 runtime for MakeCode C++, not available yet".
+  - the extension's C++, unless its native modules were built for the board: it "needs this
+    board's native module, built when the extension is imported while the board runs a SpotPear
+    firmware with the ESP32 runtime for MakeCode C++ (SpotPear ESP ABI)" (section 5.10).
   
   The S3 AMOLED has no header pins (`PIN_MAP` is empty), and the S3 BOX has no I2C on its
   header, so pin and I2C blocks raise there when they run.
@@ -483,6 +486,75 @@ the same module name as `driver`, because the blocks import that module.
   377 drafts have blocks that work on the ESP32 boards (4,658 of 7,500 blocks), and 100 have
   nothing left out there. On the micro:bit, the numbers are 526 and 317. Blocks are left out
   mostly because of fixed micro:bit pins (1,542 blocks) or the extension's C++ (1,078).
+
+### 5.10 MakeCode C++ on the ESP32 boards (SpotPear ESP ABI 1)
+
+There is no CODAL on the ESP32 boards, so our MicroPython 1.29 firmware for them carries a
+CODAL-shaped runtime: `board-firmware/cmodules/spotpear_codal`. An extension's C++ is compiled
+against our headers, which have CODAL's and MakeCode's class and method names, and the module calls
+the firmware through a function table, as on the micro:bit (section 6.3, "SpotPear micro:bit
+firmware"). Modules are built per board, so the layouts need not match the real CODAL.
+
+- **The runtime** (C and C++, built into the firmware):
+  - `uBit` with `uBit.io.P0`..`P20`: `MicroBitPin` with `get/setDigitalValue`,
+    `get/setAnalogValue`, `setAnalogPeriodUs`, `getPulseUs`, `setPull`, events and
+    `setServoValue`.
+  - `system_timer_current_time(_us)`, `fiber_sleep`, `sleep_us`, `uBit.sleep`.
+  - `uBit.i2c` (`read`/`write`, `readRegister`/`writeRegister`) over `spotpear_engines` I2C #1.
+  - `uBit.serial` over the console.
+  - `MessageBus`, `registerWithDal` and `create_fiber` (events run on MicroPython's scheduler).
+  - The pxt helpers of the micro:bit (section 6.3): `Action`, `String`, `Buffer`, numbers.
+  - Pins: the micro:bit's `Pn` is the board pin `spotpear.PIN_MAP[n]`. A pin missing from the
+    map raises "the micro:bit's pin Pn: not on this board". The GPIO is looked up once per pin
+    and kept until a soft reset, so a change to `PIN_MAP` after that pin is first used takes
+    effect only after a soft reset.
+- **The table:** `cmodules/spotpear_codal/function-table.txt` has 190 entries in ABI 1:
+  - the runtime's functions and objects;
+  - the libc, libm and libstdc++ functions the surveyed extensions call (`strtok`, `sinf`,
+    `operator new`...).
+
+  It is append-only, like the micro:bit's. Adding entries keeps ABI 1. Removing or reordering
+  entries means a new ABI.
+- **Marking the firmware:** `os.uname().machine` ends in `(SpotPear ESP ABI 1)`, e.g.
+  `Spotpear C3-1.44 MiniTV (version c65a092c3f) with ESP32C3 (SpotPear ESP ABI 1)`. The
+  micro:bit's `/SpotPear ABI (\d+)/` does not match it. `import spotpear_abi` gives `ABI`,
+  `COUNT` (the table's length) and `ARCH`.
+- **The loader:** patch 0007 (`board-firmware/patches/mp-1.29`) adds two relocation ops to
+  1.29's `persistentcode.c`:
+  - op 125 states the ABI, and the loader raises `ImportError` when it is not the firmware's;
+  - op 126 adds a table entry's address to a word of the text or rodata. An entry the firmware
+    lacks raises `ImportError` asking to update the firmware.
+- **The toolchain** (`@spotpear/native-build`, `buildNativeModule` with an ESP firmware
+  description):
+  - clang.wasm with the RISC-V back end for the C3 and Espressif's Xtensa back end for the S3
+    boards, with `-fpic`;
+  - `linkMpyV6` in table mode. Calls to the firmware go through the table: RISC-V through a
+    stub per symbol, Xtensa through its literals. Globals are reached through the GOT.
+    - On RISC-V, `.data`, `.bss` and `.init_array` go into the text, so static variables and
+      static constructors work.
+    - On Xtensa, `.data` and `.init_array` go with the rodata, and `.bss` is a block of its
+      own.
+  - `scripts/make-esp.ts --table` makes the header bundle (`spotpear-esp32c3-abi1` and
+    `spotpear-esp32s3-abi1`, 363 files, about 770 KB as `.tar.gz`) and the firmware
+    description.
+- **In the editor:**
+  - When an ESP32 board whose banner states a SpotPear ESP ABI is selected or was last seen, the
+    import builds the extension's modules for that board, with its chip's clang.wasm. The
+    modules go with the pack's driver for that board (`natives` entries with `board` and
+    `arch`), and its blocks that reach them are no longer marked as not on that board. The
+    driver imports a module by name, and a module that was not built for the board raises a
+    clear error.
+  - The upload refuses modules whose ABI the connected board does not state.
+  - Otherwise the import report says why nothing was built: the board has an older firmware,
+    or it has not been connected yet.
+- **Not covered:**
+  - BLE, the nRF52 registers and `NRF52SPI`.
+  - MakeCode's `pins::spi*` functions and `BitmapFont`.
+  - `long double` (`sinl`, `__multf3`).
+  - newlib's stdio (`fputs`, `vfprintf`).
+  - MakeCode's arrays (`RefCollection`).
+
+  Section 6.3 has the numbers.
 
 ## 6. Proof of concept
 
@@ -951,6 +1023,74 @@ now and on later builds):
   `ValueError` raised from C, and two functions taken from a static library. `fibonacci(20)`
   20 times: 1.46 ms with clang, 1.51 ms with GCC.
 
+2026-12-17, **MakeCode C++ on the ESP32 boards** (SpotPear ESP ABI 1, section 5.10):
+
+- **Coverage** (`scripts/coverage.ts`, 192 surveyed extensions with C or C++, clang.wasm, the
+  same numbers for the C3 and the S3). Before, none: the ESP32 target always said "needs the
+  ESP32 runtime".
+
+  | | C3 and S3 |
+  |---|---|
+  | Compile | 96 |
+  | Link | 84 |
+  | Expose every `//%` function | 75 |
+  | Functions | 466 |
+
+  The micro:bit links 88. The median module is 4.7 KB on the C3 and 3.3 KB on the S3.
+
+  Why the others do not build:
+  - **Compile errors (96)**, mostly headers we do not have:
+    - `app_error.h` 7, `MicroBitBLEManager.h` 6, `nrf.h` and `nrf_gpio.h` 4 each, other BLE
+      headers about 10;
+    - `TimedInterruptIn`, `StreamRecording`, `mlrunner`, `ZSingleWireSerial`, 2 each.
+
+    Missing APIs: `NRF52SPI` 4, `BitmapFont` 3, `uBit.log`/`DataFormat` 3, `uBit.power` 2, DAL's
+    I2C `start`/`stop` 2, `MiNodeComponent` 3.
+  - **Link errors (7):**
+    - MakeCode's `pins::spi*` and `pins::digitalWritePin` called from C++;
+    - `long double` (`sinl`, `__multf3`);
+    - MakeCode's arrays (`Array_`, `RefCollection`);
+    - `ReceiverIR`;
+    - newlib's stdio (`__getreent`, `fputs`, `vfprintf`).
+  - **No functions (5).**
+- **Sizes:**
+  - **C3:** the application is 2,826,112 bytes, +46,128 over the 1.29 build without the runtime.
+    That leaves 319,616 bytes free in the 3 MB factory partition. The runtime itself is 13.4 KB
+    of code, 3.7 KB of constant data, 44 bytes of data and 1,860 bytes of `.bss`. The rest is
+    what the table keeps from libc, libm and libstdc++.
+  - **S3 LCD BOX:** 2,618,352 bytes (+35,312). The runtime is 10.9 KB of code and 2.3 KB of
+    constant data. It uses 52 bytes of data and 1,860 bytes of `.bss`.
+  - **Heap:** loading the four modules of the test below took 13,952 bytes of the C3's
+    MicroPython heap (160,240 free before) and about 3 KB on the BOX.
+- **Found on the boards and fixed in `linkMpyV6`:**
+  - **Xtensa:** the GOT keyed a literal to a section symbol by the section's name alone, so two
+    objects' `.rodata` shared one entry. The probe's pointer table was then read from the wrong
+    object, and ds18b20 picked "pin P34". The GOT now keys by file and section.
+  - **RISC-V:** an `R_RISCV_PCREL_LO12_S` store kept the immediate's bits instead of the rest
+    of the instruction. sen55's static constructor died on an illegal instruction. The fix
+    keeps `0x01fff07f`, as `mpy_ld.py` does.
+
+  Both fixes have regression tests.
+- **On the C3 MiniTV** (image `c65a092c3f`, `c3-shim8.bin`, sha256 `26a54071e370...cb39fa`,
+  flashed to the factory app partition; left on the board):
+  - The Pybit's `IR.cpp` with no receiver: `ir_code()` returns 0 after its 100 ms wait, and
+    `read_pulse_in(1)` returns -1. P1 and P9 were mapped to IO1 for the test, with a pull-up.
+  - An unmapped P0 raises "the micro:bit's pin P0: not on this board".
+  - **DFRobot ds18b20** with no sensor: 40959. That is the extension's own arithmetic on
+    `0xFFFF`, and the micro:bit gives the same.
+  - **bsiever sen55** on the C3's default I2C (IO6/IO7), no sensor: `nan` and "Read Sensor:
+    Device Status Error"; the product name is empty.
+  - The plain-C `features1` natmod still loads.
+  - After a hard reset the display draws, and IR and sen55 still answer. `spotpear_board.info()`
+    is unchanged. `main.py` and `boot.py` are byte for byte as before.
+- **On the S3 LCD BOX** (image `c65a092c3f`, an earlier 186-entry table, `box-shim1.bin`,
+  sha256 `c33476ea0b18...a6f764`, ota_0):
+  - The same IR, P0 and ds18b20 results as on the C3.
+  - sen55 after `spotpear_engines.enable_i2c(1, 3, 4)`: `nan`, "Device Status Error". The BOX
+    has no default I2C: without that call, `uBit.i2c` raises "I2C #1 is not enabled".
+  - `features1` loads, and the display, the IR and the sound all work.
+  - About 8.05 MB of heap is free.
+
 ### 6.4 Files and how to run them
 
 | File | What it is |
@@ -1048,6 +1188,30 @@ make -C board-firmware pin                     # the firmware's MicroPython tree
 $WORK/venv/bin/python tools/makecode-import/esp/build_natmod.py --arch rv32imc \
     --src .tools/lv_micropython/examples/natmod/features1/features1.c --module features1 \
     --firmware .tools/lv_micropython --out $WORK/natmod-c3 --python $WORK/venv/bin/python
+
+# MakeCode C++ for the ESP32 boards (SpotPear ESP ABI 1, section 5.10): the firmware (board-firmware,
+# MicroPython 1.29) and, per chip, the header bundle and firmware description, then a module and the coverage
+make -C board-firmware pxt-headers               # MakeCode's pxt.h and friends in .tools/pxt-headers
+cd openblocks/packages/spotpear-native-build
+node --experimental-strip-types scripts/make-esp.ts --arch rv32imc --tree ../../../.tools/micropython \
+    --gcc ~/.espressif/tools/riscv32-esp-elf/esp-14.2.0_20241119/riscv32-esp-elf \
+    --clang-headers $WORK/clang-wasm-riscv/out/clang-resource-headers \
+    --lib $WORK/libclang_rt.builtins-rv32imc.a --name "SpotPear ESP32-C3 firmware (SpotPear ESP ABI 1)" \
+    --table ../../../board-firmware/cmodules/spotpear_codal/function-table.txt \
+    --codal ../../../board-firmware/cmodules/spotpear_codal --pxt ../../../.tools/pxt-headers \
+    --spotpear ../../../tools/makecode-import/cpp \
+    --headers $WORK/spotpear-esp32c3-abi1.headers.tar.gz --firmware firmware/spotpear-esp32c3-abi1.json
+    # the S3: --arch xtensawin, xtensa-esp-elf, clang-wasm-xtensa, esp32s3
+node --experimental-strip-types scripts/build-module.ts --clang-wasm $WORK/clang-wasm-riscv/out/clang.wasm \
+    --headers $WORK/spotpear-esp32c3-abi1.headers.tar.gz --firmware firmware/spotpear-esp32c3-abi1.json \
+    --module pybit_infrared --out $WORK/c3-pybit ext/siyeenove_pxt_pybit/IR.cpp
+node --experimental-strip-types scripts/coverage.ts --survey ../../../docs/makecode/makecode-native-extensions.json \
+    --src ext --clang-wasm $WORK/clang-wasm-riscv/out/clang.wasm \
+    --headers $WORK/spotpear-esp32c3-abi1.headers.tar.gz --firmware firmware/spotpear-esp32c3-abi1.json \
+    --out $WORK/coverage-c3.json
+cd -
+# The development server builds for a C3 or S3 with these folders (clang.wasm.gz, the chip's header bundle and a
+# SHA256SUMS listing both): SPOTPEAR_TOOLCHAIN_DIR_RISCV=... SPOTPEAR_TOOLCHAIN_DIR_XTENSA=... npm start
 ```
 
 ## 7. Decisions and open questions
