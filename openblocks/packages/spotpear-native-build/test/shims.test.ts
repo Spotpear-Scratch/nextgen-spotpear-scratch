@@ -66,4 +66,48 @@ describe('the runtime headers for old micro:bit extensions, with clang.wasm', ()
     },
     120_000,
   )
+
+  test.skipIf(ready.length === 0).each(ready.length ? ready : ['every chip'])(
+    "%s: links the firmware's arrays, SPI, data log, storage and stdio, and says how long the table must be",
+    async (chip) => {
+      const firmware = JSON.parse(
+        readFileSync(fileURLToPath(new URL(`../firmware/spotpear-${chip}-abi1.json`, import.meta.url)), 'utf8'),
+      ) as FirmwareInfo
+      const wasm = CHIPS[chip as keyof typeof CHIPS] ?? ''
+      const clang = createWasiClang({
+        wasm: () => Promise.resolve(readFileSync(wasm)),
+        headers: () => Promise.resolve(readFileSync(headersOf(chip))),
+      })
+      const cpp = { 'firmware.cpp': fixtureText('shims/firmware.cpp') }
+      const r = await buildNativeModule({ cpp, module: 'shims', firmware, clang })
+      expect(r.functions.map((f) => f.python).sort()).toEqual([
+        'double_up',
+        'edge',
+        'logged',
+        'spi',
+        'squares',
+        'sum',
+      ])
+      expect(r.skipped).toEqual([])
+      expect(r.externsUsed).toEqual(
+        expect.arrayContaining([
+          'spotpear_pxt_array_from_mp',
+          'spotpear_pxt_array_back',
+          '_ZN6Array_2mkEv',
+          '_ZN3pxt7Segment3setEjPNS_12TValueStructE',
+          '_ZN4pins8spiWriteEi',
+          'spcodal_spi_transfer',
+          'spcodal_file_write',
+          'spcodal_listen',
+          'tanhf',
+          'time',
+        ]),
+      )
+      // Entries past the 190 of the firmware released before them: an older firmware refuses the module.
+      const table = firmware.table ?? []
+      expect(r.tableEntries).toBe(Math.max(...r.externsUsed.map((name) => table.indexOf(name))) + 1)
+      expect(r.tableEntries).toBeGreaterThan(190)
+    },
+    120_000,
+  )
 })
