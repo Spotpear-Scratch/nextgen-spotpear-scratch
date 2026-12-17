@@ -541,7 +541,9 @@
         "gui.packLibrary.makecode.native.partialEsp": "已為這塊板（{chip}，SpotPear ESP ABI {abi}）建置了一部分：{failed, plural, other {# 個模組}}沒有編譯成功。需要它們的積木留在擴充包中，標示為在這塊板上無法使用；其他積木可以使用。",
         "gui.packLibrary.makecode.native.espRuntime": "未建置：在這塊板上，擴充功能的 C++ 需要具備 MakeCode C++ ESP32 執行環境的 SpotPear 韌體（SpotPear ESP ABI），而你的板上是較舊的韌體。請更新韌體，然後重新匯入擴充功能。積木留在擴充包中，標示為在這塊板上無法使用。",
         "gui.packLibrary.makecode.native.espUnknown": "未建置：這塊板還沒有連接過，所以不知道它的韌體是否具備 MakeCode C++ 的 ESP32 執行環境。請連接它，然後重新匯入擴充功能。積木留在擴充包中，標示為在這塊板上無法使用。",
-        "gui.packLibrary.nativeBuiltEspTooltip": "它的 C++ 已在瀏覽器中為一塊 ESP32 板建置，該板的 SpotPear 韌體具備 MakeCode C++ 的 ESP32 執行環境（SpotPear ESP ABI {abi}）。執行它的積木可以在那塊板上使用。"
+        "gui.packLibrary.nativeBuiltEspTooltip": "它的 C++ 已在瀏覽器中為一塊 ESP32 板建置，該板的 SpotPear 韌體具備 MakeCode C++ 的 ESP32 執行環境（SpotPear ESP ABI {abi}）。執行它的積木可以在那塊板上使用。",
+        "gui.deviceLibrary.workInProgress": "開發中",
+        "gui.deviceLibrary.workInProgressNote": "草稿：尚未在真正的開發板上測試。這塊開發板目前還沒有可安裝的韌體。"
     },
     "findings": {
         "{a} must stay unconnected. {a.note}": "{a} 必須空著，不能連接。{a.note}",
@@ -690,7 +692,8 @@
         "This board has no folders: {path}": "這塊開發板沒有資料夾：{path}",
         "Needs a SpotPear firmware with the ESP32 runtime for MakeCode C++ (SpotPear ESP ABI {abi}): this block runs the extension's C++.": "需要具備 MakeCode C++ ESP32 執行環境的 SpotPear 韌體（SpotPear ESP ABI {abi}）：這個積木執行擴充功能的 C++。",
         "{names} needs a SpotPear firmware with the ESP32 runtime for MakeCode C++ (SpotPear ESP ABI {abi}), but this board says \"{machine}\". Update the board's firmware, or remove the blocks that use C++.": "{names} 需要具備 MakeCode C++ ESP32 執行環境的 SpotPear 韌體（SpotPear ESP ABI {abi}），但這塊板回報的是「{machine}」。請更新板上的韌體，或刪除使用 C++ 的積木。",
-        "{names} need a SpotPear firmware with the ESP32 runtime for MakeCode C++ (SpotPear ESP ABI {abi}), but this board says \"{machine}\". Update the board's firmware, or remove the blocks that use C++.": "{names} 需要具備 MakeCode C++ ESP32 執行環境的 SpotPear 韌體（SpotPear ESP ABI {abi}），但這塊板回報的是「{machine}」。請更新板上的韌體，或刪除使用 C++ 的積木。"
+        "{names} need a SpotPear firmware with the ESP32 runtime for MakeCode C++ (SpotPear ESP ABI {abi}), but this board says \"{machine}\". Update the board's firmware, or remove the blocks that use C++.": "{names} 需要具備 MakeCode C++ ESP32 執行環境的 SpotPear 韌體（SpotPear ESP ABI {abi}），但這塊板回報的是「{machine}」。請更新板上的韌體，或刪除使用 C++ 的積木。",
+        "This board does not answer like a board with MicroPython installed ({error}). This editor has no firmware for this board yet.": "這塊開發板的回應不像是裝了 MicroPython 的開發板（{error}）。這個編輯器目前還沒有這塊開發板的韌體。"
     },
     "texts": {
         "The pocket-sized computer with 25 LEDs, two buttons and a row of pins, in its V1 and V2 versions.": "口袋大小的電腦，有 25 顆 LED、兩個按鈕和一排腳位，分 V1 和 V2 兩個版本。",
@@ -1115,6 +1118,30 @@
         "Upload aborted; the board has no program now.": "上傳已中止；開發板現在沒有程式。",
         "Upload aborted; the board restarted with its previous program.": "上傳已中止；開發板已用先前的程式重新啟動。",
         "Sprite costumes and backdrops are up to date.": "角色造型和背景已是最新。",
-        "Sounds are up to date.": "聲音已是最新。"
+        "Sounds are up to date.": "聲音已是最新。",
+        "ESP32-S3 robot dog with four leg servos, a 128x64 OLED face, a speaker and a battery.": "ESP32-S3 機器狗，配備四個腿部伺服馬達、一塊 128x64 的 OLED 臉、喇叭和電池。",
+        "Legs": "腿",
+        "pose [POSE]": "擺出 [POSE] 姿勢",
+        "walk [DIRECTION] [STEPS] steps at speed [SPEED]": "向 [DIRECTION] 走 [STEPS] 步 速度 [SPEED]",
+        "wave a paw [TIMES] times": "揮爪 [TIMES] 次",
+        "set [LEG] leg to [ANGLE] degrees": "把 [LEG] 腿設為 [ANGLE] 度",
+        "move [LEG] leg to [ANGLE] degrees in [MS] ms": "在 [MS] 毫秒內把 [LEG] 腿轉到 [ANGLE] 度",
+        "angle of [LEG] leg": "[LEG] 腿的角度",
+        "relax [WHICH]": "放鬆 [WHICH]",
+        "trim [LEG] leg by [DEGREES] degrees": "把 [LEG] 腿微調 [DEGREES] 度",
+        "front left": "左前",
+        "front right": "右前",
+        "back left": "左後",
+        "back right": "右後",
+        "all legs": "所有腿",
+        "stand": "站立",
+        "sit": "坐下",
+        "lie down": "趴下",
+        "bow": "鞠躬",
+        "turn left": "左轉",
+        "turn right": "右轉",
+        "speaker #1": "喇叭 #1",
+        "This board does not answer like a board with MicroPython installed. This editor has no firmware for this board yet.": "這塊開發板的回應不像是裝了 MicroPython 的開發板。這個編輯器目前還沒有這塊開發板的韌體。",
+        "Python found but not a compatible API: this MicroPython has no spotpear_board.api(). This editor has no firmware for this board yet.": "找到了 Python，但 API 不相容：這個 MicroPython 沒有 spotpear_board.api()。這個編輯器目前還沒有這塊開發板的韌體。"
     }
 }

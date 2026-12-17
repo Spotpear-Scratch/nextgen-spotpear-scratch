@@ -541,7 +541,9 @@
         "gui.packLibrary.makecode.native.partialEsp": "Teilweise für dieses Board gebaut ({chip}, SpotPear ESP ABI {abi}): {failed, plural, one {# Modul} other {# Module}} ließen sich nicht kompilieren. Die Blöcke, die sie brauchen, bleiben im Paket und sind als auf diesem Board nicht verfügbar markiert; die anderen funktionieren.",
         "gui.packLibrary.makecode.native.espRuntime": "Nicht gebaut: Auf diesem Board läuft C++ aus Erweiterungen mit einer SpotPear-Firmware, die die ESP32-Laufzeit für MakeCode-C++ hat (SpotPear ESP ABI), und auf deinem Board läuft eine ältere Firmware. Aktualisiere sie und importiere die Erweiterung dann erneut. Die Blöcke bleiben im Paket und sind als auf diesem Board nicht verfügbar markiert.",
         "gui.packLibrary.makecode.native.espUnknown": "Nicht gebaut: Dieses Board war noch nicht verbunden, daher ist nicht bekannt, ob seine Firmware die ESP32-Laufzeit für MakeCode-C++ hat. Verbinde es und importiere die Erweiterung dann erneut. Die Blöcke bleiben im Paket und sind als auf diesem Board nicht verfügbar markiert.",
-        "gui.packLibrary.nativeBuiltEspTooltip": "Sein C++ wurde im Browser für ein ESP32-Board gebaut, dessen SpotPear-Firmware die ESP32-Laufzeit für MakeCode-C++ hat (SpotPear ESP ABI {abi}). Die Blöcke, die es ausführen, funktionieren auf diesem Board."
+        "gui.packLibrary.nativeBuiltEspTooltip": "Sein C++ wurde im Browser für ein ESP32-Board gebaut, dessen SpotPear-Firmware die ESP32-Laufzeit für MakeCode-C++ hat (SpotPear ESP ABI {abi}). Die Blöcke, die es ausführen, funktionieren auf diesem Board.",
+        "gui.deviceLibrary.workInProgress": "In Arbeit",
+        "gui.deviceLibrary.workInProgressNote": "Entwurf: noch nicht auf dem echten Board getestet. Für dieses Board gibt es noch keine Firmware zum Installieren."
     },
     "findings": {
         "{a} must stay unconnected. {a.note}": "{a} muss frei bleiben. {a.note}",
@@ -690,7 +692,8 @@
         "This board has no folders: {path}": "Dieses Board hat keine Ordner: {path}",
         "Needs a SpotPear firmware with the ESP32 runtime for MakeCode C++ (SpotPear ESP ABI {abi}): this block runs the extension's C++.": "Braucht eine SpotPear-Firmware mit der ESP32-Laufzeit für MakeCode-C++ (SpotPear ESP ABI {abi}): Dieser Block führt C++ der Erweiterung aus.",
         "{names} needs a SpotPear firmware with the ESP32 runtime for MakeCode C++ (SpotPear ESP ABI {abi}), but this board says \"{machine}\". Update the board's firmware, or remove the blocks that use C++.": "{names} braucht eine SpotPear-Firmware mit der ESP32-Laufzeit für MakeCode-C++ (SpotPear ESP ABI {abi}), aber dieses Board meldet „{machine}“. Aktualisiere die Firmware des Boards oder entferne die Blöcke, die C++ verwenden.",
-        "{names} need a SpotPear firmware with the ESP32 runtime for MakeCode C++ (SpotPear ESP ABI {abi}), but this board says \"{machine}\". Update the board's firmware, or remove the blocks that use C++.": "{names} brauchen eine SpotPear-Firmware mit der ESP32-Laufzeit für MakeCode-C++ (SpotPear ESP ABI {abi}), aber dieses Board meldet „{machine}“. Aktualisiere die Firmware des Boards oder entferne die Blöcke, die C++ verwenden."
+        "{names} need a SpotPear firmware with the ESP32 runtime for MakeCode C++ (SpotPear ESP ABI {abi}), but this board says \"{machine}\". Update the board's firmware, or remove the blocks that use C++.": "{names} brauchen eine SpotPear-Firmware mit der ESP32-Laufzeit für MakeCode-C++ (SpotPear ESP ABI {abi}), aber dieses Board meldet „{machine}“. Aktualisiere die Firmware des Boards oder entferne die Blöcke, die C++ verwenden.",
+        "This board does not answer like a board with MicroPython installed ({error}). This editor has no firmware for this board yet.": "Dieses Board antwortet nicht wie ein Board, auf dem MicroPython installiert ist ({error}). Dieser Editor hat noch keine Firmware für dieses Board."
     },
     "texts": {
         "The pocket-sized computer with 25 LEDs, two buttons and a row of pins, in its V1 and V2 versions.": "Der Computer im Taschenformat mit 25 LEDs, zwei Knöpfen und einer Reihe von Pins, als V1 und als V2.",
@@ -1115,6 +1118,30 @@
         "Upload aborted; the board has no program now.": "Upload abgebrochen; das Board hat jetzt kein Programm.",
         "Upload aborted; the board restarted with its previous program.": "Upload abgebrochen; das Board wurde mit seinem vorherigen Programm neu gestartet.",
         "Sprite costumes and backdrops are up to date.": "Figurenkostüme und Hintergründe sind aktuell.",
-        "Sounds are up to date.": "Klänge sind aktuell."
+        "Sounds are up to date.": "Klänge sind aktuell.",
+        "ESP32-S3 robot dog with four leg servos, a 128x64 OLED face, a speaker and a battery.": "ESP32-S3-Roboterhund mit vier Bein-Servos, einem 128x64-OLED-Gesicht, einem Lautsprecher und einem Akku.",
+        "Legs": "Beine",
+        "pose [POSE]": "Haltung [POSE]",
+        "walk [DIRECTION] [STEPS] steps at speed [SPEED]": "gehe [DIRECTION] [STEPS] Schritte mit Geschwindigkeit [SPEED]",
+        "wave a paw [TIMES] times": "winke [TIMES] Mal mit der Pfote",
+        "set [LEG] leg to [ANGLE] degrees": "setze Bein [LEG] auf [ANGLE] Grad",
+        "move [LEG] leg to [ANGLE] degrees in [MS] ms": "bewege Bein [LEG] in [MS] ms auf [ANGLE] Grad",
+        "angle of [LEG] leg": "Winkel von Bein [LEG]",
+        "relax [WHICH]": "entspanne [WHICH]",
+        "trim [LEG] leg by [DEGREES] degrees": "justiere Bein [LEG] um [DEGREES] Grad",
+        "front left": "vorne links",
+        "front right": "vorne rechts",
+        "back left": "hinten links",
+        "back right": "hinten rechts",
+        "all legs": "alle Beine",
+        "stand": "stehen",
+        "sit": "sitzen",
+        "lie down": "hinlegen",
+        "bow": "verbeugen",
+        "turn left": "links drehen",
+        "turn right": "rechts drehen",
+        "speaker #1": "Lautsprecher #1",
+        "This board does not answer like a board with MicroPython installed. This editor has no firmware for this board yet.": "Dieses Board antwortet nicht wie ein Board, auf dem MicroPython installiert ist. Dieser Editor hat noch keine Firmware für dieses Board.",
+        "Python found but not a compatible API: this MicroPython has no spotpear_board.api(). This editor has no firmware for this board yet.": "Python gefunden, aber keine passende API: Dieses MicroPython hat kein spotpear_board.api(). Dieser Editor hat noch keine Firmware für dieses Board."
     }
 }

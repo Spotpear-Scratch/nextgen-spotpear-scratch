@@ -72,6 +72,23 @@ test('recovery found the port unreadable or the board gone: Retry, not Reflash',
     t.end();
 });
 
+test('a board the editor has no firmware for (a work-in-progress board) is never offered a reflash', t => {
+    const silent = classifyBoard({info: null, api: null, error: 'timed out'}, null);
+    t.match(silent, {state: 'no-firmware', action: null, actionLabel: null, uploadBlocked: true});
+    t.equal(silent.reason, 'This board does not answer like a board with MicroPython installed (timed out). ' +
+        'This editor has no firmware for this board yet.');
+    t.equal(classifyBoard({info: null, api: null}, null).reason,
+        'This board does not answer like a board with MicroPython installed. ' +
+        'This editor has no firmware for this board yet.');
+    const foreign = classifyBoard({info: info({source: 'uname', features: []}), api: null}, null);
+    t.match(foreign, {state: 'unknown-build', action: null, actionLabel: null, uploadBlocked: true});
+    t.equal(foreign.reason, 'Python found but not a compatible API: this MicroPython has no ' +
+        'spotpear_board.api(). This editor has no firmware for this board yet.');
+    // a board with our API is compatible as before: there is no image to compare with
+    t.match(classifyBoard({info: info(), api: api('1.10.0')}, null), {state: 'compatible', action: null});
+    t.end();
+});
+
 test('a REPL without spotpear_board.api(): unknown-build', t => {
     const uname = classifyBoard({info: info({source: 'uname', features: []}),
         api: null,
