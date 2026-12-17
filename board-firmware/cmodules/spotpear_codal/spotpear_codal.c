@@ -361,8 +361,9 @@ static mp_obj_t i2c(void) {
     spcodal_state_t *s = state();
     if (s->i2c == MP_OBJ_NULL) {
         if (i2c_sda >= 0) {
-            mp_obj_t args[4] = {MP_OBJ_NEW_SMALL_INT(1), MP_OBJ_NEW_SMALL_INT(spcodal_pin_gpio(i2c_sda)),
-                                MP_OBJ_NEW_SMALL_INT(spcodal_pin_gpio(i2c_scl)), MP_OBJ_NEW_SMALL_INT(i2c_hz)};
+            // spotpear_engines takes the board's pin ids (spotpear.PIN_MAP's keys), as the pins here are
+            mp_obj_t args[4] = {MP_OBJ_NEW_SMALL_INT(1), MP_OBJ_NEW_SMALL_INT(i2c_sda), MP_OBJ_NEW_SMALL_INT(i2c_scl),
+                                MP_OBJ_NEW_SMALL_INT(i2c_hz)};
             call(MP_QSTR_spotpear_engines, MP_QSTR_enable_i2c, 4, 0, args);
         }
         // the board's I2C #1 (spotpear_engines: its default pins when never enabled); raises on a board without one
@@ -417,8 +418,8 @@ int spcodal_i2c_redirect(int sda, int scl) {
 static mp_obj_t uart(void) {
     spcodal_state_t *s = state();
     if (s->uart == MP_OBJ_NULL) {
-        mp_obj_t args[4] = {MP_OBJ_NEW_SMALL_INT(1), MP_OBJ_NEW_SMALL_INT(spcodal_pin_gpio(uart_tx)),
-                            MP_OBJ_NEW_SMALL_INT(spcodal_pin_gpio(uart_rx)), MP_OBJ_NEW_SMALL_INT(uart_baud)};
+        mp_obj_t args[4] = {MP_OBJ_NEW_SMALL_INT(1), MP_OBJ_NEW_SMALL_INT(uart_tx), MP_OBJ_NEW_SMALL_INT(uart_rx),
+                            MP_OBJ_NEW_SMALL_INT(uart_baud)};
         call(MP_QSTR_spotpear_engines, MP_QSTR_enable_uart, 4, 0, args);
         mp_obj_t arg = MP_OBJ_NEW_SMALL_INT(1);
         s->uart = call(MP_QSTR_spotpear_engines, MP_QSTR_uart, 1, 0, &arg);
