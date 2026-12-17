@@ -283,7 +283,6 @@ test.describe('BBC micro:bit', () => {
         await page.locator('[data-part="led-1"]').first()
             .click();
         await expect(page.getByText('BBC micro:bit P3 (LED Col 1)').first()).toBeVisible();
-        await page.screenshot({path: '/tmp/claude-1000/s/825593366590/scratchpad/mbart/board-use.png'});
         expect(pageErrors).toEqual([]);
     });
 

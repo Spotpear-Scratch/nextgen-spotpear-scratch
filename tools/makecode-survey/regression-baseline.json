@@ -1,0 +1,20 @@
+{
+  "extensions": 573,
+  "valid": 527,
+  "no blocks": 20,
+  "invalid": 0,
+  "not imported": 26,
+  "crash": 0,
+  "blocks": 7506,
+  "targets": {
+    "micro:bit": {
+      "valid": 527,
+      "nothing left out": 317
+    },
+    "esp32": {
+      "valid": 377,
+      "nothing left out": 100,
+      "blocks that work": 4658
+    }
+  }
+}

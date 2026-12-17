@@ -1,0 +1,78 @@
+name: makecode-regression
+
+# Every week: the MakeCode importer (@spotpear/makecode-import, scripts/regression.mjs) over the extension
+# repositories of the survey, each pinned to a commit in tools/makecode-survey/corpus.tsv, compared with
+# tools/makecode-survey/regression-baseline.json. Fails when a count got worse: more crashes or invalid drafts, fewer
+# valid drafts, fewer with nothing left out, fewer blocks that work (on the micro:bit and per target).
+# After an improvement, or after pinning the corpus again (python3 -I tools/makecode-survey/corpus.py pin <survey>),
+# write the baseline anew: node scripts/regression.mjs <corpus>/src --write-baseline <that file>.
+# The corpus is downloaded once per corpus.tsv (one GitHub API call per repository for its file list with this
+# workflow's token, then raw files, a few at a time) and kept in the Actions cache.
+
+on:
+  schedule:
+    - cron: '17 18 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: makecode-regression
+  cancel-in-progress: false
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - name: The importer and the board catalogue it reads
+        working-directory: openblocks
+        run: |
+          npm ci
+          npm --workspace @spotpear/boards run build
+          npm --workspace @spotpear/makecode-import run build
+      - id: corpus-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/corpus
+          key: makecode-corpus-${{ hashFiles('tools/makecode-survey/corpus.tsv') }}
+      - id: fetch
+        name: The extensions at their pinned commits (read as data, never run)
+        if: steps.corpus-cache.outputs.cache-hit != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -I tools/makecode-survey/corpus.py fetch tools/makecode-survey/corpus.tsv "$RUNNER_TEMP/corpus"
+          if [ -s "$RUNNER_TEMP/corpus/fetch-errors.txt" ]; then
+            echo "::warning::$(wc -l < "$RUNNER_TEMP/corpus/fetch-errors.txt") files could not be fetched (fetch-errors.txt in the artifact); the corpus is not cached"
+          else
+            echo "complete=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.fetch.outputs.complete == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/corpus
+          key: ${{ steps.corpus-cache.outputs.cache-primary-key }}
+      - name: The regression, against the baseline
+        working-directory: openblocks/packages/spotpear-makecode-import
+        run: |
+          status=0
+          node scripts/regression.mjs "$RUNNER_TEMP/corpus/src" "$RUNNER_TEMP/regression-results.json" \
+            --baseline "$GITHUB_WORKSPACE/tools/makecode-survey/regression-baseline.json" \
+            > "$RUNNER_TEMP/regression.txt" 2>&1 || status=$?
+          cat "$RUNNER_TEMP/regression.txt"
+          { echo '```'; cat "$RUNNER_TEMP/regression.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit $status
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: makecode-regression
+          path: |
+            ${{ runner.temp }}/regression-results.json
+            ${{ runner.temp }}/regression.txt
+            ${{ runner.temp }}/corpus/fetch-errors.txt
+          if-no-files-found: ignore

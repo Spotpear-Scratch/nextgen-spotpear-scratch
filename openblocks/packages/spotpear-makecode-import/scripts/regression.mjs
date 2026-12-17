@@ -3,6 +3,7 @@
 // downloads them) and count the outcomes. Needs `npm run build` first.
 //
 //   node scripts/regression.mjs <folder-of-extensions> [results.json] [drivers-folder]
+//                               [--baseline summary.json] [--write-baseline summary.json]
 //
 // Outcomes: "valid" (pack.json and blocks.json pass the validators and there is at least one block), "no blocks",
 // "invalid" (a validator refuses the draft), "not imported" (an ImportError: nothing to import) and "crash" (any
@@ -10,14 +11,29 @@
 // drafts have a block that works there, how many have nothing left out there, and why blocks are left out. With a
 // drivers folder, every driver is written there (<extension>.py, esp32/<extension>.py) to be compiled. The sources
 // are read as data, never run.
+//
+// The counts are a summary (extensions, outcomes, and per target the valid drafts, those with nothing left out and
+// the blocks that work). --write-baseline writes it to a file; --baseline compares it with one and fails when a count
+// got worse: more crashes or invalid drafts, fewer valid drafts, fewer with nothing left out, fewer blocks that work
+// (tools/makecode-survey/regression-baseline.json, the weekly .github/workflows/makecode-regression.yml).
 import fs from 'node:fs'
 import path from 'node:path'
 import ts from 'typescript'
 import { importExtension } from '../dist/index.js'
 
-const [root, out, driversDir] = process.argv.slice(2)
-if (!root) {
-  console.error('usage: regression.mjs <folder-of-extensions> [results.json] [drivers-folder]')
+const args = process.argv.slice(2)
+const option = (name) => {
+  const i = args.indexOf(name)
+  return i < 0 ? undefined : (args.splice(i, 2)[1] ?? '')
+}
+const baselineFile = option('--baseline')
+const writeBaselineFile = option('--write-baseline')
+const [root, out, driversDir] = args
+if (!root || baselineFile === '' || writeBaselineFile === '') {
+  console.error(
+    'usage: regression.mjs <folder-of-extensions> [results.json] [drivers-folder] ' +
+      '[--baseline summary.json] [--write-baseline summary.json]',
+  )
   process.exit(2)
 }
 
@@ -124,6 +140,12 @@ for (const [why, n] of Object.entries(reasons)
 // A block works on the micro:bit unless C++ it needs is missing there (natives are built for the micro:bit); on
 // another target unless the target lists it. "Nothing left out": no flagged item, and nothing unavailable there.
 const valid = imported.filter((r) => r.outcome === 'valid')
+const summary = {
+  extensions: results.length,
+  ...Object.fromEntries(['valid', 'no blocks', 'invalid', 'not imported', 'crash'].map((o) => [o, count(o)])),
+  blocks: sum('blocks'),
+  targets: { 'micro:bit': { valid: valid.length, 'nothing left out': clean } },
+}
 console.log('per target:')
 console.log(`  micro:bit: valid ${valid.length}, with nothing left out ${clean}`)
 for (const target of [...new Set(valid.flatMap((r) => Object.keys(r.targets)))]) {
@@ -132,6 +154,7 @@ for (const target of [...new Set(valid.flatMap((r) => Object.keys(r.targets)))])
     (r) => r.flagged === 0 && r.targets[target].unavailable === 0 && !r.targets[target].flagged,
   )
   const blocks = valid.reduce((n, r) => n + r.blocks - r.targets[target].unavailable, 0)
+  summary.targets[target] = { valid: usable.length, 'nothing left out': whole.length, 'blocks that work': blocks }
   console.log(
     `  ${target}: valid ${usable.length}, with nothing left out ${whole.length}, ` +
       `blocks that work ${blocks} of ${sum('blocks')}`,
@@ -153,3 +176,40 @@ for (const r of results.filter((x) => x.outcome === 'crash'))
   console.log(`CRASH ${r.name}: ${r.error.split('\n')[0]}`)
 if (out) fs.writeFileSync(out, `${JSON.stringify(results, null, 2)}\n`)
 process.exitCode = count('crash') ? 1 : 0
+
+if (writeBaselineFile) {
+  fs.writeFileSync(writeBaselineFile, `${JSON.stringify(summary, null, 2)}\n`)
+  console.log(`baseline written to ${writeBaselineFile}`)
+}
+if (baselineFile) {
+  // Each count, and whether more is better (true) or worse (false); the others are shown, not judged.
+  const judged = { valid: true, invalid: false, crash: false }
+  const judgedPerTarget = { valid: true, 'nothing left out': true, 'blocks that work': true }
+  const base = JSON.parse(fs.readFileSync(baselineFile, 'utf8'))
+  const worse = []
+  const better = []
+  const compare = (label, now, was, higherIsBetter) => {
+    if (was === undefined) return
+    const sign = now === was ? '' : now > was ? ` (+${now - was})` : ` (${now - was})`
+    console.log(`  ${label}: ${now ?? 'missing'}, baseline ${was}${sign}`)
+    if (higherIsBetter === undefined || now === was) return
+    if (now === undefined || now < was === higherIsBetter) worse.push(label)
+    else better.push(label)
+  }
+  console.log(`against the baseline ${baselineFile}:`)
+  for (const key of ['extensions', 'valid', 'no blocks', 'invalid', 'not imported', 'crash', 'blocks'])
+    compare(key, summary[key], base[key], judged[key])
+  for (const [target, counts] of Object.entries(base.targets ?? {}))
+    for (const [key, was] of Object.entries(counts))
+      compare(`${target} ${key}`, summary.targets[target]?.[key], was, judgedPerTarget[key])
+  if (summary.extensions !== base.extensions)
+    console.log(`  (${summary.extensions} extensions read, the baseline had ${base.extensions}: a fetch problem?)`)
+  if (worse.length) {
+    console.log(`WORSE than the baseline: ${worse.join(', ')}`)
+    process.exitCode = 1
+  } else if (better.length) {
+    console.log(`better than the baseline: ${better.join(', ')}; update it with --write-baseline`)
+  } else {
+    console.log('as the baseline')
+  }
+}

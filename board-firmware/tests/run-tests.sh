@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Run the board-firmware MicroPython test set with the host `micropython` built from the pinned
-# lv_micropython tree (make unix), in the upstream style: tests/<name>.py must print exactly
+# MicroPython tree (make unix), in the upstream style: tests/<name>.py must print exactly
 # tests/<name>.py.exp.
 #
 #   tests/run-tests.sh            run everything (+ upstream tests/basics unless SKIP_BASICS=1)
@@ -13,7 +13,7 @@
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(dirname "$HERE")
-LVMP=${LVMP:-$ROOT/../.tools/lv_micropython}
+LVMP=${LVMP:-$ROOT/../.tools/micropython}
 MP=${MICROPYTHON:-$LVMP/ports/unix/build-standard/micropython}
 export SPOTPEAR_PROFILE_JSON=${SPOTPEAR_PROFILE_JSON:-$ROOT/../ble-bridge/docs/profile.json}
 export SPOTPEAR_BOARDS_DIR=$ROOT/boards

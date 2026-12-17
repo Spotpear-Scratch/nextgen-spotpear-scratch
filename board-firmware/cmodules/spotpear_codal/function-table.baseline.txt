@@ -1,0 +1,204 @@
+# The function table of the SpotPear ESP32 firmwares (SpotPear ESP ABI): the firmware symbols a native module (a
+# MakeCode extension's C++, built by @spotpear/native-build) can use, in table order. The three ESP32 boards have the
+# same table. A module refers to an entry by its index, so for one ABI this list is APPEND-ONLY: never reorder,
+# remove or change a line (tools/makecode-import/firmware/function-table.py check enforces it). Format: see
+# function-table.py. C++ names are commented with what they stand for.
+@abi 1
+# The CODAL-shaped runtime (include/spotpear_codal.h)
+spcodal_pin_get_digital
+spcodal_pin_set_digital
+spcodal_pin_get_analog
+spcodal_pin_set_analog
+spcodal_pin_set_analog_period_us
+spcodal_pin_get_analog_period_us
+spcodal_pin_set_pull
+spcodal_pin_set_servo
+spcodal_pin_set_servo_pulse_us
+spcodal_pin_event_on
+spcodal_pin_gpio
+spcodal_ws2812
+spcodal_i2c_write
+spcodal_i2c_read
+spcodal_i2c_set_frequency
+spcodal_i2c_redirect
+spcodal_serial_write
+spcodal_serial_read
+spcodal_serial_readable
+spcodal_serial_redirect
+spcodal_serial_baud
+spcodal_serial_vprintf
+spcodal_time_us
+spcodal_wait_us
+spcodal_sleep_ms
+spcodal_random
+spcodal_timer_event
+spcodal_timer_cancel
+spcodal_create_fiber
+spcodal_event_fire
+spcodal_listen
+spcodal_ignore
+spcodal_unsupported
+spcodal_panic
+spcodal_disable_irq
+spcodal_enable_irq
+spcodal_irq_off
+spcodal_irq_on
+spcodal_irq_is_off
+spcodal_reset
+# CODAL's target HAL
+target_panic = spcodal_panic
+target_reset = spcodal_reset
+target_wait_us = spcodal_wait_us
+target_wait = spcodal_sleep_ms
+target_random = spcodal_random
+target_disable_irq = spcodal_irq_off
+target_enable_irq = spcodal_irq_on
+# MakeCode's runtime (pxt_esp.cpp, spotpear_pxtmp.c)
+_ZN3pxt4uBitE                                                 # pxt::uBit
+_ZN3pxt6getPinEi                                              # pxt::getPin(int)
+_ZN3pxt8sleep_msEj                                            # pxt::sleep_ms(unsigned int)
+_ZN3pxt8sleep_usEy                                            # pxt::sleep_us(unsigned long long)
+_ZN3pxt15current_time_msEv                                    # pxt::current_time_ms()
+_ZN3pxt8bytecodeE                                             # pxt::bytecode (runAction0..3)
+_ZN3pxt8mkStringEPKci                                         # pxt::mkString(char const*, int)
+_ZN3pxt12mkStringCoreEPKci                                    # pxt::mkStringCore(char const*, int)
+_ZN3pxt8mkBufferEPKvi                                         # pxt::mkBuffer(void const*, int)
+_ZN3pxt15registerWithDalEiiPNS_12TValueStructEi               # pxt::registerWithDal(int, int, pxt::TValueStruct*, int)
+_ZN3pxt9lastEventE                                            # pxt::lastEvent
+_ZN3pxt13registerGCPtrEPNS_12TValueStructE                    # pxt::registerGCPtr(pxt::TValueStruct*)
+_ZN3pxt15unregisterGCPtrEPNS_12TValueStructE                  # pxt::unregisterGCPtr(pxt::TValueStruct*)
+_ZN3pxt10gcAllocateEi                                         # pxt::gcAllocate(int)
+_ZN3pxt15gcAllocateArrayEi                                    # pxt::gcAllocateArray(int)
+app_alloc
+_ZN3pxt7fromIntEi                                             # pxt::fromInt(int)
+_ZN3pxt8fromUIntEj                                            # pxt::fromUInt(unsigned int)
+_ZN3pxt10fromDoubleEd                                         # pxt::fromDouble(double)
+_ZN3pxt9fromFloatEf                                           # pxt::fromFloat(float)
+_ZN3pxt8fromBoolEb                                            # pxt::fromBool(bool)
+_ZN3pxt5toIntEPNS_12TValueStructE                             # pxt::toInt(pxt::TValueStruct*)
+_ZN3pxt6toUIntEPNS_12TValueStructE                            # pxt::toUInt(pxt::TValueStruct*)
+_ZN3pxt8toDoubleEPNS_12TValueStructE                          # pxt::toDouble(pxt::TValueStruct*)
+_ZN3pxt7toFloatEPNS_12TValueStructE                           # pxt::toFloat(pxt::TValueStruct*)
+_ZN3pxt7valTypeEPNS_12TValueStructE                           # pxt::valType(pxt::TValueStruct*)
+_ZN3pxt9getConfigEii                                          # pxt::getConfig(int, int)
+_ZN3pxt22string_inline_ascii_vtE                              # pxt::string_inline_ascii_vt
+_ZN3pxt9buffer_vtE                                            # pxt::buffer_vt
+_ZN3pxt9number_vtE                                            # pxt::number_vt
+_ZN3pxt13runInParallelEPNS_12TValueStructE                    # pxt::runInParallel(pxt::TValueStruct*)
+_ZN6numops8toStringEPN3pxt12TValueStructE                     # numops::toString(pxt::TValueStruct*)
+_ZN4pins12createBufferEi                                      # pins::createBuffer(int)
+_ZN5light16sendWS2812BufferEPN3pxt11BoxedBufferEi             # light::sendWS2812Buffer(pxt::BoxedBuffer*, int)
+spotpear_pxt_to_mp                                            # the glue: MakeCode value -> Python object
+spotpear_pxt_from_mp                                          # the glue: Python object -> MakeCode value
+spotpear_pxt_buffer_back                                      # the glue: a Buffer's changes back into a bytearray
+# A module's heap (freed at a soft reset) and C++'s runtime
+malloc = spcodal_malloc
+free = spcodal_free
+calloc = spcodal_calloc
+realloc = spcodal_realloc
+_Znwj = spcodal_new                                           # operator new(unsigned int)
+_Znaj = spcodal_new                                           # operator new[](unsigned int)
+_ZdlPv = spcodal_free                                         # operator delete(void*)
+_ZdaPv = spcodal_free                                         # operator delete[](void*)
+_ZdlPvj = spcodal_free                                        # operator delete(void*, unsigned int)
+_ZdaPvj = spcodal_free                                        # operator delete[](void*, unsigned int)
+abort = spcodal_abort
+atexit = spcodal_atexit
+__cxa_pure_virtual = spcodal_pure_virtual
+_ZSt17__throw_bad_allocv = spcodal_abort                      # std::__throw_bad_alloc()
+_ZSt20__throw_length_errorPKc = spcodal_abort                 # std::__throw_length_error(char const*)
+_ZSt28__throw_bad_array_new_lengthv = spcodal_abort           # std::__throw_bad_array_new_length()
+_ZSt20__throw_out_of_rangePKc = spcodal_abort                 # std::__throw_out_of_range(char const*)
+_ZSt24__throw_out_of_range_fmtPKcz = spcodal_abort            # std::__throw_out_of_range_fmt(char const*, ...)
+_ZSt19__throw_logic_errorPKc = spcodal_abort                  # std::__throw_logic_error(char const*)
+_ZSt18_Rb_tree_decrementPSt18_Rb_tree_node_base               # std::_Rb_tree_decrement(std::_Rb_tree_node_base*)
+_ZSt18_Rb_tree_incrementPSt18_Rb_tree_node_base               # std::_Rb_tree_increment(std::_Rb_tree_node_base*)
+_ZSt18_Rb_tree_decrementPKSt18_Rb_tree_node_base              # std::_Rb_tree_decrement(std::_Rb_tree_node_base const*)
+_ZSt18_Rb_tree_incrementPKSt18_Rb_tree_node_base              # std::_Rb_tree_increment(std::_Rb_tree_node_base const*)
+_ZSt29_Rb_tree_insert_and_rebalancebPSt18_Rb_tree_node_baseS0_RS_  # std::_Rb_tree_insert_and_rebalance(bool, ...)
+_ZSt28_Rb_tree_rebalance_for_erasePSt18_Rb_tree_node_baseRS_  # std::_Rb_tree_rebalance_for_erase(...)
+# stdio on uBit.serial
+printf = spcodal_printf
+puts = spcodal_puts
+putchar = spcodal_putchar
+# The C library
+memcpy
+memmove
+memset
+memcmp
+memchr
+strlen
+strcmp
+strncmp
+strcpy
+strncpy
+strcat
+strncat
+strchr
+strrchr
+strstr
+strtol
+strtoul
+strtod
+atoi
+atof
+snprintf
+vsnprintf
+sprintf
+vsprintf
+rand
+srand
+__errno
+# The maths library
+sqrt
+sqrtf
+pow
+powf
+exp
+expf
+log
+logf
+log10
+log10f
+log2
+log2f
+exp2f
+sin
+sinf
+cos
+cosf
+tan
+tanf
+asin
+asinf
+acos
+acosf
+atan
+atanf
+atan2
+atan2f
+floor
+floorf
+ceil
+ceilf
+round
+roundf
+lround
+lroundf
+trunc
+truncf
+fabs
+fabsf
+fmod
+fmodf
+fmin
+fminf
+fmax
+fmaxf
+hypot
+hypotf
+# Appended in ABI 1 (more of libc)
+strspn
+strcspn
+strpbrk
+strtok

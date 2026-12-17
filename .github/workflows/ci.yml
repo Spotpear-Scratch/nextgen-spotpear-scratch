@@ -76,7 +76,15 @@ jobs:
       # mpy-cross as WebAssembly: the committed builds match their checksums and the native mpy-cross byte for byte
       - run: npm run check:wasm && npm test && npm run lint
         working-directory: openblocks/packages/spotpear-mpy-cross
-      # The C++ route: our mpy_ld in TypeScript and the glue (the clang.wasm test needs the compiler, so it is skipped)
+      # The clang.wasm tests' inputs, as toolchain/native-build-tests.json pins them: the compilers of the
+      # toolchain-clang-wasm-* releases, the header bundles and the Pybit's IR.cpp, checksums checked. A release that
+      # does not exist yet is a warning, and the tests that need it are skipped.
+      - name: clang.wasm test inputs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I toolchain/native-build-test-inputs.py --out "$RUNNER_TEMP/native-build-tests" --repo "${{ github.repository }}"
+      # The C++ route: our mpy_ld in TypeScript and the glue, and with the inputs above the real compilers
+      # (build.test.ts, natmod.test.ts, esp-targets.test.ts read the NATIVE_BUILD_* variables the step above set)
       - run: npm test && npm run lint
         working-directory: openblocks/packages/spotpear-native-build
       # ESLint directly: the package's `lint` script also runs `format-message lint`, whose bundled linter predates
@@ -86,6 +94,32 @@ jobs:
       - run: npm run test:lint && npm run test:unit
         working-directory: openblocks/packages/scratch-gui
       - run: npx playwright install --with-deps chromium && npx playwright test --project=chromium
+        working-directory: openblocks/packages/scratch-gui
+
+  # The same browser tests in Firefox, in a job of its own so the openblocks job does not take longer: it builds
+  # what the GUI bundle needs (the packages' own tests run in the openblocks job). Firefox runs headed (its headless
+  # mode has no WebGL, which Scratch needs), under a virtual display.
+  openblocks-firefox:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci && npm run build
+        working-directory: web-serial-ble
+      - run: npm ci && npm run build
+        working-directory: device-link
+      - run: npm ci
+        working-directory: openblocks
+      - run: for p in task-herder scratch-storage scratch-svg-renderer scratch-paint scratch-render; do npm --workspace @scratch/$p run build || exit 1; done
+        working-directory: openblocks
+      - run: npm --workspace @spotpear/boards run build && npm --workspace @scratch/scratch-vm run build && npm --workspace @spotpear/python-generator run build
+        working-directory: openblocks
+      - run: npm --workspace @spotpear/mpy-cross run build && npm --workspace @spotpear/makecode-import run build && npm --workspace @spotpear/native-build run build
+        working-directory: openblocks
+      - run: npm --workspace @scratch/scratch-gui run build:dev
+        working-directory: openblocks
+      - run: npx playwright install --with-deps firefox && xvfb-run -a npx playwright test --project=firefox
         working-directory: openblocks/packages/scratch-gui
 
   # The golden fixtures against the OLD OpenBlock generator: the vendored 2025 bundles and the frozen block snapshot
@@ -98,6 +132,32 @@ jobs:
         with: { node-version: 20 }
       - run: npm ci && LEGACY_VM_DIR= node gen.mjs --check-fixtures --snapshot
         working-directory: openblocks/tools/legacy-python-generator
+
+  # The board firmware on the host, no ESP-IDF: the MicroPython tests of board-firmware/tests (hardware faked) and
+  # upstream tests/basics on the unix port of the pinned MicroPython, the committed api.json files against a fresh
+  # generation (make check-api), and the append-only rule of the firmwares' function tables.
+  board-firmware:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # the firmware release tags: tools/check-function-tables.sh also checks each table against its last release
+      - run: git fetch --no-tags --depth=1 origin '+refs/tags/fw-*:refs/tags/fw-*' || echo "::warning::could not fetch the firmware release tags"
+      - id: pins
+        run: |
+          pin() { sed -n "s/^$1 *?= *//p" board-firmware/Makefile; }
+          echo "tag=$(pin MICROPYTHON_TAG)" >> "$GITHUB_OUTPUT"
+          echo "sha=$(pin MICROPYTHON_SHA)" >> "$GITHUB_OUTPUT"
+          echo "image=$ImageOS" >> "$GITHUB_OUTPUT"
+      # MicroPython at the pinned commit with the unix port's submodules and its build, once per pin and runner image
+      - uses: actions/cache@v4
+        with:
+          path: .tools/micropython
+          key: micropython-unix-${{ steps.pins.outputs.image }}-${{ steps.pins.outputs.sha }}
+      - run: pkg-config --exists libffi || { sudo apt-get update && sudo apt-get install -y --no-install-recommends libffi-dev; }
+      - run: make -C board-firmware unix MP_CLONE_FLAGS="--depth 1 --branch ${{ steps.pins.outputs.tag }}"
+      - run: make -C board-firmware test-board
+      - run: make -C board-firmware check-api
+      - run: tools/check-function-tables.sh
 
   # the host-side firmware tools: staging, releases, the site's firmware window, serial-ready, the API tools
   board-tools:

@@ -67,6 +67,8 @@ const WiringProblems = ({verdicts, onPointOut}) => {
                             <button
                                 type="button"
                                 className={styles.problemRow}
+                                data-level={verdict.level}
+                                data-verdict={verdict.code}
                                 onClick={() => onPointOut(verdict)}
                             >
                                 <span className={classNames(styles.levelDot, styles[`level-${verdict.level}`])} />

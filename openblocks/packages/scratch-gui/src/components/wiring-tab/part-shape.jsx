@@ -338,6 +338,7 @@ const PartPads = ({
             return (
                 <g
                     key={id}
+                    data-pad-state={state || null}
                     opacity={state === 'refuse' ? 0.3 : 1}
                 >
                     {state && state !== 'refuse' ? (
