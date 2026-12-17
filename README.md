@@ -10,7 +10,7 @@ splitting it into several repositories was dropped (`docs/design-repo-migration.
 | `ble-bridge/` | GATT serial profile v1 (`docs/`), ESP-IDF 5.5 + NimBLE bridge firmware (`firmware/`), Python `bleak` central and mock bridge (`tools/`) | WS1, WS2 |
 | `web-serial-ble/` | `@spotpear/web-serial-ble`: Web Serial `SerialPort` over Web Bluetooth, consumed by device-link as the third transport | WS3 |
 | `device-link/` | `@spotpear/device-link`: serial session, raw REPL + raw-paste uploads, probe, file operations, asset store and converters, esptool-js flasher, transport picker, fake board for tests | WS4, WS9 |
-| `board-firmware/` | Pinned MicroPython 1.29 + LVGL binding build tree, the C3 overlay with the bootloader hook, the new ESP32-S3 1.43" AMOLED board port (QSPI display C module, touch, audio, battery, BLE direct mode, OTA) and a MicroPython test set | WS7 |
+| `board-firmware/` | Pinned MicroPython 1.29 + LVGL binding build tree, the C3 overlay with the bootloader hook, the new ESP32-S3 1.43" AMOLED board port (QSPI display C module, touch, audio, battery, BLE direct mode, OTA), the ESP32-S3-LCD-1.28-BOX port, the ESP32-S3 AI Dog port (**work in progress**, `README.ESP32-S3-AI-Dog.md`: written before the dog arrived, not yet run on it) and a MicroPython test set | WS7 |
 
 > **NOTE: no hand-written Python mode (decided 2026-12-13).** The 2025 editor had a tab for writing MicroPython by
 > hand instead of with blocks. This editor does not bring it back: its code panel shows the Python the blocks
@@ -89,6 +89,7 @@ python3 ble-bridge/tools/gen_profile.py --check
 (cd board-firmware && make setup && make unix && make test)                  # 45 board tests + upstream basics
 (cd board-firmware && make build-SPOTPEARC3 && make stage-SPOTPEARC3)        # likewise SPOTPEARS3AMOLED143, SPOTPEARS3LCD128BOX
 (cd board-firmware && make release-SPOTPEARC3 DRY_RUN=1)                     # what a release would publish
+(cd board-firmware && make build-SPOTPEARS3AIDOG)                           # the AI Dog, work in progress: builds; stage/release refuse it
 ```
 
 ### Running the editor from another machine
@@ -169,7 +170,7 @@ Sprites category (common to both boards) creates a sprite by name, moves it in S
 hides, removes it and reports x, y, costume number and touching. On Upload the editor converts every
 costume of the project's sprites to 4-bit (or 8-bit) indexed LVGL images, scaled into the board's
 sprite box (64×64 on the MiniTV, 200×200 on the AMOLED) with the rotation centre at the bitmap's
-centre, and writes them to `/assets/sprites/<sprite>/` with an `index.json`; files whose hash the
+centre (dithered to black and white first for a board whose manifest says `display.monochrome`, the AI Dog's OLED), and writes them to `/assets/sprites/<sprite>/` with an `index.json`; files whose hash the
 board already has are skipped. The firmware draws each sprite as an `lv.image` fed from its file
 while it draws, so RAM holds only the widget. The AMOLED's Animation shapes use the same firmware
 registry. The Costumes tab is available in upload mode (the stage and sprite pane replace the hardware
@@ -254,6 +255,7 @@ S3 bucket, a school server).
   "description": "What the board is, one sentence.",
   "mcu": "ESP32-C3",
   "icon": "icon.svg",
+  "status": "wip",                  // optional: a draft not yet tried on the board ("Work in progress" in the library)
   "tags": ["microPython"],
   "helpUrl": "https://example.org/my-board",
   "programMode": ["upload"],        // upload: programs run on the board (the only mode the boards use)
@@ -285,12 +287,15 @@ S3 bucket, a school server).
     { "name": "IO1", "id": 1, "gpio": 1, "capabilities": ["digital", "pwm", "adc", "i2c", "uart", "spi"] }
   ],
   "engines": { "i2c": { "count": 3, "implicit": [1], "soft": 2 }, "pdm": { "count": 1, "audio": true, "sampled": true } },
+  "display": { "width": 128, "height": 64, "monochrome": true },  // optional: one-colour panel: costumes are dithered
   "packs": { "index": "packs/index.json", "mode": "replace" }   // optional: the board's own packs, see 4
 }
 ```
 
 Required: `manifestVersion`, `id`, `deviceId`, `name`, `icon`, `programMode`, `connection`,
-`blocks`, `python`. `firmware.version` is compared with what the board reports at connect time
+`blocks`, `python`. A board written before it could be tried says `"status": "wip"` and has no
+`firmware` block: the device library labels it "Work in progress" and nothing offers to flash it
+(`openblocks/packages/spotpear-boards/README.md`, "Work-in-progress boards"). `firmware.version` is compared with what the board reports at connect time
 (the "newer image" note and the Reflash button come from it), so stage a new image and bump it
 together. The SpotPear firmware's board API (`spotpear_board.info()`, `api()`, `probe()`) is
 what the capability badges and the pack requirements check against; a board running that
