@@ -82,7 +82,13 @@ static inline CODAL_TIMESTAMP system_timer_current_time() { return spcodal_time_
 static inline CODAL_TIMESTAMP system_timer_current_time_us() { return spcodal_time_us(); }
 static inline int system_timer_wait_us(uint32_t period) { spcodal_wait_us(period); return DEVICE_OK; }
 static inline int system_timer_wait_ms(uint32_t period) { spcodal_sleep_ms(period); return DEVICE_OK; }
-static inline int system_timer_wait_cycles(uint32_t cycles) { spcodal_wait_us(cycles / 64); return DEVICE_OK; }
+// CODAL's busy loop (subs/bne) takes about 6 of the micro:bit V2's 64 MHz cycles per iteration: 10.7 per microsecond,
+// as extensions that time protocols with it calibrated (dstemp's 1-wire: 10 * 500 * us / 470). Here the same time,
+// rounded up to whole microseconds, so the shortest wait is 1 us.
+static inline int system_timer_wait_cycles(uint32_t cycles) {
+    spcodal_wait_us((uint32_t)(((uint64_t)cycles * 3 + 31) / 32));
+    return DEVICE_OK;
+}
 static inline int system_timer_calibrate_cycles() { return DEVICE_OK; }
 static inline int system_timer_event_every_us(CODAL_TIMESTAMP period, uint16_t id, uint16_t value, uint32_t flags = 0) {
     (void)flags;
