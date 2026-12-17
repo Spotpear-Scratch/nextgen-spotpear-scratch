@@ -1,0 +1,17 @@
+spotpear-s3-ai-dog 1.10.0 128 64 require 1.10 True
+display 128 64 i2c(1) is the OLED's bus True
+canvas 128 64 16384
+grid area (32, 0, 64) (4, 4) (0, 0, 32)
+grid pixels True False True False
+brightness 40
+battery 3.999 79 False Pin(2)
+RuntimeError pin 1: the AI Dog has no user pins known (its GPIOs drive the display, the legs and the speaker); add an entry to spotpear.PIN_MAP to drive a pad
+RuntimeError pin 1: the AI Dog has no user pins known (its GPIOs drive the display, the legs and the speaker); add an entry to spotpear.PIN_MAP to drive a pad
+RuntimeError no touch pads on this board
+sound output speaker #1
+i2s 0 Pin(15) Pin(16) Pin(7) mck None mono True 16000
+tone at 50 %: peak 15000 frames written >= 100 ms True
+muted amplitude 0
+tone_start feed timer 20 primed True
+tone_stop released True
+functions True none of []

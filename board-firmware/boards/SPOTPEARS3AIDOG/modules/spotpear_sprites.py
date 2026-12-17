@@ -1,0 +1,1 @@
+../../../modules-common/spotpear_sprites.py

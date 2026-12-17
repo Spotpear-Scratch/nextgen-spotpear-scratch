@@ -1,0 +1,28 @@
+# SpotPear ESP32-S3 AI Dog (WORK IN PROGRESS). The module is assumed to be an N16R8 like the S3 BOX: 16 MB QIO flash
+# at 80 MHz, 8 MB octal PSRAM (sdkconfig.spiram_oct), 240 MHz (sdkconfig.240mhz), BLE (sdkconfig.ble).
+# TO VERIFY on the real dog: the flash size (esptool flash_id) and the PSRAM type (the vendor firmware's boot log).
+CONFIG_ESPTOOLPY_FLASHMODE_QIO=y
+CONFIG_ESPTOOLPY_FLASHFREQ_80M=y
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=
+CONFIG_ESPTOOLPY_FLASHSIZE_8MB=
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+
+# Two 4 MB OTA app slots + a 2 MB assets LittleFS + the user's vfs, the S3 BOX's layout (partitions.csv).
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="boards/SPOTPEARS3AIDOG/partitions.csv"
+
+# Larger caches help LVGL rendering from PSRAM (the same as the other S3 boards)
+CONFIG_ESP32S3_INSTRUCTION_CACHE_32KB=y
+CONFIG_ESP32S3_DATA_CACHE_64KB=y
+CONFIG_ESP32S3_DATA_CACHE_LINE_64B=y
+
+# BLE device name seen before ble_serial.py renames the advertisement
+CONFIG_BT_NIMBLE_SVC_GAP_DEVICE_NAME="SpotPear"
+
+# No build time in the images (the app's and the bootloader's description structures).
+CONFIG_APP_COMPILE_TIME_DATE=n
+CONFIG_BOOTLOADER_COMPILE_TIME_DATE=n
+
+# Newlib, not picolibc (ESP-IDF 6's default): the SpotPear ESP ABI's function table hands newlib's functions to
+# native modules (see the S3 BOX's sdkconfig.board).
+CONFIG_LIBC_NEWLIB=y

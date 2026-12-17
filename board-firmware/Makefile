@@ -1,5 +1,5 @@
 # SpotPear board firmware (WS7): upstream MicroPython + the LVGL binding (a user C module) for the C3 MiniTV,
-# the S3 AMOLED and the S3 LCD BOX.
+# the S3 AMOLED and the S3 LCD BOX, and the S3 AI Dog (work in progress: built, never staged or released).
 #
 # Everything is pinned. The work tree lives outside this directory (.tools/micropython at the repository root,
 # ignored by git; the binding is cloned into its user_modules/lv_binding_micropython) and the board directories
@@ -76,6 +76,13 @@ BOARDS_DIR := $(REPO)/openblocks/packages/spotpear-boards/boards
 STAGE_SUBDIR_SPOTPEARC3          := spotpear-c3-minitv-144
 STAGE_SUBDIR_SPOTPEARS3AMOLED143 := spotpear-s3-amoled-143
 STAGE_SUBDIR_SPOTPEARS3LCD128BOX := spotpear-s3-lcd-128-box
+STAGE_SUBDIR_SPOTPEARS3AIDOG     := spotpear-s3-ai-dog
+
+# Work-in-progress boards (the editor's manifest says "status": "wip"): written before the hardware was at hand, so
+# they build, test and check their API like the others, but stage-<BOARD> and release-<BOARD> refuse them: staging
+# would give the editor's manifest a firmware block, and the editor would then offer an image nobody has run on the
+# board. ALLOW_WIP=1 stages or releases one anyway, once it has been tried on the real hardware.
+WIP_BOARDS := SPOTPEARS3AIDOG
 
 BOARDS := $(notdir $(wildcard $(ROOT)/boards/*))
 MPY_CROSS := $(MPDIR)/mpy-cross/build/mpy-cross
@@ -261,6 +268,7 @@ ESP_ABI          := $(shell sed -n 's/^@abi[[:space:]]*\([0-9]*\).*/\1/p' $(ESP_
 HEADERS_SPOTPEARC3          := rv32imc esp32c3 riscv riscv32-esp-elf ESP32-C3
 HEADERS_SPOTPEARS3AMOLED143 := xtensawin esp32s3 xtensa xtensa-esp-elf ESP32-S3
 HEADERS_SPOTPEARS3LCD128BOX := xtensawin esp32s3 xtensa xtensa-esp-elf ESP32-S3
+HEADERS_SPOTPEARS3AIDOG     := xtensawin esp32s3 xtensa xtensa-esp-elf ESP32-S3
 headers_name = spotpear-$(word 2,$(HEADERS_$(1)))-abi$(ESP_ABI)
 
 headers-%: pxt-headers
@@ -284,7 +292,14 @@ headers-%: pxt-headers
 # write firmware.json, copy api.json and set firmware.version/apiVersion/images in the board manifest. Refuses to run
 # unless the build products exist (i.e. the build succeeded); never deletes files: images of another
 # version already staged are moved to $(ROOT)/.staged/<BOARD>/previous-<version>/ (git-ignored).
-stage-%: api-% headers-%
+# A work-in-progress board (WIP_BOARDS) is neither staged nor released unless ALLOW_WIP=1.
+wip-check-%:
+	@if [ -n "$(filter $*,$(WIP_BOARDS))" ] && [ -z "$(ALLOW_WIP)" ]; then \
+	  echo "$* is a work-in-progress board (WIP_BOARDS): its image has not run on the real hardware, so it is not"; \
+	  echo "staged or released (the editor would offer it). ALLOW_WIP=1 overrides this once the board is verified."; \
+	  exit 1; fi
+
+stage-%: wip-check-% api-% headers-%
 	@b=$(MPDIR)/ports/esp32/build-$*; \
 	for f in $$b/bootloader/bootloader.bin $$b/partition_table/partition-table.bin $$b/micropython.bin $$b/flasher_args.json; do \
 	  [ -f $$f ] || { echo "missing $$f: run make build-$* first"; exit 1; }; done; \
@@ -319,7 +334,7 @@ release-microbit:
 	@python3 $(ROOT)/tools/release.py --board-dir $(MICROBIT_DIR) --repo $(FIRMWARE_REPO) \
 	  --work-dir $(ROOT)/.staged/release-microbit $(if $(DRY_RUN),--dry-run)
 
-release-%:
+release-%: wip-check-%
 	@sub=$(STAGE_SUBDIR_$*); [ -n "$$sub" ] || { echo "no STAGE_SUBDIR for $*"; exit 1; }; \
 	python3 $(ROOT)/tools/release.py --board-dir $(BOARDS_DIR)/$$sub --repo $(FIRMWARE_REPO) --git-dir $(REPO) \
 	  $(foreach l,$(LICENSES),--license $(l)) --work-dir $(ROOT)/.staged/release-$* $(if $(DRY_RUN),--dry-run)
