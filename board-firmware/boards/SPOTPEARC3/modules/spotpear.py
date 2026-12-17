@@ -148,7 +148,11 @@ def init_display():
     # input, the panel is never selected and the screen stays blank until the board is unplugged.
     spi = machine.SPI( 1, baudrate=40_000_000, polarity=0, phase=0, sck=machine.Pin(3, machine.Pin.OUT), mosi=machine.Pin(4, machine.Pin.OUT), miso=None, )
     # One quarter-frame draw buffer (8 KB) instead of two: RAM over throughput (design decision 5).
-    disp = st77xx.St7735(rot=st77xx.ST77XX_MIRROR_PORTRAIT,res=(SCREEN_WIDTH,SCREEN_HEIGHT), model='redtab', spi=spi, cs=2, dc=0, rst=5, rp2_dma=None, doublebuffer=False, )
+    # bgr=True: LVGL already byte-swaps every flush (LV_COLOR_16_SWAP=1 in mpconfigboard.cmake), and this
+    # panel then wants BGR order. With bgr=False the driver swapped the bytes a second time in Python on
+    # each flush to get the same colours. Checked on the MiniTV with red/green/blue/yellow/cyan/magenta
+    # bars: bgr=True shows all six right; dropping only the driver's swap exchanges red and blue.
+    disp = st77xx.St7735(rot=st77xx.ST77XX_MIRROR_PORTRAIT,res=(SCREEN_WIDTH,SCREEN_HEIGHT), model='redtab', spi=spi, cs=2, dc=0, rst=5, rp2_dma=None, doublebuffer=False, bgr=True, )
     spotpear_draw.guard_event_loop()  # Ctrl-C never unwinds LVGL (docs/design-sprites-and-sound.md)
     _new_screen()
 
