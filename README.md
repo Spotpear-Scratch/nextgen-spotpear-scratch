@@ -10,7 +10,7 @@ splitting it into several repositories was dropped (`docs/design-repo-migration.
 | `ble-bridge/` | GATT serial profile v1 (`docs/`), ESP-IDF 5.5 + NimBLE bridge firmware (`firmware/`), Python `bleak` central and mock bridge (`tools/`) | WS1, WS2 |
 | `web-serial-ble/` | `@spotpear/web-serial-ble`: Web Serial `SerialPort` over Web Bluetooth, consumed by device-link as the third transport | WS3 |
 | `device-link/` | `@spotpear/device-link`: serial session, raw REPL + raw-paste uploads, probe, file operations, asset store and converters, esptool-js flasher, transport picker, fake board for tests | WS4, WS9 |
-| `board-firmware/` | Pinned lv_micropython build tree, the C3 overlay with the bootloader hook, the new ESP32-S3 1.43" AMOLED board port (QSPI display C module, touch, audio, battery, BLE direct mode, OTA) and a MicroPython test set | WS7 |
+| `board-firmware/` | Pinned MicroPython 1.29 + LVGL binding build tree, the C3 overlay with the bootloader hook, the new ESP32-S3 1.43" AMOLED board port (QSPI display C module, touch, audio, battery, BLE direct mode, OTA) and a MicroPython test set | WS7 |
 
 > **NOTE: no hand-written Python mode (decided 2026-12-13).** The 2025 editor had a tab for writing MicroPython by
 > hand instead of with blocks. This editor does not bring it back: its code panel shows the Python the blocks
@@ -30,7 +30,7 @@ splitting it into several repositories was dropped (`docs/design-repo-migration.
 | `@spotpear/device-link` | `device-link/` | TypeScript, Vite, Vitest | scratch-vm and scratch-gui (`file:` link) |
 | `spotpear-ble-serial` | `ble-bridge/tools/` | Python 3.14, bleak, bless, pytest | bridge conformance, mock peripheral |
 | `spotpear_ble_bridge` | `ble-bridge/firmware/` | C, ESP-IDF 5.5.1, NimBLE | the Freenove ESP32-S3 bridge |
-| board images | `board-firmware/` | lv_micropython 1.24.1 + LVGL 9.3.0 on ESP-IDF v5.2.2, C user module, frozen Python, MicroPython tests | staged into `@spotpear/boards` |
+| board images | `board-firmware/` | MicroPython 1.29.0 + LVGL 9.3.0 (the binding as a user C module) on ESP-IDF v5.5.1, C user module, frozen Python, MicroPython tests | staged into `@spotpear/boards` |
 
 ## Toolchain
 
