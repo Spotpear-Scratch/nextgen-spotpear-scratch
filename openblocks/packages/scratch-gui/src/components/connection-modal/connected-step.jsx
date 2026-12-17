@@ -7,7 +7,7 @@ import Dots from './dots.jsx';
 import bluetoothIcon from './icons/bluetooth-white.svg';
 import usbIcon from './icons/usb-white.svg';
 import styles from './connection-modal.css';
-import {VersionTable} from './board-steps.jsx';
+import {ConnectionLine, VersionTable} from './board-steps.jsx';
 import classNames from 'classnames';
 
 const ConnectedStep = props => (
@@ -21,7 +21,9 @@ const ConnectedStep = props => (
                     />
                     <img
                         className={styles.bluetoothConnectedIcon}
-                        src={props.isSerialport ? usbIcon : bluetoothIcon}
+                        // OpenBlock / SpotPear: a board reached over Bluetooth shows the Bluetooth glyph
+                        src={(props.connection ? props.connection.bluetooth : !props.isSerialport) ?
+                            bluetoothIcon : usbIcon}
                     />
                 </div>
             </Box>
@@ -34,6 +36,7 @@ const ConnectedStep = props => (
                     id="gui.connection.connected"
                 />
             </Box>
+            <ConnectionLine connection={props.connection} />
             {/* OpenBlock / SpotPear: what the board said (docs/design-connect-flow.md decision 6) */}
             {props.columns ? (
                 <Box
@@ -84,6 +87,7 @@ const ConnectedStep = props => (
 
 ConnectedStep.propTypes = {
     columns: PropTypes.object,
+    connection: PropTypes.object,
     features: PropTypes.arrayOf(PropTypes.string),
     isSerialport: PropTypes.bool,
     connectionIconURL: PropTypes.string.isRequired,

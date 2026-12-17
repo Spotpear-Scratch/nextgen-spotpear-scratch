@@ -205,6 +205,8 @@ export {
   sha256Hex,
 } from './flasher'
 export {
+  type ConnectionInfo,
+  describeConnection,
   detectTransportEnv,
   getTransportPreference,
   requestPort,

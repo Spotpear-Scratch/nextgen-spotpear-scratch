@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, test } from 'vitest'
 import {
+  describeConnection,
+  getCurrentTransport,
   getTransportPreference,
   pulseReset,
   reacquirePort,
@@ -118,5 +120,53 @@ describe('pulseReset', () => {
       { dataTerminalReady: false, requestToSend: true },
       { dataTerminalReady: false, requestToSend: false },
     ])
+  })
+})
+
+describe('choosing the transport', () => {
+  const nav = globalThis as { navigator?: unknown }
+  const had = 'navigator' in globalThis
+  const original = nav.navigator
+  afterEach(() => {
+    if (had) Object.defineProperty(globalThis, 'navigator', { value: original, configurable: true, writable: true })
+    else delete (globalThis as { navigator?: unknown }).navigator
+  })
+  const browser = (api: Record<string, unknown>) =>
+    Object.defineProperty(globalThis, 'navigator', {
+      value: { userAgent: '', ...api },
+      configurable: true,
+      writable: true,
+    })
+
+  test('requestPort takes the transport the person chose, and refuses one the browser lacks', async () => {
+    const usbPort = { getInfo: () => ({}) } as unknown as SerialPort
+    browser({ serial: { requestPort: () => Promise.resolve(usbPort), getPorts: () => Promise.resolve([usbPort]) } })
+    expect(await requestPort(undefined, 'serial')).toBe(usbPort)
+    expect(getCurrentTransport()).toBe('serial')
+    await expect(requestPort(undefined, 'ble')).rejects.toThrow('This browser cannot connect by Bluetooth')
+    await expect(selectSerialApi('usb')).rejects.toBeInstanceOf(TransportUnavailableError)
+  })
+
+  test('describeConnection tells a direct Bluetooth link from one through a bridge', () => {
+    const blePort = (mode: 'bridge' | 'direct' | null, deviceName = 'SpotPear-BOX-3F2A') =>
+      ({
+        getBridgeInfo: () => ({
+          mode: mode ? 'v1' : 'nus',
+          deviceName,
+          maxPayload: 244,
+          info: mode ? { mode } : null,
+        }),
+      }) as unknown as SerialPort
+    expect(describeConnection(blePort('direct'), 'ble')).toEqual({
+      transport: 'ble',
+      bluetooth: { via: 'direct', name: 'SpotPear-BOX-3F2A' },
+    })
+    expect(describeConnection(blePort('bridge', 'SpotPear-Bridge-1C07'), 'ble')).toEqual({
+      transport: 'ble',
+      bluetooth: { via: 'bridge', name: 'SpotPear-Bridge-1C07' },
+    })
+    // the Nordic UART Service: a board's own service
+    expect(describeConnection(blePort(null), 'ble').bluetooth?.via).toBe('direct')
+    expect(describeConnection({} as SerialPort, 'serial')).toEqual({ transport: 'serial', bluetooth: null })
   })
 })

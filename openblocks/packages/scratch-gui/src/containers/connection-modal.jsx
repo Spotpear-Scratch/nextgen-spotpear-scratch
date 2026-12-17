@@ -17,6 +17,10 @@ import {announceConnected, connectedToastDetail} from '../lib/spotpear-toast';
 import {buildDeviceCatalogue} from '../lib/boards/catalogue';
 import {checkChosenFiles, imageName, releaseUrl, universalFile} from '../lib/firmware-fallback';
 import {canReachBoards} from '../lib/spotpear-browser';
+import {
+    CONNECT_BY, forgetChoice, needsCable, offersTransportChoice, rememberChoice, rememberedChoice, transportFor,
+    usesBluetoothBridge
+} from '../lib/connect-transport';
 import {selectDevice} from '../lib/boards/select-device';
 import {getIsShowingProject, requestNewProject} from '../reducers/project-state';
 import SB3Downloader from './sb3-downloader.jsx';
@@ -42,6 +46,8 @@ class ConnectionModal extends React.Component {
             // OpenBlock / SpotPear: the board flow
             'handleBoardCompatibility',
             'handleChooseFirmwareFiles',
+            'handleChooseTransport',
+            'handleOtherWay',
             'handleFirmwareFilesBack',
             'handleFlash',
             'handleFlashFiles',
@@ -64,13 +70,22 @@ class ConnectionModal extends React.Component {
         const checker = props.vm.runtime && props.vm.runtime.capabilities;
         // a serial board in a browser without Web Serial, WebUSB or Web Bluetooth: say so (TODO 24)
         const noBrowser = boardFlow && !connected && !canReachBoards();
+        // by USB cable or Bluetooth: asked when both routes exist, unless the answer is remembered (decisions 36-37)
+        const transportChoice = boardFlow ? this.transportChoiceFor(peripheralExtensionId) : null;
+        const askTransport = Boolean(transportChoice && !(transportChoice.remember && transportChoice.last));
+        let phase = boardFlow ? PHASES.identifying : PHASES.scanning;
+        if (askTransport) phase = PHASES.transport;
+        if (noBrowser) phase = PHASES.noBrowser;
+        if (connected) phase = PHASES.connected;
         this.state = {
             extension: device || extensionData.find(ext => ext.extensionId === props.extensionId),
             isDevice: !!device,
             boardFlow,
             peripheralExtensionId,
-            phase: connected ? PHASES.connected :
-                (noBrowser ? PHASES.noBrowser : (boardFlow ? PHASES.identifying : PHASES.scanning)),
+            phase,
+            transportChoice,
+            // what the person answered (lib/connect-transport.js CONNECT_BY), or null: the browser decides
+            connectBy: transportChoice && !askTransport ? transportChoice.last : null,
             peripheralId: null,
             peripheralName: null,
             errorMessage: null,
@@ -137,6 +152,7 @@ class ConnectionModal extends React.Component {
                 peripheralId: null,
                 peripheralName: null,
                 compatibility: null,
+                transportChoice: this.transportChoiceFor(switching.target.deviceId),
                 switching: null
             }, () => this.startIdentify());
         }
@@ -166,6 +182,22 @@ class ConnectionModal extends React.Component {
         const boards = this.props.vm.runtime && this.props.vm.runtime.boards;
         return boards && boards.get ? boards.get(this.state.peripheralExtensionId) : null;
     }
+    /**
+     * Whether the dialog asks how a board is connected, and what it knows from last time.
+     * @param {string} deviceId - the selected device
+     * @returns {?{last: ?string, remember: boolean, bluetoothReach: string}} null when there is nothing to ask
+     */
+    transportChoiceFor (deviceId) {
+        const boards = this.props.vm.runtime && this.props.vm.runtime.boards;
+        const board = boards && boards.get ? boards.get(deviceId) : null;
+        const manifest = board ? board.manifest : null;
+        const bridge = usesBluetoothBridge();
+        if (!offersTransportChoice(manifest, {bridge})) return null;
+        const direct = (manifest.features || []).includes('ble-direct');
+        let bluetoothReach = 'bridge';
+        if (direct) bluetoothReach = bridge ? 'both' : 'direct';
+        return Object.assign({bluetoothReach}, rememberedChoice(manifest.id));
+    }
     /** The device catalogue (the library's list, or a fresh one when the library was never opened). */
     catalogue () {
         return this.props.deviceData && this.props.deviceData.length ?
@@ -182,10 +214,46 @@ class ConnectionModal extends React.Component {
     /**
      * Scan the port and identify what answers; the verdict picks the next step.
      * @param {object} [options] - `{reusePort}`: the port the last session used, no chooser (decision 21)
+     * @param {?string} [connectBy] - by cable or Bluetooth (CONNECT_BY); the person's answer when not given
      */
-    startIdentify (options) {
-        this.setState({phase: PHASES.identifying, compatibility: null, errorMessage: null});
-        this.props.vm.scanForPeripheral(this.state.peripheralExtensionId, this.props.isListAll, options);
+    startIdentify (options, connectBy = this.state.connectBy) {
+        this.setState({phase: PHASES.identifying, compatibility: null, errorMessage: null, connectBy});
+        this.props.vm.scanForPeripheral(this.state.peripheralExtensionId, this.props.isListAll,
+            Object.assign({}, options, {transport: transportFor(connectBy)}));
+    }
+    /**
+     * The transport step's answer: remember it for the board and look for the board that way. The click is the
+     * user gesture the browser's port list needs.
+     * @param {string} connectBy - CONNECT_BY
+     * @param {boolean} remember - connect this way next time without asking
+     */
+    handleChooseTransport (connectBy, remember) {
+        const board = this.selectedBoard();
+        if (board) rememberChoice(board.manifest.id, connectBy, remember);
+        this.setState(state => ({
+            transportChoice: Object.assign({}, state.transportChoice, {last: connectBy, remember})
+        }));
+        this.startIdentify(null, connectBy);
+    }
+    /** Over Bluetooth: use the cable instead; by cable: ask again how the board is connected. */
+    handleOtherWay () {
+        if (this.state.connectBy === CONNECT_BY.bluetooth) {
+            const {remember} = this.state.transportChoice || {remember: false};
+            this.handleChooseTransport(CONNECT_BY.cable, remember);
+            return;
+        }
+        try {
+            this.props.vm.disconnectPeripheral(this.state.peripheralExtensionId);
+        } catch (e) {
+            // the port may already be closed
+        }
+        const board = this.selectedBoard();
+        if (board) forgetChoice(board.manifest.id);
+        this.setState(state => ({
+            phase: PHASES.transport,
+            compatibility: null,
+            transportChoice: Object.assign({}, state.transportChoice, {remember: false})
+        }));
     }
     /** Try again after a board that did not come back: scan the port it had, without asking Chrome again. */
     handleRetryAfterFlash () {
@@ -491,6 +559,8 @@ class ConnectionModal extends React.Component {
         const board = this.selectedBoard();
         const manifestFirmware = board ? board.manifest.firmware || null : null;
         const {compatibility} = this.state;
+        // a board reached straight over Bluetooth cannot be flashed: that needs the cable (decision 39)
+        const cableNeeded = Boolean(compatibility && needsCable(compatibility.connection));
         const extensionName = this.state.extension && this.state.extension.name;
         const columns = versionColumns(compatibility, manifestFirmware, extensionName);
         const switchTarget = compatibility && compatibility.boardId ? this.findBoard(compatibility.boardId) : null;
@@ -511,7 +581,12 @@ class ConnectionModal extends React.Component {
         return (
             <SB3Downloader>{((_className, downloadProject) => (
                 <ConnectionModalComponent
-                    canFlash={Boolean(manifestFirmware)}
+                    canFlash={Boolean(manifestFirmware) && !cableNeeded}
+                    connectBy={this.state.connectBy}
+                    needsCable={cableNeeded}
+                    transportChoice={this.state.transportChoice}
+                    onChooseTransport={this.handleChooseTransport}
+                    onOtherWay={this.state.transportChoice ? this.handleOtherWay : null}
                     stock={stock}
                     columns={columns}
                     compatibility={compatibility}

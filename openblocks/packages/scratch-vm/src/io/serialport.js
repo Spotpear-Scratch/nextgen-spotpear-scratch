@@ -33,7 +33,11 @@ class Serialport extends JSONRPC {
         this._peripheralOptions = peripheralOptions;
         this._runtime = runtime;
 
-        this._socket.open({reusePort: !!(peripheralOptions && peripheralOptions.reusePort)}); // OpenBlock / SpotPear
+        // OpenBlock / SpotPear: the last port again (connect flow decision 21), the transport the person chose
+        this._socket.open({
+            reusePort: !!(peripheralOptions && peripheralOptions.reusePort),
+            transport: (peripheralOptions && peripheralOptions.transport) || null
+        });
     }
 
     /**

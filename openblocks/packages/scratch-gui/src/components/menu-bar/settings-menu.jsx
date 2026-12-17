@@ -11,6 +11,7 @@ import {MenuSection} from '../menu/menu.jsx';
 import PreferenceMenu from './preference-menu.jsx';
 import {SpotpearAboutMenuItem} from '../spotpear-about/spotpear-about.jsx'; // OpenBlock / SpotPear
 import WiringMenu from './wiring-menu.jsx'; // OpenBlock / SpotPear
+import BluetoothMenu from './bluetooth-menu.jsx'; // OpenBlock / SpotPear
 
 import {DEFAULT_MODE, HIGH_CONTRAST_MODE, colorModeMap} from '../../lib/settings/color-mode/index.js';
 import {themeMap} from '../../lib/settings/theme/index.js';
@@ -129,6 +130,7 @@ const SettingsMenu = ({
                     depth={depth + 1}
                 />}
                 <WiringMenu depth={depth + 1} />{/* OpenBlock / SpotPear: how wires are drawn */}
+                <BluetoothMenu depth={depth + 1} />{/* OpenBlock / SpotPear: boards through a Bluetooth bridge */}
                 <SpotpearAboutMenuItem />{/* OpenBlock / SpotPear: About SpotPear Blocks */}
             </MenuSection>
         </MenuBarMenu>

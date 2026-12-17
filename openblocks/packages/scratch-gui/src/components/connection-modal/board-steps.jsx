@@ -417,28 +417,451 @@ const SpinnerRow = ({children}) => (
 );
 SpinnerRow.propTypes = {children: PropTypes.node};
 
-/** Looking for the board on the port and identifying it. */
-const IdentifyStep = props => (
-    <BoardStep footer={<StayOfflineButton onClick={props.onCancel} />}>
-        <SpinnerRow>
-            {props.switchingTo ? (
-                <FormattedMessage
-                    defaultMessage="Switching the editor to {board}…"
-                    description="Text of the connection dialog while the editor switches to the detected board"
-                    id="gui.connection.switching"
-                    values={{board: props.switchingTo}}
+/** The two ways to reach a board (lib/connect-transport.js CONNECT_BY), as drawn on the transport step's tiles. */
+const TRANSPORT_GLYPHS = {
+    cable: 'M9 2v4M15 2v4M7 6h10v5a5 5 0 0 1-10 0zM12 16v6',
+    bluetooth: 'M7 7l10 10-5 5V2l5 5L7 17'
+};
+
+const TransportGlyph = ({kind}) => (
+    <svg
+        aria-hidden="true"
+        fill="none"
+        height="28"
+        stroke="#6B45BF"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="2.2"
+        viewBox="0 0 24 24"
+        width="28"
+    >
+        <path d={TRANSPORT_GLYPHS[kind]} />
+    </svg>
+);
+TransportGlyph.propTypes = {kind: PropTypes.oneOf(['cable', 'bluetooth']).isRequired};
+
+const TRANSPORT_WORDS = {
+    cable: {
+        name: (
+            <FormattedMessage
+                defaultMessage="USB cable"
+                description="Tile of the connection dialog: the board is connected with a USB cable"
+                id="gui.connection.transport.cable"
+            />
+        ),
+        text: (
+            <FormattedMessage
+                defaultMessage="Fastest. Also installs and updates the board software."
+                description="Text of the USB cable tile of the connection dialog"
+                id="gui.connection.transport.cableText"
+            />
+        ),
+        connect: (
+            <FormattedMessage
+                defaultMessage="Connect with USB cable"
+                description="Button of the connection dialog that connects to the board through the USB cable"
+                id="gui.connection.transport.connectCable"
+            />
+        )
+    },
+    bluetooth: {
+        name: (
+            <FormattedMessage
+                defaultMessage="Bluetooth"
+                description="Tile of the connection dialog: the board is reached over Bluetooth"
+                id="gui.connection.transport.bluetooth"
+            />
+        ),
+        text: (
+            <FormattedMessage
+                defaultMessage="No cable. Sending a program takes a few seconds."
+                description="Text of the Bluetooth tile of the connection dialog"
+                id="gui.connection.transport.bluetoothText"
+            />
+        ),
+        connect: (
+            <FormattedMessage
+                defaultMessage="Connect with Bluetooth"
+                description="Button of the connection dialog that connects to the board over Bluetooth"
+                id="gui.connection.transport.connectBluetooth"
+            />
+        )
+    }
+};
+
+/** What the Bluetooth tile reaches: the board itself, a bridge, or either. */
+const BLUETOOTH_REACH = {
+    direct: (
+        <FormattedMessage
+            defaultMessage="Straight to the board"
+            description="Chip of the Bluetooth tile: the board has Bluetooth itself"
+            id="gui.connection.transport.reachDirect"
+        />
+    ),
+    bridge: (
+        <FormattedMessage
+            defaultMessage="Through a bridge"
+            description="Chip of the Bluetooth tile: the board is reached through a Bluetooth bridge"
+            id="gui.connection.transport.reachBridge"
+        />
+    ),
+    both: (
+        <FormattedMessage
+            defaultMessage="The board or a bridge"
+            description="Chip of the Bluetooth tile: the board has Bluetooth itself, or a bridge is used"
+            id="gui.connection.transport.reachBoth"
+        />
+    )
+};
+
+/**
+ * How is the board connected (docs/design-connect-flow.md decisions 35-39): a tile for the USB cable and one for
+ * Bluetooth, the last answer marked, and "Remember this" to skip the question next time.
+ * @param {object} props - `boardName`, `last` and `remember` (lib/connect-transport.js `rememberedChoice`),
+ * `bluetoothReach` (direct | bridge | both), `onChoose(connectBy, remember)`, `onCancel`
+ * @returns {React.ReactElement} the step
+ */
+const TransportStep = props => {
+    const [selected, setSelected] = useState(props.last || 'cable');
+    const [remember, setRemember] = useState(props.remember);
+    const handleConnect = useCallback(() => props.onChoose(selected, remember), [props.onChoose, selected, remember]);
+    const handleRemember = useCallback(event => setRemember(event.target.checked), []);
+    return (
+        <BoardStep
+            footer={(
+                <React.Fragment>
+                    <StayOfflineButton onClick={props.onCancel} />
+                    <ActionButton
+                        testId="connect-transport-go"
+                        variant="primary"
+                        onClick={handleConnect}
+                    >
+                        {TRANSPORT_WORDS[selected].connect}
+                    </ActionButton>
+                </React.Fragment>
+            )}
+        >
+            <Verdict
+                glyph="info"
+                outcome="transport"
+                text={(
+                    <FormattedMessage
+                        defaultMessage="The browser will then show a list to pick the board from."
+                        description="Sentence under the heading of the connection dialog's transport step"
+                        id="gui.connection.transport.text"
+                    />
+                )}
+                title={(
+                    <FormattedMessage
+                        defaultMessage="How is the board connected?"
+                        description="Heading of the connection dialog step that asks for the USB cable or Bluetooth"
+                        id="gui.connection.transport.title"
+                    />
+                )}
+                tone="plain"
+            />
+            <div
+                className={styles.transportTiles}
+                role="radiogroup"
+            >
+                {['cable', 'bluetooth'].map(kind => (
+                    <button
+                        aria-checked={selected === kind}
+                        className={classNames(styles.transportTile,
+                            {[styles.transportTileSelected]: selected === kind})}
+                        data-testid={`connect-transport-${kind}`}
+                        key={kind}
+                        role="radio"
+                        // eslint-disable-next-line react/jsx-no-bind
+                        onClick={() => setSelected(kind)}
+                    >
+                        <TransportGlyph kind={kind} />
+                        <span className={styles.transportTileName}>{TRANSPORT_WORDS[kind].name}</span>
+                        <span className={styles.transportTileText}>{TRANSPORT_WORDS[kind].text}</span>
+                        <span className={styles.transportTileChips}>
+                            {props.last === kind ? (
+                                <span className={classNames(styles.transportChip, styles.transportChipLast)}>
+                                    <FormattedMessage
+                                        defaultMessage="Last used"
+                                        description="Chip of the connection dialog's transport tile used last time"
+                                        id="gui.connection.transport.lastUsed"
+                                    />
+                                </span>
+                            ) : null}
+                            {kind === 'bluetooth' ? (
+                                <span className={styles.transportChip}>{BLUETOOTH_REACH[props.bluetoothReach]}</span>
+                            ) : null}
+                        </span>
+                    </button>
+                ))}
+            </div>
+            <label className={styles.transportRemember}>
+                <input
+                    checked={remember}
+                    data-testid="connect-transport-remember"
+                    type="checkbox"
+                    onChange={handleRemember}
                 />
-            ) : (
                 <FormattedMessage
-                    defaultMessage="Looking for the board and checking it…"
-                    description="Text of the connection dialog while the board on the port is identified"
-                    id="gui.connection.identifying"
+                    defaultMessage="Remember this for the {board}"
+                    description="Check box of the connection dialog: next time connect the same way without asking"
+                    id="gui.connection.transport.remember"
+                    values={{board: props.boardName}}
+                />
+            </label>
+        </BoardStep>
+    );
+};
+TransportStep.propTypes = {
+    bluetoothReach: PropTypes.oneOf(['direct', 'bridge', 'both']).isRequired,
+    boardName: PropTypes.node,
+    last: PropTypes.oneOf(['cable', 'bluetooth']),
+    onCancel: PropTypes.func.isRequired,
+    onChoose: PropTypes.func.isRequired,
+    remember: PropTypes.bool
+};
+
+const IDENTIFYING_TEXT = (
+    <FormattedMessage
+        defaultMessage="Looking for the board and checking it…"
+        description="Text of the connection dialog while the board on the port is identified"
+        id="gui.connection.identifying"
+    />
+);
+
+/** Over Bluetooth: what to look for in the browser's list, and what to try when the board is not in it. */
+const BluetoothHints = () => (
+    <React.Fragment>
+        <Verdict
+            glyph="info"
+            outcome="pickBluetooth"
+            text={(
+                <FormattedMessage
+                    defaultMessage="Turn the board on and keep it close. Its name starts with {board}; a bridge shows as {bridge}." // eslint-disable-line @stylistic/max-len
+                    description="Text of the connection dialog while the browser lists Bluetooth devices"
+                    id="gui.connection.bluetooth.text"
+                    values={{board: <strong>{'SpotPear'}</strong>, bridge: <strong>{'SpotPear-Bridge'}</strong>}}
                 />
             )}
-        </SpinnerRow>
-    </BoardStep>
+            title={(
+                <FormattedMessage
+                    defaultMessage="Pick the board in the browser's list"
+                    description="Heading of the connection dialog while the browser lists Bluetooth devices"
+                    id="gui.connection.bluetooth.title"
+                />
+            )}
+            tone="plain"
+        />
+        <div
+            className={styles.boardStepDetail}
+            data-testid="bluetooth-tips"
+        >
+            <strong>
+                <FormattedMessage
+                    defaultMessage="Board not in the list?"
+                    description="Heading of the tips for a board the browser's Bluetooth list does not show"
+                    id="gui.connection.bluetooth.notListed"
+                />
+            </strong>
+            <ul className={styles.transportTips}>
+                <li>
+                    <FormattedMessage
+                        defaultMessage="It is on, and no other tab or phone is connected to it."
+                        description="Tip for a board the browser's Bluetooth list does not show"
+                        id="gui.connection.bluetooth.tipOn"
+                    />
+                </li>
+                <li>
+                    <FormattedMessage
+                        defaultMessage="Bluetooth is switched on in this computer's settings."
+                        description="Tip for a board the browser's Bluetooth list does not show"
+                        id="gui.connection.bluetooth.tipSettings"
+                    />
+                </li>
+            </ul>
+        </div>
+    </React.Fragment>
 );
-IdentifyStep.propTypes = {onCancel: PropTypes.func.isRequired, switchingTo: PropTypes.string};
+
+const USE_CABLE_LABEL = (
+    <FormattedMessage
+        defaultMessage="Use the USB cable instead"
+        description="Button of the connection dialog that connects through the USB cable instead of Bluetooth"
+        id="gui.connection.bluetooth.useCable"
+    />
+);
+const ANOTHER_WAY_LABEL = (
+    <FormattedMessage
+        defaultMessage="Connect another way"
+        description="Button of the connection dialog that asks again how the board is connected"
+        id="gui.connection.transport.anotherWay"
+    />
+);
+/**
+ * @param {?string} connectBy - how the dialog is connecting (CONNECT_BY)
+ * @returns {React.ReactElement} "Use the USB cable instead" over Bluetooth, else "Connect another way"
+ */
+const otherWayLabel = connectBy => (connectBy === 'bluetooth' ? USE_CABLE_LABEL : ANOTHER_WAY_LABEL);
+
+/** Back to the other route: over Bluetooth to the cable, by cable to the question. */
+const OtherWayButton = ({connectBy, onClick}) => (
+    <ActionButton
+        testId="connect-other-way"
+        variant="secondary"
+        onClick={onClick}
+    >
+        {otherWayLabel(connectBy)}
+    </ActionButton>
+);
+OtherWayButton.propTypes = {connectBy: PropTypes.string, onClick: PropTypes.func.isRequired};
+
+/**
+ * Looking for the board on the port and identifying it. Over Bluetooth: what to pick in the browser's list, the
+ * cable as a link under the tips and *Show the list again*; by cable, when Bluetooth was offered, *Connect another
+ * way*.
+ * @param {object} props - `connectBy`, `switchingTo`, `onCancel`, `onOtherWay`, `onRetry`
+ * @returns {React.ReactElement} the step
+ */
+const IdentifyStep = props => {
+    const bluetooth = props.connectBy === 'bluetooth' && !props.switchingTo;
+    const anotherWay = !bluetooth && Boolean(props.onOtherWay);
+    return (
+        <BoardStep
+            footer={(
+                <React.Fragment>
+                    <StayOfflineButton
+                        left={bluetooth || anotherWay}
+                        variant={bluetooth || anotherWay ? 'quiet' : 'secondary'}
+                        onClick={props.onCancel}
+                    />
+                    {anotherWay ? (
+                        <OtherWayButton
+                            connectBy={props.connectBy}
+                            onClick={props.onOtherWay}
+                        />
+                    ) : null}
+                    {bluetooth ? (
+                        <ActionButton
+                            testId="connect-list-again"
+                            variant="primary"
+                            onClick={props.onRetry}
+                        >
+                            <FormattedMessage
+                                defaultMessage="Show the list again"
+                                description="Button of the connection dialog that opens the browser's Bluetooth list again" // eslint-disable-line @stylistic/max-len
+                                id="gui.connection.bluetooth.listAgain"
+                            />
+                        </ActionButton>
+                    ) : null}
+                </React.Fragment>
+            )}
+        >
+            {bluetooth ? <BluetoothHints /> : null}
+            {bluetooth && props.onOtherWay ? (
+                <button
+                    className={styles.linkButton}
+                    data-testid="connect-other-way"
+                    onClick={props.onOtherWay}
+                >
+                    {USE_CABLE_LABEL}
+                </button>
+            ) : null}
+            <SpinnerRow>
+                {props.switchingTo ? (
+                    <FormattedMessage
+                        defaultMessage="Switching the editor to {board}…"
+                        description="Text of the connection dialog while the editor switches to the detected board"
+                        id="gui.connection.switching"
+                        values={{board: props.switchingTo}}
+                    />
+                ) : IDENTIFYING_TEXT}
+            </SpinnerRow>
+        </BoardStep>
+    );
+};
+IdentifyStep.propTypes = {
+    connectBy: PropTypes.oneOf(['cable', 'bluetooth']),
+    onCancel: PropTypes.func.isRequired,
+    onOtherWay: PropTypes.func,
+    onRetry: PropTypes.func,
+    switchingTo: PropTypes.string
+};
+
+/**
+ * Installing board software needs the USB cable (a board reached straight over Bluetooth): say so where an update
+ * or a reflash is offered (decision 39).
+ * @returns {React.ReactElement} the note
+ */
+const CableNote = () => (
+    <p
+        className={classNames(styles.boardStepDetail, styles.cableNote)}
+        data-testid="connect-needs-cable"
+    >
+        <FormattedMessage
+            defaultMessage="Installing board software needs the {cable}: plug it in and connect again with “USB cable”. The board works as it is meanwhile." // eslint-disable-line @stylistic/max-len
+            description="Note of the connection dialog for a board reached over Bluetooth: updates need the USB cable"
+            id="gui.connection.needsCable"
+            values={{
+                cable: (
+                    <strong>
+                        <FormattedMessage
+                            defaultMessage="USB cable"
+                            description="Tile of the connection dialog: the board is connected with a USB cable"
+                            id="gui.connection.transport.cable"
+                        />
+                    </strong>
+                )
+            }}
+        />
+    </p>
+);
+
+/**
+ * How the board is reached, for the connected step: "USB cable", or Bluetooth straight to the board or through a
+ * bridge, with the device's name.
+ * @param {object} props - `connection` (device-link `describeConnection`)
+ * @returns {?React.ReactElement} the line, or null when the verdict did not say
+ */
+const ConnectionLine = ({connection}) => {
+    if (!connection) return null;
+    const {bluetooth} = connection;
+    let route;
+    if (!bluetooth) {
+        route = TRANSPORT_WORDS.cable.name;
+    } else if (bluetooth.via === 'bridge') {
+        route = (
+            <FormattedMessage
+                defaultMessage="Bluetooth, through a bridge"
+                description="How the board is reached: over Bluetooth through a bridge"
+                id="gui.connection.viaBridge"
+            />
+        );
+    } else {
+        route = (
+            <FormattedMessage
+                defaultMessage="Bluetooth, straight to the board"
+                description="How the board is reached: over Bluetooth, the board's own"
+                id="gui.connection.viaDirect"
+            />
+        );
+    }
+    return (
+        <div
+            className={styles.boardStepDetail}
+            data-testid="connected-via"
+            data-via={bluetooth ? bluetooth.via : 'cable'}
+        >
+            {route}
+            {bluetooth && bluetooth.name ? ` · ${bluetooth.name}` : null}
+        </div>
+    );
+};
+ConnectionLine.propTypes = {
+    connection: PropTypes.shape({
+        transport: PropTypes.string,
+        bluetooth: PropTypes.shape({via: PropTypes.string, name: PropTypes.string})
+    })
+};
 
 const UNKNOWN_SOFTWARE_TITLE = (
     <FormattedMessage
@@ -948,7 +1371,8 @@ class SwitchBoardStep extends React.Component {
                                         id="gui.connection.switchBoard.reflashWarning"
                                     />
                                 </div>
-                                {canFlash ? null : (
+                                {this.props.needsCable ? <CableNote /> : null}
+                                {canFlash || this.props.needsCable ? null : (
                                     <div className={styles.boardStepDetail}>
                                         <FormattedMessage
                                             defaultMessage="No software image is bundled for {selected} yet."
@@ -984,6 +1408,7 @@ SwitchBoardStep.propTypes = {
     canFlash: PropTypes.bool,
     compatibility: PropTypes.object.isRequired,
     editor: PropTypes.shape({image: PropTypes.string, api: PropTypes.string}),
+    needsCable: PropTypes.bool,
     onCancel: PropTypes.func.isRequired,
     onFlash: PropTypes.func,
     onSaveProject: PropTypes.func,
@@ -1086,7 +1511,8 @@ const VersionStep = props => {
     const {columns, compatibility} = props;
     const verdict = props.verdict || {kind: 'updateRecommended', tone: 'update', canConnect: true, primary: 'flash'};
     const words = VERSION_TEXT[verdict.kind] || VERSION_TEXT.updateRecommended;
-    const flashFirst = verdict.primary === 'flash';
+    // Over Bluetooth straight to the board nothing can be installed: "Use as it is" leads instead.
+    const flashFirst = verdict.primary === 'flash' && !(props.needsCable && verdict.canConnect);
     const flashButton = (
         <ActionButton
             disabled={!props.canFlash}
@@ -1150,6 +1576,7 @@ const VersionStep = props => {
                 editor={{label: 'This editor', value: columns.editor.api, meta: imageMeta(columns.editor)}}
                 newer={verdict.kind === 'boardNewer'}
             />
+            {props.needsCable ? <CableNote /> : null}
             <FoldOut
                 label={DETAILS_LABEL}
                 testId="connect-details"
@@ -1162,6 +1589,7 @@ const VersionStep = props => {
 };
 VersionStep.propTypes = {
     canFlash: PropTypes.bool,
+    needsCable: PropTypes.bool,
     columns: PropTypes.object.isRequired,
     compatibility: PropTypes.object.isRequired,
     onCancel: PropTypes.func.isRequired,
@@ -2006,6 +2434,8 @@ export {
     ActionButton,
     BackToEditorButton,
     BoardStep,
+    CableNote,
+    ConnectionLine,
     FlashStages,
     FoldOut,
     Verdict,
@@ -2018,9 +2448,11 @@ export {
     ReconnectingStep,
     IdentifyStep,
     SwitchBoardStep,
+    TransportStep,
     UnknownBoardStep,
     UnknownSoftwareStep,
     InBootloaderStep,
     VersionStep,
-    VersionTable
+    VersionTable,
+    otherWayLabel
 };

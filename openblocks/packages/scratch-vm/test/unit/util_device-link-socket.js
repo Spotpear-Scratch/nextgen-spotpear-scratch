@@ -12,12 +12,18 @@ const PROGRAM = 'import time\nprint(1)\nprint(2)\n';
  * A socket over a fresh fake board, plus helpers to send requests and wait for notifications.
  * @param {object} portOptions - FakeSerialPort options (board files, raw-paste window, ...).
  * @param {?FakeSerialPort} existingPort - reuse this port instead of making one (a new socket on the same port).
- * @returns {object} `{port, socket, notifications, request, waitFor, opened, closes}`.
+ * @param {object} [openOptions] - the socket's `open()` options (`transport`, `reusePort`).
+ * @returns {object} `{port, socket, notifications, request, waitFor, opened, closes, asked}`; `asked` lists what
+ * the port chooser was asked for.
  */
-const createSocket = (portOptions = {}, existingPort = null) => {
+const createSocket = (portOptions = {}, existingPort = null, openOptions = {}) => {
     // `existingPort`: the transport makes a new socket for every scan on the same granted port.
     const port = existingPort || new FakeSerialPort(portOptions);
-    WebSerialLinkSocket.setPortProviderForTests(() => Promise.resolve(port));
+    const asked = [];
+    WebSerialLinkSocket.setPortProviderForTests(options => {
+        asked.push(options);
+        return Promise.resolve(port);
+    });
     const socket = new WebSerialLinkSocket('WSERIALPORT');
     const notifications = [];
     const pending = new Map();
@@ -66,8 +72,8 @@ const createSocket = (portOptions = {}, existingPort = null) => {
         poll();
     });
 
-    socket.open();
-    return {port, socket, notifications, request, waitFor, opened, closes};
+    socket.open(openOptions);
+    return {port, socket, notifications, request, waitFor, opened, closes, asked};
 };
 
 const decode = message => Buffer.from(message, 'base64').toString();
@@ -330,6 +336,36 @@ const discover = async (portOptions, firmware = FIRMWARE) => {
     const compatibility = await rig.waitFor('boardCompatibility');
     return Object.assign(rig, {discovered, compatibility});
 };
+
+test('the transport the person chose reaches the port chooser, and the verdict says how the board is reached',
+    async t => {
+        const port = new FakeSerialPort({boardInfo: INFO, boardApi: API('1.2.0')});
+        // what the BLE polyfill's port tells of itself: the board runs the BLE serial service, no bridge
+        port.getBridgeInfo = () => ({
+            mode: 'v1',
+            deviceName: 'SpotPear-BOX-3F2A',
+            maxPayload: 244,
+            info: {mode: 'direct'}
+        });
+        const rig = createSocket({}, port, {transport: 'ble'});
+        await rig.opened;
+        t.same(rig.asked, [{transport: 'ble'}]);
+        await rig.request('discover', {firmware: FIRMWARE});
+        const compatibility = await rig.waitFor('boardCompatibility');
+        t.same(compatibility.params.connection,
+            {transport: 'ble', bluetooth: {via: 'direct', name: 'SpotPear-BOX-3F2A'}});
+        const linkLines = rig.notifications.filter(m => m.method === 'uploadStdout').map(m => m.params.message);
+        // (the fake port also reports the USB ids a real Bluetooth port does not have)
+        t.same(linkLines.filter(line => line.includes('port open')),
+            ['[link] port open: ble, USB 303a:1001, direct SpotPear-BOX-3F2A\n'], 'the console names the route');
+        rig.socket.close();
+
+        const plain = createSocket({boardInfo: INFO, boardApi: API('1.2.0')});
+        await plain.opened;
+        t.same(plain.asked, [{transport: null}], 'no choice: the browser decides');
+        plain.socket.close();
+        t.end();
+    });
 
 test('connect policy: compatible (equal API) and the update note when the image differs', async t => {
     const same = await discover({boardInfo: INFO, boardApi: API('1.2.0')});
