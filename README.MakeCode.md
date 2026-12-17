@@ -510,8 +510,9 @@ On an ESP32 board, the Spotpear C3-1.44 MiniTV (ESP32-C3, RISC-V) with our firmw
   `bytearray`, all as on the unix port. `tools/makecode-import/esp/build_natmod.py` does
   these steps; its output is byte for byte the same as the modules tested on the board.
 - **ESP32-S3 (`xtensawin`):** the same tool builds `features0` (156 bytes) and `features1`
-  (733 bytes) with `xtensa-esp32s3-elf-gcc`; the 1.24.1 tools build them too. No S3 board
-  was connected to try them.
+  (733 bytes) with `xtensa-esp32s3-elf-gcc`; the 1.24.1 tools build them too. On the S3-1.28
+  LCD BOX (2026-12-17) both load and give the same answers as on the C3 (`factorial(10)`,
+  `fibonacci(20)` = 6765, `add`).
 - **A compiler for Xtensa exists:** the ESP-IDF tools ship Espressif's own clang
   (`esp-clang` 19.1.2), which has an Xtensa back end. Upstream clang, and so `@yowasp/clang`,
   does not; a WebAssembly build of Espressif's clang would fill the gap in section 5.4.
@@ -582,7 +583,7 @@ Open:
 2. Does code compiled by clang link cleanly against firmware built by GCC (`softfp` float
    ABI, enum size)?
 3. Our ESP32-C3 firmware loads bytecode, native and viper `.mpy` files and native C modules
-   (section 6.3). Still to try: an S3 board.
+   (section 6.3), and so does the S3 LCD BOX for native C modules (`xtensawin`).
 4. How should device-link recover when a program redirects the serial port?
 5. The micro:bit firmware is MicroPython 1.18 (`.mpy` version 5); our ESP32 firmwares are
    v1.24.1 (version 6). Do we keep two `mpy-cross` builds and our `mpy_ld` patch, or wait for
