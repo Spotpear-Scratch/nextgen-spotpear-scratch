@@ -1,0 +1,856 @@
+# MakeCode extensions in SpotPear Blocks
+
+**Status:** plan agreed, proof of concept in progress (started 2026-12-16).
+This document records how Microsoft MakeCode extensions work, what we found when we
+surveyed them, how we plan to use them in SpotPear Blocks, and what the proof of
+concept has shown so far. It is updated as the work moves on.
+
+Contents:
+
+1. [Why](#1-why)
+2. [How MakeCode runs an extension](#2-how-makecode-runs-an-extension)
+3. [How this differs from micro:bit MicroPython](#3-how-this-differs-from-microbit-micropython)
+4. [Survey of 195 MakeCode extensions with native code](#4-survey-of-195-makecode-extensions-with-native-code)
+5. [The plan](#5-the-plan)
+6. [Proof of concept](#6-proof-of-concept)
+7. [Decisions and open questions](#7-decisions-and-open-questions)
+8. [Appendix: all 195 extensions](#8-appendix-all-195-extensions)
+9. [Sources](#9-sources)
+
+---
+
+## 1. Why
+
+Hundreds of hardware add-ons for the BBC micro:bit (robot cars, sensors, displays,
+IR remotes, IoT modules) ship their software as MakeCode extensions. One of them is the
+Siyeenove Pybit robot base we want to offer as a kit
+([`siyeenove/pxt_pybit`](https://github.com/siyeenove/pxt_pybit)).
+If SpotPear Blocks can import these extensions, a large catalogue of hardware becomes
+available without writing every driver by hand.
+
+SpotPear Blocks runs MicroPython on the micro:bit; MakeCode does not. So an extension
+cannot be used as it is. It has to be translated, and its C++ has to be compiled for
+MicroPython.
+
+## 2. How MakeCode runs an extension
+
+Checked against Microsoft's source: `microsoft/pxt` (`pxtlib/cpp.ts`,
+`pxtlib/shared/extensioninfo.ts`, `pxtcompiler/emitter/`) and `microsoft/pxt-microbit`
+(`pxtarget.json`, `libs/core/pxt.h`, `targetconfig.json`).
+
+### 2.1 What an extension contains
+
+An extension is a GitHub repository with a `pxt.json` file listing its files:
+
+```json
+{
+  "name": "pxt-pybit",
+  "dependencies": { "core": "*" },
+  "files": ["main.ts", "IR.cpp", "shims.d.ts", "enums.d.ts", "_locales/zh-cn/pxt-pybit-strings.json"],
+  "supportedTargets": ["microbit"]
+}
+```
+
+- **TypeScript (`.ts`)** holds the blocks. Comments starting `//%` describe each block:
+  `//% block="IR value"`, `//% group="Infrared sensor"`, `//% weight=150`,
+  field editors such as `//% irButton.fieldEditor="gridpicker"`.
+- **C++ (`.cpp`, `.h`)** is optional. It is used when TypeScript is too slow or cannot
+  reach the hardware: microsecond timing, interrupts, bundled C libraries.
+- **Assembly (`.s`, `.asm`)** is rare; in practice it is the NeoPixel `sendBuffer` routine.
+- **`_locales/`** holds translations of the block text.
+
+### 2.2 TypeScript is compiled in the browser
+
+MakeCode never runs TypeScript on the board; there is no JavaScript engine on the
+micro:bit. Blocks become *Static TypeScript*, a strict subset of TypeScript, which the
+browser compiles straight to ARM Thumb machine code with MakeCode's own compiler and
+assembler (`pxtcompiler/emitter/backthumb.ts`, `thumb.ts`). The micro:bit target turns on
+`taggedInts`, `floatingPoint` and a garbage collector (`gc`) in `pxtarget.json`. No server
+is involved.
+
+### 2.3 C++ is compiled by Microsoft's cloud build service
+
+A C++ function is offered to TypeScript by a `//%` comment above it:
+
+```cpp
+#include "pxt.h"
+namespace pybitInfrared {
+  //%
+  int irCode() { remote_decode(); return data; }
+}
+```
+
+and TypeScript binds to it with `shim=`:
+
+```ts
+//% shim=pybitInfrared::irCode
+function irCode(): number { return 0; }   // the body only runs in the browser simulator
+```
+
+MakeCode scans the C++ for `//%` lines (with a small C++ reader, not a compiler) and
+generates the TypeScript declarations in `shims.d.ts`. To build, it:
+
+1. copies the `.cpp` and `.h` files of every package in the project (the core library
+   and each extension) into one source tree;
+2. generates `pointers.cpp` (a table of the addresses of every `//%` function),
+   `main.cpp`, `pxtconfig.h` and a build file: `codal.json` naming `codal-microbit-v2`
+   for the micro:bit V2, yotta files for the V1;
+3. takes the SHA-256 of the whole build request;
+4. looks for a finished image under that hash: the browser cache, then
+   `<cdn>/compile/<sha>.hex`; if none exists it posts the request to
+   `compile/extension/project`, and the cloud compiles CODAL plus all the C++ with ARM GCC
+   in Docker. The browser polls every 8 seconds and gives up after 5 minutes.
+
+Because results are cached by hash, a given combination of C++ is built once for all users.
+The offline app uses a bundled `hexcache/` and cannot build new combinations.
+
+### 2.4 The download is a whole firmware image
+
+The browser writes the compiled TypeScript into the free space of the cached image. Calls
+to C++ go through the `pointers.cpp` table. Every download replaces the whole firmware. The
+micro:bit V1 (micro:bit DAL) and V2 (CODAL) builds are joined into one "universal" hex.
+
+### 2.5 The C++ is written for CODAL
+
+`pxt.h` pulls in the micro:bit runtime and declares `extern MicroBit uBit;`. Extension C++
+calls it directly: `uBit.io.P9.getDigitalValue()`, `system_timer_current_time_us()`,
+`uBit.i2c.write(...)`, `uBit.messageBus.listen(...)`. On the V2 that runtime is CODAL
+(`lancaster-university/codal-microbit-v2`); CODAL V2 also ships mbed-style compatibility
+classes (`inc/compat/`: `mbed.h`, `InterruptIn`, `Ticker`, `Timeout`, `PwmOut`,
+`DigitalIn`, `DigitalOut`), so older mbed-style code still builds.
+
+## 3. How this differs from micro:bit MicroPython
+
+Checked against `microbit-foundation/micropython-microbit-v2` v2.1.2 (the version on our
+firmware release `fw-bbc-microbit-1.1.1_2.1.2`).
+
+| | MakeCode | micro:bit MicroPython V2 |
+|---|---|---|
+| Runtime | CODAL (V2), DAL (V1) | **CODAL** `codal-microbit-v2` v0.2.43 (pinned in `src/codal_app/codal.json`), with its own `MicroBit uBit;` |
+| A program is | machine code, flashed with the whole firmware | `main.py`, uploaded to the filesystem; firmware stays |
+| C++ | compiled into each download | only what is built into the firmware |
+| Loading compiled code at run time | – | off: `MICROPY_PERSISTENT_CODE_LOAD` is not set |
+| Native code support | – | inline Thumb assembler only (`MICROPY_EMIT_INLINE_THUMB 1`). In MicroPython 1.18 a `.mpy` file may only hold native code if the native emitter (`MICROPY_EMIT_THUMB`) is built in, so that has to be switched on too (section 6.3) |
+| Memory | – | 64 KB Python heap, 24 KB filesystem (`0x6D000`–`0x73000`) |
+| Bluetooth | yes | built with Bluetooth off (`MICROBIT_BLE_ENABLED 0`) |
+| Base MicroPython | – | **v1.18** (commit `da4b38e`, January 2022); `.mpy` format version 5 |
+
+Because micro:bit MicroPython V2 is built on the same CODAL, extension C++ written for
+CODAL can be compiled for it. The micro:bit V1 uses MicroPython v1.1.1 on the old DAL with
+almost no free flash, so everything below is **V2 only**.
+
+## 4. Survey of 195 MakeCode extensions with native code
+
+### 4.1 Method
+
+| Source | Repositories |
+|---|---|
+| Microsoft's approved micro:bit list (`pxt-microbit/targetconfig.json`) | 342 (341 readable). All `pxt.json` and TypeScript read; 69 compile native code |
+| GitHub code search for CODAL calls in `.cpp` files (10 queries) | 231 more repositories with an extension layout and native code |
+| Kept: micro:bit extensions whose `pxt.json` lists native files | 248 |
+| After merging forks with identical native code | **195 distinct extensions** (66 approved, 129 not) |
+
+The files were downloaded and read as data, never run. Features were found by source
+patterns, not by compiling, so the numbers are estimates. The scripts are in
+[`tools/makecode-survey/`](tools/makecode-survey/) and the results in
+[`docs/makecode/`](docs/makecode/) (JSON, CSV and the table in the appendix).
+
+### 4.2 What the native code uses
+
+| Uses | Extensions | Share |
+|---|---|---|
+| `pxt.h` (MakeCode's runtime header) | 191 | 98% |
+| heap (`new`, `malloc`) | 106 | 54% |
+| callbacks into the program (`runAction`, `messageBus.listen`, fibers) | 70 | 36% |
+| V1/V2 branches (`#if MICROBIT_CODAL`) | 70 | 36% |
+| serial port | 60 | 31% |
+| floating point | 60 | 31% |
+| MakeCode `String` | 59 | 30% |
+| mbed-style classes | 52 | 27% |
+| I2C | 37 | 19% |
+| C++ standard library (`std::`, `<vector>`, `<map>`) | 37 | 19% |
+| microsecond clock | 36 | 18% |
+| MakeCode `Buffer` | 32 | 16% |
+| Bluetooth | 28 | 14% |
+| busy-wait in microseconds | 28 | 14% |
+| nRF52 registers directly | 25 | 13% |
+| interrupt handlers, `NVIC` | 24 | 12% |
+| 5×5 display | 18 | 9% |
+| pin edge or pulse events | 16 | 8% |
+| assembly (files or inline) | 13 | 7% |
+| audio pipeline (mixer, microphone) | 11 | 6% |
+| radio | 7 | 4% |
+
+**Size:** median 255 code lines (comments and braces removed); a quarter have 56 or fewer;
+90% have fewer than 1,210; the largest has 9,645.
+
+**What they are for:** IR remotes 36, Bluetooth 29, audio and speech 28, robots and motor
+boards 18, sensors 17, displays 14, Wi-Fi/IoT modules 12, LED strips 7, vision cameras 7,
+other 27.
+
+**IR remotes are the most common reason for C++.** 19 bundle the mbed **RemoteIR**
+library (`ReceiverIR`, `TransmitterIR`: interrupt driven, works on V2 through CODAL's
+`InterruptIn` compatibility class), 12 poll the pin in a busy loop like the Pybit, and one
+uses pin pulse events.
+
+**Hardware the runtime already owns.** CODAL V2 uses TIMER1 (system timer), TIMER2 (ADC),
+TIMER3 (capacitive touch), TIMER4 (display) and UARTE0 (USB serial). Extensions that
+reprogram those conflict with it.
+
+### 4.3 Third-party code inside extensions
+
+| Library | Extensions |
+|---|---|
+| mbed RemoteIR | 19 |
+| DS18B20 1-Wire temperature | 11 |
+| NeoPixel `sendBuffer` assembly | 8 |
+| Adafruit GFX and SSD1306 | 6 |
+| USB/BLE HID (keyboard, mouse) | 5 |
+| AITosee Sentry SDK | 4 |
+| small neural networks | 4 |
+| AITosee Sengo SDK, Jacdac, SparkFun MAX3010x | 3 each |
+| Morpx MU Vision SDK, Waveshare LCD driver, Bosch BMx, SPI RAM, drum samples | 2 each |
+
+Licences are mostly MIT, with some Apache and BSD. Each pack must check its own.
+
+### 4.4 The TypeScript side (all 341 readable approved extensions)
+
+Most used: `basic.pause` (198), `pins.createBuffer` (146), `pins.digitalWritePin` (140),
+`pins.i2cWriteBuffer` (121), `control.waitMicros` (95), `pins.digitalReadPin` (93),
+`pins.setPull` (84), `pins.i2cWriteNumber`/`i2cReadNumber` (84/83),
+`pins.analogReadPin` (75), `pins.pulseIn` (66), `control.inBackground` (66),
+`pins.analogWritePin` (66), `control.onEvent` (58), `serial.writeLine` (47),
+`pins.servoWritePin` (43), `serial.redirect` (32).
+
+- 27% bind to C++ with `shim=`, many of them to MakeCode's own core C++ (`images::`,
+  `control::`, `input::`, `pxt::`), which the importer has to map as well.
+- Two features have no equivalent in micro:bit MicroPython: pin pulse events
+  (`pins.onPulsed`, 18 extensions) and background tasks (`control.inBackground`, 66).
+- **149 repositories depend on other GitHub extensions**, most often
+  `microsoft/pxt-neopixel` (32), `microsoft/pxt-ws2812b` (25), 4tronix `fireledsbase` (14),
+  `elecfreaks/pxt-neopixel` (9), `tinkertanker/pxt-oled-ssd1306` (7) and Forward
+  Education's modules. The importer must fetch whole dependency trees.
+
+### 4.5 Tiers for SpotPear Blocks
+
+| Tier | Count | Meaning |
+|---|---|---|
+| 0: not needed | 5 | Only NeoPixel assembly; MicroPython has `neopixel` built in |
+| 1: plain | 66 | Pins, timing, I2C/SPI/serial, events, maths |
+| 2: needs MakeCode helpers | 66 | Also `Buffer`, `String`, callbacks or MakeCode number types |
+| 3: probably too big | 16 | Over 1,000 code lines (cameras, graphics displays, speech) for a 24 KB filesystem and 64 KB heap |
+| 4: conflicts with MicroPython | 42 | Bluetooth, radio, hardware the runtime owns, deep sleep |
+
+So about **132 of 195 (68%)** should be loadable once tiers 1 and 2 are supported.
+Kits we care about: the Siyeenove **Pybit** (79 code lines: pins and the microsecond
+clock), Siyeenove mCar and mShield, Elecfreaks Cutebot and Kitronik boards are tier 1; the
+DFRobot Maqueen family is tier 2.
+
+## 5. The plan
+
+### 5.1 Two routes
+
+```
+MakeCode extension (GitHub)
+ ├── pxt.json, //% comments, _locales ──► importer ──► blocks.json, translations
+ ├── TypeScript ──► importer ──► Python ──► mpy-cross ──► .mpy (bytecode or viper)    MAIN ROUTE
+ └── C++ ──► clang + CODAL headers + MakeCode helper layer ──► mpy_ld ──► native .mpy   C++ ROUTE
+                                                                              │
+                     device-link writes the .mpy files and main.py to the board ◄┘
+```
+
+Both routes run in the browser (with the same tools in CI for our own catalogue), so no
+server is needed, and results are cached by a hash of their sources as MakeCode does.
+
+### 5.2 Main route: TypeScript → Python → `.mpy`
+
+1. **Importer.** Reads `pxt.json` and resolves dependencies; turns `//%` comments into our
+   `blocks.json` (block text, groups, weights, enums, field editors); turns `_locales` into
+   our translations; translates TypeScript to Python with an API map, for example
+   `pins.i2cWriteBuffer` → `i2c.write`, `pins.pulseIn` → `machine.time_pulse_us`,
+   `control.waitMicros` → `time.sleep_us`, `basic.pause` → `sleep`. Anything it cannot
+   translate is flagged for a person.
+2. **`mpy-cross` in the browser.** MicroPython's compiler turns Python into `.mpy`.
+   Pybricks publish it as WebAssembly (`@pybricks/mpy-cross-v5` for MicroPython 1.12–1.18,
+   `-v6` for 1.19 and later, about 340 KB each); the micro:bit needs version 5, our ESP32
+   firmwares (v1.24.1) version 6. We will build our own from the same scripts so the `.mpy`
+   version matches each firmware exactly.
+   - *bytecode* `.mpy`: same speed as `.py`, but faster to load, less RAM (no compiling on
+     the board) and smaller files; works on every chip;
+   - *native* and *viper* `.mpy` (`-X emit=native`, `@micropython.viper`): machine code for
+     the hot functions. `-march` covers `armv7em` (micro:bit V2), `rv32imc` (ESP32-C3) and
+     `xtensawin` (ESP32-S3).
+3. **Firmware.** micro:bit: our own build of MicroPython V2 with `.mpy` loading switched on:
+   three settings and a 10-line file reader
+   ([`tools/makecode-import/firmware/microbit-v2.1.2-mpy-load.patch`](tools/makecode-import/firmware/microbit-v2.1.2-mpy-load.patch)).
+   Switching on the native emitter costs 15 KB of flash, leaving about 6 KB before the
+   filesystem; if that space is needed, a smaller patch can let the loader accept native
+   code without the emitter (it is only needed to *compile* native code on the board).
+   ESP32 boards: our v1.24.1 firmware should already load `.mpy` files (to be tested).
+4. **Uploader.** device-link writes `.mpy` files next to `main.py` (today it writes only
+   `main.py` on the micro:bit).
+
+### 5.3 C++ route: native `.mpy` linked to the real CODAL
+
+For existing MakeCode C++, which cannot be translated to Python automatically.
+
+1. **Compile against the real CODAL headers**, not a hand-written imitation, so mbed-style
+   classes, `uBit` members and V1/V2 branches behave as in MakeCode (`MICROBIT_CODAL`
+   defined, the V2 branch taken).
+2. **A replacement `pxt.h`** that includes `MicroBit.h`, declares `extern MicroBit uBit;`
+   and provides the **MakeCode helper layer**: `Buffer` ↔ `bytes`/`bytearray`,
+   `String` ↔ `str`, MakeCode numbers ↔ `int`/`float`, `Action` (a callback) ↔ a Python
+   function run through MicroPython's scheduler.
+3. **Generated glue.** From each `//%` C++ function, a small MicroPython module wrapper
+   (for example `pybit_ir.ir_code()` → `pybitInfrared::irCode()`).
+4. **Link with `mpy_ld`.** MicroPython's linker for native modules. Current MicroPython
+   has `--externs` (bind to symbols at fixed firmware addresses) and `--libs` (link static
+   libraries such as libm), but the 1.18 version that matches the micro:bit firmware has
+   neither, so we add `--externs` with an 81-line patch
+   ([`tools/makecode-import/cpp/mpy_ld-1.18-externs.patch`](tools/makecode-import/cpp/mpy_ld-1.18-externs.patch)).
+   Calls into the firmware go through the module's GOT (compile with `-fpic -mlong-calls`;
+   the linker refuses direct calls to firmware symbols). The addresses must keep bit 0 set
+   for Thumb code, so they are read with `readelf` (`nm` clears it, and a call to an even
+   address faults).
+   The firmware is linked with `--gc-sections`, so only CODAL functions the firmware itself
+   uses exist. For now a module is tied to the exact firmware build it was linked against.
+   For releases, our firmware will keep the functions extensions need and export them in a
+   fixed, append-only table, so modules keep working across firmware updates.
+5. **Compilers.** In the browser, clang compiled to WebAssembly (`@yowasp/clang`, LLVM 22,
+   about 27 MB download; contains the ARM Cortex-M and RISC-V code generators, but no Xtensa).
+   In CI and for the proof of concept, ARM GCC 10.3-2021.10, the compiler the micro:bit
+   firmware itself is built with. Flags are those CMake used for CODAL in the firmware
+   build. The firmware uses the `softfp` float ABI; MicroPython 1.18's `dynruntime.mk` says
+   `-mfloat-abi=hard` for `armv7emsp`, which would not match, so the glue is built with
+   `softfp` too.
+6. **Events.** CODAL listeners and `InterruptIn` handlers queue Python callbacks; they run
+   while the Python program sleeps or waits, as in MakeCode.
+
+### 5.4 By board
+
+| Board | Chip | Main route | C++ route |
+|---|---|---|---|
+| micro:bit V2 | nRF52833, Cortex-M4F | yes, with our firmware (`.mpy` loading on) | yes, with our firmware plus exported symbols |
+| ESP32-C3 boards | RISC-V | yes (tested on v1.24.1, section 6.3) | native C modules work (tested, section 6.3); for MakeCode C++ there is no CODAL, so it needs its own function table |
+| ESP32-S3 boards, AI Dog | Xtensa | yes (`mpy-cross` supports `xtensawin`) | no CODAL, as for the C3; Espressif's clang compiles Xtensa but is not built for the browser yet |
+| micro:bit V1 | nRF51822 | no (`.mpy` loading off, almost no flash) | no |
+
+### 5.5 Limits
+
+- **Tiers 3 and 4 stay out:** too big, Bluetooth (micro:bit MicroPython is built without
+  it), radio, hardware CODAL owns, deep sleep.
+- **Memory:** loaded native code lives in the 64 KB Python heap; `new`/`malloc` (54% of
+  extensions) uses CODAL's own heap, whose free size under MicroPython is not yet measured.
+- **C++ subset:** no exceptions, RTTI or global constructors in a native module.
+- **Serial:** 31% use the serial port, mostly Wi-Fi and IoT modules driven by AT commands
+  after `serial.redirect` to pins. On MicroPython that port is the REPL our uploader uses;
+  redirecting it cuts the connection until a reset, so device-link needs a
+  reset-and-recover path.
+- **Background tasks:** `control.inBackground` has no MicroPython equivalent on the
+  micro:bit (no threads); our code generator has to schedule such loops itself.
+- **Firmware divergence:** the micro:bit runs our build of MicroPython, not the official
+  one, so we follow official releases ourselves.
+
+### 5.6 Trust and safety
+
+- Every MakeCode extension is public source on GitHub. Catalogue packs are **built from
+  source** by our CI (or the browser) and **reviewed**.
+- Native code, viper code and even plain Python (`machine.mem32`) have full hardware
+  access on these boards. A signature proves who made a pack and that it was not changed;
+  it does not make the code safe.
+- On the micro:bit, our firmware should lock its own flash with the nRF52833's flash
+  access control (ACL) at every boot, so no code can overwrite the firmware. Holding a
+  button at power-on should skip loading native modules.
+- Closed-source vendor binaries are **not** part of this plan. If they are ever allowed,
+  they should run sandboxed (WebAssembly) with the pins and buses their part declares; a
+  vendor key registry (Ed25519 keys or Sigstore identities, listed in a registry file in
+  our repo signed by an offline SpotPear root key) would then only say who made them.
+
+### 5.7 Options considered and set aside
+
+| Option | Why not (now) |
+|---|---|
+| Run MakeCode's output as it is | It is built for MakeCode's runtime and replaces the whole firmware; it cannot run alongside MicroPython |
+| Build each pack's C++ into the firmware | A new firmware for every pack; fine for one or two, not for a catalogue |
+| A build server like Microsoft's | Something to host and pay for; the browser and CI can do it |
+| WebAssembly for MakeCode C++ | MakeCode C++ calls CODAL objects, registers and interrupts, which a sandbox forbids; a CODAL look-alike would reach about 74 of the 132 and need a second copy of the CODAL interface. Kept as an option for closed vendor code (`wasm2mpy`, WAMR, Wasm3) |
+| Compile C++ to WebAssembly and interpret it on the board | Same reason, plus WebAssembly's 64 KB memory pages do not fit the micro:bit's 64 KB heap until "custom page sizes" is supported |
+
+## 6. Proof of concept
+
+### 6.1 Scope
+
+On the real micro:bit V2 in the real Pybit:
+
+| # | Test | Route | Shows |
+|---|---|---|---|
+| 1 | Pybit IR decoder in plain Python | main | baseline: is Python fast enough? |
+| 2 | The same decoder as viper `.mpy` from `mpy-cross` | main | `.mpy` loading on our firmware; viper speed |
+| 3 | Pybit `IR.cpp` as a native `.mpy` | C++ | CODAL headers, `pxt.h` replacement, glue, `mpy_ld --externs` |
+| 4 | An mbed RemoteIR extension (`tinkertanker/pxt-ir-receiver`) | C++ | `InterruptIn`, callbacks into Python, C++ standard library, MakeCode helpers |
+| 5 | An I2C sensor driver using the heap and floats | C++ | module size, free CODAL heap, float settings |
+| 6 | Importer on `pxt_pybit` | main | `//%` → blocks, TypeScript → Python for the Pybit's blocks |
+
+Nothing is flashed to the micro:bit without asking first. Reinstalling the official
+firmware is one drag-and-drop of the official hex, and the firmware page in SpotPear
+Blocks can do it too.
+
+### 6.2 Environment
+
+| Tool | Version | Where |
+|---|---|---|
+| ARM GCC | 10.3-2021.10 (what micro:bit MicroPython's CI uses today) | `~/.local/arm-gnu/` |
+| CMake | 3.28.3 (what micro:bit MicroPython's CI uses today) | Python virtual environment, PoC work folder |
+| micro:bit MicroPython | v2.1.2, with its `lib/codal` and `lib/micropython` (v1.18) submodules only | PoC work folder |
+| `mpy-cross` | v1.18, built from that tree (`.mpy` version 5) | PoC work folder |
+| pyelftools | latest, for `mpy_ld` | Python virtual environment |
+| mpremote | 1.29.0, runs scripts on the board from RAM | Python virtual environment |
+| TypeScript | 5.9.3, the importer's parser | `openblocks/node_modules` |
+
+### 6.3 Log
+
+All on 2026-12-16.
+
+- **Survey** finished (section 4).
+- **Toolchain** downloaded (`gcc-arm-none-eabi-10.3-2021.10-x86_64-linux.tar.bz2`, SHA-256
+  `97dbb4f019ad1650b732faffcc881689cedc14e2b7ee863d390e0a41ef16c9a3`).
+- **The micro:bit firmware is MicroPython 1.18, not 1.23** (`lib/micropython` is at
+  v1.18, commit `da4b38e`): `.mpy` version 5, and its `mpy_ld` has no `--externs`.
+  Sections 3 and 5 are corrected.
+- **Baseline build:** the unchanged v2.1.2 sources build and run the same memory map
+  (MicroPython from `0x1C000`, filesystem at `0x6D000`), but the image is not byte for byte
+  the release: it is 96 bytes larger and its code is laid out differently. Expected, because
+  the release was built in October 2023 with an older compiler (the CI of that tag used
+  Ubuntu 20.04's packaged ARM GCC; GCC 10.3-2021.10 came later). Two smaller causes, both
+  handled or noted in [`firmware/build.sh`](tools/makecode-import/firmware/build.sh): the
+  build date (pinned with `SOURCE_DATE_EPOCH` to 2023-10-30), and two make rules that both
+  write `mpversion.h`, so the banner says "MicroPython v2.1.2" or "v1.18" depending on
+  which runs last. None of this matters for the PoC: a native module is linked against the
+  ELF of the very firmware that is flashed.
+- **Test 6, importer on `siyeenove/pxt_pybit`** ([`tools/makecode-import/import.mjs`](tools/makecode-import/import.mjs)):
+  26 of 28 TypeScript functions translated with no changes by hand; 2 flagged (a closure
+  for the IR event and `control.inBackground`). 26 blocks, 16 menus, 1 event block,
+  Chinese (Simplified) texts from `_locales`. The C++ function `pybitInfrared::irCode`
+  becomes a call to the native module `pybit_infrared.ir_code()`. The pack passes our
+  `validatePack` and `validateBlocks` checks; `pybit.py` compiles to a 7029-byte `.mpy`.
+- **Test 1, plain Python** ([`poc/ir_py.py`](tools/makecode-import/poc/ir_py.py)), on the
+  official firmware, run from RAM (nothing flashed): the bit loop costs **40.7 µs per bit**
+  against a budget of 560 µs, about 14 times headroom; `ir_code()` with no remote returns 0
+  after 100 ms as `IR.cpp` does; 63,264 bytes of heap free. So for the Pybit, plain Python
+  is very likely enough. Still to do: decode a real remote.
+- **PoC firmware** (`mpyload`,
+  [`firmware/microbit-v2.1.2-mpy-load.patch`](tools/makecode-import/firmware/microbit-v2.1.2-mpy-load.patch)):
+  built with [`firmware/build.sh`](tools/makecode-import/firmware/build.sh). The image ends
+  at `0x6B69C` instead of `0x67AAC` for the same build without the patch: 15,344 bytes more,
+  nearly all of it the native emitter. The filesystem stays at `0x6D000`; the 64-byte layout
+  table sits at the end of the last code page, so about 6 KB of flash is still free.
+- **`mpy-cross` 1.18:** `ir_py.py` → 484-byte `.mpy`;
+  [`poc/ir_viper.py`](tools/makecode-import/poc/ir_viper.py) (reads the GPIO input register
+  and the DWT cycle counter directly) → 1845-byte `.mpy` for `armv7em` (see below).
+- **Test 3 built: Pybit `IR.cpp` → `pybit_infrared.mpy`, 990 bytes** (932 bytes of code,
+  12 of `.bss`), with
+  [`cpp/build_module.py`](tools/makecode-import/cpp/build_module.py). Both `//%` functions
+  exported (`ir_code`, `read_pulse_in`). `IR.cpp` compiled unchanged against the real CODAL
+  headers with the replacement [`cpp/pxt.h`](tools/makecode-import/cpp/pxt.h). It calls
+  three firmware symbols (`uBit`, `codal::system_timer_current_time_us`,
+  `codal::NRF52Pin::getDigitalValue`), all found in the firmware ELF and bound through the
+  module's GOT. Found on the way: `nm` clears the Thumb bit of function addresses, which
+  would have faulted on the first call, so externs are read with `readelf`.
+
+On the micro:bit V2 in the Pybit, with the PoC firmware (evening of 2026-12-16):
+
+- **Flashing from Node.** `MICROBIT-mpyload.hex` written through the micro:bit's DAPLink with
+  dapjs over node-hid (the same library our app uses over WebUSB) in 52.6 s. The board
+  reports MicroPython 1.18, `.mpy` 6661 (version 5, arch 6), 64,272 bytes of heap free.
+- **Arch: the micro:bit wants `armv7em`, not `armv7emsp`.** The MicroPython part of the
+  firmware is compiled with `-mcpu=cortex-m4` and no FPU option, so it calls itself arch 6
+  (`armv7em`) and refused the first viper module ("incompatible .mpy arch"). Fixed by
+  compiling with `mpy-cross -march=armv7em` and adding an `armv7em` target to our `mpy_ld`
+  patch (1.18's has none). The calling convention is the same as CODAL's `softfp`, so the
+  C++ is still compiled with CODAL's flags.
+- **`mpremote fs cp` truncated a file without an error.** The 7 KB `pybit.mpy` arrived as a
+  1.5 KB fragment, and importing it hung the firmware until a hard reset (a serial break
+  makes DAPLink reset the chip). Files are now copied with
+  [`poc/mb_upload.py`](tools/makecode-import/poc/mb_upload.py), which writes small chunks
+  and checks length and byte sum after each file. Our uploader must check what it wrote
+  too, and a damaged `.mpy` must never be imported.
+- **Test 2 passed: `.mpy` loading.** Bytecode `ir_py.mpy` imports (608 bytes of heap). The
+  viper `ir_viper.mpy` imports (2,080 bytes) and returns 0 after 101 ms with no remote, as
+  `IR.cpp` does, once it sets P9 up as a digital input itself: reading the GPIO register of a
+  pin whose input buffer is disconnected gives 0. (In `IR.cpp`, CODAL's `getDigitalValue()`
+  does this.) Its bit loop costs 15.9 µs, nearly all of it the call from one viper
+  function to another through MicroPython's general call path.
+- **The imported Pybit extension loads:** `pybit.mpy` imports in 108 ms and takes 11,840
+  bytes of heap.
+- **Test 3 passed: MakeCode C++ runs inside MicroPython.** `import pybit_infrared` works
+  (1,264 bytes of heap). `ir_code()` returns 0 after 100 ms with no remote, and
+  `read_pulse_in(1)` returns -1 after its 70 ms timeout, exactly as the C++ says, while
+  calling the firmware's own CODAL (`uBit.io.P9`, the system timer).
+- **Stable, but not yet tried with a remote.** [`poc/listen.py`](tools/makecode-import/poc/listen.py)
+  ran the three decoders in turn for 4 minutes (about 800 calls each, C++ included): no
+  crash, no hang, no false key. No remote key was pressed during the run, so decoding a real
+  NEC frame is still to be shown.
+
+On an ESP32 board, the Spotpear C3-1.44 MiniTV (ESP32-C3, RISC-V) with our firmware
+(MicroPython 1.24.1, `.mpy` version 6, arch `rv32imc`), nothing flashed:
+
+- **Main route works as it is.** A module compiled by our firmware tree's `mpy-cross`
+  (`.mpy` 6.3) with `-march=rv32imc`, holding bytecode, `@native` and `@viper` versions of
+  one loop, imports from the filesystem (512 bytes of heap). 20,000 iterations: bytecode
+  61 ms, native 29 ms (2.1 times faster), viper 2.3 ms (27 times faster). So `.mpy` loading
+  needs no firmware change on our ESP32 boards.
+- **Native C modules work on the C3**, linked with MicroPython 1.29's `mpy_ld` (the
+  1.24.1 one has no RISC-V target; RISC-V came in 1.25). The `.mpy` format (6.3) and the 165
+  static qstrs are the same in 1.24.1 and 1.29, so only the linker is newer: the config
+  header comes from the firmware's own `mpy_ld --preprocess`, the code is compiled against
+  the firmware's `py/dynruntime.h` with the ESP-IDF's GCC (`-march=rv32imc -mabi=ilp32`), and
+  libgcc is linked in. MicroPython's `features0` example (186 bytes): `factorial(10)`
+  correct, 96 bytes of heap to import, 6.3 µs a call. `features1` (961 bytes): constants,
+  strings, `add`, `fibonacci(20)` = 6765, a function that takes a buffer and one that makes a
+  `bytearray`, all as on the unix port. `tools/makecode-import/esp/build_natmod.py` does
+  these steps; its output is byte for byte the same as the modules tested on the board.
+- **ESP32-S3 (`xtensawin`):** the same tool builds `features0` (156 bytes) and `features1`
+  (733 bytes) with `xtensa-esp32s3-elf-gcc`; the 1.24.1 tools build them too. No S3 board
+  was connected to try them.
+- **A compiler for Xtensa exists:** the ESP-IDF tools ship Espressif's own clang
+  (`esp-clang` 19.1.2), which has an Xtensa back end. Upstream clang, and so `@yowasp/clang`,
+  does not; a WebAssembly build of Espressif's clang would fill the gap in section 5.4.
+
+### 6.4 Files and how to run them
+
+| File | What it is |
+|---|---|
+| [`tools/makecode-survey/`](tools/makecode-survey/) | the survey: `fetch.sh` (find and download), `analyse.py`, `classify.py` (tiers), `update_readme.py` (section 8) |
+| [`docs/makecode/`](docs/makecode/) | survey results as JSON, CSV and Markdown |
+| [`tools/makecode-import/import.mjs`](tools/makecode-import/import.mjs) | the importer: MakeCode extension → SpotPear pack (`pack.json`, `blocks.json`, Python, translations, `report.md`) |
+| [`tools/makecode-import/firmware/build.sh`](tools/makecode-import/firmware/build.sh) | builds micro:bit MicroPython v2.1.2, unchanged (`official`) or with `.mpy` loading (`mpyload`) |
+| [`tools/makecode-import/firmware/microbit-v2.1.2-mpy-load.patch`](tools/makecode-import/firmware/microbit-v2.1.2-mpy-load.patch) | the firmware change: three settings and the `.mpy` file reader |
+| [`tools/makecode-import/cpp/mpy_ld-1.18-externs.patch`](tools/makecode-import/cpp/mpy_ld-1.18-externs.patch) | adds `--externs` to MicroPython 1.18's `mpy_ld` |
+| [`tools/makecode-import/cpp/pxt.h`](tools/makecode-import/cpp/pxt.h) | replacement `pxt.h` for extension C++ |
+| [`tools/makecode-import/cpp/build_module.py`](tools/makecode-import/cpp/build_module.py) | extension C++ → native `.mpy`: finds `//%` functions, generates the bridge and glue, compiles, links against the firmware ELF |
+| [`tools/makecode-import/esp/build_natmod.py`](tools/makecode-import/esp/build_natmod.py) | C → native `.mpy` for our ESP32 firmwares (`rv32imc` for the C3, `xtensawin` for the S3), linked with MicroPython 1.29's `mpy_ld` |
+| [`tools/makecode-import/poc/`](tools/makecode-import/poc/) | `ir_py.py` and `ir_viper.py` (tests 1 and 2), `device_test.py` (runs tests 2 and 3 on the board), `listen.py` (decodes remote keys with all three decoders), `mb_upload.py` (copies files to the micro:bit and checks them) |
+
+```sh
+WORK=~/makecode-poc                       # any folder outside the repo
+export PATH=$HOME/.local/node/bin:$PATH
+
+# Test 6: import an extension (its source downloaded to ext/ by the survey)
+node tools/makecode-import/import.mjs ext/siyeenove_pxt_pybit $WORK/import-pybit
+
+# Firmware with .mpy loading, and mpy-cross 1.18
+tools/makecode-import/firmware/build.sh $WORK mpyload
+MPYC=$WORK/mpmb/lib/micropython/mpy-cross/mpy-cross
+$MPYC -march=armv7em -o $WORK/ir_viper.mpy tools/makecode-import/poc/ir_viper.py   # not armv7emsp: see 6.3
+$MPYC -o $WORK/ir_py.mpy tools/makecode-import/poc/ir_py.py
+$MPYC -o $WORK/pybit.mpy $WORK/import-pybit/pybit.py
+
+# Test 3: the Pybit's IR.cpp as a native module
+$WORK/venv/bin/python tools/makecode-import/cpp/build_module.py \
+    --src ext/siyeenove_pxt_pybit/IR.cpp --module pybit_infrared \
+    --firmware $WORK/mpmb --elf $WORK/MICROBIT-mpyload.elf --out $WORK/cpp-pybit
+
+# On the board (after flashing MICROBIT-mpyload.hex): copy the modules, checked, then run the tests
+$WORK/venv/bin/python tools/makecode-import/poc/mb_upload.py /dev/ttyACM1 $WORK/ir_py.mpy \
+    $WORK/ir_viper.mpy $WORK/pybit.mpy $WORK/cpp-pybit/pybit_infrared.mpy
+$WORK/venv/bin/mpremote connect /dev/ttyACM1 run tools/makecode-import/poc/device_test.py
+
+# A native C module for the ESP32-C3 (needs the ESP-IDF tools, and pyelftools and ar in the venv)
+$WORK/venv/bin/pip install pyelftools ar
+make -C board-firmware pin                     # the firmware's MicroPython tree in .tools/lv_micropython
+$WORK/venv/bin/python tools/makecode-import/esp/build_natmod.py --arch rv32imc \
+    --src .tools/lv_micropython/examples/natmod/features1/features1.c --module features1 \
+    --firmware .tools/lv_micropython --out $WORK/natmod-c3 --python $WORK/venv/bin/python
+```
+
+## 7. Decisions and open questions
+
+Decided:
+
+1. Import MakeCode extensions by translation, not by running MakeCode's output.
+2. Main route: TypeScript → Python → `.mpy` with `mpy-cross` in the browser.
+3. C++ route: native `.mpy` compiled against the real CODAL headers and linked to our
+   firmware's exported symbols.
+4. micro:bit V2 only; the V1 cannot load `.mpy` files.
+5. Catalogue packs are built from source and reviewed; no closed binaries for now.
+6. Until the firmware exports a fixed table, a native module is linked against one exact
+   firmware build (its ELF), and the pack records which.
+
+Open:
+
+1. How much of CODAL's heap is free under MicroPython, and is it enough for tier 2?
+2. Does code compiled by clang link cleanly against firmware built by GCC (`softfp` float
+   ABI, enum size)?
+3. Our ESP32-C3 firmware loads bytecode, native and viper `.mpy` files and native C modules
+   (section 6.3). Still to try: an S3 board.
+4. How should device-link recover when a program redirects the serial port?
+5. The micro:bit firmware is MicroPython 1.18 (`.mpy` version 5); our ESP32 firmwares are
+   v1.24.1 (version 6). Do we keep two `mpy-cross` builds and our `mpy_ld` patch, or wait for
+   a micro:bit MicroPython on a newer base?
+6. Is 6 KB of spare flash enough, or should the firmware patch let the loader accept native
+   code without the native emitter (saving 15 KB)?
+
+## 8. Appendix: all 195 extensions
+
+Generated by [`tools/makecode-survey/classify.py`](tools/makecode-survey/classify.py);
+also as [CSV](docs/makecode/makecode-native-extensions.csv) and
+[JSON](docs/makecode/makecode-native-extensions.json). "Code lines" excludes comments and
+lines holding only braces. "Uses" leaves out the heap, floats and `printf`, which are common.
+Categories are guessed from names and descriptions.
+
+To regenerate:
+
+```sh
+tools/makecode-survey/fetch.sh /tmp/makecode-survey
+python3 -I tools/makecode-survey/analyse.py  /tmp/makecode-survey/src /tmp/makecode-survey/repos.txt /tmp/makecode-survey/native.json
+python3 -I tools/makecode-survey/classify.py /tmp/makecode-survey/src /tmp/makecode-survey/native.json docs/makecode
+python3 -I tools/makecode-survey/update_readme.py
+```
+
+<!-- survey-table:start -->
+#### Tier 0: not needed (MicroPython has it) (5)
+
+| # | Repository | Approved | Category | Code lines | Native files | Uses | Bundled libraries | Description |
+|---|---|---|---|---|---|---|---|---|
+| 1 | [dfrobot/pxt-dfrobot-microiot](https://github.com/dfrobot/pxt-dfrobot-microiot) | ✓ | IR remote | 50 | sendBuffer.asm | assembly, mbed-style API | NeoPixel sendBuffer | Add Wi-Fi connectivity to micro:bit and start your IoT project in 5 mi… |
+| 2 | [dfrobot/pxt-dfrobot_environment_science](https://github.com/dfrobot/pxt-dfrobot_environment_science) | ✓ | LED strips | 56 | i2c.cpp, sendBuffer.asm | assembly, mbed-style API, nRF registers | NeoPixel sendBuffer |  |
+| 3 | [dfrobot/pxt-dfrobot_iot_cloud_kit](https://github.com/dfrobot/pxt-dfrobot_iot_cloud_kit) | ✓ | LED strips | 56 | i2c.cpp, sendBuffer.asm | assembly, mbed-style API, nRF registers | NeoPixel sendBuffer |  |
+| 4 | [microsoft/pxt-ws2812b](https://github.com/microsoft/pxt-ws2812b) | ✓ | LED strips | 52 | sendBuffer.asm, setBufferMode.asm | assembly, mbed-style API | NeoPixel sendBuffer | A driver for WS2812B programmable LEDs in MakeCode |
+| 5 | [tomatoStudio-HK/pxt-tomatobit](https://github.com/tomatoStudio-HK/pxt-tomatobit) |  | LED strips | 83 | sendBuffer.asm, tomatobit.cpp | assembly, mbed-style API | NeoPixel sendBuffer | Extension which is suitable for Robot:bit and mBridge from KittenBot, … |
+
+#### Tier 1: plain (66)
+
+| # | Repository | Approved | Category | Code lines | Native files | Uses | Bundled libraries | Description |
+|---|---|---|---|---|---|---|---|---|
+| 6 | [4tronix/bitcommander](https://github.com/4tronix/bitcommander) | ✓ | Audio/speech | 14 | main.cpp |  |  | Microsoft MakeCode package for 4tronix BitCommander |
+| 7 | [bsiever/microbit-pxt-i2cpins](https://github.com/bsiever/microbit-pxt-i2cpins) |  | Audio/speech | 21 | i2crr.cpp | I2C, V1/V2 split, nRF registers |  | Reroute External I2C Pins |
+| 8 | [bsiever/microbit-pxt-timeanddate](https://github.com/bsiever/microbit-pxt-timeanddate) | ✓ | Audio/speech | 116 | timeanddate.cpp | V1/V2 split, busy-wait µs, interrupts, mbed-style API, nRF registers, serial, µs clock |  | Software based Real-Time Clock (Time & Date) |
+| 9 | [jimd80/pxt-coderdojo-controller](https://github.com/jimd80/pxt-coderdojo-controller) | ✓ | Audio/speech | 47 | controller.cpp |  |  | CoderDojo DIY micro:bit Game Controller |
+| 10 | [joernalraun/pxt-remember-int](https://github.com/joernalraun/pxt-remember-int) |  | Audio/speech | 403 | flash.cpp, flashmem.cpp, flashmem.h, logging.cpp +3 more | 5x5 display, flash/log, interrupts, nRF registers, serial |  | read and write to flash memory |
+| 11 | [kingsdigitallab/dgh-pxt-digitalghosthunt](https://github.com/kingsdigitallab/dgh-pxt-digitalghosthunt) |  | Audio/speech | 139 | main.cpp | 5x5 display, nRF registers, serial |  |  |
+| 12 | [lioujj/pxt-NFC](https://github.com/lioujj/pxt-NFC) |  | Audio/speech | 5 | main.cpp | serial |  | 這是專為micro:bit提供的NFC積木(This is the NFC blocks) |
+| 13 | [preglow/pxt-synth-sim](https://github.com/preglow/pxt-synth-sim) |  | Audio/speech | 583 | MicroSynth.cpp, MicroSynth.h, BD_sample.h, CL_sample.h +5 more | C++ std, audio pipeline | drum samples/synth |  |
+| 14 | [sparkfun/pxt-gator-rtc](https://github.com/sparkfun/pxt-gator-rtc) |  | Audio/speech | 407 | SparkFun_RV3028.cpp, SparkFun_RV3028.h, gatorRTC.cpp | I2C, V1/V2 split |  | SparkFun gator:RTC |
+| 15 | [WEEEMAKE/Weeemake_Libraries_for_Microbit_on_Makecode](https://github.com/WEEEMAKE/Weeemake_Libraries_for_Microbit_on_Makecode) |  | Audio/speech | 958 | WeOneWire.cpp, WeOneWire.h, elfshield.cpp | interrupts | DS18B20 1-Wire | ELF Shield for MicroBit by Weeemake. |
+| 16 | [CaptainCredible/pxt-syn2](https://github.com/CaptainCredible/pxt-syn2) |  | Bluetooth | 582 | MicroSynth.cpp, MicroSynth.h, BD_sample.h, CL_sample.h +5 more | C++ std, audio pipeline | drum samples/synth |  |
+| 17 | [finneyj/microbit-power-meter](https://github.com/finneyj/microbit-power-meter) |  | Bluetooth | 6 | power-meter.cpp | motion sensors |  | Enables measurement of electrical power based on local magnetic field |
+| 18 | [bsiever/microbit-pxt-rotate](https://github.com/bsiever/microbit-pxt-rotate) | ✓ | Displays | 6 | display.cpp | 5x5 display |  | Rotate the screen |
+| 19 | [DFRobot/pxt-Micro-Diorama](https://github.com/DFRobot/pxt-Micro-Diorama) |  | Displays | 14 | LCD.cpp |  |  | LCD library |
+| 20 | [imagimaker/pxt-imagimaker](https://github.com/imagimaker/pxt-imagimaker) | ✓ | Displays | 504 | MiNode.h, MiNodeComponent.cpp, MiNodeComponent.h, MiNodeConn.cpp +7 more | 5x5 display, C++ std, mbed-style API |  | Magibit package for Micro:bit |
+| 21 | [pisupply/pxt-oled-ssd1306](https://github.com/pisupply/pxt-oled-ssd1306) | ✓ | Displays | 921 | Adafruit_GFX.cpp, Adafruit_GFX.h, Adafruit_GFX_Config.h, Adafruit_SSD1306.cpp +3 more | C++ std, I2C, mbed-style API, serial | Adafruit GFX, Adafruit SSD1306 | Pi Supply package for SSD1306 OLED controller |
+| 22 | [xuefengedu/pxt-oled-ssd1306_CN](https://github.com/xuefengedu/pxt-oled-ssd1306_CN) |  | Displays | 914 | Adafruit_GFX.cpp, Adafruit_GFX.h, Adafruit_GFX_Config.h, Adafruit_SSD1306.cpp +3 more | C++ std, I2C, mbed-style API, serial | Adafruit GFX, Adafruit SSD1306 | SSD1306 OLED液晶micro:bit pxt扩展包 |
+| 23 | [bsiever/pxt-micredirect](https://github.com/bsiever/pxt-micredirect) |  | IR remote | 50 | analog-mic.cpp | V1/V2 split, audio pipeline |  | Use an analog microphone on an edge connector pin as the audio input s… |
+| 24 | [DFRobot/pxt-DFRobot_IR](https://github.com/DFRobot/pxt-DFRobot_IR) |  | IR remote | 56 | ReceiverIR.cpp | µs clock | mbed RemoteIR |  |
+| 25 | [DFRobot/pxt-DFRobot_xia_mi_Board](https://github.com/DFRobot/pxt-DFRobot_xia_mi_Board) |  | IR remote | 80 | NecIR.cpp, i2c.cpp | serial, µs clock |  |  |
+| 26 | [elecfreaks/pxt-cutebot](https://github.com/elecfreaks/pxt-cutebot) | ✓ | IR remote | 88 | IR.cpp | µs clock |  | ELECFREAKS cutebot car |
+| 27 | [MKleinSB/pxt-serial-mp3](https://github.com/MKleinSB/pxt-serial-mp3) |  | IR remote | 9 | serialmp3.cpp | serial |  | The Serial MP3 package connects Microsoft MakeCode to the Catalex Seri… |
+| 28 | [mworkfun/pxt_mcar](https://github.com/mworkfun/pxt_mcar) |  | IR remote | 79 | IR.cpp | µs clock |  | mCar robot designed by Siyeenove |
+| 29 | [September535/microbit-car](https://github.com/September535/microbit-car) |  | IR remote | 80 | IR.cpp | serial, µs clock |  | ELECFREAKS cutebot car |
+| 30 | [siyeenove/pxt_mcar](https://github.com/siyeenove/pxt_mcar) | ✓ | IR remote | 79 | IR.cpp | µs clock |  | mCar robot designed by Siyeenove |
+| 31 | [siyeenove/pxt_mshield](https://github.com/siyeenove/pxt_mshield) | ✓ | IR remote | 87 | IR.cpp | µs clock |  | mShield designed by Siyeenove |
+| 32 | [siyeenove/pxt_pybit](https://github.com/siyeenove/pxt_pybit) | ✓ | IR remote | 79 | IR.cpp | µs clock |  | Pybit robot designed by Siyeenove |
+| 33 | [tangjie133/DFRobot_PinPong](https://github.com/tangjie133/DFRobot_PinPong) |  | IR remote | 130 | NecIR.cpp, sendBuffer.asm | assembly, mbed-style API, serial, µs clock | NeoPixel sendBuffer |  |
+| 34 | [tangjie133/pxt-DFRobot_MaqueenPlus_v20](https://github.com/tangjie133/pxt-DFRobot_MaqueenPlus_v20) |  | IR remote | 132 | NecIR.cpp, sendBuffer.asm | V1/V2 split, assembly, mbed-style API, µs clock | NeoPixel sendBuffer |  |
+| 35 | [TomasKazda/pxt-universal-ir-remote](https://github.com/TomasKazda/pxt-universal-ir-remote) |  | IR remote | 61 | IR.cpp | µs clock |  |  |
+| 36 | [vernzbarreto/TK-IRremoteSmartCar](https://github.com/vernzbarreto/TK-IRremoteSmartCar) |  | IR remote | 289 | ReceiverIR.cpp | µs clock | mbed RemoteIR | Extension for Technokids SmartCar IR |
+| 37 | [coolguy-official/pxt-coolguy](https://github.com/coolguy-official/pxt-coolguy) | ✓ | Input devices | 13 | buttons.cpp | V1/V2 split |  | Coolguy basic extension |
+| 38 | [kitronikltd/pxt-kitronik-game-controller](https://github.com/kitronikltd/pxt-kitronik-game-controller) | ✓ | Input devices | 15 | controller.cpp |  |  | Blocks for driving the Kitronik :GAME Controller |
+| 39 | [davidecosta-sardu/pxt-sardu-matrix](https://github.com/davidecosta-sardu/pxt-sardu-matrix) | ✓ | LED strips | 31 | font-v2.cpp | V1/V2 split |  | Configurable RGB LED matrices, text, graphics and effects |
+| 40 | [coderdojoolney/pxt-olney](https://github.com/coderdojoolney/pxt-olney) | ✓ | Other | 3 | olney.cpp |  |  | Custom PXT package for CoderDojo Olney projects |
+| 41 | [Falkon353/pxt-exampel](https://github.com/Falkon353/pxt-exampel) |  | Other | 7 | extension.cpp | 5x5 display |  |  |
+| 42 | [JohnVidler/pxt-clip-bit](https://github.com/JohnVidler/pxt-clip-bit) |  | Other | 23 | ClipBit.cpp, ClipBit.h | V1/V2 split, flash/log, serial |  |  |
+| 43 | [kitronikltd/pxt-kitronik-zip-64](https://github.com/kitronikltd/pxt-kitronik-zip-64) | ✓ | Other | 22 | zip64.cpp | V1/V2 split |  | Blocks for driving the Kitronik :GAME ZIP64 |
+| 44 | [martinwork/pxt-cpp](https://github.com/martinwork/pxt-cpp) |  | Other | 58 | ext.cpp | V1/V2 split, serial |  | cpptest |
+| 45 | [MKleinSB/pxt-kitronik-zip64-old](https://github.com/MKleinSB/pxt-kitronik-zip64-old) |  | Other | 17 | zip64.cpp |  |  | Blocks for driving the Kitronik :GAME ZIP64 on Calliope Mini |
+| 46 | [SEE1020s/softcam](https://github.com/SEE1020s/softcam) |  | Other | 1 | extension.cpp |  |  | Extensao CODAL |
+| 47 | [sparkfun/pxt-gamer-bit](https://github.com/sparkfun/pxt-gamer-bit) | ✓ | Other | 15 | gamerbit.cpp |  |  | Sparkfun gamer:bit blocks |
+| 48 | [tfabworks/pxt-tp2](https://github.com/tfabworks/pxt-tp2) |  | Other | 476 | ds1820-pxt.cpp, DS1820.cpp, DS1820.h, LinkedList.cpp +1 more | busy-wait µs, mbed-style API |  |  |
+| 49 | [xinabox/pxt-SL03](https://github.com/xinabox/pxt-SL03) |  | Other | 110 | sl03.cpp, sl03.h | I2C, V1/V2 split |  | XinaBox SL03 Line Follower |
+| 50 | [DFRobot/pxt-ds18b20](https://github.com/DFRobot/pxt-ds18b20) |  | Robots/motors | 113 | ds18b20.cpp | busy-wait µs, µs clock | DS18B20 1-Wire | DFRobot pxt-ds18b20,read temperature by ds18b20 |
+| 51 | [DFRobot/pxt-gamePad](https://github.com/DFRobot/pxt-gamePad) |  | Robots/motors | 15 | gamerpad.cpp |  |  | This library is DFRobot gamer:bit provides the game handle control fun… |
+| 52 | [DFRobot/pxt-NFCUART](https://github.com/DFRobot/pxt-NFCUART) |  | Robots/motors | 17 | NFC.cpp | serial |  |  |
+| 53 | [microsoft/microbit-robot](https://github.com/microsoft/microbit-robot) | ✓ | Robots/motors | 23 | storage.cpp | flash/log |  |  |
+| 54 | [peanut-king-solution/pxt-pks-shield-v2](https://github.com/peanut-king-solution/pxt-pks-shield-v2) | ✓ | Robots/motors | 8 | pksdriver.cpp | I2C, V1/V2 split |  | This is a library for Peanut KING micro:bit Shield V2. micro:bit (V2) … |
+| 55 | [spalix07/ext-gamepadV4](https://github.com/spalix07/ext-gamepadV4) |  | Robots/motors | 0 |  |  |  | Extension pour le GamePad V4 DFRobot (micro:bit). Gestion des boutons … |
+| 56 | [sunyong6666/ICreateRobot-Microbit](https://github.com/sunyong6666/ICreateRobot-Microbit) |  | Robots/motors | 546 | MAX30105.cpp, MAX30105.h, heart.cpp | I2C, V1/V2 split, mbed-style API | SparkFun MAX3010x |  |
+| 57 | [tinkertanker/pxt-ds1820-temperature-sensor](https://github.com/tinkertanker/pxt-ds1820-temperature-sensor) |  | Robots/motors | 468 | ds1820-pxt.cpp, DS1820.cpp, DS1820.h, LinkedList.cpp +1 more | busy-wait µs, mbed-style API |  | Tinkercademy PXT CPP Template Package |
+| 58 | [tinkertanker/udriver_pca9585](https://github.com/tinkertanker/udriver_pca9585) | ✓ | Robots/motors | 256 | udriver_pca9685.cpp, udriver_pca9685.h | I2C, serial |  | PCA9685 Driver for the Microbit |
+| 59 | [joy-it/pxt-rb-joypi-advanced](https://github.com/joy-it/pxt-rb-joypi-advanced) | ✓ | Sensors | 100 | DS18B20.cpp | busy-wait µs, µs clock |  | This package provides an all-in-one library which unites all sensors a… |
+| 60 | [pauldfoster/pxt-microbit-gy521](https://github.com/pauldfoster/pxt-microbit-gy521) | ✓ | Sensors | 353 | I2Cdev.cpp, I2Cdev.h, extension.cpp, smallMPU6050.cpp +1 more | I2C, mbed-style API |  | A PXT package to use the MPU-6050/GY-521. |
+| 61 | [rebeccaclavier/pxt-bmp280](https://github.com/rebeccaclavier/pxt-bmp280) | ✓ | Sensors | 160 | BMP280.cpp, BMP280.h, extension.cpp | I2C | Bosch BMx |  |
+| 62 | [SGBotic/pxt-SGBotic-ds18b20](https://github.com/SGBotic/pxt-SGBotic-ds18b20) |  | Sensors | 344 | ds18b20.cpp | C++ std, busy-wait µs, interrupts, mbed-style API | DS18B20 1-Wire | Makdecode block for ds18b20 termperature sensor |
+| 63 | [sparkfun/pxt-gator-light](https://github.com/sparkfun/pxt-gator-light) | ✓ | Sensors | 7 | gatorlight.cpp |  |  | SparkFun gator:light Temperature Sensor |
+| 64 | [sparkfun/pxt-gator-microphone](https://github.com/sparkfun/pxt-gator-microphone) | ✓ | Sensors | 226 | SparkFun_ADS1015_Arduino_Library.cpp, SparkFun_ADS1015_Arduino_Library.h, gatormicrophone.cpp | I2C, V1/V2 split, mbed-style API |  | SparkFun gator:Microphone Gate and Envelope Sensor |
+| 65 | [sparkfun/pxt-gator-particle](https://github.com/sparkfun/pxt-gator-particle) | ✓ | Sensors | 548 | MAX30105.cpp, MAX30105.h, gatorparticle.cpp | I2C, V1/V2 split, busy-wait µs, mbed-style API | SparkFun MAX3010x | SparkFun gator:Particle Sensor |
+| 66 | [tinnal/pxt-gator-particle](https://github.com/tinnal/pxt-gator-particle) |  | Sensors | 549 | MAX30105.cpp, MAX30105.h, gatorparticle.cpp | I2C, V1/V2 split, busy-wait µs, mbed-style API | SparkFun MAX3010x | SparkFun gator:Particle Sensor（modified by fengfuqiu） |
+| 67 | [xinabox/pxt-SL25](https://github.com/xinabox/pxt-SL25) |  | Sensors | 569 | sl25.cpp, sl25.h | I2C, V1/V2 split |  | XinaBox SL25 Time of Flight Sensor: Distance |
+| 68 | [kitronikltd/pxt-kitronik-fischertechnik](https://github.com/kitronikltd/pxt-kitronik-fischertechnik) | ✓ | Utilities | 19 | calculateC.cpp |  |  | Blocks to simplify using Kitronik interface for fischertechnik in PXT |
+| 69 | [sparkfun/pxt-gator-temp](https://github.com/sparkfun/pxt-gator-temp) | ✓ | Utilities | 9 | gatortemp.cpp |  |  | SparkFun gator:temp |
+| 70 | [dfrobot/pxt-dfrobot_huskylens](https://github.com/dfrobot/pxt-dfrobot_huskylens) | ✓ | Vision/AI | 6 | i2c.cpp | nRF registers |  |  |
+| 71 | [SGBotic/pxt-SGBotic-myIoT-Beta](https://github.com/SGBotic/pxt-SGBotic-myIoT-Beta) |  | Wi-Fi/IoT | 9 | myIoT.cpp | serial |  | Makdecode extension for IoT Module |
+
+#### Tier 2: needs MakeCode helpers (66)
+
+| # | Repository | Approved | Category | Code lines | Native files | Uses | Bundled libraries | Description |
+|---|---|---|---|---|---|---|---|---|
+| 72 | [bobyuhit/LU-Bit](https://github.com/bobyuhit/LU-Bit) |  | Audio/speech | 187 | radio_control.cpp | Buffer, SPI, busy-wait µs |  | Microbit Extension @ LingNan University |
+| 73 | [bsiever/pxt-grove-switch](https://github.com/bsiever/pxt-grove-switch) |  | Audio/speech | 141 | groveswitch.cpp | I2C, String, V1/V2 split, callbacks |  | Support for the Seeed Grove 6-Position DIP Switch (I2C) |
+| 74 | [ferenc-hechler/pxt-neural-network](https://github.com/ferenc-hechler/pxt-neural-network) |  | Audio/speech | 786 | Mat.cpp, Mat.h, NN.cpp, NN.h +10 more | 5x5 display, String, serial | neural network |  |
+| 75 | [JohnVidler/pxt-paged-data-log](https://github.com/JohnVidler/pxt-paged-data-log) |  | Audio/speech | 39 | extension.cpp, extension.h | String, V1/V2 split, flash/log |  |  |
+| 76 | [jp-rad/amq-pxt-accelmagiq-estimator](https://github.com/jp-rad/amq-pxt-accelmagiq-estimator) |  | Audio/speech | 274 | accelmagiq.cpp, AccelMagiQLibConfig.h, AccelMagiQLibCoordinateSpaceFilter.cpp, AccelMagiQLibCoordinateSpaceFilter.h +2 more | C++ std, V1/V2 split, motion sensors, µs clock |  | A Simplified Analytic Attitude Determination Algorithm Using Accelerom… |
+| 77 | [martinwork/pxt-audio-recording](https://github.com/martinwork/pxt-audio-recording) |  | Audio/speech | 158 | recording.cpp | String, V1/V2 split, audio pipeline |  | Record sound clips. micro:bit (V2) only |
+| 78 | [microbit-experiments/2026-pxt-microbit-ml-runner](https://github.com/microbit-experiments/2026-pxt-microbit-ml-runner) |  | Audio/speech | 631 | filterdataprocessor.c, ml4f.c, ml4f.h, mldataprocessor.c +3 more | callbacks | neural network | Extension to run ML4F models in micro:bit MakeCode |
+| 79 | [microbit-foundation/pxt-microbit-ml](https://github.com/microbit-foundation/pxt-microbit-ml) | ✓ | Audio/speech | 216 | pxtextension.cpp | Buffer, V1/V2 split, callbacks, motion sensors, serial, µs clock |  | Machine learning extension to support micro:bit CreateAI |
+| 80 | [microbit-foundation/pxt-sound-level-db](https://github.com/microbit-foundation/pxt-sound-level-db) | ✓ | Audio/speech | 55 | soundleveldb.cpp | V1/V2 split, audio pipeline, callbacks |  | Get the micro:bit V2 sound level in decibels (dB) - beta |
+| 81 | [microsoft/pxt-ml](https://github.com/microsoft/pxt-ml) | ✓ | Audio/speech | 94 | binstore.cpp, ml4f.cpp | Buffer | neural network | Run compiled ML models in MakeCode - beta |
+| 82 | [Paddsladd/audio-radio](https://github.com/Paddsladd/audio-radio) |  | Audio/speech | 329 | audioradio.cpp | Buffer, V1/V2 split, audio pipeline, interrupts |  | Talk live or send recorded audio clips over radio. micro:bit (V2) only |
+| 83 | [brightwearables/pxt-microbit-brightboard](https://github.com/brightwearables/pxt-microbit-brightboard) | ✓ | Bluetooth | 64 | brightboard.cpp, brightboard.h | Buffer, SPI |  | MakeCode extensions for BrightBoard |
+| 84 | [martinferreiraHCA/pxt-fisicabit](https://github.com/martinferreiraHCA/pxt-fisicabit) |  | Bluetooth | 833 | shims.cpp | Buffer, I2C, assembly, audio pipeline, busy-wait µs, callbacks, interrupts, motion sensors, nRF registers, pin events, µs clock |  | micro:bit (V2) only. Physics experiments: sensors, photogates, precisi… |
+| 85 | [Arya11111/pxt-OLED](https://github.com/Arya11111/pxt-OLED) |  | Displays | 942 | Adafruit_GFX.cpp, Adafruit_GFX.h, Adafruit_GFX_Config.h, Adafruit_SSD1306.cpp +3 more | C++ std, I2C, String, mbed-style API, serial | Adafruit GFX, Adafruit SSD1306 |  |
+| 86 | [ivyteen/pxt-magiceco-finedust](https://github.com/ivyteen/pxt-magiceco-finedust) |  | Displays | 892 | Adafruit_GFX.cpp, Adafruit_GFX.h, Adafruit_GFX_Config.h, Adafruit_SSD1306.cpp +3 more | C++ std, I2C, String, mbed-style API, serial | Adafruit GFX, Adafruit SSD1306 |  |
+| 87 | [microbit-apps/display-shield](https://github.com/microbit-apps/display-shield) | ✓ | Displays | 967 | arcadegamepad.h, arcadesound.h, config_nrf.h, controllerbuttons.cpp +7 more | Buffer, SPI, String, busy-wait µs, interrupts, pin events | Jacdac | Display shield extension for MakeCode micro:bit and Calliope mini |
+| 88 | [pimoroni/pxt-inkybit](https://github.com/pimoroni/pxt-inkybit) | ✓ | Displays | 182 | display.cpp, font.cpp | Buffer, C++ std, SPI, V1/V2 split |  | Pimoroni Inky:Bit |
+| 89 | [alsrobot-microbit-makecode-packages/minicruise](https://github.com/alsrobot-microbit-makecode-packages/minicruise) | ✓ | IR remote | 588 | ReceiverIR.cpp, ReceiverIR.h, RemoteIR.h, TransmitterIR.cpp +2 more | C++ std, callbacks, mbed-style API | mbed RemoteIR | CruiseE Education Robot is developed and maintained by Harbin Aosong R… |
+| 90 | [d3jd/ir](https://github.com/d3jd/ir) |  | IR remote | 362 | ReceiverIR.cpp, ReceiverIR.h, RemoteIR.h, ir.cpp | C++ std, callbacks, mbed-style API | mbed RemoteIR | 第三基地 红外遥控扩展 |
+| 91 | [DFRobot/pxt-Obloq1](https://github.com/DFRobot/pxt-Obloq1) |  | IR remote | 27 | Obloq.cpp | String, callbacks, pin events, serial |  | Add Wi-Fi connectivity to micro:bit and start your IoT project in 5 mi… |
+| 92 | [elecfreaks/pxt-planetx](https://github.com/elecfreaks/pxt-planetx) | ✓ | IR remote | 348 | dstemp.cpp | String, V1/V2 split, busy-wait µs, callbacks, interrupts, nRF registers, serial | DS18B20 1-Wire | The micro:bit new sensor series PlanetX(行星X) with RJ11 connection port… |
+| 93 | [League-Microbit/pxt-leagueir](https://github.com/League-Microbit/pxt-leagueir) |  | IR remote | 191 | ir.cpp | String, interrupts, mbed-style API, µs clock |  | LeagueIR Transmitter and Receiver |
+| 94 | [liliang9693/pxt-DFRobot-Maqueenplus-old](https://github.com/liliang9693/pxt-DFRobot-Maqueenplus-old) |  | IR remote | 371 | ReceiverIR.cpp, ReceiverIR.h, RemoteIR.h, maqueenIR.cpp | C++ std, callbacks, mbed-style API, serial | mbed RemoteIR |  |
+| 95 | [onionstack/pxt-ir](https://github.com/onionstack/pxt-ir) |  | IR remote | 577 | ReceiverIR.cpp, ReceiverIR.h, RemoteIR.h, TransmitterIR.cpp +2 more | C++ std, callbacks, mbed-style API | mbed RemoteIR | Tinkercademy package for ElecFreaks IR receiver module |
+| 96 | [osoyoo/OSOYOO_IR_BLACK_V1.5](https://github.com/osoyoo/OSOYOO_IR_BLACK_V1.5) |  | IR remote | 584 | ReceiverIR.cpp, ReceiverIR.h, RemoteIR.h, TransmitterIR.cpp +2 more | C++ std, callbacks, mbed-style API | mbed RemoteIR | Extension for OSOYOO IR receiver module |
+| 97 | [ouki-wang/pxt-keyboardabc](https://github.com/ouki-wang/pxt-keyboardabc) |  | IR remote | 597 | ReceiverIR.cpp, ReceiverIR.h, RemoteIR.h, TransmitterIR.cpp +2 more | C++ std, callbacks, mbed-style API, serial | mbed RemoteIR | Affordable mini robot designed by DFRobot |
+| 98 | [RobSenseTech/makecode-carbot](https://github.com/RobSenseTech/makecode-carbot) |  | IR remote | 411 | ReceiverIR.cpp, ReceiverIR.h, RemoteIR.h, microbit_IR.cpp +1 more | C++ std, assembly, callbacks, mbed-style API | mbed RemoteIR | carbot-v1 |
+| 99 | [sckk168/cBit_IR_V2](https://github.com/sckk168/cBit_IR_V2) |  | IR remote | 427 | NecIR.cpp, ReceiverIR.cpp, ReceiverIR.h, RemoteIR.h +1 more | C++ std, callbacks, mbed-style API, serial, µs clock | mbed RemoteIR |  |
+| 100 | [tangjie133/pxt-DFRobot-maqueenplus](https://github.com/tangjie133/pxt-DFRobot-maqueenplus) |  | IR remote | 370 | ReceiverIR.cpp, ReceiverIR.h, RemoteIR.h, TransmitterIR.cpp +2 more | C++ std, callbacks, mbed-style API | mbed RemoteIR |  |
+| 101 | [tangjie133/pxt-DFRobot_Maqueen](https://github.com/tangjie133/pxt-DFRobot_Maqueen) |  | IR remote | 654 | ReceiverIR.cpp, ReceiverIR.h, RemoteIR.h, TransmitterIR.cpp +3 more | C++ std, callbacks, mbed-style API, serial, µs clock | mbed RemoteIR | Affordable mini robot designed by DFRobot |
+| 102 | [tangjie133/pxt-DFRobot_MaqueenPlus](https://github.com/tangjie133/pxt-DFRobot_MaqueenPlus) |  | IR remote | 428 | ReceiverIR.cpp, ReceiverIR.h, RemoteIR.h, maqueenIR.cpp +1 more | C++ std, callbacks, mbed-style API, serial, µs clock | mbed RemoteIR |  |
+| 103 | [tinkertanker/pxt-ir-receiver](https://github.com/tinkertanker/pxt-ir-receiver) | ✓ | IR remote | 350 | ReceiverIR.cpp, ReceiverIR.h, RemoteIR.h, ir.cpp | C++ std, callbacks, mbed-style API | mbed RemoteIR | Tinkercademy package for ElecFreaks IR receiver module |
+| 104 | [umi-academy/ir](https://github.com/umi-academy/ir) |  | IR remote | 362 | Mbit_IR.cpp, ReceiverIR.cpp, ReceiverIR.h, RemoteIR.h | C++ std, callbacks, mbed-style API | mbed RemoteIR | Extension for ABC 2.0 UMI_REMOTE |
+| 105 | [YahboomTechnology/Hellobot_IR](https://github.com/YahboomTechnology/Hellobot_IR) |  | IR remote | 418 | Mbit_IR.cpp, ReceiverIR.cpp, ReceiverIR.h, RemoteIR.h | C++ std, callbacks, mbed-style API, serial, µs clock | mbed RemoteIR | Extension for YahBoom HelloBot_IR V2.0.1 |
+| 106 | [YahboomTechnology/Mbit_IR](https://github.com/YahboomTechnology/Mbit_IR) |  | IR remote | 362 | Mbit_IR.cpp, ReceiverIR.cpp, ReceiverIR.h, RemoteIR.h | C++ std, callbacks, mbed-style API | mbed RemoteIR | Extension for YahBoom Mbit_IR |
+| 107 | [YahboomTechnology/Module_World_IR](https://github.com/YahboomTechnology/Module_World_IR) |  | IR remote | 441 | Module_World_IR.cpp, ReceiverIR.cpp, ReceiverIR.h, RemoteIR.h | C++ std, callbacks, mbed-style API, µs clock | mbed RemoteIR | Extension for Module_World_IR |
+| 108 | [YahboomTechnology/YB_IR](https://github.com/YahboomTechnology/YB_IR) |  | IR remote | 418 | Bit_IR.cpp, ReceiverIR.cpp, ReceiverIR.h, RemoteIR.h | C++ std, callbacks, mbed-style API, serial, µs clock | mbed RemoteIR | Extension for YahBoom YB_IR V2.0.3 |
+| 109 | [youngjjlab/pxt-ezmakershield-microbit](https://github.com/youngjjlab/pxt-ezmakershield-microbit) | ✓ | LED strips | 458 | bmp280.cpp, bmp280.h, custom.cpp, dht11.cpp +4 more | Buffer, I2C, V1/V2 split, assembly, busy-wait µs, interrupts, nRF registers, µs clock | Bosch BMx, NeoPixel sendBuffer | EZmaker Shield for micro:bit |
+| 110 | [calliope-mini/pxt-calliope-modem](https://github.com/calliope-mini/pxt-calliope-modem) |  | Other | 11 | ext_serial.cpp | String, serial |  | Modem AT Functions |
+| 111 | [kitronikltd/pxt-kitronik-zip-tile](https://github.com/kitronikltd/pxt-kitronik-zip-tile) | ✓ | Other | 43 | zip_tile.cpp | Buffer, V1/V2 split |  | Blocks for driving the Kitronik ZIP Tile |
+| 112 | [kx47g/makecode_kx47g](https://github.com/kx47g/makecode_kx47g) |  | Other | 260 | MakeCodePins.cpp | Buffer, I2C, V1/V2 split, audio pipeline, callbacks, pin events, µs clock |  |  |
+| 113 | [pimoroni/pxt-scrollbit](https://github.com/pimoroni/pxt-scrollbit) | ✓ | Other | 64 | font.cpp, gamma.cpp | Buffer, V1/V2 split |  | Pimoroni Scroll:Bit |
+| 114 | [TrungKuro/MakerEDU](https://github.com/TrungKuro/MakerEDU) |  | Other | 118 | pxt-ds18b20.cpp, pxt-ds3231.cpp | String, busy-wait µs, µs clock | DS18B20 1-Wire |  |
+| 115 | [tuxie-tech/pxt-edge-serial](https://github.com/tuxie-tech/pxt-edge-serial) |  | Other | 123 | edge_serial.cpp | Buffer, String, V1/V2 split, callbacks, nRF registers, pin events, serial |  |  |
+| 116 | [vengit/pxt-sbrick](https://github.com/vengit/pxt-sbrick) | ✓ | Other | 102 | extension.cpp | callbacks, motion sensors |  |  |
+| 117 | [xinabox/pxt-RL0x](https://github.com/xinabox/pxt-RL0x) |  | Other | 595 | SC18IS602.cpp, SC18IS602.h, parallel.cpp, parallel.h +2 more | I2C, String, V1/V2 split |  |  |
+| 118 | [xinabox/pxt-SG35](https://github.com/xinabox/pxt-SG35) |  | Other | 407 | ix03.cpp, ix03.h, parallel.cpp, parallel.h +2 more | I2C, V1/V2 split, callbacks |  |  |
+| 119 | [dfrobot/pxt-dfrobot-naturalscience](https://github.com/dfrobot/pxt-dfrobot-naturalscience) | ✓ | Robots/motors | 334 | ds18b20.cpp | String, V1/V2 split, busy-wait µs, callbacks, interrupts, nRF registers, serial | DS18B20 1-Wire |  |
+| 120 | [DFRobot/pxt-joystick](https://github.com/DFRobot/pxt-joystick) |  | Robots/motors | 18 | joystick.cpp | callbacks |  | This library is DFRobot joystick provides the game handle control func… |
+| 121 | [kittenbot/pxt-sugar](https://github.com/kittenbot/pxt-sugar) | ✓ | Robots/motors | 337 | dstempSugar.cpp | String, V1/V2 split, busy-wait µs, callbacks, interrupts, nRF registers, serial | DS18B20 1-Wire | Extension for Kittenbot Sugar |
+| 122 | [kittenbothk/pxt-SensorPlus](https://github.com/kittenbothk/pxt-SensorPlus) |  | Robots/motors | 450 | ds18b20.cpp, dstemp.cpp | String, V1/V2 split, busy-wait µs, callbacks, interrupts, nRF registers, serial, µs clock | DS18B20 1-Wire | KittenbotHK ModulesPlus |
+| 123 | [RoboticsBrno/pxt-rbcx](https://github.com/RoboticsBrno/pxt-rbcx) |  | Robots/motors | 47 | main.cpp | 5x5 display, V1/V2 split, callbacks, serial |  |  |
+| 124 | [tinkertanker/pxt-tinkercademy-microbot](https://github.com/tinkertanker/pxt-tinkercademy-microbot) | ✓ | Robots/motors | 177 | car.cpp | callbacks, mbed-style API |  | Tinkercademy package for controlling our car |
+| 125 | [bsiever/microbit-dstemp](https://github.com/bsiever/microbit-dstemp) | ✓ | Sensors | 337 | dstemp.cpp | String, V1/V2 split, busy-wait µs, callbacks, interrupts, nRF registers, serial | DS18B20 1-Wire | Dallas/Maxim DS18B20 Temperature Probe |
+| 126 | [bsiever/microbit-dstemp-2wire](https://github.com/bsiever/microbit-dstemp-2wire) | ✓ | Sensors | 334 | dstemp.cpp | String, V1/V2 split, busy-wait µs, callbacks, interrupts, nRF registers, serial | DS18B20 1-Wire | Dallas/Maxim DS18B20 Temperature Probe; 2-Wire (Parasitic Power) |
+| 127 | [bsiever/pxt-sen55](https://github.com/bsiever/pxt-sen55) | ✓ | Sensors | 272 | sen55.cpp | I2C, String, V1/V2 split, callbacks |  | Support for Sensirion SEN55 Air Quality Sensor |
+| 128 | [bsiever/pxt-sen66](https://github.com/bsiever/pxt-sen66) | ✓ | Sensors | 278 | sen66.cpp | I2C, String, V1/V2 split, callbacks |  | Support for Sensirion SEN66 Air Quality Sensor (PM, VOC, NOx, RH/T, CO… |
+| 129 | [kwleung-cityu/drone-imu](https://github.com/kwleung-cityu/drone-imu) |  | Sensors | 386 | droneIMU.cpp, imu.cpp, imu.h, ringBuffer.cpp +1 more | Buffer, I2C, V1/V2 split, busy-wait µs, callbacks, interrupts, pin events, serial |  | Drone IMU V3 C++ burst-read timing test for DSO validation |
+| 130 | [seeed-studio/pxt-grove](https://github.com/seeed-studio/pxt-grove) | ✓ | Sensors | 284 | DHT11.cpp | Buffer, V1/V2 split, interrupts, mbed-style API, µs clock |  | A Microsoft MakeCode package for Seeed Studio Grove module |
+| 131 | [tim2anna/pxt-microblue](https://github.com/tim2anna/pxt-microblue) |  | Sensors | 337 | blueSensor.cpp | String, V1/V2 split, busy-wait µs, callbacks, interrupts, nRF registers, serial |  | micro:blue micro:bit--微蓝课堂配套扩展软件包，学习交流请关注公众号 |
+| 132 | [chrispkraemer/ice-t](https://github.com/chrispkraemer/ice-t) |  | Utilities | 268 | ice_t.cpp | C++ std, String, V1/V2 split, assembly, flash/log, serial |  | Checkpoint and Restore functionality for ice_t |
+| 133 | [labplus-cn/pxt-blueBitKit](https://github.com/labplus-cn/pxt-blueBitKit) |  | Utilities | 302 | blueBitKit.cpp | I2C, String, serial |  |  |
+| 134 | [BikesFox/obloq-iot-beebotte](https://github.com/BikesFox/obloq-iot-beebotte) |  | Wi-Fi/IoT | 27 | Obloq.cpp | String, callbacks, pin events, serial |  | DFRobot Obloq @THYCoding </> |
+| 135 | [dfrobot/pxt-dfrobot_bosonkit](https://github.com/dfrobot/pxt-dfrobot_bosonkit) | ✓ | Wi-Fi/IoT | 27 | obloq.cpp | String, callbacks, pin events, serial |  | DFRobot Boson Kit is a set of coding-free electronic building blocks f… |
+| 136 | [ElectronicCats/pxt-lora](https://github.com/ElectronicCats/pxt-lora) |  | Wi-Fi/IoT | 372 | lora.cpp | C++ std, String |  | Library for Lora |
+| 137 | [emakefun/pxt-mqtt](https://github.com/emakefun/pxt-mqtt) |  | Wi-Fi/IoT | 23 | MQTT.cpp | String, callbacks, pin events, serial |  | Emakefun company Self-developed mqtt module base on esp8266 |
+
+#### Tier 3: probably too big (16)
+
+| # | Repository | Approved | Category | Code lines | Native files | Uses | Bundled libraries | Description |
+|---|---|---|---|---|---|---|---|---|
+| 138 | [adamish/pxt-billy](https://github.com/adamish/pxt-billy) |  | Audio/speech | 2528 | billy.cpp, billy.h, ReciterTabs.h, RenderTabs.h +10 more | 5x5 display, C++ std, String, audio pipeline |  | A text to speech extension for Micro:bit using Makecode (Micro:bit V2 … |
+| 139 | [bsiever/pxt-freq](https://github.com/bsiever/pxt-freq) |  | Bluetooth | 8081 | arm_bitreversal2.c, arm_cfft_q15.c, arm_cfft_radix4_q15.c, arm_common_tables.h +17 more | assembly, audio pipeline, callbacks |  | Frequency Detection Library |
+| 140 | [Arya11111/pxt-NaturalScience](https://github.com/Arya11111/pxt-NaturalScience) |  | Displays | 1286 | Adafruit_GFX.cpp, Adafruit_GFX.h, Adafruit_GFX_Config.h, Adafruit_SSD1306.cpp +4 more | C++ std, I2C, String, busy-wait µs, interrupts, mbed-style API, serial | Adafruit GFX, Adafruit SSD1306, DS18B20 1-Wire |  |
+| 141 | [BCoMak3r/pxt-calliope-oled-ssd1306](https://github.com/BCoMak3r/pxt-calliope-oled-ssd1306) |  | Displays | 1184 | Adafruit_GFX.cpp, Adafruit_GFX.h, Adafruit_GFX_Config.h, Adafruit_SSD1306.cpp +4 more | C++ std, I2C, mbed-style API, serial | Adafruit GFX, Adafruit SSD1306 | Handles OLED using controller chip SSD1306 for calliope mini (micro:bi… |
+| 142 | [BikesFox/WSLCD1in8](https://github.com/BikesFox/WSLCD1in8) |  | Displays | 1542 | LCD1in8.cpp, LCD_Driver.cpp, LCD_Driver.h, SPI_RAM.cpp +1 more | SPI, mbed-style API | SPI RAM, Waveshare LCD driver | waveshare electronics |
+| 143 | [waveshare/WSLCD1in8-v0](https://github.com/waveshare/WSLCD1in8-v0) |  | Displays | 1538 | LCD1in8.cpp, LCD_Driver.cpp, LCD_Driver.h, SPI_RAM.cpp +1 more | SPI, mbed-style API | SPI RAM, Waveshare LCD driver | waveshare electronics |
+| 144 | [imq-open/pxt-icm42670p](https://github.com/imq-open/pxt-icm42670p) |  | Robots/motors | 3439 | ErrorHelper.c, ErrorHelper.h, InvError.h, InvExport.h +19 more | Buffer, I2C, V1/V2 split, busy-wait µs, callbacks, mbed-style API, pin events, serial, µs clock |  | BBC Micro:bit MakeCode extension for TDK ICM-42670-P/ICM-42607-P motio… |
+| 145 | [tinkertanker/pxt-microsd-microbit](https://github.com/tinkertanker/pxt-microsd-microbit) |  | Robots/motors | 1147 | FATDirHandle.cpp, FATDirHandle.h, FATFileHandle.cpp, FATFileHandle.h +12 more | String, mbed-style API |  | Tinkercademy package for SD card support |
+| 146 | [telekom/pxt-ki-in-schulen](https://github.com/telekom/pxt-ki-in-schulen) |  | Sensors | 1793 | logUtils.cpp, logUtils.h, DebugJsonParser.cpp, DebugJsonParser.h +22 more | 5x5 display, String, serial | neural network | This extensions add blocks for neurol network computations. |
+| 147 | [AITosee/pxt-sengo1](https://github.com/AITosee/pxt-sengo1) |  | Vision/AI | 1459 | Sengo1.cpp, Sengo1.h, SentryFactory.cpp, SentryFactory.h +7 more | Buffer, I2C, String, V1/V2 split, serial | AITosee Sengo SDK, AITosee Sentry SDK | Sengo1 Vision Sensor |
+| 148 | [AITosee/pxt-sengo2](https://github.com/AITosee/pxt-sengo2) |  | Vision/AI | 1491 | Sengo2.cpp, Sengo2.h, SentryFactory.cpp, SentryFactory.h +7 more | Buffer, I2C, String, V1/V2 split, serial | AITosee Sengo SDK, AITosee Sentry SDK |  |
+| 149 | [AITosee/pxt-sentry2](https://github.com/AITosee/pxt-sentry2) |  | Vision/AI | 1504 | Sentry2.cpp, Sentry2.h, SentryFactory.cpp, SentryFactory.h +7 more | Buffer, I2C, String, V1/V2 split, serial | AITosee Sentry SDK | Sensor designed for the AI education. |
+| 150 | [alsrobot-microbit-makecode-packages/cruisebit](https://github.com/alsrobot-microbit-makecode-packages/cruisebit) | ✓ | Vision/AI | 1300 | MuVisionSensor.cpp, MuVisionSensor.h, extension.cpp, mu_vision_sensor_i2c_hw_interface.cpp +11 more | I2C, serial | Morpx MU Vision SDK | Cruise Education Robot is developed and maintained by Harbin Aosong Ro… |
+| 151 | [mu-opensource/pxt-muvision](https://github.com/mu-opensource/pxt-muvision) | ✓ | Vision/AI | 2097 | morpx_debug_tool.h, SimpleList.h, morpx_protocol_analysis.cpp, morpx_protocol_analysis.h +17 more | I2C, String, V1/V2 split, serial | Morpx MU Vision SDK | MU Vision Sensor designed for the AI education. |
+| 152 | [Wolfloiz/pxt-fuzzyMakers](https://github.com/Wolfloiz/pxt-fuzzyMakers) |  | Vision/AI | 1491 | Sengo2.cpp, Sengo2.h, SentryFactory.cpp, SentryFactory.h +7 more | Buffer, I2C, String, V1/V2 split, serial | AITosee Sengo SDK, AITosee Sentry SDK | Uma extensão para o micro:bit dos kits Fuzzy Makers. |
+| 153 | [minodekit/pxt-minode](https://github.com/minodekit/pxt-minode) | ✓ | Wi-Fi/IoT | 1214 | MiNode.h, MiNodeComponent.cpp, MiNodeComponent.h, MiNodeConn.cpp +21 more | 5x5 display, C++ std, callbacks, mbed-style API, pin events |  | mi:node IoT Starter Kit - A micro:bit accessories Kit with 10 sensor m… |
+
+#### Tier 4: conflicts with MicroPython (42)
+
+| # | Repository | Approved | Category | Code lines | Native files | Uses | Bundled libraries | Description |
+|---|---|---|---|---|---|---|---|---|
+| 154 | [bsiever/pxt-microbit-powerUtils](https://github.com/bsiever/pxt-microbit-powerUtils) |  | Audio/speech | 9 | powerUtils.cpp | power |  | Power Source utilities for the micro:bit |
+| 155 | [JackDunnCodes/pxt-mesh](https://github.com/JackDunnCodes/pxt-mesh) |  | Audio/speech | 449 | MeshRadio.cpp, MeshRadio.h, MeshRadio_NRF52.cpp, MeshRadio_NRF52.h +4 more | Buffer, V1/V2 split, callbacks, interrupts, nRF registers, radio |  | Mesh |
+| 156 | [JohnVidler/pxt-rib-bit](https://github.com/JohnVidler/pxt-rib-bit) |  | Audio/speech | 19 | hooks.cpp | V1/V2 split, power |  |  |
+| 157 | [microbit-foundation/pxt-microbit-v2-power](https://github.com/microbit-foundation/pxt-microbit-v2-power) | ✓ | Audio/speech | 108 | power.cpp | V1/V2 split, callbacks, power |  | Power saving. micro:bit (V2) only. |
+| 158 | [NightGamingTTV/fnv1-pxt](https://github.com/NightGamingTTV/fnv1-pxt) |  | Audio/speech | 31 | myhash.cpp | Buffer, String, V1/V2 split, power |  |  |
+| 159 | [yokobond/pxt-scratch-microbit-more](https://github.com/yokobond/pxt-scratch-microbit-more) |  | Audio/speech | 629 | MbitMoreService.cpp, MbitMoreService.h, extension.cpp | 5x5 display, Bluetooth, String, callbacks, motion sensors, nRF registers, pin events |  |  |
+| 160 | [bsiever/microbit-lowpower-utils](https://github.com/bsiever/microbit-lowpower-utils) |  | Bluetooth | 255 | lowpower.cpp | Bluetooth, V1/V2 split, nRF registers, power |  | Sleep / low power for the micro:bit V2: configurable wake-up (buttons,… |
+| 161 | [bsiever/microbit-pxt-blehid](https://github.com/bsiever/microbit-pxt-blehid) | ✓ | Bluetooth | 964 | AbsMouseReporter.cpp, AbsMouseReporter.h, GamepadReporter.cpp, GamepadReporter.h +18 more | 5x5 display, Bluetooth, String, callbacks, serial | HID (USB/BLE) | BLE HID Support |
+| 162 | [bsiever/pxt-blelog](https://github.com/bsiever/pxt-blelog) |  | Bluetooth | 345 | BLELogService.cpp, BLELogService.h, blelog.cpp | Bluetooth, String, V1/V2 split, callbacks, flash/log, µs clock |  | Data Logger Bluetooth Service. micro:bit (V2) only. |
+| 163 | [EmmetBrickHacker/pxt-microbit2-i2c-slave](https://github.com/EmmetBrickHacker/pxt-microbit2-i2c-slave) |  | Bluetooth | 36 | i2c_slave.cpp | Buffer, callbacks |  | Hardware-level I2C Slave extension for BBC micro:bit v2 (processor nRF… |
+| 164 | [ggstephenlau/aspara-smart-grower](https://github.com/ggstephenlau/aspara-smart-grower) |  | Bluetooth | 779 | aspara-smart-grower-service.cpp, aspara-smart-grower-service.h, aspara-smart-grower.cpp, debug.h | Bluetooth, Buffer, String, callbacks, serial |  | The aspara micro:bit MakeCode extension, for micro:bit (V2) only. |
+| 165 | [jp-96/pxt-ubit-virtualride](https://github.com/jp-96/pxt-ubit-virtualride) |  | Bluetooth | 1210 | VirtualRide.cpp, BLEFitnessMachineService.cpp, BLEFitnessMachineService.h, struct.h +3 more | Bluetooth, V1/V2 split, callbacks |  |  |
+| 166 | [jp-rad/amq-pxt-accelmagiq-service](https://github.com/jp-rad/amq-pxt-accelmagiq-service) |  | Bluetooth | 148 | accelmagiq.service.cpp, AccelMagiQService.cpp, AccelMagiQService.h, AccelMagiQServiceBase.cpp +1 more | Bluetooth, V1/V2 split |  | A Simplified Analytic Attitude Determination Algorithm Using Accelerom… |
+| 167 | [jp-rad/pxt-s3link-udk](https://github.com/jp-rad/pxt-s3link-udk) |  | Bluetooth | 312 | S3LinkUDK.cpp, S3LinkBLEService.cpp, S3LinkBLEService.h | 5x5 display, Bluetooth, String, V1/V2 split, callbacks, µs clock |  | S3Link micro:bit developer kit(UDK) for Scratchers. |
+| 168 | [jp-rad/pxt-ubit-bladv](https://github.com/jp-rad/pxt-ubit-bladv) |  | Bluetooth | 191 | bladv.cpp, bladvlib.cpp, bladvlib.h | Bluetooth, String, V1/V2 split |  | Accumulate the Complete list of 16-bit Service UUIDs as an AD structur… |
+| 169 | [jquepi/pxt-bluetooth-unsecure](https://github.com/jquepi/pxt-bluetooth-unsecure) |  | Bluetooth | 44 | extension.cpp, main.cpp | 5x5 display, Bluetooth, String, callbacks, motion sensors |  |  |
+| 170 | [kshoji/pxt-bluetooth-gamepad](https://github.com/kshoji/pxt-bluetooth-gamepad) |  | Bluetooth | 361 | BluetoothGamepadService.cpp, BluetoothGamepadService.h, HIDBatteryService.h, HIDDeviceInformationService.h +2 more | Bluetooth, mbed-style API | HID (USB/BLE) | A Bluetooth Gamepad service |
+| 171 | [kshoji/pxt-bluetooth-keyboard](https://github.com/kshoji/pxt-bluetooth-keyboard) |  | Bluetooth | 625 | BluetoothKeyboardService.cpp, BluetoothKeyboardService.h, USBHID_Types.h, keyboard.cpp | Bluetooth, String, mbed-style API | HID (USB/BLE) | A Bluetooth Keyboard service |
+| 172 | [kshoji/pxt-bluetooth-mouse](https://github.com/kshoji/pxt-bluetooth-mouse) |  | Bluetooth | 273 | BluetoothMouseService.cpp, BluetoothMouseService.h, USBHID_Types.h, mouse.cpp | Bluetooth, String, mbed-style API | HID (USB/BLE) | A Bluetooth Mouse service |
+| 173 | [laboratoryforplayfulcomputation/pxt-blockytalkyble](https://github.com/laboratoryforplayfulcomputation/pxt-blockytalkyble) | ✓ | Bluetooth | 119 | KeyValueService.cpp, KeyValueService.h, extension.cpp | Bluetooth, Buffer, String |  | A key-value pair Bluetooth service for BlockyTalky |
+| 174 | [letssteam/pxt-magnetics-microbit](https://github.com/letssteam/pxt-magnetics-microbit) |  | Bluetooth | 371 | AdvertisingReport.cpp, AdvertisingReport.h, BLEAddress.h, BLEAdvertising.cpp +3 more | 5x5 display, Bluetooth, C++ std, String |  | Magnetics project |
+| 175 | [mdrosiadis/pxt-MicroLab-Stick](https://github.com/mdrosiadis/pxt-MicroLab-Stick) |  | Bluetooth | 130 | MicrolabStickControllerService.cpp, MicrolabStickControllerService.h, microlabstick.cpp | Bluetooth, V1/V2 split, callbacks |  | Provides a Service to be used with MicroLab Stick |
+| 176 | [microbit-more/pxt-mbit-more-v2](https://github.com/microbit-more/pxt-mbit-more-v2) |  | Bluetooth | 1442 | MbitMore.cpp, MbitMoreCommon.h, MbitMoreDevice.cpp, MbitMoreDevice.h +6 more | 5x5 display, Bluetooth, String, V1/V2 split, audio pipeline, callbacks, flash/log, motion sensors, pin events, serial |  |  |
+| 177 | [microsoft/pxt-bluedot](https://github.com/microsoft/pxt-bluedot) |  | Bluetooth | 111 | BlueDotService.cpp, BlueDotService.h, extension.cpp | Bluetooth, callbacks |  |  |
+| 178 | [microsoft/pxt-bluetooth-midi](https://github.com/microsoft/pxt-bluetooth-midi) | ✓ | Bluetooth | 106 | BluetoothMIDIService.cpp, BluetoothMIDIService.h, midi.cpp | Bluetooth, Buffer |  | A Bluetooth MIDI service |
+| 179 | [microsoft/pxt-bluetooth-temperature-sensor](https://github.com/microsoft/pxt-bluetooth-temperature-sensor) | ✓ | Bluetooth | 90 | TemperatureSensorService.cpp, TemperatureSensorService.h, extension.cpp | Bluetooth, callbacks |  | A Bluetooth service to expose a temperature reading. |
+| 180 | [orklann/bluetooth-gamepad-aaron](https://github.com/orklann/bluetooth-gamepad-aaron) |  | Bluetooth | 362 | BluetoothGamepadService.cpp, BluetoothGamepadService.h, HIDBatteryService.h, HIDDeviceInformationService.h +2 more | Bluetooth, mbed-style API | HID (USB/BLE) | A Bluetooth Gamepad service |
+| 181 | [pizayanz/pxt-linebeacon](https://github.com/pizayanz/pxt-linebeacon) | ✓ | Bluetooth | 190 | LineBeaconService.cpp, LineBeaconService.h, linebeacon.cpp | 5x5 display, Bluetooth, String, V1/V2 split |  | LINE Beacon |
+| 182 | [ruthsarian/pxt-swge-beacon](https://github.com/ruthsarian/pxt-swge-beacon) |  | Bluetooth | 140 | SwgeBeacon.cpp, SwgeBeaconService.cpp, SwgeBeaconService.h | Bluetooth, C++ std, String |  | Advertise SWGE Beacons with the micro:bit. |
+| 183 | [samelhusseini/pxt-goosci](https://github.com/samelhusseini/pxt-goosci) |  | Bluetooth | 90 | TemperatureSensorService.cpp, TemperatureSensorService.h, extension.cpp | Bluetooth, callbacks |  | A Bluetooth service to expose a temperature reading. |
+| 184 | [finneyj/energy-in-schools](https://github.com/finneyj/energy-in-schools) |  | Displays | 865 | CarbonService.cpp, CarbonService.h, EnergyService.cpp, EnergyService.h +19 more | 5x5 display, String, V1/V2 split, motion sensors, pin events, radio, serial |  | Energy in Schools |
+| 185 | [Company-of-Things/pxt-deploii](https://github.com/Company-of-Things/pxt-deploii) |  | IR remote | 3464 | cmp.c, cmp.h, deploii.cpp, deploii_config.h +6 more | Bluetooth, Buffer, String, V1/V2 split, callbacks, serial |  | Connect your micro:bit to Deploii (deploii.no) over Bluetooth |
+| 186 | [hensonm1/intercept-jd](https://github.com/hensonm1/intercept-jd) |  | LED strips | 865 | adc.cpp, adc.h, gpio.cpp, gpio.h +12 more | I2C, busy-wait µs, callbacks, nRF registers, serial |  | Intercept GPIO to Jacdac |
+| 187 | [RBilsland/pxt-meshradio](https://github.com/RBilsland/pxt-meshradio) |  | Radio/networking | 157 | meshRadio.cpp | Buffer, V1/V2 split, callbacks, radio |  | The mesh radio services |
+| 188 | [robotgyms/pxt-robotpu](https://github.com/robotgyms/pxt-robotpu) | ✓ | Robots/motors | 213 | i2c.cpp, watchdog.cpp | Buffer, busy-wait µs, callbacks, interrupts, nRF registers, power |  | MakeCode extension (micro:bit (V2) only) for the advanced Robot PU API… |
+| 189 | [jaustin/pxt-group-party](https://github.com/jaustin/pxt-group-party) |  | Utilities | 258 | parties.cpp | Buffer, C++ std, String, callbacks, radio |  |  |
+| 190 | [jacdac/pxt-jacdac](https://github.com/jacdac/pxt-jacdac) | ✓ | Wi-Fi/IoT | 1518 | JacdacBLE.cpp, JacdacBLE.h, app.cpp, hw-esp32.c +10 more | Bluetooth, Buffer, V1/V2 split, busy-wait µs, callbacks, interrupts, nRF registers, pin events, µs clock | Jacdac | Jacdac for MakeCode |
+| 191 | [jacdac/pxt-jacdac-test](https://github.com/jacdac/pxt-jacdac-test) | ✓ | Wi-Fi/IoT | 1518 | JacdacBLE.cpp, JacdacBLE.h, app.cpp, hw-esp32.c +10 more | Bluetooth, Buffer, V1/V2 split, busy-wait µs, callbacks, interrupts, nRF registers, pin events, µs clock | Jacdac | Jacdac for MakeCode |
+| 192 | [lancaster-university/cloud-variables](https://github.com/lancaster-university/cloud-variables) |  | Wi-Fi/IoT | 54 | cloud-variables.cpp | String, callbacks, radio |  | The cloud variable IoT library |
+| 193 | [lancaster-university/samsung-weather](https://github.com/lancaster-university/samsung-weather) |  | Wi-Fi/IoT | 22 | weather.cpp | String, radio |  | The weather IoT library |
+| 194 | [League-Robotics/pxt-nezha-diffdrive](https://github.com/League-Robotics/pxt-nezha-diffdrive) |  | Wi-Fi/IoT | 9645 | config_fields.h, emit_queue.h, protocol.cpp, protocol.h +69 more | C++ std, I2C, String, V1/V2 split, assembly, busy-wait µs, callbacks, flash/log, interrupts, motion sensors, nRF registers, radio, serial, µs clock |  | Closed-loop differential drive for the Nezha brick: encoder-servoed wh… |
+| 195 | [ubirch/pxt-ubirch](https://github.com/ubirch/pxt-ubirch) |  | Wi-Fi/IoT | 82 | ubirch.cpp | Bluetooth, String |  | ubirch NB-IoT Messaging |
+
+<!-- survey-table:end -->
+
+## 9. Sources
+
+- Microsoft MakeCode: [`microsoft/pxt`](https://github.com/microsoft/pxt)
+  (`pxtlib/cpp.ts`, `pxtlib/shared/extensioninfo.ts`, `pxtcompiler/emitter/`),
+  [`microsoft/pxt-microbit`](https://github.com/microsoft/pxt-microbit)
+  (`pxtarget.json`, `targetconfig.json`, `libs/core/pxt.h`)
+- micro:bit MicroPython V2:
+  [`microbit-foundation/micropython-microbit-v2`](https://github.com/microbit-foundation/micropython-microbit-v2)
+  (`src/codal_app/codal.json`, `src/codal_app/main.cpp`, `src/codal_port/mpconfigport.h`,
+  `src/codal_port/main.c`, `src/codal_port/filesystem.ld`, `.github/workflows/build.yml`)
+- CODAL: [`lancaster-university/codal-microbit-v2`](https://github.com/lancaster-university/codal-microbit-v2)
+  (`model/MicroBit.cpp`, `inc/compat/`)
+- MicroPython: [`micropython/micropython`](https://github.com/micropython/micropython)
+  (`py/mpconfig.h`, `py/persistentcode.c`, `tools/mpy_ld.py`, `mpy-cross/main.c`),
+  [native modules](https://docs.micropython.org/en/latest/develop/natmod.html)
+- Pybit: [`siyeenove/pxt_pybit`](https://github.com/siyeenove/pxt_pybit),
+  [`siyeenove/M1C0001`](https://github.com/siyeenove/M1C0001)
+- Compilers in the browser: [`@yowasp/clang`](https://www.npmjs.com/package/@yowasp/clang),
+  [`@pybricks/mpy-cross-v6`](https://www.npmjs.com/package/@pybricks/mpy-cross-v6),
+  [RFC: Building LLVM for WebAssembly](https://discourse.llvm.org/t/rfc-building-llvm-for-webassembly/79073)
+- WebAssembly on microcontrollers: [`wasm2mpy`](https://github.com/vshymanskyy/wasm2mpy),
+  [WAMR for ESP-IDF](https://components.espressif.com/components/espressif/wasm-micro-runtime),
+  [Wasm3](https://github.com/wasm3/wasm3),
+  [custom page sizes](https://github.com/WebAssembly/custom-page-sizes)

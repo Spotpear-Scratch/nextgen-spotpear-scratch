@@ -1,0 +1,104 @@
+--- a/tools/mpy_ld.py
++++ b/tools/mpy_ld.py
+@@ -39,6 +39,7 @@
+ MP_NATIVE_ARCH_X86 = 1
+ MP_NATIVE_ARCH_X64 = 2
+ MP_NATIVE_ARCH_ARMV7M = 5
++MP_NATIVE_ARCH_ARMV7EM = 6  # SpotPear: Cortex-M4 firmware built without the FPU ABI (the micro:bit's)
+ MP_NATIVE_ARCH_ARMV7EMSP = 7
+ MP_NATIVE_ARCH_ARMV7EMDP = 8
+ MP_NATIVE_ARCH_XTENSA = 9
+@@ -139,6 +140,14 @@
+         (R_ARM_GOT_BREL,),
+         asm_jump_arm,
+     ),
++    "armv7em": ArchData(
++        "EM_ARM",
++        MP_NATIVE_ARCH_ARMV7EM << 2 | MICROPY_PY_BUILTINS_STR_UNICODE,
++        2,
++        4,
++        (R_ARM_GOT_BREL,),
++        asm_jump_arm,
++    ),
+     "armv7emsp": ArchData(
+         "EM_ARM",
+         MP_NATIVE_ARCH_ARMV7EMSP << 2 | MICROPY_PY_BUILTINS_STR_UNICODE,
+@@ -309,6 +318,7 @@
+         self.known_syms = {}  # dict of symbols that are defined
+         self.unresolved_syms = []  # list of unresolved symbols
+         self.mpy_relocs = []  # list of relocations needed in the output .mpy file
++        self.externs = {}  # SpotPear: symbol name -> fixed firmware address (--externs)
+ 
+     def check_arch(self, arch_name):
+         if arch_name != self.arch.name:
+@@ -433,6 +443,9 @@
+             dest = ".data.rel.ro"
+         elif got_entry.sec_name.startswith(".bss"):
+             dest = ".bss"
++        elif got_entry.sec_name == ".absolute":
++            # SpotPear: a firmware symbol from --externs; its address is fixed.
++            continue
+         else:
+             assert 0, (got_entry.name, got_entry.sec_name)
+         env.mpy_relocs.append((".text", env.got_section.addr + got_entry.offset, dest))
+@@ -455,6 +468,15 @@
+         env.full_text[o : o + env.arch.word_size] = value.to_bytes(env.arch.word_size, "little")
+ 
+ 
++def check_not_absolute(s, r_info_type):
++    sec = getattr(s, "section", None)
++    if sec is not None and sec.name == ".absolute":
++        raise LinkError(
++            "{}: direct reference (relocation type {}) to firmware symbol {}; "
++            "compile with -fpic -mlong-calls so it goes through the GOT".format(s.filename, r_info_type, s.name)
++        )
++
++
+ def do_relocation_text(env, text_addr, r):
+     # Extract relevant info about symbol that's being relocated
+     s = r.sym
+@@ -480,6 +502,7 @@
+         and r_info_type in (R_X86_64_PC32, R_X86_64_PLT32)
+         or env.arch.name == "EM_ARM"
+         and r_info_type in (R_ARM_REL32, R_ARM_THM_CALL, R_ARM_THM_JUMP24)
++        and check_not_absolute(s, r_info_type) is None
+         or s_bind == "STB_LOCAL"
+         and env.arch.name == "EM_XTENSA"
+         and r_info_type == R_XTENSA_32  # not GOT
+@@ -792,6 +815,10 @@
+             if sym.name in fun_table:
+                 sym.section = mp_fun_table_sec
+                 sym.mp_fun_table_offset = fun_table[sym.name]
++            elif sym.name in env.externs:
++                # SpotPear: a symbol of the firmware, at a fixed address (see --externs).
++                sym.section = Section(".absolute", b"", 0)
++                sym.section.addr = env.externs[sym.name]
+             else:
+                 raise LinkError("{}: undefined symbol: {}".format(sym.filename, sym.name))
+ 
+@@ -1041,6 +1068,13 @@
+     log(LOG_LEVEL_2, "qstr vals: " + ", ".join(native_qstr_vals))
+     log(LOG_LEVEL_2, "qstr objs: " + ", ".join(native_qstr_objs))
+     env = LinkEnv(args.arch)
++    if args.externs is not None:
++        with open(args.externs) as f:
++            for l in f:
++                m = re.match(r"\s*([^\s=]+)\s*=\s*(0x[0-9a-fA-F]+)", l)
++                if m:
++                    env.externs[m.group(1)] = int(m.group(2), 16)
++        log(LOG_LEVEL_2, "externs: {}".format(len(env.externs)))
+     try:
+         for file in args.files:
+             load_object_file(env, file)
+@@ -1064,6 +1098,11 @@
+     cmd_parser.add_argument(
+         "--output", "-o", default=None, help="output .mpy file (default to input with .o->.mpy)"
+     )
++    cmd_parser.add_argument(
++        "--externs",
++        default=None,
++        help="SpotPear: file of 'name = 0xaddress' lines, firmware symbols the module may use",
++    )
+     cmd_parser.add_argument("files", nargs="+", help="input files")
+     args = cmd_parser.parse_args()
+ 

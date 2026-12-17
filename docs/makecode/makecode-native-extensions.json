@@ -1,0 +1,6703 @@
+[
+ {
+  "repo": "dfrobot/pxt-dfrobot-microiot",
+  "approved": true,
+  "name": "microIoT",
+  "description": "Add Wi-Fi connectivity to micro:bit and start your IoT project in 5 minutes!",
+  "category": "IR remote",
+  "tier": 0,
+  "tier_name": "not needed (MicroPython has it)",
+  "code_lines": 50,
+  "native_files": [
+   "sendBuffer.asm"
+  ],
+  "features": [
+   "assembly",
+   "heap",
+   "mbed-style API"
+  ],
+  "libraries": [
+   "NeoPixel sendBuffer"
+  ],
+  "includes": [],
+  "forks_merged": 1
+ },
+ {
+  "repo": "dfrobot/pxt-dfrobot_environment_science",
+  "approved": true,
+  "name": "EnvironmentScience",
+  "description": "",
+  "category": "LED strips",
+  "tier": 0,
+  "tier_name": "not needed (MicroPython has it)",
+  "code_lines": 56,
+  "native_files": [
+   "i2c.cpp",
+   "sendBuffer.asm"
+  ],
+  "features": [
+   "assembly",
+   "heap",
+   "mbed-style API",
+   "nRF registers"
+  ],
+  "libraries": [
+   "NeoPixel sendBuffer"
+  ],
+  "includes": [
+   "nrf_gpio.h",
+   "pxt.h",
+   "pxtbase.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "dfrobot/pxt-dfrobot_iot_cloud_kit",
+  "approved": true,
+  "name": "IoT_Cloud_Kit",
+  "description": "",
+  "category": "LED strips",
+  "tier": 0,
+  "tier_name": "not needed (MicroPython has it)",
+  "code_lines": 56,
+  "native_files": [
+   "i2c.cpp",
+   "sendBuffer.asm"
+  ],
+  "features": [
+   "assembly",
+   "heap",
+   "mbed-style API",
+   "nRF registers"
+  ],
+  "libraries": [
+   "NeoPixel sendBuffer"
+  ],
+  "includes": [
+   "nrf_gpio.h",
+   "pxt.h",
+   "pxtbase.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "microsoft/pxt-ws2812b",
+  "approved": true,
+  "name": "ws2812b",
+  "description": "A driver for WS2812B programmable LEDs in MakeCode",
+  "category": "LED strips",
+  "tier": 0,
+  "tier_name": "not needed (MicroPython has it)",
+  "code_lines": 52,
+  "native_files": [
+   "sendBuffer.asm",
+   "setBufferMode.asm"
+  ],
+  "features": [
+   "assembly",
+   "heap",
+   "mbed-style API"
+  ],
+  "libraries": [
+   "NeoPixel sendBuffer"
+  ],
+  "includes": [],
+  "forks_merged": 0
+ },
+ {
+  "repo": "tomatoStudio-HK/pxt-tomatobit",
+  "approved": false,
+  "name": "tomatobit",
+  "description": "Extension which is suitable for Robot:bit and mBridge from KittenBot, and including some common components & sensors",
+  "category": "LED strips",
+  "tier": 0,
+  "tier_name": "not needed (MicroPython has it)",
+  "code_lines": 83,
+  "native_files": [
+   "sendBuffer.asm",
+   "tomatobit.cpp"
+  ],
+  "features": [
+   "assembly",
+   "heap",
+   "mbed-style API"
+  ],
+  "libraries": [
+   "NeoPixel sendBuffer"
+  ],
+  "includes": [
+   "pxt.h",
+   "stdlib.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "4tronix/bitcommander",
+  "approved": true,
+  "name": "bitcommander",
+  "description": "Microsoft MakeCode package for 4tronix BitCommander",
+  "category": "Audio/speech",
+  "tier": 1,
+  "tier_name": "plain",
+  "code_lines": 14,
+  "native_files": [
+   "main.cpp"
+  ],
+  "features": [
+   "heap"
+  ],
+  "libraries": [],
+  "includes": [
+   "pxt.h"
+  ],
+  "forks_merged": 1
+ },
+ {
+  "repo": "bsiever/microbit-pxt-i2cpins",
+  "approved": false,
+  "name": "microbit-pxt-i2cpins",
+  "description": "Reroute External I2C Pins",
+  "category": "Audio/speech",
+  "tier": 1,
+  "tier_name": "plain",
+  "code_lines": 21,
+  "native_files": [
+   "i2crr.cpp"
+  ],
+  "features": [
+   "I2C",
+   "V1/V2 split",
+   "nRF registers"
+  ],
+  "libraries": [],
+  "includes": [
+   "MicroBit.h",
+   "MicroBitI2C.h",
+   "peripheral_alloc.h",
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "bsiever/microbit-pxt-timeanddate",
+  "approved": true,
+  "name": "microbit-pxt-timeanddate",
+  "description": "Software based Real-Time Clock (Time & Date)",
+  "category": "Audio/speech",
+  "tier": 1,
+  "tier_name": "plain",
+  "code_lines": 116,
+  "native_files": [
+   "timeanddate.cpp"
+  ],
+  "features": [
+   "V1/V2 split",
+   "busy-wait µs",
+   "interrupts",
+   "mbed-style API",
+   "nRF registers",
+   "serial",
+   "µs clock"
+  ],
+  "libraries": [],
+  "includes": [
+   "nrf.h",
+   "nrf_nvic.h",
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "jimd80/pxt-coderdojo-controller",
+  "approved": true,
+  "name": "coderdojo-controller",
+  "description": "CoderDojo DIY micro:bit Game Controller",
+  "category": "Audio/speech",
+  "tier": 1,
+  "tier_name": "plain",
+  "code_lines": 47,
+  "native_files": [
+   "controller.cpp"
+  ],
+  "features": [
+   "heap"
+  ],
+  "libraries": [],
+  "includes": [
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "joernalraun/pxt-remember-int",
+  "approved": false,
+  "name": "flash",
+  "description": "read and write to flash memory",
+  "category": "Audio/speech",
+  "tier": 1,
+  "tier_name": "plain",
+  "code_lines": 403,
+  "native_files": [
+   "flash.cpp",
+   "flashmem.cpp",
+   "flashmem.h",
+   "logging.cpp",
+   "logging.h",
+   "ticker.c",
+   "ticker.h"
+  ],
+  "features": [
+   "5x5 display",
+   "flash/log",
+   "floats",
+   "interrupts",
+   "nRF registers",
+   "printf",
+   "serial"
+  ],
+  "libraries": [],
+  "includes": [
+   "MicroBit.h",
+   "flashmem.h",
+   "logging.h",
+   "nrf.h",
+   "nrf51.h",
+   "nrf_nvmc.h",
+   "pxt.h",
+   "stdarg.h",
+   "stddef.h",
+   "ticker.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "kingsdigitallab/dgh-pxt-digitalghosthunt",
+  "approved": false,
+  "name": "pxt-digitalghosthunt",
+  "description": "",
+  "category": "Audio/speech",
+  "tier": 1,
+  "tier_name": "plain",
+  "code_lines": 139,
+  "native_files": [
+   "main.cpp"
+  ],
+  "features": [
+   "5x5 display",
+   "floats",
+   "nRF registers",
+   "serial"
+  ],
+  "libraries": [],
+  "includes": [
+   "MicroBit.h",
+   "cmath",
+   "pinmap.h",
+   "pxt.h",
+   "serial_api.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "lioujj/pxt-NFC",
+  "approved": false,
+  "name": "NFC",
+  "description": "這是專為micro:bit提供的NFC積木(This is the NFC blocks)",
+  "category": "Audio/speech",
+  "tier": 1,
+  "tier_name": "plain",
+  "code_lines": 5,
+  "native_files": [
+   "main.cpp"
+  ],
+  "features": [
+   "serial"
+  ],
+  "libraries": [],
+  "includes": [
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "preglow/pxt-synth-sim",
+  "approved": false,
+  "name": "pxt-synth-v2",
+  "description": "",
+  "category": "Audio/speech",
+  "tier": 1,
+  "tier_name": "plain",
+  "code_lines": 583,
+  "native_files": [
+   "MicroSynth.cpp",
+   "MicroSynth.h",
+   "samples/BD_sample.h",
+   "samples/CL_sample.h",
+   "samples/Cowbell_sample.h",
+   "samples/HH_sample.h",
+   "samples/OHH_sample.h",
+   "samples/SD_sample.h",
+   "synth.cpp"
+  ],
+  "features": [
+   "C++ std",
+   "audio pipeline",
+   "floats"
+  ],
+  "libraries": [
+   "drum samples/synth"
+  ],
+  "includes": [
+   "MicroBit.h",
+   "MicroSynth.h",
+   "algorithm",
+   "cmath",
+   "cstdint",
+   "pxt.h",
+   "samples/BD_sample.h",
+   "samples/CL_sample.h",
+   "samples/Cowbell_sample.h",
+   "samples/HH_sample.h",
+   "samples/OHH_sample.h",
+   "samples/SD_sample.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "sparkfun/pxt-gator-rtc",
+  "approved": false,
+  "name": "gatorRTC",
+  "description": "SparkFun gator:RTC",
+  "category": "Audio/speech",
+  "tier": 1,
+  "tier_name": "plain",
+  "code_lines": 407,
+  "native_files": [
+   "SparkFun_RV3028.cpp",
+   "SparkFun_RV3028.h",
+   "gatorRTC.cpp"
+  ],
+  "features": [
+   "I2C",
+   "V1/V2 split",
+   "heap"
+  ],
+  "libraries": [],
+  "includes": [
+   "MicroBit.h",
+   "SparkFun_RV3028.h",
+   "cstdint",
+   "math.h",
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "WEEEMAKE/Weeemake_Libraries_for_Microbit_on_Makecode",
+  "approved": false,
+  "name": "elfshield",
+  "description": "ELF Shield for MicroBit by Weeemake.",
+  "category": "Audio/speech",
+  "tier": 1,
+  "tier_name": "plain",
+  "code_lines": 958,
+  "native_files": [
+   "WeOneWire.cpp",
+   "WeOneWire.h",
+   "elfshield.cpp"
+  ],
+  "features": [
+   "floats",
+   "interrupts"
+  ],
+  "libraries": [
+   "DS18B20 1-Wire"
+  ],
+  "includes": [
+   "WeOneWire.h",
+   "cstdint",
+   "math.h",
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "CaptainCredible/pxt-syn2",
+  "approved": false,
+  "name": "pxt-synth-v2",
+  "description": "",
+  "category": "Bluetooth",
+  "tier": 1,
+  "tier_name": "plain",
+  "code_lines": 582,
+  "native_files": [
+   "MicroSynth.cpp",
+   "MicroSynth.h",
+   "samples/BD_sample.h",
+   "samples/CL_sample.h",
+   "samples/Cowbell_sample.h",
+   "samples/HH_sample.h",
+   "samples/OHH_sample.h",
+   "samples/SD_sample.h",
+   "synth.cpp"
+  ],
+  "features": [
+   "C++ std",
+   "audio pipeline",
+   "floats"
+  ],
+  "libraries": [
+   "drum samples/synth"
+  ],
+  "includes": [
+   "MicroBit.h",
+   "MicroSynth.h",
+   "algorithm",
+   "cmath",
+   "cstdint",
+   "pxt.h",
+   "samples/BD_sample.h",
+   "samples/CL_sample.h",
+   "samples/Cowbell_sample.h",
+   "samples/HH_sample.h",
+   "samples/OHH_sample.h",
+   "samples/SD_sample.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "finneyj/microbit-power-meter",
+  "approved": false,
+  "name": "microbit-power-meter",
+  "description": "Enables measurement of electrical power based on local magnetic field",
+  "category": "Bluetooth",
+  "tier": 1,
+  "tier_name": "plain",
+  "code_lines": 6,
+  "native_files": [
+   "power-meter.cpp"
+  ],
+  "features": [
+   "motion sensors"
+  ],
+  "libraries": [],
+  "includes": [
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "bsiever/microbit-pxt-rotate",
+  "approved": true,
+  "name": "microbit-pxt-rotate",
+  "description": "Rotate the screen",
+  "category": "Displays",
+  "tier": 1,
+  "tier_name": "plain",
+  "code_lines": 6,
+  "native_files": [
+   "display.cpp"
+  ],
+  "features": [
+   "5x5 display"
+  ],
+  "libraries": [],
+  "includes": [
+   "MicroBit.h",
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "DFRobot/pxt-Micro-Diorama",
+  "approved": false,
+  "name": "LCD",
+  "description": "LCD library",
+  "category": "Displays",
+  "tier": 1,
+  "tier_name": "plain",
+  "code_lines": 14,
+  "native_files": [
+   "LCD.cpp"
+  ],
+  "features": [
+   "heap"
+  ],
+  "libraries": [],
+  "includes": [
+   "pxt.h"
+  ],
+  "forks_merged": 1
+ },
+ {
+  "repo": "imagimaker/pxt-imagimaker",
+  "approved": true,
+  "name": "Magibit",
+  "description": "Magibit package for Micro:bit",
+  "category": "Displays",
+  "tier": 1,
+  "tier_name": "plain",
+  "code_lines": 504,
+  "native_files": [
+   "libs/MiNode.h",
+   "libs/MiNodeComponent.cpp",
+   "libs/MiNodeComponent.h",
+   "libs/MiNodeConn.cpp",
+   "libs/MiNodeConn.h",
+   "libs/MiNodeDHT11.cpp",
+   "libs/MiNodeDHT11.h",
+   "libs/MiNodeIO.cpp",
+   "libs/MiNodeIO.h",
+   "libs/MiNodeModulePool.h",
+   "libs/minode.cpp"
+  ],
+  "features": [
+   "5x5 display",
+   "C++ std",
+   "heap",
+   "mbed-style API"
+  ],
+  "libraries": [],
+  "includes": [
+   "MiNode.h",
+   "MiNodeComponent.h",
+   "MiNodeConn.h",
+   "MiNodeDHT11.h",
+   "MiNodeIO.h",
+   "MiNodeModulePool.h",
+   "MicroBitComponent.h",
+   "MicroBitConfig.h",
+   "MicroBitDisplay.h",
+   "MicroBitEvent.h",
+   "MicroBitPin.h",
+   "MicroBitSystemTimer.h",
+   "mbed.h",
+   "pxt.h",
+   "vector"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "pisupply/pxt-oled-ssd1306",
+  "approved": true,
+  "name": "SSD1306_OLED",
+  "description": "Pi Supply package for SSD1306 OLED controller",
+  "category": "Displays",
+  "tier": 1,
+  "tier_name": "plain",
+  "code_lines": 921,
+  "native_files": [
+   "Adafruit_GFX.cpp",
+   "Adafruit_GFX.h",
+   "Adafruit_GFX_Config.h",
+   "Adafruit_SSD1306.cpp",
+   "Adafruit_SSD1306.h",
+   "SSD1306_OLED.cpp",
+   "glcdfont.h"
+  ],
+  "features": [
+   "C++ std",
+   "I2C",
+   "heap",
+   "mbed-style API",
+   "printf",
+   "serial"
+  ],
+  "libraries": [
+   "Adafruit GFX",
+   "Adafruit SSD1306"
+  ],
+  "includes": [
+   "Adafruit_GFX.h",
+   "Adafruit_GFX_Config.h",
+   "Adafruit_SSD1306.h",
+   "MicroBit.h",
+   "algorithm",
+   "glcdfont.h",
+   "mbed.h",
+   "pxt.h",
+   "vector"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "xuefengedu/pxt-oled-ssd1306_CN",
+  "approved": false,
+  "name": "SSD1306_OLED",
+  "description": "SSD1306 OLED液晶micro:bit pxt扩展包",
+  "category": "Displays",
+  "tier": 1,
+  "tier_name": "plain",
+  "code_lines": 914,
+  "native_files": [
+   "Adafruit_GFX.cpp",
+   "Adafruit_GFX.h",
+   "Adafruit_GFX_Config.h",
+   "Adafruit_SSD1306.cpp",
+   "Adafruit_SSD1306.h",
+   "SSD1306_OLED.cpp",
+   "glcdfont.h"
+  ],
+  "features": [
+   "C++ std",
+   "I2C",
+   "heap",
+   "mbed-style API",
+   "printf",
+   "serial"
+  ],
+  "libraries": [
+   "Adafruit GFX",
+   "Adafruit SSD1306"
+  ],
+  "includes": [
+   "Adafruit_GFX.h",
+   "Adafruit_GFX_Config.h",
+   "Adafruit_SSD1306.h",
+   "MicroBit.h",
+   "algorithm",
+   "glcdfont.h",
+   "mbed.h",
+   "pxt.h",
+   "vector"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "bsiever/pxt-micredirect",
+  "approved": false,
+  "name": "microbit-mic",
+  "description": "Use an analog microphone on an edge connector pin as the audio input source for micro:bit v2",
+  "category": "IR remote",
+  "tier": 1,
+  "tier_name": "plain",
+  "code_lines": 50,
+  "native_files": [
+   "analog-mic.cpp"
+  ],
+  "features": [
+   "V1/V2 split",
+   "audio pipeline",
+   "floats",
+   "heap"
+  ],
+  "libraries": [],
+  "includes": [
+   "LevelDetectorSPL.h",
+   "MicroBitAudio.h",
+   "NRF52ADC.h",
+   "StreamNormalizer.h",
+   "StreamSplitter.h",
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "DFRobot/pxt-DFRobot_IR",
+  "approved": false,
+  "name": "ir",
+  "description": "",
+  "category": "IR remote",
+  "tier": 1,
+  "tier_name": "plain",
+  "code_lines": 56,
+  "native_files": [
+   "ReceiverIR.cpp"
+  ],
+  "features": [
+   "µs clock"
+  ],
+  "libraries": [
+   "mbed RemoteIR"
+  ],
+  "includes": [
+   "pxt.h"
+  ],
+  "forks_merged": 1
+ },
+ {
+  "repo": "DFRobot/pxt-DFRobot_xia_mi_Board",
+  "approved": false,
+  "name": "DFRobot_xia_mi_Board",
+  "description": "",
+  "category": "IR remote",
+  "tier": 1,
+  "tier_name": "plain",
+  "code_lines": 80,
+  "native_files": [
+   "NecIR.cpp",
+   "i2c.cpp"
+  ],
+  "features": [
+   "printf",
+   "serial",
+   "µs clock"
+  ],
+  "libraries": [],
+  "includes": [
+   "nrf_gpio.h",
+   "pxt.h",
+   "pxtbase.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "elecfreaks/pxt-cutebot",
+  "approved": true,
+  "name": "cutebot",
+  "description": "ELECFREAKS cutebot car",
+  "category": "IR remote",
+  "tier": 1,
+  "tier_name": "plain",
+  "code_lines": 88,
+  "native_files": [
+   "IR.cpp"
+  ],
+  "features": [
+   "µs clock"
+  ],
+  "libraries": [],
+  "includes": [
+   "pxt.h"
+  ],
+  "forks_merged": 2
+ },
+ {
+  "repo": "MKleinSB/pxt-serial-mp3",
+  "approved": false,
+  "name": "SerialMP3",
+  "description": "The Serial MP3 package connects Microsoft MakeCode to the Catalex Serial MP3 Player v1.0",
+  "category": "IR remote",
+  "tier": 1,
+  "tier_name": "plain",
+  "code_lines": 9,
+  "native_files": [
+   "serialmp3.cpp"
+  ],
+  "features": [
+   "serial"
+  ],
+  "libraries": [],
+  "includes": [
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "mworkfun/pxt_mcar",
+  "approved": false,
+  "name": "pxt-mcar",
+  "description": "mCar robot designed by Siyeenove",
+  "category": "IR remote",
+  "tier": 1,
+  "tier_name": "plain",
+  "code_lines": 79,
+  "native_files": [
+   "IR.cpp"
+  ],
+  "features": [
+   "µs clock"
+  ],
+  "libraries": [],
+  "includes": [
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "September535/microbit-car",
+  "approved": false,
+  "name": "cutebot",
+  "description": "ELECFREAKS cutebot car",
+  "category": "IR remote",
+  "tier": 1,
+  "tier_name": "plain",
+  "code_lines": 80,
+  "native_files": [
+   "IR.cpp"
+  ],
+  "features": [
+   "printf",
+   "serial",
+   "µs clock"
+  ],
+  "libraries": [],
+  "includes": [
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "siyeenove/pxt_mcar",
+  "approved": true,
+  "name": "pxt-mcar",
+  "description": "mCar robot designed by Siyeenove",
+  "category": "IR remote",
+  "tier": 1,
+  "tier_name": "plain",
+  "code_lines": 79,
+  "native_files": [
+   "IR.cpp"
+  ],
+  "features": [
+   "µs clock"
+  ],
+  "libraries": [],
+  "includes": [
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "siyeenove/pxt_mshield",
+  "approved": true,
+  "name": "mshield",
+  "description": "mShield designed by Siyeenove",
+  "category": "IR remote",
+  "tier": 1,
+  "tier_name": "plain",
+  "code_lines": 87,
+  "native_files": [
+   "IR.cpp"
+  ],
+  "features": [
+   "µs clock"
+  ],
+  "libraries": [],
+  "includes": [
+   "pxt.h"
+  ],
+  "forks_merged": 1
+ },
+ {
+  "repo": "siyeenove/pxt_pybit",
+  "approved": true,
+  "name": "pxt-pybit",
+  "description": "Pybit robot designed by Siyeenove",
+  "category": "IR remote",
+  "tier": 1,
+  "tier_name": "plain",
+  "code_lines": 79,
+  "native_files": [
+   "IR.cpp"
+  ],
+  "features": [
+   "µs clock"
+  ],
+  "libraries": [],
+  "includes": [
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "tangjie133/DFRobot_PinPong",
+  "approved": false,
+  "name": "DFRobot_PinPong",
+  "description": "",
+  "category": "IR remote",
+  "tier": 1,
+  "tier_name": "plain",
+  "code_lines": 130,
+  "native_files": [
+   "NecIR.cpp",
+   "sendBuffer.asm"
+  ],
+  "features": [
+   "assembly",
+   "heap",
+   "mbed-style API",
+   "printf",
+   "serial",
+   "µs clock"
+  ],
+  "libraries": [
+   "NeoPixel sendBuffer"
+  ],
+  "includes": [
+   "pxt.h"
+  ],
+  "forks_merged": 1
+ },
+ {
+  "repo": "tangjie133/pxt-DFRobot_MaqueenPlus_v20",
+  "approved": false,
+  "name": "DFRobot_MaqueenPlus_V2.0",
+  "description": "",
+  "category": "IR remote",
+  "tier": 1,
+  "tier_name": "plain",
+  "code_lines": 132,
+  "native_files": [
+   "NecIR.cpp",
+   "sendBuffer.asm"
+  ],
+  "features": [
+   "V1/V2 split",
+   "assembly",
+   "heap",
+   "mbed-style API",
+   "µs clock"
+  ],
+  "libraries": [
+   "NeoPixel sendBuffer"
+  ],
+  "includes": [
+   "MicroBit.h",
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "TomasKazda/pxt-universal-ir-remote",
+  "approved": false,
+  "name": "pxt-universal-ir-remote",
+  "description": "",
+  "category": "IR remote",
+  "tier": 1,
+  "tier_name": "plain",
+  "code_lines": 61,
+  "native_files": [
+   "IR.cpp"
+  ],
+  "features": [
+   "µs clock"
+  ],
+  "libraries": [],
+  "includes": [
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "vernzbarreto/TK-IRremoteSmartCar",
+  "approved": false,
+  "name": "ir",
+  "description": "Extension for Technokids SmartCar IR",
+  "category": "IR remote",
+  "tier": 1,
+  "tier_name": "plain",
+  "code_lines": 289,
+  "native_files": [
+   "ReceiverIR.cpp"
+  ],
+  "features": [
+   "printf",
+   "µs clock"
+  ],
+  "libraries": [
+   "mbed RemoteIR"
+  ],
+  "includes": [
+   "ReceiverIR.h",
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "coolguy-official/pxt-coolguy",
+  "approved": true,
+  "name": "Coolguy_basic_extension",
+  "description": "Coolguy basic extension",
+  "category": "Input devices",
+  "tier": 1,
+  "tier_name": "plain",
+  "code_lines": 13,
+  "native_files": [
+   "buttons.cpp"
+  ],
+  "features": [
+   "V1/V2 split"
+  ],
+  "libraries": [],
+  "includes": [
+   "pxt.h"
+  ],
+  "forks_merged": 1
+ },
+ {
+  "repo": "kitronikltd/pxt-kitronik-game-controller",
+  "approved": true,
+  "name": "pxt-kitronik-game-controller",
+  "description": "Blocks for driving the Kitronik :GAME Controller",
+  "category": "Input devices",
+  "tier": 1,
+  "tier_name": "plain",
+  "code_lines": 15,
+  "native_files": [
+   "controller.cpp"
+  ],
+  "features": [
+   "heap"
+  ],
+  "libraries": [],
+  "includes": [
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "davidecosta-sardu/pxt-sardu-matrix",
+  "approved": true,
+  "name": "pxt-sardu-matrix",
+  "description": "Configurable RGB LED matrices, text, graphics and effects",
+  "category": "LED strips",
+  "tier": 1,
+  "tier_name": "plain",
+  "code_lines": 31,
+  "native_files": [
+   "font-v2.cpp"
+  ],
+  "features": [
+   "V1/V2 split"
+  ],
+  "libraries": [],
+  "includes": [
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "coderdojoolney/pxt-olney",
+  "approved": true,
+  "name": "Olney",
+  "description": "Custom PXT package for CoderDojo Olney projects",
+  "category": "Other",
+  "tier": 1,
+  "tier_name": "plain",
+  "code_lines": 3,
+  "native_files": [
+   "olney.cpp"
+  ],
+  "features": [],
+  "libraries": [],
+  "includes": [
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "Falkon353/pxt-exampel",
+  "approved": false,
+  "name": "exampel",
+  "description": "",
+  "category": "Other",
+  "tier": 1,
+  "tier_name": "plain",
+  "code_lines": 7,
+  "native_files": [
+   "extension.cpp"
+  ],
+  "features": [
+   "5x5 display"
+  ],
+  "libraries": [],
+  "includes": [
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "JohnVidler/pxt-clip-bit",
+  "approved": false,
+  "name": "pxt-clip-bit",
+  "description": "",
+  "category": "Other",
+  "tier": 1,
+  "tier_name": "plain",
+  "code_lines": 23,
+  "native_files": [
+   "ClipBit.cpp",
+   "ClipBit.h"
+  ],
+  "features": [
+   "V1/V2 split",
+   "flash/log",
+   "printf",
+   "serial"
+  ],
+  "libraries": [],
+  "includes": [
+   "ClipBit.h",
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "kitronikltd/pxt-kitronik-zip-64",
+  "approved": true,
+  "name": "pxt-kitronik-zip-64",
+  "description": "Blocks for driving the Kitronik :GAME ZIP64",
+  "category": "Other",
+  "tier": 1,
+  "tier_name": "plain",
+  "code_lines": 22,
+  "native_files": [
+   "zip64.cpp"
+  ],
+  "features": [
+   "V1/V2 split",
+   "heap"
+  ],
+  "libraries": [],
+  "includes": [
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "martinwork/pxt-cpp",
+  "approved": false,
+  "name": "cpptest",
+  "description": "cpptest",
+  "category": "Other",
+  "tier": 1,
+  "tier_name": "plain",
+  "code_lines": 58,
+  "native_files": [
+   "ext.cpp"
+  ],
+  "features": [
+   "V1/V2 split",
+   "serial"
+  ],
+  "libraries": [],
+  "includes": [
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "MKleinSB/pxt-kitronik-zip64-old",
+  "approved": false,
+  "name": "pxt-kitronik-zip-64",
+  "description": "Blocks for driving the Kitronik :GAME ZIP64 on Calliope Mini",
+  "category": "Other",
+  "tier": 1,
+  "tier_name": "plain",
+  "code_lines": 17,
+  "native_files": [
+   "zip64.cpp"
+  ],
+  "features": [
+   "heap"
+  ],
+  "libraries": [],
+  "includes": [
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "SEE1020s/softcam",
+  "approved": false,
+  "name": "softcam",
+  "description": "Extensao CODAL",
+  "category": "Other",
+  "tier": 1,
+  "tier_name": "plain",
+  "code_lines": 1,
+  "native_files": [
+   "extension.cpp"
+  ],
+  "features": [],
+  "libraries": [],
+  "includes": [
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "sparkfun/pxt-gamer-bit",
+  "approved": true,
+  "name": "gamerbit",
+  "description": "Sparkfun gamer:bit blocks",
+  "category": "Other",
+  "tier": 1,
+  "tier_name": "plain",
+  "code_lines": 15,
+  "native_files": [
+   "gamerbit.cpp"
+  ],
+  "features": [
+   "heap"
+  ],
+  "libraries": [],
+  "includes": [
+   "pxt.h"
+  ],
+  "forks_merged": 1
+ },
+ {
+  "repo": "tfabworks/pxt-tp2",
+  "approved": false,
+  "name": "tp2",
+  "description": "",
+  "category": "Other",
+  "tier": 1,
+  "tier_name": "plain",
+  "code_lines": 476,
+  "native_files": [
+   "ds1820-pxt.cpp",
+   "source/DS1820.cpp",
+   "source/DS1820.h",
+   "source/LinkedList.cpp",
+   "source/LinkedList.h"
+  ],
+  "features": [
+   "busy-wait µs",
+   "floats",
+   "heap",
+   "mbed-style API"
+  ],
+  "libraries": [],
+  "includes": [
+   "DS1820.h",
+   "LinkedList.h",
+   "mbed.h",
+   "pxt.h",
+   "source/DS1820.h",
+   "stdint.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "xinabox/pxt-SL03",
+  "approved": false,
+  "name": "pxt-SL03",
+  "description": "XinaBox SL03 Line Follower",
+  "category": "Other",
+  "tier": 1,
+  "tier_name": "plain",
+  "code_lines": 110,
+  "native_files": [
+   "sl03.cpp",
+   "sl03.h"
+  ],
+  "features": [
+   "I2C",
+   "V1/V2 split",
+   "heap"
+  ],
+  "libraries": [],
+  "includes": [
+   "I2C.h",
+   "Pin.h",
+   "inttypes.h",
+   "pxt.h",
+   "sl03.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "DFRobot/pxt-ds18b20",
+  "approved": false,
+  "name": "ds18b20",
+  "description": "DFRobot pxt-ds18b20,read temperature by ds18b20",
+  "category": "Robots/motors",
+  "tier": 1,
+  "tier_name": "plain",
+  "code_lines": 113,
+  "native_files": [
+   "ds18b20.cpp"
+  ],
+  "features": [
+   "busy-wait µs",
+   "floats",
+   "µs clock"
+  ],
+  "libraries": [
+   "DS18B20 1-Wire"
+  ],
+  "includes": [
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "DFRobot/pxt-gamePad",
+  "approved": false,
+  "name": "gamePad",
+  "description": "This library is DFRobot gamer:bit provides the game handle control function.",
+  "category": "Robots/motors",
+  "tier": 1,
+  "tier_name": "plain",
+  "code_lines": 15,
+  "native_files": [
+   "gamerpad.cpp"
+  ],
+  "features": [
+   "heap"
+  ],
+  "libraries": [],
+  "includes": [
+   "pxt.h"
+  ],
+  "forks_merged": 1
+ },
+ {
+  "repo": "DFRobot/pxt-NFCUART",
+  "approved": false,
+  "name": "NFC",
+  "description": "",
+  "category": "Robots/motors",
+  "tier": 1,
+  "tier_name": "plain",
+  "code_lines": 17,
+  "native_files": [
+   "NFC.cpp"
+  ],
+  "features": [
+   "serial"
+  ],
+  "libraries": [],
+  "includes": [
+   "pxt.h"
+  ],
+  "forks_merged": 2
+ },
+ {
+  "repo": "microsoft/microbit-robot",
+  "approved": true,
+  "name": "microbit-robot",
+  "description": "",
+  "category": "Robots/motors",
+  "tier": 1,
+  "tier_name": "plain",
+  "code_lines": 23,
+  "native_files": [
+   "storage.cpp"
+  ],
+  "features": [
+   "flash/log"
+  ],
+  "libraries": [],
+  "includes": [
+   "pxt.h"
+  ],
+  "forks_merged": 1
+ },
+ {
+  "repo": "peanut-king-solution/pxt-pks-shield-v2",
+  "approved": true,
+  "name": "pxt-pks-shield-v2",
+  "description": "This is a library for Peanut KING micro:bit Shield V2. micro:bit (V2) only.",
+  "category": "Robots/motors",
+  "tier": 1,
+  "tier_name": "plain",
+  "code_lines": 8,
+  "native_files": [
+   "pksdriver.cpp"
+  ],
+  "features": [
+   "I2C",
+   "V1/V2 split"
+  ],
+  "libraries": [],
+  "includes": [
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "spalix07/ext-gamepadV4",
+  "approved": false,
+  "name": "gamepadV4",
+  "description": "Extension pour le GamePad V4 DFRobot (micro:bit). Gestion des boutons A–F, Z, joystick et vibreur.",
+  "category": "Robots/motors",
+  "tier": 1,
+  "tier_name": "plain",
+  "code_lines": 0,
+  "native_files": [],
+  "features": [],
+  "libraries": [],
+  "includes": [],
+  "forks_merged": 2
+ },
+ {
+  "repo": "sunyong6666/ICreateRobot-Microbit",
+  "approved": false,
+  "name": "icreaterobot",
+  "description": "",
+  "category": "Robots/motors",
+  "tier": 1,
+  "tier_name": "plain",
+  "code_lines": 546,
+  "native_files": [
+   "MAX30105.cpp",
+   "MAX30105.h",
+   "heart.cpp"
+  ],
+  "features": [
+   "I2C",
+   "V1/V2 split",
+   "floats",
+   "mbed-style API"
+  ],
+  "libraries": [
+   "SparkFun MAX3010x"
+  ],
+  "includes": [
+   "MAX30105.h",
+   "MicroBit.h",
+   "cstdint",
+   "math.h",
+   "mbed.h",
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "tinkertanker/pxt-ds1820-temperature-sensor",
+  "approved": false,
+  "name": "cpptemplate",
+  "description": "Tinkercademy PXT CPP Template Package",
+  "category": "Robots/motors",
+  "tier": 1,
+  "tier_name": "plain",
+  "code_lines": 468,
+  "native_files": [
+   "ds1820-pxt.cpp",
+   "source/DS1820.cpp",
+   "source/DS1820.h",
+   "source/LinkedList.cpp",
+   "source/LinkedList.h"
+  ],
+  "features": [
+   "busy-wait µs",
+   "floats",
+   "heap",
+   "mbed-style API"
+  ],
+  "libraries": [],
+  "includes": [
+   "DS1820.h",
+   "LinkedList.h",
+   "mbed.h",
+   "pxt.h",
+   "source/DS1820.h",
+   "stdint.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "tinkertanker/udriver_pca9585",
+  "approved": true,
+  "name": "UDriver_PCA9685",
+  "description": "PCA9685 Driver for the Microbit",
+  "category": "Robots/motors",
+  "tier": 1,
+  "tier_name": "plain",
+  "code_lines": 256,
+  "native_files": [
+   "udriver_pca9685.cpp",
+   "udriver_pca9685.h"
+  ],
+  "features": [
+   "I2C",
+   "floats",
+   "heap",
+   "printf",
+   "serial"
+  ],
+  "libraries": [],
+  "includes": [
+   "pxt.h",
+   "udriver_pca9685.h"
+  ],
+  "forks_merged": 1
+ },
+ {
+  "repo": "joy-it/pxt-rb-joypi-advanced",
+  "approved": true,
+  "name": "pxt-rb-joypi-advanced",
+  "description": "This package provides an all-in-one library which unites all sensors and modules for the Joy-IT RB-JoyPi-Advanced.",
+  "category": "Sensors",
+  "tier": 1,
+  "tier_name": "plain",
+  "code_lines": 100,
+  "native_files": [
+   "src/sensors/DS18B20.cpp"
+  ],
+  "features": [
+   "busy-wait µs",
+   "floats",
+   "µs clock"
+  ],
+  "libraries": [],
+  "includes": [
+   "pxt.h"
+  ],
+  "forks_merged": 1
+ },
+ {
+  "repo": "pauldfoster/pxt-microbit-gy521",
+  "approved": true,
+  "name": "microbit-GY521",
+  "description": "A PXT package to use the MPU-6050/GY-521.",
+  "category": "Sensors",
+  "tier": 1,
+  "tier_name": "plain",
+  "code_lines": 353,
+  "native_files": [
+   "I2Cdev.cpp",
+   "I2Cdev.h",
+   "extension.cpp",
+   "smallMPU6050.cpp",
+   "smallMPU6050.h"
+  ],
+  "features": [
+   "I2C",
+   "floats",
+   "heap",
+   "mbed-style API",
+   "printf"
+  ],
+  "libraries": [],
+  "includes": [
+   "I2Cdev.h",
+   "MicroBitI2C.h",
+   "mbed.h",
+   "pxt.h",
+   "smallMPU6050.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "rebeccaclavier/pxt-bmp280",
+  "approved": true,
+  "name": "pxt-bmp280",
+  "description": "",
+  "category": "Sensors",
+  "tier": 1,
+  "tier_name": "plain",
+  "code_lines": 160,
+  "native_files": [
+   "BMP280.cpp",
+   "BMP280.h",
+   "extension.cpp"
+  ],
+  "features": [
+   "I2C",
+   "floats"
+  ],
+  "libraries": [
+   "Bosch BMx"
+  ],
+  "includes": [
+   "BMP280.h",
+   "MicroBitI2C.h",
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "SGBotic/pxt-SGBotic-ds18b20",
+  "approved": false,
+  "name": "pxt-SGBotic-ds18b20",
+  "description": "Makdecode block for ds18b20 termperature sensor",
+  "category": "Sensors",
+  "tier": 1,
+  "tier_name": "plain",
+  "code_lines": 344,
+  "native_files": [
+   "ds18b20.cpp"
+  ],
+  "features": [
+   "C++ std",
+   "busy-wait µs",
+   "interrupts",
+   "mbed-style API"
+  ],
+  "libraries": [
+   "DS18B20 1-Wire"
+  ],
+  "includes": [
+   "TimedInterruptIn.h",
+   "cmath",
+   "cstdio",
+   "cstdlib",
+   "cstring",
+   "pxt.h",
+   "vector"
+  ],
+  "forks_merged": 1
+ },
+ {
+  "repo": "sparkfun/pxt-gator-light",
+  "approved": true,
+  "name": "gatorlight",
+  "description": "SparkFun gator:light Temperature Sensor",
+  "category": "Sensors",
+  "tier": 1,
+  "tier_name": "plain",
+  "code_lines": 7,
+  "native_files": [
+   "gatorlight.cpp"
+  ],
+  "features": [],
+  "libraries": [],
+  "includes": [
+   "cstdint",
+   "math.h",
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "sparkfun/pxt-gator-microphone",
+  "approved": true,
+  "name": "gatorMicrophone",
+  "description": "SparkFun gator:Microphone Gate and Envelope Sensor",
+  "category": "Sensors",
+  "tier": 1,
+  "tier_name": "plain",
+  "code_lines": 226,
+  "native_files": [
+   "SparkFun_ADS1015_Arduino_Library.cpp",
+   "SparkFun_ADS1015_Arduino_Library.h",
+   "gatormicrophone.cpp"
+  ],
+  "features": [
+   "I2C",
+   "V1/V2 split",
+   "floats",
+   "mbed-style API"
+  ],
+  "libraries": [],
+  "includes": [
+   "MicroBit.h",
+   "SparkFun_ADS1015_Arduino_Library.h",
+   "cstdint",
+   "math.h",
+   "mbed.h",
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "sparkfun/pxt-gator-particle",
+  "approved": true,
+  "name": "gatorParticle",
+  "description": "SparkFun gator:Particle Sensor",
+  "category": "Sensors",
+  "tier": 1,
+  "tier_name": "plain",
+  "code_lines": 548,
+  "native_files": [
+   "MAX30105.cpp",
+   "MAX30105.h",
+   "gatorparticle.cpp"
+  ],
+  "features": [
+   "I2C",
+   "V1/V2 split",
+   "busy-wait µs",
+   "floats",
+   "mbed-style API"
+  ],
+  "libraries": [
+   "SparkFun MAX3010x"
+  ],
+  "includes": [
+   "MAX30105.h",
+   "MicroBit.h",
+   "cstdint",
+   "math.h",
+   "mbed.h",
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "tinnal/pxt-gator-particle",
+  "approved": false,
+  "name": "gatorParticle",
+  "description": "SparkFun gator:Particle Sensor（modified by fengfuqiu）",
+  "category": "Sensors",
+  "tier": 1,
+  "tier_name": "plain",
+  "code_lines": 549,
+  "native_files": [
+   "MAX30105.cpp",
+   "MAX30105.h",
+   "gatorparticle.cpp"
+  ],
+  "features": [
+   "I2C",
+   "V1/V2 split",
+   "busy-wait µs",
+   "floats",
+   "mbed-style API"
+  ],
+  "libraries": [
+   "SparkFun MAX3010x"
+  ],
+  "includes": [
+   "MAX30105.h",
+   "MicroBit.h",
+   "cstdint",
+   "math.h",
+   "mbed.h",
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "xinabox/pxt-SL25",
+  "approved": false,
+  "name": "SL25",
+  "description": "XinaBox SL25 Time of Flight Sensor: Distance",
+  "category": "Sensors",
+  "tier": 1,
+  "tier_name": "plain",
+  "code_lines": 569,
+  "native_files": [
+   "sl25.cpp",
+   "sl25.h"
+  ],
+  "features": [
+   "I2C",
+   "V1/V2 split",
+   "floats",
+   "heap"
+  ],
+  "libraries": [],
+  "includes": [
+   "I2C.h",
+   "Pin.h",
+   "inttypes.h",
+   "pxt.h",
+   "sl25.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "kitronikltd/pxt-kitronik-fischertechnik",
+  "approved": true,
+  "name": "pxt-kitronik-fischertechnik",
+  "description": "Blocks to simplify using Kitronik interface for fischertechnik in PXT",
+  "category": "Utilities",
+  "tier": 1,
+  "tier_name": "plain",
+  "code_lines": 19,
+  "native_files": [
+   "calculateC.cpp"
+  ],
+  "features": [
+   "floats"
+  ],
+  "libraries": [],
+  "includes": [
+   "math.h",
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "sparkfun/pxt-gator-temp",
+  "approved": true,
+  "name": "gatorTemp",
+  "description": "SparkFun gator:temp",
+  "category": "Utilities",
+  "tier": 1,
+  "tier_name": "plain",
+  "code_lines": 9,
+  "native_files": [
+   "gatortemp.cpp"
+  ],
+  "features": [],
+  "libraries": [],
+  "includes": [
+   "cstdint",
+   "math.h",
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "dfrobot/pxt-dfrobot_huskylens",
+  "approved": true,
+  "name": "Huskylens",
+  "description": "",
+  "category": "Vision/AI",
+  "tier": 1,
+  "tier_name": "plain",
+  "code_lines": 6,
+  "native_files": [
+   "i2c.cpp"
+  ],
+  "features": [
+   "nRF registers"
+  ],
+  "libraries": [],
+  "includes": [
+   "nrf_gpio.h",
+   "pxt.h",
+   "pxtbase.h"
+  ],
+  "forks_merged": 1
+ },
+ {
+  "repo": "SGBotic/pxt-SGBotic-myIoT-Beta",
+  "approved": false,
+  "name": "pxt-SGBotic-myIoT-MQTT",
+  "description": "Makdecode extension for IoT Module",
+  "category": "Wi-Fi/IoT",
+  "tier": 1,
+  "tier_name": "plain",
+  "code_lines": 9,
+  "native_files": [
+   "myIoT.cpp"
+  ],
+  "features": [
+   "serial"
+  ],
+  "libraries": [],
+  "includes": [
+   "pxt.h",
+   "stdlib.h"
+  ],
+  "forks_merged": 2
+ },
+ {
+  "repo": "bobyuhit/LU-Bit",
+  "approved": false,
+  "name": "LU-Bit",
+  "description": "Microbit Extension @ LingNan University",
+  "category": "Audio/speech",
+  "tier": 2,
+  "tier_name": "needs MakeCode helpers",
+  "code_lines": 187,
+  "native_files": [
+   "radio_control.cpp"
+  ],
+  "features": [
+   "Buffer",
+   "SPI",
+   "busy-wait µs"
+  ],
+  "libraries": [],
+  "includes": [
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "bsiever/pxt-grove-switch",
+  "approved": false,
+  "name": "pxt-grove-switch",
+  "description": "Support for the Seeed Grove 6-Position DIP Switch (I2C)",
+  "category": "Audio/speech",
+  "tier": 2,
+  "tier_name": "needs MakeCode helpers",
+  "code_lines": 141,
+  "native_files": [
+   "groveswitch.cpp"
+  ],
+  "features": [
+   "I2C",
+   "String",
+   "V1/V2 split",
+   "callbacks"
+  ],
+  "libraries": [],
+  "includes": [
+   "MicroBit.h",
+   "MicroBitI2C.h",
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "ferenc-hechler/pxt-neural-network",
+  "approved": false,
+  "name": "ainn",
+  "description": "",
+  "category": "Audio/speech",
+  "tier": 2,
+  "tier_name": "needs MakeCode helpers",
+  "code_lines": 786,
+  "native_files": [
+   "Mat.cpp",
+   "Mat.h",
+   "NN.cpp",
+   "NN.h",
+   "NNLayer.cpp",
+   "NNLayer.h",
+   "NNUtils.cpp",
+   "NNUtils.h",
+   "Utils.cpp",
+   "Utils.h",
+   "Vect.cpp",
+   "Vect.h",
+   "neuralnetwork.cpp",
+   "typetest.cpp"
+  ],
+  "features": [
+   "5x5 display",
+   "String",
+   "floats",
+   "heap",
+   "printf",
+   "serial"
+  ],
+  "libraries": [
+   "neural network"
+  ],
+  "includes": [
+   "Mat.h",
+   "MicroBit.h",
+   "NN.h",
+   "NNLayer.h",
+   "NNUtils.h",
+   "Utils.h",
+   "Vect.h",
+   "float.h",
+   "iostream",
+   "math.h",
+   "pxt.h",
+   "stdarg.h",
+   "stddef.h",
+   "stdint.h",
+   "stdio.h",
+   "stdlib.h",
+   "string.h",
+   "time.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "JohnVidler/pxt-paged-data-log",
+  "approved": false,
+  "name": "pxt-paged-data-log",
+  "description": "",
+  "category": "Audio/speech",
+  "tier": 2,
+  "tier_name": "needs MakeCode helpers",
+  "code_lines": 39,
+  "native_files": [
+   "extension.cpp",
+   "extension.h"
+  ],
+  "features": [
+   "String",
+   "V1/V2 split",
+   "flash/log"
+  ],
+  "libraries": [],
+  "includes": [
+   "MicroBit.h",
+   "extension.h",
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "jp-rad/amq-pxt-accelmagiq-estimator",
+  "approved": false,
+  "name": "pxt-accelmagiq-estimator",
+  "description": "A Simplified Analytic Attitude Determination Algorithm Using Accelerometer and Magnetometer on micro:bit.",
+  "category": "Audio/speech",
+  "tier": 2,
+  "tier_name": "needs MakeCode helpers",
+  "code_lines": 274,
+  "native_files": [
+   "src/accelmagiq.cpp",
+   "src/lib/AccelMagiQLibConfig.h",
+   "src/lib/AccelMagiQLibCoordinateSpaceFilter.cpp",
+   "src/lib/AccelMagiQLibCoordinateSpaceFilter.h",
+   "src/lib/AccelMagiQLibQuaternionEstimator.cpp",
+   "src/lib/AccelMagiQLibQuaternionEstimator.h"
+  ],
+  "features": [
+   "C++ std",
+   "V1/V2 split",
+   "floats",
+   "heap",
+   "motion sensors",
+   "µs clock"
+  ],
+  "libraries": [],
+  "includes": [
+   "AccelMagiQLibConfig.h",
+   "AccelMagiQLibCoordinateSpaceFilter.h",
+   "AccelMagiQLibQuaternionEstimator.h",
+   "cmath",
+   "lib/AccelMagiQLibQuaternionEstimator.h",
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "martinwork/pxt-audio-recording",
+  "approved": false,
+  "name": "pxt-audio-recording",
+  "description": "Record sound clips. micro:bit (V2) only",
+  "category": "Audio/speech",
+  "tier": 2,
+  "tier_name": "needs MakeCode helpers",
+  "code_lines": 158,
+  "native_files": [
+   "recording.cpp"
+  ],
+  "features": [
+   "String",
+   "V1/V2 split",
+   "audio pipeline",
+   "floats",
+   "heap"
+  ],
+  "libraries": [],
+  "includes": [
+   "MicroBit.h",
+   "SerialStreamer.h",
+   "StreamRecording.h",
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "microbit-experiments/2026-pxt-microbit-ml-runner",
+  "approved": false,
+  "name": "machine-learning-runner",
+  "description": "Extension to run ML4F models in micro:bit MakeCode",
+  "category": "Audio/speech",
+  "tier": 2,
+  "tier_name": "needs MakeCode helpers",
+  "code_lines": 631,
+  "native_files": [
+   "mlrunner/filterdataprocessor.c",
+   "mlrunner/ml4f.c",
+   "mlrunner/ml4f.h",
+   "mlrunner/mldataprocessor.c",
+   "mlrunner/mldataprocessor.h",
+   "mlrunner/mlrunner.c",
+   "mlrunner/mlrunner.h"
+  ],
+  "features": [
+   "callbacks",
+   "floats",
+   "heap"
+  ],
+  "libraries": [
+   "neural network"
+  ],
+  "includes": [
+   "math.h",
+   "ml4f.h",
+   "mldataprocessor.h",
+   "mlrunner.h",
+   "stdbool.h",
+   "stddef.h",
+   "stdint.h",
+   "stdlib.h",
+   "string.h"
+  ],
+  "forks_merged": 1
+ },
+ {
+  "repo": "microbit-foundation/pxt-microbit-ml",
+  "approved": true,
+  "name": "machine-learning",
+  "description": "Machine learning extension to support micro:bit CreateAI",
+  "category": "Audio/speech",
+  "tier": 2,
+  "tier_name": "needs MakeCode helpers",
+  "code_lines": 216,
+  "native_files": [
+   "pxtextension.cpp"
+  ],
+  "features": [
+   "Buffer",
+   "V1/V2 split",
+   "callbacks",
+   "floats",
+   "motion sensors",
+   "printf",
+   "serial",
+   "µs clock"
+  ],
+  "libraries": [],
+  "includes": [
+   "mldataprocessor.h",
+   "mlrunner.h",
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "microbit-foundation/pxt-sound-level-db",
+  "approved": true,
+  "name": "Sound Level in decibels (dB)",
+  "description": "Get the micro:bit V2 sound level in decibels (dB) - beta",
+  "category": "Audio/speech",
+  "tier": 2,
+  "tier_name": "needs MakeCode helpers",
+  "code_lines": 55,
+  "native_files": [
+   "soundleveldb.cpp"
+  ],
+  "features": [
+   "V1/V2 split",
+   "audio pipeline",
+   "callbacks",
+   "floats",
+   "heap"
+  ],
+  "libraries": [],
+  "includes": [
+   "LevelDetectorSPL.h",
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "microsoft/pxt-ml",
+  "approved": true,
+  "name": "ml",
+  "description": "Run compiled ML models in MakeCode - beta",
+  "category": "Audio/speech",
+  "tier": 2,
+  "tier_name": "needs MakeCode helpers",
+  "code_lines": 94,
+  "native_files": [
+   "binstore.cpp",
+   "ml4f.cpp"
+  ],
+  "features": [
+   "Buffer"
+  ],
+  "libraries": [
+   "neural network"
+  ],
+  "includes": [
+   "Flash.h",
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "Paddsladd/audio-radio",
+  "approved": false,
+  "name": "audio-radio",
+  "description": "Talk live or send recorded audio clips over radio. micro:bit (V2) only",
+  "category": "Audio/speech",
+  "tier": 2,
+  "tier_name": "needs MakeCode helpers",
+  "code_lines": 329,
+  "native_files": [
+   "audioradio.cpp"
+  ],
+  "features": [
+   "Buffer",
+   "V1/V2 split",
+   "audio pipeline",
+   "floats",
+   "heap",
+   "interrupts"
+  ],
+  "libraries": [],
+  "includes": [
+   "MicroBit.h",
+   "StreamRecording.h",
+   "StreamSplitter.h",
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "brightwearables/pxt-microbit-brightboard",
+  "approved": true,
+  "name": "brightboard",
+  "description": "MakeCode extensions for BrightBoard",
+  "category": "Bluetooth",
+  "tier": 2,
+  "tier_name": "needs MakeCode helpers",
+  "code_lines": 64,
+  "native_files": [
+   "brightboard.cpp",
+   "brightboard.h"
+  ],
+  "features": [
+   "Buffer",
+   "SPI"
+  ],
+  "libraries": [],
+  "includes": [
+   "brightboard.h",
+   "cstdint",
+   "math.h",
+   "pxt.h",
+   "pxtbase.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "martinferreiraHCA/pxt-fisicabit",
+  "approved": false,
+  "name": "fisicabit-sensores",
+  "description": "micro:bit (V2) only. Physics experiments: sensors, photogates, precision accelerometer, ultrasonic and ToF distance, and one-block data streaming to fisicabit.com over USB (add fisicabit-bluetooth for Bluetooth)",
+  "category": "Bluetooth",
+  "tier": 2,
+  "tier_name": "needs MakeCode helpers",
+  "code_lines": 833,
+  "native_files": [
+   "shims.cpp"
+  ],
+  "features": [
+   "Buffer",
+   "I2C",
+   "assembly",
+   "audio pipeline",
+   "busy-wait µs",
+   "callbacks",
+   "floats",
+   "heap",
+   "interrupts",
+   "motion sensors",
+   "nRF registers",
+   "pin events",
+   "µs clock"
+  ],
+  "libraries": [],
+  "includes": [
+   "MicroBitAudio.h",
+   "MicroBitSystemTimer.h",
+   "StreamSplitter.h",
+   "codal_target_hal.h",
+   "math.h",
+   "nrf.h",
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "Arya11111/pxt-OLED",
+  "approved": false,
+  "name": "OLED",
+  "description": "",
+  "category": "Displays",
+  "tier": 2,
+  "tier_name": "needs MakeCode helpers",
+  "code_lines": 942,
+  "native_files": [
+   "Adafruit_GFX.cpp",
+   "Adafruit_GFX.h",
+   "Adafruit_GFX_Config.h",
+   "Adafruit_SSD1306.cpp",
+   "Adafruit_SSD1306.h",
+   "SSD1306_OLED.cpp",
+   "glcdfont.h"
+  ],
+  "features": [
+   "C++ std",
+   "I2C",
+   "String",
+   "heap",
+   "mbed-style API",
+   "printf",
+   "serial"
+  ],
+  "libraries": [
+   "Adafruit GFX",
+   "Adafruit SSD1306"
+  ],
+  "includes": [
+   "Adafruit_GFX.h",
+   "Adafruit_GFX_Config.h",
+   "Adafruit_SSD1306.h",
+   "MicroBit.h",
+   "algorithm",
+   "glcdfont.h",
+   "mbed.h",
+   "pxt.h",
+   "vector"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "ivyteen/pxt-magiceco-finedust",
+  "approved": false,
+  "name": "magiceco-finedust",
+  "description": "",
+  "category": "Displays",
+  "tier": 2,
+  "tier_name": "needs MakeCode helpers",
+  "code_lines": 892,
+  "native_files": [
+   "Adafruit_GFX.cpp",
+   "Adafruit_GFX.h",
+   "Adafruit_GFX_Config.h",
+   "Adafruit_SSD1306.cpp",
+   "Adafruit_SSD1306.h",
+   "SSD1306_OLED.cpp",
+   "glcdfont.h"
+  ],
+  "features": [
+   "C++ std",
+   "I2C",
+   "String",
+   "heap",
+   "mbed-style API",
+   "printf",
+   "serial"
+  ],
+  "libraries": [
+   "Adafruit GFX",
+   "Adafruit SSD1306"
+  ],
+  "includes": [
+   "Adafruit_GFX.h",
+   "Adafruit_GFX_Config.h",
+   "Adafruit_SSD1306.h",
+   "MicroBit.h",
+   "algorithm",
+   "glcdfont.h",
+   "mbed.h",
+   "pxt.h",
+   "vector"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "microbit-apps/display-shield",
+  "approved": true,
+  "name": "display-shield",
+  "description": "Display shield extension for MakeCode micro:bit and Calliope mini",
+  "category": "Displays",
+  "tier": 2,
+  "tier_name": "needs MakeCode helpers",
+  "code_lines": 967,
+  "native_files": [
+   "cpp/arcadegamepad.h",
+   "cpp/arcadesound.h",
+   "cpp/config_nrf.h",
+   "cpp/controllerbuttons.cpp",
+   "cpp/indexedscreen.h",
+   "cpp/jddisplay.cpp",
+   "cpp/jddisplay.h",
+   "cpp/jdprotocol.h",
+   "cpp/pins.cpp",
+   "cpp/pinsDigital.cpp",
+   "cpp/screen.cpp"
+  ],
+  "features": [
+   "Buffer",
+   "SPI",
+   "String",
+   "busy-wait µs",
+   "heap",
+   "interrupts",
+   "pin events"
+  ],
+  "libraries": [
+   "Jacdac"
+  ],
+  "includes": [
+   "ILI9341.h",
+   "NRF52Pin.h",
+   "NRF52SPI.h",
+   "Pin.h",
+   "SPIScreenIO.h",
+   "ST7735.h",
+   "arcadegamepad.h",
+   "arcadesound.h",
+   "config_nrf.h",
+   "indexedscreen.h",
+   "jddisplay.h",
+   "jdprotocol.h",
+   "pxt.h",
+   "stdbool.h",
+   "stdint.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "pimoroni/pxt-inkybit",
+  "approved": true,
+  "name": "inkybit",
+  "description": "Pimoroni Inky:Bit",
+  "category": "Displays",
+  "tier": 2,
+  "tier_name": "needs MakeCode helpers",
+  "code_lines": 182,
+  "native_files": [
+   "display.cpp",
+   "font.cpp"
+  ],
+  "features": [
+   "Buffer",
+   "C++ std",
+   "SPI",
+   "V1/V2 split",
+   "heap"
+  ],
+  "libraries": [],
+  "includes": [
+   "pxt.h",
+   "vector"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "alsrobot-microbit-makecode-packages/minicruise",
+  "approved": true,
+  "name": "CruiseE",
+  "description": "CruiseE Education Robot is developed and maintained by Harbin Aosong Robot Technology Co., Ltd (ALSRobot). 克鲁斯教育机器人由哈尔滨奥松机器人科技股份有限公司开发、维护",
+  "category": "IR remote",
+  "tier": 2,
+  "tier_name": "needs MakeCode helpers",
+  "code_lines": 588,
+  "native_files": [
+   "ReceiverIR.cpp",
+   "ReceiverIR.h",
+   "RemoteIR.h",
+   "TransmitterIR.cpp",
+   "TransmitterIR.h",
+   "ir.cpp"
+  ],
+  "features": [
+   "C++ std",
+   "callbacks",
+   "heap",
+   "mbed-style API",
+   "printf"
+  ],
+  "libraries": [
+   "mbed RemoteIR"
+  ],
+  "includes": [
+   "ReceiverIR.h",
+   "RemoteIR.h",
+   "TransmitterIR.h",
+   "map",
+   "mbed.h",
+   "pxt.h",
+   "vector"
+  ],
+  "forks_merged": 1
+ },
+ {
+  "repo": "d3jd/ir",
+  "approved": false,
+  "name": "ir_remote",
+  "description": "第三基地 红外遥控扩展",
+  "category": "IR remote",
+  "tier": 2,
+  "tier_name": "needs MakeCode helpers",
+  "code_lines": 362,
+  "native_files": [
+   "ReceiverIR.cpp",
+   "ReceiverIR.h",
+   "RemoteIR.h",
+   "ir.cpp"
+  ],
+  "features": [
+   "C++ std",
+   "callbacks",
+   "heap",
+   "mbed-style API",
+   "printf"
+  ],
+  "libraries": [
+   "mbed RemoteIR"
+  ],
+  "includes": [
+   "ReceiverIR.h",
+   "RemoteIR.h",
+   "map",
+   "mbed.h",
+   "pxt.h",
+   "vector"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "DFRobot/pxt-Obloq1",
+  "approved": false,
+  "name": "Obloq",
+  "description": "Add Wi-Fi connectivity to micro:bit and start your IoT project in 5 minutes!",
+  "category": "IR remote",
+  "tier": 2,
+  "tier_name": "needs MakeCode helpers",
+  "code_lines": 27,
+  "native_files": [
+   "Obloq.cpp"
+  ],
+  "features": [
+   "String",
+   "callbacks",
+   "pin events",
+   "serial"
+  ],
+  "libraries": [],
+  "includes": [
+   "pxt.h"
+  ],
+  "forks_merged": 3
+ },
+ {
+  "repo": "elecfreaks/pxt-planetx",
+  "approved": true,
+  "name": "pxt-PlanetX",
+  "description": "The micro:bit new sensor series PlanetX(行星X) with RJ11 connection port by ELECFREAKS Co.ltd",
+  "category": "IR remote",
+  "tier": 2,
+  "tier_name": "needs MakeCode helpers",
+  "code_lines": 348,
+  "native_files": [
+   "dstemp.cpp"
+  ],
+  "features": [
+   "String",
+   "V1/V2 split",
+   "busy-wait µs",
+   "callbacks",
+   "floats",
+   "interrupts",
+   "nRF registers",
+   "printf",
+   "serial"
+  ],
+  "libraries": [
+   "DS18B20 1-Wire"
+  ],
+  "includes": [
+   "MicroBitSystemTimer.h",
+   "app_error.h",
+   "cstdint",
+   "math.h",
+   "nrf.h",
+   "pxt.h"
+  ],
+  "forks_merged": 1
+ },
+ {
+  "repo": "League-Microbit/pxt-leagueir",
+  "approved": false,
+  "name": "leagueir",
+  "description": "LeagueIR Transmitter and Receiver",
+  "category": "IR remote",
+  "tier": 2,
+  "tier_name": "needs MakeCode helpers",
+  "code_lines": 191,
+  "native_files": [
+   "src/ir.cpp"
+  ],
+  "features": [
+   "String",
+   "interrupts",
+   "mbed-style API",
+   "printf",
+   "µs clock"
+  ],
+  "libraries": [],
+  "includes": [
+   "cstdio",
+   "cstdlib",
+   "math.h",
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "liliang9693/pxt-DFRobot-Maqueenplus-old",
+  "approved": false,
+  "name": "MaqueenPlus",
+  "description": "",
+  "category": "IR remote",
+  "tier": 2,
+  "tier_name": "needs MakeCode helpers",
+  "code_lines": 371,
+  "native_files": [
+   "ReceiverIR.cpp",
+   "ReceiverIR.h",
+   "RemoteIR.h",
+   "maqueenIR.cpp"
+  ],
+  "features": [
+   "C++ std",
+   "callbacks",
+   "heap",
+   "mbed-style API",
+   "printf",
+   "serial"
+  ],
+  "libraries": [
+   "mbed RemoteIR"
+  ],
+  "includes": [
+   "ReceiverIR.h",
+   "RemoteIR.h",
+   "map",
+   "mbed.h",
+   "pxt.h",
+   "vector"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "onionstack/pxt-ir",
+  "approved": false,
+  "name": "ir",
+  "description": "Tinkercademy package for ElecFreaks IR receiver module",
+  "category": "IR remote",
+  "tier": 2,
+  "tier_name": "needs MakeCode helpers",
+  "code_lines": 577,
+  "native_files": [
+   "ReceiverIR.cpp",
+   "ReceiverIR.h",
+   "RemoteIR.h",
+   "TransmitterIR.cpp",
+   "TransmitterIR.h",
+   "ir.cpp"
+  ],
+  "features": [
+   "C++ std",
+   "callbacks",
+   "heap",
+   "mbed-style API",
+   "printf"
+  ],
+  "libraries": [
+   "mbed RemoteIR"
+  ],
+  "includes": [
+   "ReceiverIR.h",
+   "RemoteIR.h",
+   "TransmitterIR.h",
+   "map",
+   "mbed.h",
+   "pxt.h",
+   "vector"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "osoyoo/OSOYOO_IR_BLACK_V1.5",
+  "approved": false,
+  "name": "OSOYOO_IR_BLACK",
+  "description": "Extension for OSOYOO IR receiver module",
+  "category": "IR remote",
+  "tier": 2,
+  "tier_name": "needs MakeCode helpers",
+  "code_lines": 584,
+  "native_files": [
+   "ReceiverIR.cpp",
+   "ReceiverIR.h",
+   "RemoteIR.h",
+   "TransmitterIR.cpp",
+   "TransmitterIR.h",
+   "ir.cpp"
+  ],
+  "features": [
+   "C++ std",
+   "callbacks",
+   "heap",
+   "mbed-style API",
+   "printf"
+  ],
+  "libraries": [
+   "mbed RemoteIR"
+  ],
+  "includes": [
+   "ReceiverIR.h",
+   "RemoteIR.h",
+   "TransmitterIR.h",
+   "map",
+   "mbed.h",
+   "pxt.h",
+   "vector"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "ouki-wang/pxt-keyboardabc",
+  "approved": false,
+  "name": "maqueen",
+  "description": "Affordable mini robot designed by DFRobot",
+  "category": "IR remote",
+  "tier": 2,
+  "tier_name": "needs MakeCode helpers",
+  "code_lines": 597,
+  "native_files": [
+   "ReceiverIR.cpp",
+   "ReceiverIR.h",
+   "RemoteIR.h",
+   "TransmitterIR.cpp",
+   "TransmitterIR.h",
+   "maqueenIR.cpp"
+  ],
+  "features": [
+   "C++ std",
+   "callbacks",
+   "heap",
+   "mbed-style API",
+   "printf",
+   "serial"
+  ],
+  "libraries": [
+   "mbed RemoteIR"
+  ],
+  "includes": [
+   "ReceiverIR.h",
+   "RemoteIR.h",
+   "TransmitterIR.h",
+   "map",
+   "mbed.h",
+   "pxt.h",
+   "vector"
+  ],
+  "forks_merged": 1
+ },
+ {
+  "repo": "RobSenseTech/makecode-carbot",
+  "approved": false,
+  "name": "Microbit-carbot-2A-V1",
+  "description": "carbot-v1",
+  "category": "IR remote",
+  "tier": 2,
+  "tier_name": "needs MakeCode helpers",
+  "code_lines": 411,
+  "native_files": [
+   "ReceiverIR.cpp",
+   "ReceiverIR.h",
+   "RemoteIR.h",
+   "microbit_IR.cpp",
+   "sendbuffer.asm"
+  ],
+  "features": [
+   "C++ std",
+   "assembly",
+   "callbacks",
+   "heap",
+   "mbed-style API",
+   "printf"
+  ],
+  "libraries": [
+   "mbed RemoteIR"
+  ],
+  "includes": [
+   "ReceiverIR.h",
+   "RemoteIR.h",
+   "map",
+   "mbed.h",
+   "pxt.h",
+   "vector"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "sckk168/cBit_IR_V2",
+  "approved": false,
+  "name": "cBit-IR V2",
+  "description": "",
+  "category": "IR remote",
+  "tier": 2,
+  "tier_name": "needs MakeCode helpers",
+  "code_lines": 427,
+  "native_files": [
+   "NecIR.cpp",
+   "ReceiverIR.cpp",
+   "ReceiverIR.h",
+   "RemoteIR.h",
+   "maqueenIR.cpp"
+  ],
+  "features": [
+   "C++ std",
+   "callbacks",
+   "heap",
+   "mbed-style API",
+   "printf",
+   "serial",
+   "µs clock"
+  ],
+  "libraries": [
+   "mbed RemoteIR"
+  ],
+  "includes": [
+   "ReceiverIR.h",
+   "RemoteIR.h",
+   "map",
+   "mbed.h",
+   "pxt.h",
+   "vector"
+  ],
+  "forks_merged": 1
+ },
+ {
+  "repo": "tangjie133/pxt-DFRobot-maqueenplus",
+  "approved": false,
+  "name": "MaqueenPlus",
+  "description": "",
+  "category": "IR remote",
+  "tier": 2,
+  "tier_name": "needs MakeCode helpers",
+  "code_lines": 370,
+  "native_files": [
+   "ReceiverIR.cpp",
+   "ReceiverIR.h",
+   "RemoteIR.h",
+   "TransmitterIR.cpp",
+   "TransmitterIR.h",
+   "maqueenIR.cpp"
+  ],
+  "features": [
+   "C++ std",
+   "callbacks",
+   "heap",
+   "mbed-style API",
+   "printf"
+  ],
+  "libraries": [
+   "mbed RemoteIR"
+  ],
+  "includes": [
+   "ReceiverIR.h",
+   "RemoteIR.h",
+   "map",
+   "mbed.h",
+   "pxt.h",
+   "vector"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "tangjie133/pxt-DFRobot_Maqueen",
+  "approved": false,
+  "name": "maqueen",
+  "description": "Affordable mini robot designed by DFRobot",
+  "category": "IR remote",
+  "tier": 2,
+  "tier_name": "needs MakeCode helpers",
+  "code_lines": 654,
+  "native_files": [
+   "ReceiverIR.cpp",
+   "ReceiverIR.h",
+   "RemoteIR.h",
+   "TransmitterIR.cpp",
+   "TransmitterIR.h",
+   "maqueenIR.cpp",
+   "testNecIR.cpp"
+  ],
+  "features": [
+   "C++ std",
+   "callbacks",
+   "heap",
+   "mbed-style API",
+   "printf",
+   "serial",
+   "µs clock"
+  ],
+  "libraries": [
+   "mbed RemoteIR"
+  ],
+  "includes": [
+   "ReceiverIR.h",
+   "RemoteIR.h",
+   "TransmitterIR.h",
+   "map",
+   "mbed.h",
+   "pxt.h",
+   "vector"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "tangjie133/pxt-DFRobot_MaqueenPlus",
+  "approved": false,
+  "name": "MaqueenPlus",
+  "description": "",
+  "category": "IR remote",
+  "tier": 2,
+  "tier_name": "needs MakeCode helpers",
+  "code_lines": 428,
+  "native_files": [
+   "ReceiverIR.cpp",
+   "ReceiverIR.h",
+   "RemoteIR.h",
+   "maqueenIR.cpp",
+   "testNecIR.cpp"
+  ],
+  "features": [
+   "C++ std",
+   "callbacks",
+   "heap",
+   "mbed-style API",
+   "printf",
+   "serial",
+   "µs clock"
+  ],
+  "libraries": [
+   "mbed RemoteIR"
+  ],
+  "includes": [
+   "ReceiverIR.h",
+   "RemoteIR.h",
+   "map",
+   "mbed.h",
+   "pxt.h",
+   "vector"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "tinkertanker/pxt-ir-receiver",
+  "approved": true,
+  "name": "ir",
+  "description": "Tinkercademy package for ElecFreaks IR receiver module",
+  "category": "IR remote",
+  "tier": 2,
+  "tier_name": "needs MakeCode helpers",
+  "code_lines": 350,
+  "native_files": [
+   "ReceiverIR.cpp",
+   "ReceiverIR.h",
+   "RemoteIR.h",
+   "ir.cpp"
+  ],
+  "features": [
+   "C++ std",
+   "callbacks",
+   "heap",
+   "mbed-style API",
+   "printf"
+  ],
+  "libraries": [
+   "mbed RemoteIR"
+  ],
+  "includes": [
+   "ReceiverIR.h",
+   "RemoteIR.h",
+   "map",
+   "mbed.h",
+   "pxt.h",
+   "vector"
+  ],
+  "forks_merged": 1
+ },
+ {
+  "repo": "umi-academy/ir",
+  "approved": false,
+  "name": "UMI_REMOTE",
+  "description": "Extension for ABC 2.0 UMI_REMOTE",
+  "category": "IR remote",
+  "tier": 2,
+  "tier_name": "needs MakeCode helpers",
+  "code_lines": 362,
+  "native_files": [
+   "Mbit_IR.cpp",
+   "ReceiverIR.cpp",
+   "ReceiverIR.h",
+   "RemoteIR.h"
+  ],
+  "features": [
+   "C++ std",
+   "callbacks",
+   "heap",
+   "mbed-style API",
+   "printf"
+  ],
+  "libraries": [
+   "mbed RemoteIR"
+  ],
+  "includes": [
+   "ReceiverIR.h",
+   "RemoteIR.h",
+   "map",
+   "mbed.h",
+   "pxt.h",
+   "vector"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "YahboomTechnology/Hellobot_IR",
+  "approved": false,
+  "name": "HelloBot_IR",
+  "description": "Extension for YahBoom HelloBot_IR V2.0.1",
+  "category": "IR remote",
+  "tier": 2,
+  "tier_name": "needs MakeCode helpers",
+  "code_lines": 418,
+  "native_files": [
+   "Mbit_IR.cpp",
+   "ReceiverIR.cpp",
+   "ReceiverIR.h",
+   "RemoteIR.h"
+  ],
+  "features": [
+   "C++ std",
+   "callbacks",
+   "heap",
+   "mbed-style API",
+   "printf",
+   "serial",
+   "µs clock"
+  ],
+  "libraries": [
+   "mbed RemoteIR"
+  ],
+  "includes": [
+   "ReceiverIR.h",
+   "RemoteIR.h",
+   "map",
+   "mbed.h",
+   "pxt.h",
+   "vector"
+  ],
+  "forks_merged": 2
+ },
+ {
+  "repo": "YahboomTechnology/Mbit_IR",
+  "approved": false,
+  "name": "Mbit_IR",
+  "description": "Extension for YahBoom Mbit_IR",
+  "category": "IR remote",
+  "tier": 2,
+  "tier_name": "needs MakeCode helpers",
+  "code_lines": 362,
+  "native_files": [
+   "Mbit_IR.cpp",
+   "ReceiverIR.cpp",
+   "ReceiverIR.h",
+   "RemoteIR.h"
+  ],
+  "features": [
+   "C++ std",
+   "callbacks",
+   "heap",
+   "mbed-style API",
+   "printf"
+  ],
+  "libraries": [
+   "mbed RemoteIR"
+  ],
+  "includes": [
+   "ReceiverIR.h",
+   "RemoteIR.h",
+   "map",
+   "mbed.h",
+   "pxt.h",
+   "vector"
+  ],
+  "forks_merged": 3
+ },
+ {
+  "repo": "YahboomTechnology/Module_World_IR",
+  "approved": false,
+  "name": "Module_World_IR",
+  "description": "Extension for Module_World_IR",
+  "category": "IR remote",
+  "tier": 2,
+  "tier_name": "needs MakeCode helpers",
+  "code_lines": 441,
+  "native_files": [
+   "Module_World_IR.cpp",
+   "ReceiverIR.cpp",
+   "ReceiverIR.h",
+   "RemoteIR.h"
+  ],
+  "features": [
+   "C++ std",
+   "callbacks",
+   "heap",
+   "mbed-style API",
+   "printf",
+   "µs clock"
+  ],
+  "libraries": [
+   "mbed RemoteIR"
+  ],
+  "includes": [
+   "ReceiverIR.h",
+   "RemoteIR.h",
+   "map",
+   "mbed.h",
+   "pxt.h",
+   "vector"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "YahboomTechnology/YB_IR",
+  "approved": false,
+  "name": "YB_IR",
+  "description": "Extension for YahBoom YB_IR V2.0.3",
+  "category": "IR remote",
+  "tier": 2,
+  "tier_name": "needs MakeCode helpers",
+  "code_lines": 418,
+  "native_files": [
+   "Bit_IR.cpp",
+   "ReceiverIR.cpp",
+   "ReceiverIR.h",
+   "RemoteIR.h"
+  ],
+  "features": [
+   "C++ std",
+   "callbacks",
+   "heap",
+   "mbed-style API",
+   "printf",
+   "serial",
+   "µs clock"
+  ],
+  "libraries": [
+   "mbed RemoteIR"
+  ],
+  "includes": [
+   "ReceiverIR.h",
+   "RemoteIR.h",
+   "map",
+   "mbed.h",
+   "pxt.h",
+   "vector"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "youngjjlab/pxt-ezmakershield-microbit",
+  "approved": true,
+  "name": "pxt-ezmakershield-microbit",
+  "description": "EZmaker Shield for micro:bit",
+  "category": "LED strips",
+  "tier": 2,
+  "tier_name": "needs MakeCode helpers",
+  "code_lines": 458,
+  "native_files": [
+   "bmp280.cpp",
+   "bmp280.h",
+   "custom.cpp",
+   "dht11.cpp",
+   "dht11.h",
+   "neopixel-sendbuffer.s",
+   "neopixel.cpp",
+   "temperature.h"
+  ],
+  "features": [
+   "Buffer",
+   "I2C",
+   "V1/V2 split",
+   "assembly",
+   "busy-wait µs",
+   "floats",
+   "interrupts",
+   "nRF registers",
+   "µs clock"
+  ],
+  "libraries": [
+   "Bosch BMx",
+   "NeoPixel sendBuffer"
+  ],
+  "includes": [
+   "bmp280.h",
+   "dht11.h",
+   "math.h",
+   "pxt.h",
+   "stdint.h",
+   "temperature.h"
+  ],
+  "forks_merged": 1
+ },
+ {
+  "repo": "calliope-mini/pxt-calliope-modem",
+  "approved": false,
+  "name": "pxt-calliope-modem",
+  "description": "Modem AT Functions",
+  "category": "Other",
+  "tier": 2,
+  "tier_name": "needs MakeCode helpers",
+  "code_lines": 11,
+  "native_files": [
+   "ext_serial.cpp"
+  ],
+  "features": [
+   "String",
+   "serial"
+  ],
+  "libraries": [],
+  "includes": [
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "kitronikltd/pxt-kitronik-zip-tile",
+  "approved": true,
+  "name": "pxt-kitronik-zip-tile",
+  "description": "Blocks for driving the Kitronik ZIP Tile",
+  "category": "Other",
+  "tier": 2,
+  "tier_name": "needs MakeCode helpers",
+  "code_lines": 43,
+  "native_files": [
+   "zip_tile.cpp"
+  ],
+  "features": [
+   "Buffer",
+   "V1/V2 split"
+  ],
+  "libraries": [],
+  "includes": [
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "kx47g/makecode_kx47g",
+  "approved": false,
+  "name": "MakeCodePins",
+  "description": "",
+  "category": "Other",
+  "tier": 2,
+  "tier_name": "needs MakeCode helpers",
+  "code_lines": 260,
+  "native_files": [
+   "MakeCodePins.cpp"
+  ],
+  "features": [
+   "Buffer",
+   "I2C",
+   "V1/V2 split",
+   "audio pipeline",
+   "callbacks",
+   "heap",
+   "pin events",
+   "µs clock"
+  ],
+  "libraries": [],
+  "includes": [
+   "Pin.h",
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "pimoroni/pxt-scrollbit",
+  "approved": true,
+  "name": "scrollbit",
+  "description": "Pimoroni Scroll:Bit",
+  "category": "Other",
+  "tier": 2,
+  "tier_name": "needs MakeCode helpers",
+  "code_lines": 64,
+  "native_files": [
+   "font.cpp",
+   "gamma.cpp"
+  ],
+  "features": [
+   "Buffer",
+   "V1/V2 split"
+  ],
+  "libraries": [],
+  "includes": [
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "TrungKuro/MakerEDU",
+  "approved": false,
+  "name": "MakerEDU",
+  "description": "",
+  "category": "Other",
+  "tier": 2,
+  "tier_name": "needs MakeCode helpers",
+  "code_lines": 118,
+  "native_files": [
+   "pxt-ds18b20.cpp",
+   "pxt-ds3231.cpp"
+  ],
+  "features": [
+   "String",
+   "busy-wait µs",
+   "floats",
+   "µs clock"
+  ],
+  "libraries": [
+   "DS18B20 1-Wire"
+  ],
+  "includes": [
+   "pxt.h"
+  ],
+  "forks_merged": 1
+ },
+ {
+  "repo": "tuxie-tech/pxt-edge-serial",
+  "approved": false,
+  "name": "edge-serial",
+  "description": "",
+  "category": "Other",
+  "tier": 2,
+  "tier_name": "needs MakeCode helpers",
+  "code_lines": 123,
+  "native_files": [
+   "edge_serial.cpp"
+  ],
+  "features": [
+   "Buffer",
+   "String",
+   "V1/V2 split",
+   "callbacks",
+   "heap",
+   "nRF registers",
+   "pin events",
+   "serial"
+  ],
+  "libraries": [],
+  "includes": [
+   "NRF52Serial.h",
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "vengit/pxt-sbrick",
+  "approved": true,
+  "name": "sbrick",
+  "description": "",
+  "category": "Other",
+  "tier": 2,
+  "tier_name": "needs MakeCode helpers",
+  "code_lines": 102,
+  "native_files": [
+   "extension.cpp"
+  ],
+  "features": [
+   "callbacks",
+   "motion sensors"
+  ],
+  "libraries": [],
+  "includes": [
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "xinabox/pxt-RL0x",
+  "approved": false,
+  "name": "pxt-RL0x",
+  "description": "",
+  "category": "Other",
+  "tier": 2,
+  "tier_name": "needs MakeCode helpers",
+  "code_lines": 595,
+  "native_files": [
+   "SC18IS602.cpp",
+   "SC18IS602.h",
+   "parallel.cpp",
+   "parallel.h",
+   "xRL0x.cpp",
+   "xRL0x.h"
+  ],
+  "features": [
+   "I2C",
+   "String",
+   "V1/V2 split",
+   "floats",
+   "heap"
+  ],
+  "libraries": [],
+  "includes": [
+   "I2C.h",
+   "Pin.h",
+   "SC18IS602.h",
+   "inttypes.h",
+   "parallel.h",
+   "pxt.h",
+   "xRL0x.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "xinabox/pxt-SG35",
+  "approved": false,
+  "name": "SG35",
+  "description": "",
+  "category": "Other",
+  "tier": 2,
+  "tier_name": "needs MakeCode helpers",
+  "code_lines": 407,
+  "native_files": [
+   "ix03.cpp",
+   "ix03.h",
+   "parallel.cpp",
+   "parallel.h",
+   "sg35.cpp",
+   "sg35.h"
+  ],
+  "features": [
+   "I2C",
+   "V1/V2 split",
+   "callbacks",
+   "heap"
+  ],
+  "libraries": [],
+  "includes": [
+   "Arduino.h",
+   "I2C.h",
+   "Pin.h",
+   "Wire.h",
+   "avr/dtostrf.h",
+   "inttypes.h",
+   "ix03.h",
+   "parallel.h",
+   "pxt.h",
+   "sg35.h",
+   "stdlib_noniso.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "dfrobot/pxt-dfrobot-naturalscience",
+  "approved": true,
+  "name": "NaturalScience",
+  "description": "",
+  "category": "Robots/motors",
+  "tier": 2,
+  "tier_name": "needs MakeCode helpers",
+  "code_lines": 334,
+  "native_files": [
+   "ds18b20.cpp"
+  ],
+  "features": [
+   "String",
+   "V1/V2 split",
+   "busy-wait µs",
+   "callbacks",
+   "floats",
+   "interrupts",
+   "nRF registers",
+   "printf",
+   "serial"
+  ],
+  "libraries": [
+   "DS18B20 1-Wire"
+  ],
+  "includes": [
+   "MicroBitSystemTimer.h",
+   "app_error.h",
+   "cstdint",
+   "math.h",
+   "nrf.h",
+   "pxt.h"
+  ],
+  "forks_merged": 1
+ },
+ {
+  "repo": "DFRobot/pxt-joystick",
+  "approved": false,
+  "name": "joystick",
+  "description": "This library is DFRobot joystick provides the game handle control function.",
+  "category": "Robots/motors",
+  "tier": 2,
+  "tier_name": "needs MakeCode helpers",
+  "code_lines": 18,
+  "native_files": [
+   "joystick.cpp"
+  ],
+  "features": [
+   "callbacks",
+   "heap"
+  ],
+  "libraries": [],
+  "includes": [
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "kittenbot/pxt-sugar",
+  "approved": true,
+  "name": "sugar",
+  "description": "Extension for Kittenbot Sugar",
+  "category": "Robots/motors",
+  "tier": 2,
+  "tier_name": "needs MakeCode helpers",
+  "code_lines": 337,
+  "native_files": [
+   "dstempSugar.cpp"
+  ],
+  "features": [
+   "String",
+   "V1/V2 split",
+   "busy-wait µs",
+   "callbacks",
+   "floats",
+   "interrupts",
+   "nRF registers",
+   "printf",
+   "serial"
+  ],
+  "libraries": [
+   "DS18B20 1-Wire"
+  ],
+  "includes": [
+   "MicroBitSystemTimer.h",
+   "app_error.h",
+   "cstdint",
+   "math.h",
+   "nrf.h",
+   "pxt.h"
+  ],
+  "forks_merged": 1
+ },
+ {
+  "repo": "kittenbothk/pxt-SensorPlus",
+  "approved": false,
+  "name": "Sensor Plus",
+  "description": "KittenbotHK ModulesPlus",
+  "category": "Robots/motors",
+  "tier": 2,
+  "tier_name": "needs MakeCode helpers",
+  "code_lines": 450,
+  "native_files": [
+   "ds18b20.cpp",
+   "dstemp.cpp"
+  ],
+  "features": [
+   "String",
+   "V1/V2 split",
+   "busy-wait µs",
+   "callbacks",
+   "floats",
+   "interrupts",
+   "nRF registers",
+   "printf",
+   "serial",
+   "µs clock"
+  ],
+  "libraries": [
+   "DS18B20 1-Wire"
+  ],
+  "includes": [
+   "MicroBitSystemTimer.h",
+   "app_error.h",
+   "cstdint",
+   "math.h",
+   "nrf.h",
+   "pxt.h"
+  ],
+  "forks_merged": 1
+ },
+ {
+  "repo": "RoboticsBrno/pxt-rbcx",
+  "approved": false,
+  "name": "pxt-rbcx",
+  "description": "",
+  "category": "Robots/motors",
+  "tier": 2,
+  "tier_name": "needs MakeCode helpers",
+  "code_lines": 47,
+  "native_files": [
+   "main.cpp"
+  ],
+  "features": [
+   "5x5 display",
+   "V1/V2 split",
+   "callbacks",
+   "serial"
+  ],
+  "libraries": [],
+  "includes": [
+   "CodalFiber.h",
+   "Serial.h",
+   "comm/src/coproc_codec.h",
+   "comm/src/coproc_link_parser.h",
+   "comm/src/rbcx.pb.h",
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "tinkertanker/pxt-tinkercademy-microbot",
+  "approved": true,
+  "name": "car",
+  "description": "Tinkercademy package for controlling our car",
+  "category": "Robots/motors",
+  "tier": 2,
+  "tier_name": "needs MakeCode helpers",
+  "code_lines": 177,
+  "native_files": [
+   "car.cpp"
+  ],
+  "features": [
+   "callbacks",
+   "floats",
+   "heap",
+   "mbed-style API"
+  ],
+  "libraries": [],
+  "includes": [
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "bsiever/microbit-dstemp",
+  "approved": true,
+  "name": "microbit-dstemp",
+  "description": "Dallas/Maxim DS18B20 Temperature Probe",
+  "category": "Sensors",
+  "tier": 2,
+  "tier_name": "needs MakeCode helpers",
+  "code_lines": 337,
+  "native_files": [
+   "dstemp.cpp"
+  ],
+  "features": [
+   "String",
+   "V1/V2 split",
+   "busy-wait µs",
+   "callbacks",
+   "floats",
+   "interrupts",
+   "nRF registers",
+   "printf",
+   "serial"
+  ],
+  "libraries": [
+   "DS18B20 1-Wire"
+  ],
+  "includes": [
+   "MicroBitSystemTimer.h",
+   "app_error.h",
+   "cstdint",
+   "math.h",
+   "nrf.h",
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "bsiever/microbit-dstemp-2wire",
+  "approved": true,
+  "name": "microbit-dstemp-2wire",
+  "description": "Dallas/Maxim DS18B20 Temperature Probe; 2-Wire (Parasitic Power)",
+  "category": "Sensors",
+  "tier": 2,
+  "tier_name": "needs MakeCode helpers",
+  "code_lines": 334,
+  "native_files": [
+   "dstemp.cpp"
+  ],
+  "features": [
+   "String",
+   "V1/V2 split",
+   "busy-wait µs",
+   "callbacks",
+   "floats",
+   "interrupts",
+   "nRF registers",
+   "printf",
+   "serial"
+  ],
+  "libraries": [
+   "DS18B20 1-Wire"
+  ],
+  "includes": [
+   "MicroBitSystemTimer.h",
+   "app_error.h",
+   "cstdint",
+   "math.h",
+   "nrf.h",
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "bsiever/pxt-sen55",
+  "approved": true,
+  "name": "pxt-sen55",
+  "description": "Support for Sensirion SEN55 Air Quality Sensor",
+  "category": "Sensors",
+  "tier": 2,
+  "tier_name": "needs MakeCode helpers",
+  "code_lines": 272,
+  "native_files": [
+   "sen55.cpp"
+  ],
+  "features": [
+   "I2C",
+   "String",
+   "V1/V2 split",
+   "callbacks",
+   "floats"
+  ],
+  "libraries": [],
+  "includes": [
+   "MicroBit.h",
+   "MicroBitI2C.h",
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "bsiever/pxt-sen66",
+  "approved": true,
+  "name": "pxt-sen66",
+  "description": "Support for Sensirion SEN66 Air Quality Sensor (PM, VOC, NOx, RH/T, CO2)",
+  "category": "Sensors",
+  "tier": 2,
+  "tier_name": "needs MakeCode helpers",
+  "code_lines": 278,
+  "native_files": [
+   "sen66.cpp"
+  ],
+  "features": [
+   "I2C",
+   "String",
+   "V1/V2 split",
+   "callbacks",
+   "floats"
+  ],
+  "libraries": [],
+  "includes": [
+   "MicroBit.h",
+   "MicroBitI2C.h",
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "kwleung-cityu/drone-imu",
+  "approved": false,
+  "name": "drone-imu-v3-min",
+  "description": "Drone IMU V3 C++ burst-read timing test for DSO validation",
+  "category": "Sensors",
+  "tier": 2,
+  "tier_name": "needs MakeCode helpers",
+  "code_lines": 386,
+  "native_files": [
+   "droneIMU.cpp",
+   "imu.cpp",
+   "imu.h",
+   "ringBuffer.cpp",
+   "ringBuffer.h"
+  ],
+  "features": [
+   "Buffer",
+   "I2C",
+   "V1/V2 split",
+   "busy-wait µs",
+   "callbacks",
+   "floats",
+   "interrupts",
+   "pin events",
+   "printf",
+   "serial"
+  ],
+  "libraries": [],
+  "includes": [
+   "imu.h",
+   "nrf_gpio.h",
+   "pxt.h",
+   "ringBuffer.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "seeed-studio/pxt-grove",
+  "approved": true,
+  "name": "Grove",
+  "description": "A Microsoft MakeCode package for Seeed Studio Grove module",
+  "category": "Sensors",
+  "tier": 2,
+  "tier_name": "needs MakeCode helpers",
+  "code_lines": 284,
+  "native_files": [
+   "sensors/DHT11.cpp"
+  ],
+  "features": [
+   "Buffer",
+   "V1/V2 split",
+   "interrupts",
+   "mbed-style API",
+   "µs clock"
+  ],
+  "libraries": [],
+  "includes": [
+   "MicroBit.h",
+   "MicroBitConfig.h",
+   "mbed.h",
+   "nrf.h",
+   "nrf_soc.h",
+   "nrf_systick.h",
+   "pxt.h"
+  ],
+  "forks_merged": 2
+ },
+ {
+  "repo": "tim2anna/pxt-microblue",
+  "approved": false,
+  "name": "microblue",
+  "description": "micro:blue micro:bit--微蓝课堂配套扩展软件包，学习交流请关注公众号",
+  "category": "Sensors",
+  "tier": 2,
+  "tier_name": "needs MakeCode helpers",
+  "code_lines": 337,
+  "native_files": [
+   "blueSensor.cpp"
+  ],
+  "features": [
+   "String",
+   "V1/V2 split",
+   "busy-wait µs",
+   "callbacks",
+   "floats",
+   "interrupts",
+   "nRF registers",
+   "printf",
+   "serial"
+  ],
+  "libraries": [],
+  "includes": [
+   "MicroBitSystemTimer.h",
+   "app_error.h",
+   "cstdint",
+   "math.h",
+   "nrf.h",
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "chrispkraemer/ice-t",
+  "approved": false,
+  "name": "ice_t",
+  "description": "Checkpoint and Restore functionality for ice_t",
+  "category": "Utilities",
+  "tier": 2,
+  "tier_name": "needs MakeCode helpers",
+  "code_lines": 268,
+  "native_files": [
+   "ice_t.cpp"
+  ],
+  "features": [
+   "C++ std",
+   "String",
+   "V1/V2 split",
+   "assembly",
+   "flash/log",
+   "heap",
+   "printf",
+   "serial"
+  ],
+  "libraries": [],
+  "includes": [
+   "pxt.h",
+   "string"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "labplus-cn/pxt-blueBitKit",
+  "approved": false,
+  "name": "blueBitKit",
+  "description": "",
+  "category": "Utilities",
+  "tier": 2,
+  "tier_name": "needs MakeCode helpers",
+  "code_lines": 302,
+  "native_files": [
+   "blueBitKit.cpp"
+  ],
+  "features": [
+   "I2C",
+   "String",
+   "floats",
+   "serial"
+  ],
+  "libraries": [],
+  "includes": [
+   "math.h",
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "BikesFox/obloq-iot-beebotte",
+  "approved": false,
+  "name": "Obloq",
+  "description": "DFRobot Obloq @THYCoding </>",
+  "category": "Wi-Fi/IoT",
+  "tier": 2,
+  "tier_name": "needs MakeCode helpers",
+  "code_lines": 27,
+  "native_files": [
+   "Obloq.cpp"
+  ],
+  "features": [
+   "String",
+   "callbacks",
+   "pin events",
+   "serial"
+  ],
+  "libraries": [],
+  "includes": [
+   "pxt.h"
+  ],
+  "forks_merged": 2
+ },
+ {
+  "repo": "dfrobot/pxt-dfrobot_bosonkit",
+  "approved": true,
+  "name": "bosonKit",
+  "description": "DFRobot Boson Kit is a set of coding-free electronic building blocks for young inventors, STEM educators and tinkerers.",
+  "category": "Wi-Fi/IoT",
+  "tier": 2,
+  "tier_name": "needs MakeCode helpers",
+  "code_lines": 27,
+  "native_files": [
+   "obloq.cpp"
+  ],
+  "features": [
+   "String",
+   "callbacks",
+   "pin events",
+   "serial"
+  ],
+  "libraries": [],
+  "includes": [
+   "pxt.h"
+  ],
+  "forks_merged": 1
+ },
+ {
+  "repo": "ElectronicCats/pxt-lora",
+  "approved": false,
+  "name": "lora",
+  "description": "Library for Lora",
+  "category": "Wi-Fi/IoT",
+  "tier": 2,
+  "tier_name": "needs MakeCode helpers",
+  "code_lines": 372,
+  "native_files": [
+   "lora.cpp"
+  ],
+  "features": [
+   "C++ std",
+   "String",
+   "floats"
+  ],
+  "libraries": [],
+  "includes": [
+   "SPI.h",
+   "pxt.h",
+   "stdlib.h",
+   "string"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "emakefun/pxt-mqtt",
+  "approved": false,
+  "name": "EMmqtt",
+  "description": "Emakefun company Self-developed mqtt module base on esp8266",
+  "category": "Wi-Fi/IoT",
+  "tier": 2,
+  "tier_name": "needs MakeCode helpers",
+  "code_lines": 23,
+  "native_files": [
+   "MQTT.cpp"
+  ],
+  "features": [
+   "String",
+   "callbacks",
+   "pin events",
+   "serial"
+  ],
+  "libraries": [],
+  "includes": [
+   "pxt.h"
+  ],
+  "forks_merged": 1
+ },
+ {
+  "repo": "adamish/pxt-billy",
+  "approved": false,
+  "name": "Billy",
+  "description": "A text to speech extension for Micro:bit using Makecode (Micro:bit V2 only)",
+  "category": "Audio/speech",
+  "tier": 3,
+  "tier_name": "probably too big",
+  "code_lines": 2528,
+  "native_files": [
+   "billy.cpp",
+   "billy.h",
+   "sam/ReciterTabs.h",
+   "sam/RenderTabs.h",
+   "sam/SamTabs.h",
+   "sam/debug.cpp",
+   "sam/debug.h",
+   "sam/reciter.cpp",
+   "sam/reciter.h",
+   "sam/render.cpp",
+   "sam/render.h",
+   "sam/sam.cpp",
+   "sam/sam.h",
+   "shim.cpp"
+  ],
+  "features": [
+   "5x5 display",
+   "C++ std",
+   "String",
+   "audio pipeline",
+   "heap",
+   "printf"
+  ],
+  "libraries": [],
+  "includes": [
+   "MemorySource.h",
+   "MicroBit.h",
+   "MicroBitConfig.h",
+   "ReciterTabs.h",
+   "RenderTabs.h",
+   "SamTabs.h",
+   "billy.h",
+   "debug.h",
+   "pxt.h",
+   "reciter.h",
+   "render.h",
+   "sam.h",
+   "sam/reciter.h",
+   "sam/render.h",
+   "sam/sam.h",
+   "stdio.h",
+   "stdlib.h",
+   "string",
+   "string.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "bsiever/pxt-freq",
+  "approved": false,
+  "name": "pxt-freq",
+  "description": "Frequency Detection Library",
+  "category": "Bluetooth",
+  "tier": 3,
+  "tier_name": "probably too big",
+  "code_lines": 8081,
+  "native_files": [
+   "cmsis-dsp/arm_bitreversal2.c",
+   "cmsis-dsp/arm_cfft_q15.c",
+   "cmsis-dsp/arm_cfft_radix4_q15.c",
+   "cmsis-dsp/arm_common_tables.h",
+   "cmsis-dsp/arm_common_tables_q15.c",
+   "cmsis-dsp/arm_compiler_specific.h",
+   "cmsis-dsp/arm_const_structs.h",
+   "cmsis-dsp/arm_const_structs_q15.c",
+   "cmsis-dsp/arm_math_memory.h",
+   "cmsis-dsp/arm_math_types.h",
+   "cmsis-dsp/arm_rfft_init_q15.c",
+   "cmsis-dsp/arm_rfft_q15.c",
+   "cmsis-dsp/arm_shift_q15.c",
+   "cmsis-dsp/cmsis_compiler.h",
+   "cmsis-dsp/dsp/basic_math_functions.h",
+   "cmsis-dsp/dsp/complex_math_functions.h",
+   "cmsis-dsp/dsp/fast_math_functions.h",
+   "cmsis-dsp/dsp/none.h",
+   "cmsis-dsp/dsp/transform_functions.h",
+   "cmsis-dsp/dsp/utils.h",
+   "freq.cpp"
+  ],
+  "features": [
+   "assembly",
+   "audio pipeline",
+   "callbacks",
+   "floats",
+   "heap"
+  ],
+  "libraries": [],
+  "includes": [
+   "CMSIS_NE10_fft.h",
+   "CMSIS_NE10_types.h",
+   "MicroBit.h",
+   "arm64_neon.h",
+   "arm_common_tables.h",
+   "arm_compiler_specific.h",
+   "arm_const_structs.h",
+   "arm_dsp_config.h",
+   "arm_helium_utils.h",
+   "arm_math_memory.h",
+   "arm_math_types.h",
+   "arm_mve.h",
+   "arm_neon.h",
+   "arm_neon_tables.h",
+   "arm_vec_fft.h",
+   "cfloat",
+   "climits",
+   "cmath",
+   "cmsis_compiler.h",
+   "cstdint",
+   "cstring",
+   "dsp/basic_math_functions.h",
+   "dsp/complex_math_functions.h",
+   "dsp/fast_math_functions.h",
+   "dsp/none.h",
+   "dsp/transform_functions.h",
+   "dsp/utils.h",
+   "float.h",
+   "limits.h",
+   "math.h",
+   "none.h",
+   "pxt.h",
+   "stdint.h",
+   "string.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "Arya11111/pxt-NaturalScience",
+  "approved": false,
+  "name": "NaturalScience",
+  "description": "",
+  "category": "Displays",
+  "tier": 3,
+  "tier_name": "probably too big",
+  "code_lines": 1286,
+  "native_files": [
+   "Adafruit_GFX.cpp",
+   "Adafruit_GFX.h",
+   "Adafruit_GFX_Config.h",
+   "Adafruit_SSD1306.cpp",
+   "Adafruit_SSD1306.h",
+   "SSD1306_OLED.cpp",
+   "ds18b20.cpp",
+   "glcdfont.h"
+  ],
+  "features": [
+   "C++ std",
+   "I2C",
+   "String",
+   "busy-wait µs",
+   "heap",
+   "interrupts",
+   "mbed-style API",
+   "printf",
+   "serial"
+  ],
+  "libraries": [
+   "Adafruit GFX",
+   "Adafruit SSD1306",
+   "DS18B20 1-Wire"
+  ],
+  "includes": [
+   "Adafruit_GFX.h",
+   "Adafruit_GFX_Config.h",
+   "Adafruit_SSD1306.h",
+   "MicroBit.h",
+   "TimedInterruptIn.h",
+   "algorithm",
+   "cmath",
+   "cstdio",
+   "cstdlib",
+   "cstring",
+   "glcdfont.h",
+   "mbed.h",
+   "pxt.h",
+   "vector"
+  ],
+  "forks_merged": 3
+ },
+ {
+  "repo": "BCoMak3r/pxt-calliope-oled-ssd1306",
+  "approved": false,
+  "name": "pxt-calliope-oled-ssd1306",
+  "description": "Handles OLED using controller chip SSD1306 for calliope mini (micro:bit) boards in MakeCode (PXT); versionId 20190102-2120",
+  "category": "Displays",
+  "tier": 3,
+  "tier_name": "probably too big",
+  "code_lines": 1184,
+  "native_files": [
+   "Adafruit_GFX.cpp",
+   "Adafruit_GFX.h",
+   "Adafruit_GFX_Config.h",
+   "Adafruit_SSD1306.cpp",
+   "Adafruit_SSD1306.h",
+   "Image_Bitmaps.h",
+   "glcdfont.h",
+   "oled_ssd1306.cpp"
+  ],
+  "features": [
+   "C++ std",
+   "I2C",
+   "floats",
+   "heap",
+   "mbed-style API",
+   "printf",
+   "serial"
+  ],
+  "libraries": [
+   "Adafruit GFX",
+   "Adafruit SSD1306"
+  ],
+  "includes": [
+   "Adafruit_GFX.h",
+   "Adafruit_GFX_Config.h",
+   "Adafruit_SSD1306.h",
+   "Image_Bitmaps.h",
+   "MicroBit.h",
+   "algorithm",
+   "cmath",
+   "glcdfont.h",
+   "mbed.h",
+   "pxt.h",
+   "string",
+   "vector"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "BikesFox/WSLCD1in8",
+  "approved": false,
+  "name": "LCD1in8",
+  "description": "waveshare electronics",
+  "category": "Displays",
+  "tier": 3,
+  "tier_name": "probably too big",
+  "code_lines": 1542,
+  "native_files": [
+   "LCD1in8.cpp",
+   "LCD_Driver.cpp",
+   "LCD_Driver.h",
+   "SPI_RAM.cpp",
+   "SPI_RAM.h"
+  ],
+  "features": [
+   "SPI",
+   "floats",
+   "mbed-style API"
+  ],
+  "libraries": [
+   "SPI RAM",
+   "Waveshare LCD driver"
+  ],
+  "includes": [
+   "LCD_Driver.h",
+   "MicroBitPin.h",
+   "SPI_RAM.h",
+   "mbed.h",
+   "pxt.h"
+  ],
+  "forks_merged": 1
+ },
+ {
+  "repo": "waveshare/WSLCD1in8-v0",
+  "approved": false,
+  "name": "LCD1in8",
+  "description": "waveshare electronics",
+  "category": "Displays",
+  "tier": 3,
+  "tier_name": "probably too big",
+  "code_lines": 1538,
+  "native_files": [
+   "LCD1in8.cpp",
+   "LCD_Driver.cpp",
+   "LCD_Driver.h",
+   "SPI_RAM.cpp",
+   "SPI_RAM.h"
+  ],
+  "features": [
+   "SPI",
+   "floats",
+   "mbed-style API"
+  ],
+  "libraries": [
+   "SPI RAM",
+   "Waveshare LCD driver"
+  ],
+  "includes": [
+   "LCD_Driver.h",
+   "MicroBitPin.h",
+   "SPI_RAM.h",
+   "mbed.h",
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "imq-open/pxt-icm42670p",
+  "approved": false,
+  "name": "pxt-icm42670p",
+  "description": "BBC Micro:bit MakeCode extension for TDK ICM-42670-P/ICM-42607-P motion sensors",
+  "category": "Robots/motors",
+  "tier": 3,
+  "tier_name": "probably too big",
+  "code_lines": 3439,
+  "native_files": [
+   "ErrorHelper.c",
+   "ErrorHelper.h",
+   "InvError.h",
+   "InvExport.h",
+   "MadgwickAHRS.c",
+   "MadgwickAHRS.h",
+   "Message.c",
+   "Message.h",
+   "RingBuffer.h",
+   "example_raw.cpp",
+   "example_raw.h",
+   "icm42670p.cpp",
+   "inv_imu_defs.h",
+   "inv_imu_driver.c",
+   "inv_imu_driver.h",
+   "inv_imu_extfunc.h",
+   "inv_imu_regmap_rev_a.h",
+   "inv_imu_transport.c",
+   "inv_imu_transport.h",
+   "inv_imu_version.h",
+   "main.c",
+   "system_interface.cpp",
+   "system_interface.h"
+  ],
+  "features": [
+   "Buffer",
+   "I2C",
+   "V1/V2 split",
+   "busy-wait µs",
+   "callbacks",
+   "floats",
+   "mbed-style API",
+   "pin events",
+   "printf",
+   "serial",
+   "µs clock"
+  ],
+  "libraries": [],
+  "includes": [
+   "ErrorHelper.h",
+   "InvError.h",
+   "InvExport.h",
+   "MadgwickAHRS.h",
+   "Message.h",
+   "RingBuffer.h",
+   "example_raw.h",
+   "inv_imu_defs.h",
+   "inv_imu_driver.h",
+   "inv_imu_extfunc.h",
+   "inv_imu_regmap_rev_a.h",
+   "inv_imu_regmap_rev_b.h",
+   "inv_imu_transport.h",
+   "inv_imu_version.h",
+   "math.h",
+   "pxt.h",
+   "stdarg.h",
+   "stdint.h",
+   "stdio.h",
+   "stdlib.h",
+   "string.h",
+   "system_interface.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "tinkertanker/pxt-microsd-microbit",
+  "approved": false,
+  "name": "sdcard",
+  "description": "Tinkercademy package for SD card support",
+  "category": "Robots/motors",
+  "tier": 3,
+  "tier_name": "probably too big",
+  "code_lines": 1147,
+  "native_files": [
+   "FATDirHandle.cpp",
+   "FATDirHandle.h",
+   "FATFileHandle.cpp",
+   "FATFileHandle.h",
+   "FATFileSystem.cpp",
+   "FATFileSystem.h",
+   "SDFileSystem.cpp",
+   "SDFileSystem.h",
+   "ccsbcs.cpp",
+   "diskio.cpp",
+   "diskio.h",
+   "ff.cpp",
+   "ff.h",
+   "ffconf.h",
+   "integer.h",
+   "sdcard.cpp"
+  ],
+  "features": [
+   "String",
+   "heap",
+   "mbed-style API",
+   "printf"
+  ],
+  "libraries": [],
+  "includes": [
+   "DirHandle.h",
+   "FATDirHandle.h",
+   "FATFileHandle.h",
+   "FATFileSystem.h",
+   "FileHandle.h",
+   "FileSystemLike.h",
+   "SDFileSystem.h",
+   "diskio.h",
+   "ff.h",
+   "ffconf.h",
+   "integer.h",
+   "mbed.h",
+   "mbed_debug.h",
+   "pxt.h",
+   "stdarg.h",
+   "stdint.h",
+   "string.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "telekom/pxt-ki-in-schulen",
+  "approved": false,
+  "name": "pxt-neural-network-json",
+  "description": "This extensions add blocks for neurol network computations.",
+  "category": "Sensors",
+  "tier": 3,
+  "tier_name": "probably too big",
+  "code_lines": 1793,
+  "native_files": [
+   "common/logUtils.cpp",
+   "common/logUtils.h",
+   "json/DebugJsonParser.cpp",
+   "json/DebugJsonParser.h",
+   "json/JsonParserIF.h",
+   "json/NNJsonParser.cpp",
+   "json/NNJsonParser.h",
+   "json/Parser.cpp",
+   "json/Parser.h",
+   "json/Token.cpp",
+   "json/Token.h",
+   "json/VectJsonParser.cpp",
+   "json/VectJsonParser.h",
+   "neuralnets/Mat.cpp",
+   "neuralnets/Mat.h",
+   "neuralnets/NN.cpp",
+   "neuralnets/NN.h",
+   "neuralnets/NNLayer.cpp",
+   "neuralnets/NNLayer.h",
+   "neuralnets/NNUtils.cpp",
+   "neuralnets/NNUtils.h",
+   "neuralnets/Vect.cpp",
+   "neuralnets/Vect.h",
+   "nntest.cpp",
+   "platform/Utils.cpp",
+   "platform/Utils.h"
+  ],
+  "features": [
+   "5x5 display",
+   "String",
+   "floats",
+   "heap",
+   "printf",
+   "serial"
+  ],
+  "libraries": [
+   "neural network"
+  ],
+  "includes": [
+   "../neuralnets/Mat.h",
+   "../neuralnets/NN.h",
+   "../neuralnets/NNLayer.h",
+   "../neuralnets/Vect.h",
+   "../platform/Utils.h",
+   "DebugJsonParser.h",
+   "JsonParserIF.h",
+   "Mat.h",
+   "MicroBit.h",
+   "NN.h",
+   "NNJsonParser.h",
+   "NNLayer.h",
+   "NNUtils.h",
+   "Parser.h",
+   "Token.h",
+   "Utils.h",
+   "Vect.h",
+   "VectJsonParser.h",
+   "common/logUtils.h",
+   "cstdint",
+   "float.h",
+   "iostream",
+   "json/NNJsonParser.h",
+   "json/Parser.h",
+   "math.h",
+   "neuralnets/NN.h",
+   "neuralnets/NNLayer.h",
+   "neuralnets/Vect.h",
+   "platform/Utils.h",
+   "pxt.h",
+   "stdarg.h",
+   "stddef.h",
+   "stdint.h",
+   "stdio.h",
+   "stdlib.h",
+   "string.h",
+   "time.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "AITosee/pxt-sengo1",
+  "approved": false,
+  "name": "Sengo1VisionSensor",
+  "description": "Sengo1 Vision Sensor",
+  "category": "Vision/AI",
+  "tier": 3,
+  "tier_name": "probably too big",
+  "code_lines": 1459,
+  "native_files": [
+   "Sengo1.cpp",
+   "Sengo1.h",
+   "lib/SentryFactory.cpp",
+   "lib/SentryFactory.h",
+   "lib/debug/debug_tool.h",
+   "lib/sentry_i2c.cpp",
+   "lib/sentry_i2c.h",
+   "lib/sentry_stream_base.h",
+   "lib/sentry_type.h",
+   "lib/sentry_uart.cpp",
+   "lib/sentry_uart.h"
+  ],
+  "features": [
+   "Buffer",
+   "I2C",
+   "String",
+   "V1/V2 split",
+   "heap",
+   "printf",
+   "serial"
+  ],
+  "libraries": [
+   "AITosee Sengo SDK",
+   "AITosee Sentry SDK"
+  ],
+  "includes": [
+   "Sengo1.h",
+   "SentryFactory.h",
+   "debug/debug_tool.h",
+   "lib/SentryFactory.h",
+   "pxt.h",
+   "sentry_i2c.h",
+   "sentry_stream_base.h",
+   "sentry_type.h",
+   "sentry_uart.h",
+   "stddef.h",
+   "stdint.h",
+   "stdio.h",
+   "stdlib.h",
+   "string.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "AITosee/pxt-sengo2",
+  "approved": false,
+  "name": "Sengo2VisionSensor",
+  "description": "",
+  "category": "Vision/AI",
+  "tier": 3,
+  "tier_name": "probably too big",
+  "code_lines": 1491,
+  "native_files": [
+   "Sengo2.cpp",
+   "Sengo2.h",
+   "lib/SentryFactory.cpp",
+   "lib/SentryFactory.h",
+   "lib/debug/debug_tool.h",
+   "lib/sentry_i2c.cpp",
+   "lib/sentry_i2c.h",
+   "lib/sentry_stream_base.h",
+   "lib/sentry_type.h",
+   "lib/sentry_uart.cpp",
+   "lib/sentry_uart.h"
+  ],
+  "features": [
+   "Buffer",
+   "I2C",
+   "String",
+   "V1/V2 split",
+   "heap",
+   "printf",
+   "serial"
+  ],
+  "libraries": [
+   "AITosee Sengo SDK",
+   "AITosee Sentry SDK"
+  ],
+  "includes": [
+   "Sengo2.h",
+   "SentryFactory.h",
+   "debug/debug_tool.h",
+   "lib/SentryFactory.h",
+   "pxt.h",
+   "sentry_i2c.h",
+   "sentry_stream_base.h",
+   "sentry_type.h",
+   "sentry_uart.h",
+   "stddef.h",
+   "stdint.h",
+   "stdio.h",
+   "stdlib.h",
+   "string.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "AITosee/pxt-sentry2",
+  "approved": false,
+  "name": "Sentry2VisionSensor",
+  "description": "Sensor designed for the AI education.",
+  "category": "Vision/AI",
+  "tier": 3,
+  "tier_name": "probably too big",
+  "code_lines": 1504,
+  "native_files": [
+   "Sentry2.cpp",
+   "Sentry2.h",
+   "lib/SentryFactory.cpp",
+   "lib/SentryFactory.h",
+   "lib/debug/debug_tool.h",
+   "lib/sentry_i2c.cpp",
+   "lib/sentry_i2c.h",
+   "lib/sentry_stream_base.h",
+   "lib/sentry_type.h",
+   "lib/sentry_uart.cpp",
+   "lib/sentry_uart.h"
+  ],
+  "features": [
+   "Buffer",
+   "I2C",
+   "String",
+   "V1/V2 split",
+   "heap",
+   "printf",
+   "serial"
+  ],
+  "libraries": [
+   "AITosee Sentry SDK"
+  ],
+  "includes": [
+   "Sentry2.h",
+   "SentryFactory.h",
+   "debug/debug_tool.h",
+   "lib/SentryFactory.h",
+   "pxt.h",
+   "sentry_i2c.h",
+   "sentry_stream_base.h",
+   "sentry_type.h",
+   "sentry_uart.h",
+   "stddef.h",
+   "stdint.h",
+   "stdio.h",
+   "stdlib.h",
+   "string.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "alsrobot-microbit-makecode-packages/cruisebit",
+  "approved": true,
+  "name": "CruiseBit",
+  "description": "Cruise Education Robot is developed and maintained by Harbin Aosong Robot Technology Co., Ltd (ALSRobot). 克鲁斯教育机器人由哈尔滨奥松机器人科技股份有限公司开发、维护",
+  "category": "Vision/AI",
+  "tier": 3,
+  "tier_name": "probably too big",
+  "code_lines": 1300,
+  "native_files": [
+   "MuVisionSensor.cpp",
+   "MuVisionSensor.h",
+   "extension.cpp",
+   "mu_vision_sensor_i2c_hw_interface.cpp",
+   "mu_vision_sensor_i2c_hw_interface.h",
+   "mu_vision_sensor_i2c_interface.cpp",
+   "mu_vision_sensor_i2c_interface.h",
+   "mu_vision_sensor_interface.h",
+   "mu_vision_sensor_protocol.c",
+   "mu_vision_sensor_protocol.h",
+   "mu_vision_sensor_type.h",
+   "mu_vision_sensor_uart_hw_interface.cpp",
+   "mu_vision_sensor_uart_hw_interface.h",
+   "mu_vision_sensor_uart_interface.cpp",
+   "mu_vision_sensor_uart_interface.h"
+  ],
+  "features": [
+   "I2C",
+   "heap",
+   "serial"
+  ],
+  "libraries": [
+   "Morpx MU Vision SDK"
+  ],
+  "includes": [
+   "MicroBit.h",
+   "MuVisionSensor.h",
+   "mu_vision_sensor_i2c_hw_interface.h",
+   "mu_vision_sensor_i2c_interface.h",
+   "mu_vision_sensor_interface.h",
+   "mu_vision_sensor_protocol.h",
+   "mu_vision_sensor_type.h",
+   "mu_vision_sensor_uart_hw_interface.h",
+   "mu_vision_sensor_uart_interface.h",
+   "pxt.h",
+   "stdint.h",
+   "stdlib.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "mu-opensource/pxt-muvision",
+  "approved": true,
+  "name": "muvision",
+  "description": "MU Vision Sensor designed for the AI education.",
+  "category": "Vision/AI",
+  "tier": 3,
+  "tier_name": "probably too big",
+  "code_lines": 2097,
+  "native_files": [
+   "MuVisionSensor3/DebugTool/morpx_debug_tool.h",
+   "MuVisionSensor3/MorpxProtocolAnalysis/SimpleList.h",
+   "MuVisionSensor3/MorpxProtocolAnalysis/morpx_protocol_analysis.cpp",
+   "MuVisionSensor3/MorpxProtocolAnalysis/morpx_protocol_analysis.h",
+   "MuVisionSensor3/MorpxProtocolAnalysis/morpx_protocol_types.h",
+   "MuVisionSensor3/MorpxProtocolAnalysis/mu_protocol_analysis.h",
+   "MuVisionSensor3/MuVisionSensor.cpp",
+   "MuVisionSensor3/MuVisionSensor.h",
+   "MuVisionSensor3/MuVisionSensor3_AT.cpp",
+   "MuVisionSensor3/MuVisionSensor3_AT.h",
+   "MuVisionSensor3/mu_uart_interface.cpp",
+   "MuVisionSensor3/mu_uart_interface.h",
+   "MuVisionSensor3/mu_vision_sensor_i2c_hw_interface.cpp",
+   "MuVisionSensor3/mu_vision_sensor_i2c_hw_interface.h",
+   "MuVisionSensor3/mu_vision_sensor_i2c_interface.cpp",
+   "MuVisionSensor3/mu_vision_sensor_i2c_interface.h",
+   "MuVisionSensor3/mu_vision_sensor_interface.h",
+   "MuVisionSensor3/mu_vision_sensor_type.h",
+   "MuVisionSensor3/mu_vision_sensor_uart_interface.cpp",
+   "MuVisionSensor3/mu_vision_sensor_uart_interface.h",
+   "muvision.cpp"
+  ],
+  "features": [
+   "I2C",
+   "String",
+   "V1/V2 split",
+   "heap",
+   "printf",
+   "serial"
+  ],
+  "libraries": [
+   "Morpx MU Vision SDK"
+  ],
+  "includes": [
+   "../DebugTool/morpx_debug_tool.h",
+   "DebugTool/morpx_debug_tool.h",
+   "MicroBit.h",
+   "MicroBitSerial.h",
+   "MorpxProtocolAnalysis/mu_protocol_analysis.h",
+   "MuVisionSensor.h",
+   "MuVisionSensor3/MuVisionSensor.h",
+   "MuVisionSensor3/MuVisionSensor3_AT.h",
+   "MuVisionSensor3_AT.h",
+   "SimpleList.h",
+   "SoftwareWire.h",
+   "morpx_protocol_analysis.h",
+   "morpx_protocol_types.h",
+   "mu_uart_interface.h",
+   "mu_vision_sensor_i2c_hw_interface.h",
+   "mu_vision_sensor_i2c_interface.h",
+   "mu_vision_sensor_interface.h",
+   "mu_vision_sensor_type.h",
+   "mu_vision_sensor_uart_interface.h",
+   "pxt.h",
+   "stdint.h",
+   "stdio.h",
+   "string.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "Wolfloiz/pxt-fuzzyMakers",
+  "approved": false,
+  "name": "Fuzzy Makers",
+  "description": "Uma extensão para o micro:bit dos kits Fuzzy Makers.",
+  "category": "Vision/AI",
+  "tier": 3,
+  "tier_name": "probably too big",
+  "code_lines": 1491,
+  "native_files": [
+   "Sengo2.cpp",
+   "Sengo2.h",
+   "lib/SentryFactory.cpp",
+   "lib/SentryFactory.h",
+   "lib/debug/debug_tool.h",
+   "lib/sentry_i2c.cpp",
+   "lib/sentry_i2c.h",
+   "lib/sentry_stream_base.h",
+   "lib/sentry_type.h",
+   "lib/sentry_uart.cpp",
+   "lib/sentry_uart.h"
+  ],
+  "features": [
+   "Buffer",
+   "I2C",
+   "String",
+   "V1/V2 split",
+   "heap",
+   "printf",
+   "serial"
+  ],
+  "libraries": [
+   "AITosee Sengo SDK",
+   "AITosee Sentry SDK"
+  ],
+  "includes": [
+   "Sengo2.h",
+   "SentryFactory.h",
+   "debug/debug_tool.h",
+   "lib/SentryFactory.h",
+   "pxt.h",
+   "sentry_i2c.h",
+   "sentry_stream_base.h",
+   "sentry_type.h",
+   "sentry_uart.h",
+   "stddef.h",
+   "stdint.h",
+   "stdio.h",
+   "stdlib.h",
+   "string.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "minodekit/pxt-minode",
+  "approved": true,
+  "name": "minode",
+  "description": "mi:node IoT Starter Kit - A micro:bit accessories Kit with 10 sensor modules for IoT node applications",
+  "category": "Wi-Fi/IoT",
+  "tier": 3,
+  "tier_name": "probably too big",
+  "code_lines": 1214,
+  "native_files": [
+   "libs/MiNode.h",
+   "libs/MiNodeComponent.cpp",
+   "libs/MiNodeComponent.h",
+   "libs/MiNodeConn.cpp",
+   "libs/MiNodeConn.h",
+   "libs/MiNodeDHT11.cpp",
+   "libs/MiNodeDHT11.h",
+   "libs/MiNodeFan.cpp",
+   "libs/MiNodeFan.h",
+   "libs/MiNodeIO.cpp",
+   "libs/MiNodeIO.h",
+   "libs/MiNodeLightSensor.cpp",
+   "libs/MiNodeLightSensor.h",
+   "libs/MiNodeMIC.cpp",
+   "libs/MiNodeMIC.h",
+   "libs/MiNodeModulePool.h",
+   "libs/MiNodePIR.cpp",
+   "libs/MiNodePIR.h",
+   "libs/MiNodeRGB.cpp",
+   "libs/MiNodeRGB.h",
+   "libs/MiNodeRotary.cpp",
+   "libs/MiNodeRotary.h",
+   "libs/MiNodeSwitch.cpp",
+   "libs/MiNodeSwitch.h",
+   "libs/minode.cpp"
+  ],
+  "features": [
+   "5x5 display",
+   "C++ std",
+   "callbacks",
+   "floats",
+   "heap",
+   "mbed-style API",
+   "pin events"
+  ],
+  "libraries": [],
+  "includes": [
+   "MiNode.h",
+   "MiNodeComponent.h",
+   "MiNodeConn.h",
+   "MiNodeDHT11.h",
+   "MiNodeFan.h",
+   "MiNodeIO.h",
+   "MiNodeLightSensor.h",
+   "MiNodeMIC.h",
+   "MiNodeModulePool.h",
+   "MiNodePIR.h",
+   "MiNodeRGB.h",
+   "MiNodeRotary.h",
+   "MiNodeSwitch.h",
+   "MicroBitComponent.h",
+   "MicroBitConfig.h",
+   "MicroBitDisplay.h",
+   "MicroBitEvent.h",
+   "MicroBitPin.h",
+   "MicroBitSystemTimer.h",
+   "mbed.h",
+   "pxt.h",
+   "vector"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "bsiever/pxt-microbit-powerUtils",
+  "approved": false,
+  "name": "microbit-pxt-powerUtils",
+  "description": "Power Source utilities for the micro:bit",
+  "category": "Audio/speech",
+  "tier": 4,
+  "tier_name": "conflicts with MicroPython",
+  "code_lines": 9,
+  "native_files": [
+   "powerUtils.cpp"
+  ],
+  "features": [
+   "power"
+  ],
+  "libraries": [],
+  "includes": [
+   "MicroBit.h",
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "JackDunnCodes/pxt-mesh",
+  "approved": false,
+  "name": "mbit-mesh",
+  "description": "Mesh",
+  "category": "Audio/speech",
+  "tier": 4,
+  "tier_name": "conflicts with MicroPython",
+  "code_lines": 449,
+  "native_files": [
+   "MeshRadio.cpp",
+   "MeshRadio.h",
+   "MeshRadio_NRF52.cpp",
+   "MeshRadio_NRF52.h",
+   "MeshRadio_NRF52_nrf1m.cpp",
+   "MeshRadio_NRF52_nrf1m.h",
+   "Utils.h",
+   "mesh.cpp"
+  ],
+  "features": [
+   "Buffer",
+   "V1/V2 split",
+   "callbacks",
+   "heap",
+   "interrupts",
+   "nRF registers",
+   "radio"
+  ],
+  "libraries": [],
+  "includes": [
+   "MeshRadio.h",
+   "MeshRadioAccess.h",
+   "MeshRadio_NRF52.h",
+   "MeshRadio_NRF52_nrf1m.h",
+   "MicroBit.h",
+   "Utils.h",
+   "cstddef",
+   "cstdint",
+   "cstdlib",
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "JohnVidler/pxt-rib-bit",
+  "approved": false,
+  "name": "pxt-rib-bit",
+  "description": "",
+  "category": "Audio/speech",
+  "tier": 4,
+  "tier_name": "conflicts with MicroPython",
+  "code_lines": 19,
+  "native_files": [
+   "hooks.cpp"
+  ],
+  "features": [
+   "V1/V2 split",
+   "power"
+  ],
+  "libraries": [],
+  "includes": [
+   "MicroBitPowerManager.h",
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "microbit-foundation/pxt-microbit-v2-power",
+  "approved": true,
+  "name": "power",
+  "description": "Power saving. micro:bit (V2) only.",
+  "category": "Audio/speech",
+  "tier": 4,
+  "tier_name": "conflicts with MicroPython",
+  "code_lines": 108,
+  "native_files": [
+   "power.cpp"
+  ],
+  "features": [
+   "V1/V2 split",
+   "callbacks",
+   "power"
+  ],
+  "libraries": [],
+  "includes": [
+   "MicroBitCompat.h",
+   "Timer.h",
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "NightGamingTTV/fnv1-pxt",
+  "approved": false,
+  "name": "FNV1-PXT",
+  "description": "",
+  "category": "Audio/speech",
+  "tier": 4,
+  "tier_name": "conflicts with MicroPython",
+  "code_lines": 31,
+  "native_files": [
+   "myhash.cpp"
+  ],
+  "features": [
+   "Buffer",
+   "String",
+   "V1/V2 split",
+   "power"
+  ],
+  "libraries": [],
+  "includes": [
+   "MicroBit.h",
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "yokobond/pxt-scratch-microbit-more",
+  "approved": false,
+  "name": "pxt-scratch-microbit-more",
+  "description": "",
+  "category": "Audio/speech",
+  "tier": 4,
+  "tier_name": "conflicts with MicroPython",
+  "code_lines": 629,
+  "native_files": [
+   "MbitMoreService.cpp",
+   "MbitMoreService.h",
+   "extension.cpp"
+  ],
+  "features": [
+   "5x5 display",
+   "Bluetooth",
+   "String",
+   "callbacks",
+   "floats",
+   "heap",
+   "motion sensors",
+   "nRF registers",
+   "pin events"
+  ],
+  "libraries": [],
+  "includes": [
+   "MbitMoreService.h",
+   "MicroBit.h",
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "bsiever/microbit-lowpower-utils",
+  "approved": false,
+  "name": "microbit-lowpower-utils",
+  "description": "Sleep / low power for the micro:bit V2: configurable wake-up (buttons, any pin), wake reason, sleep watchdog, and Bluetooth-aware sleep.",
+  "category": "Bluetooth",
+  "tier": 4,
+  "tier_name": "conflicts with MicroPython",
+  "code_lines": 255,
+  "native_files": [
+   "lowpower.cpp"
+  ],
+  "features": [
+   "Bluetooth",
+   "V1/V2 split",
+   "heap",
+   "nRF registers",
+   "power"
+  ],
+  "libraries": [],
+  "includes": [
+   "MicroBit.h",
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "bsiever/microbit-pxt-blehid",
+  "approved": true,
+  "name": "microbit-pxt-blehid - Copy",
+  "description": "BLE HID Support",
+  "category": "Bluetooth",
+  "tier": 4,
+  "tier_name": "conflicts with MicroPython",
+  "code_lines": 964,
+  "native_files": [
+   "AbsMouseReporter.cpp",
+   "AbsMouseReporter.h",
+   "GamepadReporter.cpp",
+   "GamepadReporter.h",
+   "HIDReporter.cpp",
+   "HIDReporter.h",
+   "HIDService.cpp",
+   "HIDService.h",
+   "KeyboardReporter.cpp",
+   "KeyboardReporter.h",
+   "MediaReporter.cpp",
+   "MediaReporter.h",
+   "MouseReporter.cpp",
+   "MouseReporter.h",
+   "absmouse.cpp",
+   "ascii2scan.cpp",
+   "ascii2scan.h",
+   "debug.h",
+   "gamepad.cpp",
+   "keyboard.cpp",
+   "media.cpp",
+   "mouse.cpp"
+  ],
+  "features": [
+   "5x5 display",
+   "Bluetooth",
+   "String",
+   "callbacks",
+   "heap",
+   "printf",
+   "serial"
+  ],
+  "libraries": [
+   "HID (USB/BLE)"
+  ],
+  "includes": [
+   "AbsMouseReporter.h",
+   "EventModel.h",
+   "GamepadReporter.h",
+   "HIDReporter.h",
+   "HIDService.h",
+   "KeyboardReporter.h",
+   "MediaReporter.h",
+   "MicroBit.h",
+   "MicroBitBLEManager.h",
+   "MicroBitBLEService.h",
+   "MicroBitConfig.h",
+   "MouseReporter.h",
+   "ascii2scan.h",
+   "ble.h",
+   "ble_advdata.h",
+   "ble_conn_params.h",
+   "ble_dis.h",
+   "ble_hci.h",
+   "ble_srv_common.h",
+   "debug.h",
+   "peer_manager.h",
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "bsiever/pxt-blelog",
+  "approved": false,
+  "name": "pxt-blelog",
+  "description": "Data Logger Bluetooth Service. micro:bit (V2) only.",
+  "category": "Bluetooth",
+  "tier": 4,
+  "tier_name": "conflicts with MicroPython",
+  "code_lines": 345,
+  "native_files": [
+   "BLELogService.cpp",
+   "BLELogService.h",
+   "blelog.cpp"
+  ],
+  "features": [
+   "Bluetooth",
+   "String",
+   "V1/V2 split",
+   "callbacks",
+   "flash/log",
+   "heap",
+   "printf",
+   "µs clock"
+  ],
+  "libraries": [],
+  "includes": [
+   "BLELogService.h",
+   "EventModel.h",
+   "MicroBit.h",
+   "MicroBitBLEManager.h",
+   "MicroBitBLEService.h",
+   "MicroBitConfig.h",
+   "MicroBitLog.h",
+   "ble.h",
+   "ble_advdata.h",
+   "ble_conn_params.h",
+   "ble_dis.h",
+   "ble_hci.h",
+   "ble_srv_common.h",
+   "debug.h",
+   "pxt.h",
+   "stdio.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "EmmetBrickHacker/pxt-microbit2-i2c-slave",
+  "approved": false,
+  "name": "I2C Slave",
+  "description": "Hardware-level I2C Slave extension for BBC micro:bit v2 (processor nRF52 with CODAL operation system). Allows micro:bit v2 to act as an I2C Slave device on customizable GPIO pins.",
+  "category": "Bluetooth",
+  "tier": 4,
+  "tier_name": "conflicts with MicroPython",
+  "code_lines": 36,
+  "native_files": [
+   "i2c_slave.cpp"
+  ],
+  "features": [
+   "Buffer",
+   "callbacks"
+  ],
+  "libraries": [],
+  "includes": [
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "ggstephenlau/aspara-smart-grower",
+  "approved": false,
+  "name": "aspara-smart-grower",
+  "description": "The aspara micro:bit MakeCode extension, for micro:bit (V2) only.",
+  "category": "Bluetooth",
+  "tier": 4,
+  "tier_name": "conflicts with MicroPython",
+  "code_lines": 779,
+  "native_files": [
+   "aspara-smart-grower-service.cpp",
+   "aspara-smart-grower-service.h",
+   "aspara-smart-grower.cpp",
+   "debug.h"
+  ],
+  "features": [
+   "Bluetooth",
+   "Buffer",
+   "String",
+   "callbacks",
+   "floats",
+   "heap",
+   "printf",
+   "serial"
+  ],
+  "libraries": [],
+  "includes": [
+   "EventModel.h",
+   "MicroBit.h",
+   "MicroBitBLEManager.h",
+   "MicroBitBLEService.h",
+   "MicroBitConfig.h",
+   "aspara-smart-grower-service.h",
+   "ble.h",
+   "ble_advdata.h",
+   "ble_conn_params.h",
+   "ble_dis.h",
+   "ble_hci.h",
+   "ble_srv_common.h",
+   "debug.h",
+   "peer_manager.h",
+   "pxt.h",
+   "time.h"
+  ],
+  "forks_merged": 1
+ },
+ {
+  "repo": "jp-96/pxt-ubit-virtualride",
+  "approved": false,
+  "name": "pxt-ubit-virtualride",
+  "description": "",
+  "category": "Bluetooth",
+  "tier": 4,
+  "tier_name": "conflicts with MicroPython",
+  "code_lines": 1210,
+  "native_files": [
+   "VirtualRide.cpp",
+   "lib/BLEFitnessMachineService.cpp",
+   "lib/BLEFitnessMachineService.h",
+   "lib/struct/include/struct/struct.h",
+   "lib/struct/src/struct.c",
+   "lib/struct/src/struct_endian.c",
+   "lib/struct/src/struct_endian.h"
+  ],
+  "features": [
+   "Bluetooth",
+   "V1/V2 split",
+   "callbacks",
+   "floats",
+   "heap"
+  ],
+  "libraries": [],
+  "includes": [
+   "../include/struct/struct.h",
+   "BLEFitnessMachineService.h",
+   "MicroBitBLEManager.h",
+   "MicroBitBLEService.h",
+   "ble/BLE.h",
+   "ble/UUID.h",
+   "ble_advdata.h",
+   "ctype.h",
+   "errno.h",
+   "lib/BLEFitnessMachineService.h",
+   "math.h",
+   "pxt.h",
+   "stdarg.h",
+   "stdint.h",
+   "stdlib.h",
+   "string.h",
+   "struct/include/struct/struct.h",
+   "struct_endian.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "jp-rad/amq-pxt-accelmagiq-service",
+  "approved": false,
+  "name": "pxt-accelmagiq-service",
+  "description": "A Simplified Analytic Attitude Determination Algorithm Using Accelerometer and Magnetometer on micro:bit.",
+  "category": "Bluetooth",
+  "tier": 4,
+  "tier_name": "conflicts with MicroPython",
+  "code_lines": 148,
+  "native_files": [
+   "src/accelmagiq.service.cpp",
+   "src/lib/AccelMagiQService.cpp",
+   "src/lib/AccelMagiQService.h",
+   "src/lib/AccelMagiQServiceBase.cpp",
+   "src/lib/AccelMagiQServiceBase.h"
+  ],
+  "features": [
+   "Bluetooth",
+   "V1/V2 split",
+   "heap"
+  ],
+  "libraries": [],
+  "includes": [
+   "AccelMagiQService.h",
+   "AccelMagiQServiceBase.h",
+   "MicroBitBLEManager.h",
+   "MicroBitBLEService.h",
+   "ble/BLE.h",
+   "lib/AccelMagiQService.h",
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "jp-rad/pxt-s3link-udk",
+  "approved": false,
+  "name": "pxt-s3link-udk",
+  "description": "S3Link micro:bit developer kit(UDK) for Scratchers.",
+  "category": "Bluetooth",
+  "tier": 4,
+  "tier_name": "conflicts with MicroPython",
+  "code_lines": 312,
+  "native_files": [
+   "S3LinkUDK.cpp",
+   "lib/S3LinkBLEService.cpp",
+   "lib/S3LinkBLEService.h"
+  ],
+  "features": [
+   "5x5 display",
+   "Bluetooth",
+   "String",
+   "V1/V2 split",
+   "callbacks",
+   "heap",
+   "µs clock"
+  ],
+  "libraries": [],
+  "includes": [
+   "MicroBitBLEManager.h",
+   "MicroBitBLEService.h",
+   "S3LinkBLEService.h",
+   "ble/BLE.h",
+   "lib/S3LinkBLEService.h",
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "jp-rad/pxt-ubit-bladv",
+  "approved": false,
+  "name": "pxt-ubit-bladv",
+  "description": "Accumulate the Complete list of 16-bit Service UUIDs as an AD structure in the advertising payload for micro:bit.",
+  "category": "Bluetooth",
+  "tier": 4,
+  "tier_name": "conflicts with MicroPython",
+  "code_lines": 191,
+  "native_files": [
+   "bladv.cpp",
+   "lib/bladvlib.cpp",
+   "lib/bladvlib.h"
+  ],
+  "features": [
+   "Bluetooth",
+   "String",
+   "V1/V2 split"
+  ],
+  "libraries": [],
+  "includes": [
+   "bladvlib.h",
+   "ble_advdata.h",
+   "lib/bladvlib.h",
+   "peer_manager.h",
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "jquepi/pxt-bluetooth-unsecure",
+  "approved": false,
+  "name": "bluetooth-insecure",
+  "description": "",
+  "category": "Bluetooth",
+  "tier": 4,
+  "tier_name": "conflicts with MicroPython",
+  "code_lines": 44,
+  "native_files": [
+   "extension.cpp",
+   "main.cpp"
+  ],
+  "features": [
+   "5x5 display",
+   "Bluetooth",
+   "String",
+   "callbacks",
+   "heap",
+   "motion sensors"
+  ],
+  "libraries": [],
+  "includes": [
+   "MESEvents.h",
+   "MicroBitUARTService.h",
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "kshoji/pxt-bluetooth-gamepad",
+  "approved": false,
+  "name": "bluetooth-gamepad",
+  "description": "A Bluetooth Gamepad service",
+  "category": "Bluetooth",
+  "tier": 4,
+  "tier_name": "conflicts with MicroPython",
+  "code_lines": 361,
+  "native_files": [
+   "BluetoothGamepadService.cpp",
+   "BluetoothGamepadService.h",
+   "HIDBatteryService.h",
+   "HIDDeviceInformationService.h",
+   "USBHID_Types.h",
+   "gamepad.cpp"
+  ],
+  "features": [
+   "Bluetooth",
+   "heap",
+   "mbed-style API"
+  ],
+  "libraries": [
+   "HID (USB/BLE)"
+  ],
+  "includes": [
+   "BluetoothGamepadService.h",
+   "HIDDeviceInformationService.h",
+   "MicroBit.h",
+   "USBHID_Types.h",
+   "USBHID_types.h",
+   "ble/BLE.h",
+   "ble/GapAdvertisingData.h",
+   "ble/GattAttribute.h",
+   "ble/GattCharacteristic.h",
+   "ble/GattService.h",
+   "pxt.h",
+   "stdint.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "kshoji/pxt-bluetooth-keyboard",
+  "approved": false,
+  "name": "bluetooth-keyboard",
+  "description": "A Bluetooth Keyboard service",
+  "category": "Bluetooth",
+  "tier": 4,
+  "tier_name": "conflicts with MicroPython",
+  "code_lines": 625,
+  "native_files": [
+   "BluetoothKeyboardService.cpp",
+   "BluetoothKeyboardService.h",
+   "USBHID_Types.h",
+   "keyboard.cpp"
+  ],
+  "features": [
+   "Bluetooth",
+   "String",
+   "heap",
+   "mbed-style API"
+  ],
+  "libraries": [
+   "HID (USB/BLE)"
+  ],
+  "includes": [
+   "BluetoothKeyboardService.h",
+   "MicroBit.h",
+   "USBHID_Types.h",
+   "ble/BLE.h",
+   "ble/GapAdvertisingData.h",
+   "ble/GattAttribute.h",
+   "ble/GattCharacteristic.h",
+   "ble/GattService.h",
+   "pxt.h",
+   "stdint.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "kshoji/pxt-bluetooth-mouse",
+  "approved": false,
+  "name": "bluetooth-mouse",
+  "description": "A Bluetooth Mouse service",
+  "category": "Bluetooth",
+  "tier": 4,
+  "tier_name": "conflicts with MicroPython",
+  "code_lines": 273,
+  "native_files": [
+   "BluetoothMouseService.cpp",
+   "BluetoothMouseService.h",
+   "USBHID_Types.h",
+   "mouse.cpp"
+  ],
+  "features": [
+   "Bluetooth",
+   "String",
+   "heap",
+   "mbed-style API"
+  ],
+  "libraries": [
+   "HID (USB/BLE)"
+  ],
+  "includes": [
+   "BluetoothMouseService.h",
+   "MicroBit.h",
+   "USBHID_Types.h",
+   "ble/BLE.h",
+   "ble/GapAdvertisingData.h",
+   "ble/GattAttribute.h",
+   "ble/GattCharacteristic.h",
+   "ble/GattService.h",
+   "pxt.h",
+   "stdint.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "laboratoryforplayfulcomputation/pxt-blockytalkyble",
+  "approved": true,
+  "name": "BlockyTalky-BLE",
+  "description": "A key-value pair Bluetooth service for BlockyTalky",
+  "category": "Bluetooth",
+  "tier": 4,
+  "tier_name": "conflicts with MicroPython",
+  "code_lines": 119,
+  "native_files": [
+   "KeyValueService.cpp",
+   "KeyValueService.h",
+   "extension.cpp"
+  ],
+  "features": [
+   "Bluetooth",
+   "Buffer",
+   "String",
+   "heap"
+  ],
+  "libraries": [],
+  "includes": [
+   "EventModel.h",
+   "KeyValueService.h",
+   "MicroBitConfig.h",
+   "MicroBitEvent.h",
+   "MicroBitThermometer.h",
+   "ble/BLE.h",
+   "ble/UUID.h",
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "letssteam/pxt-magnetics-microbit",
+  "approved": false,
+  "name": "magnetics",
+  "description": "Magnetics project",
+  "category": "Bluetooth",
+  "tier": 4,
+  "tier_name": "conflicts with MicroPython",
+  "code_lines": 371,
+  "native_files": [
+   "AdvertisingReport.cpp",
+   "AdvertisingReport.h",
+   "BLEAddress.h",
+   "BLEAdvertising.cpp",
+   "BLEAdvertising.h",
+   "RawData.h",
+   "magnetics.cpp"
+  ],
+  "features": [
+   "5x5 display",
+   "Bluetooth",
+   "C++ std",
+   "String",
+   "heap",
+   "printf"
+  ],
+  "libraries": [],
+  "includes": [
+   "AdvertisingReport.h",
+   "BLEAddress.h",
+   "BLEAdvertising.h",
+   "MicroBit.h",
+   "MicroBitBLEManager.h",
+   "MicroBitConfig.h",
+   "RawData.h",
+   "ble.h",
+   "ble_advdata.h",
+   "ble_gap.h",
+   "cstdint",
+   "cstring",
+   "functional",
+   "list",
+   "nrf_sdh.h",
+   "nrf_sdh_ble.h",
+   "pxt.h",
+   "string",
+   "vector"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "mdrosiadis/pxt-MicroLab-Stick",
+  "approved": false,
+  "name": "MicroLab Stick",
+  "description": "Provides a Service to be used with MicroLab Stick",
+  "category": "Bluetooth",
+  "tier": 4,
+  "tier_name": "conflicts with MicroPython",
+  "code_lines": 130,
+  "native_files": [
+   "MicrolabStickControllerService.cpp",
+   "MicrolabStickControllerService.h",
+   "microlabstick.cpp"
+  ],
+  "features": [
+   "Bluetooth",
+   "V1/V2 split",
+   "callbacks",
+   "heap"
+  ],
+  "libraries": [],
+  "includes": [
+   "EventModel.h",
+   "MicroBit.h",
+   "MicroBitBLEManager.h",
+   "MicroBitBLEService.h",
+   "MicroBitConfig.h",
+   "MicroBitEvent.h",
+   "MicrolabStickControllerService.h",
+   "ble/BLE.h",
+   "ble/UUID.h",
+   "cstddef",
+   "pxt.h",
+   "pxtbase.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "microbit-more/pxt-mbit-more-v2",
+  "approved": false,
+  "name": "pxt-mbit-more-v2",
+  "description": "",
+  "category": "Bluetooth",
+  "tier": 4,
+  "tier_name": "conflicts with MicroPython",
+  "code_lines": 1442,
+  "native_files": [
+   "MbitMore.cpp",
+   "MbitMoreCommon.h",
+   "MbitMoreDevice.cpp",
+   "MbitMoreDevice.h",
+   "MbitMoreSerial.cpp",
+   "MbitMoreSerial.h",
+   "MbitMoreService.cpp",
+   "MbitMoreService.h",
+   "MbitMoreServiceDAL.cpp",
+   "MbitMoreServiceDAL.h"
+  ],
+  "features": [
+   "5x5 display",
+   "Bluetooth",
+   "String",
+   "V1/V2 split",
+   "audio pipeline",
+   "callbacks",
+   "flash/log",
+   "floats",
+   "heap",
+   "motion sensors",
+   "pin events",
+   "serial"
+  ],
+  "libraries": [],
+  "includes": [
+   "LevelDetector.h",
+   "LevelDetectorSPL.h",
+   "MbitMoreCommon.h",
+   "MbitMoreDevice.h",
+   "MbitMoreSerial.h",
+   "MbitMoreService.h",
+   "MbitMoreServiceDAL.h",
+   "MicroBit.h",
+   "MicroBitBLEManager.h",
+   "MicroBitBLEService.h",
+   "MicroBitButton.h",
+   "MicroBitConfig.h",
+   "ble_advdata.h",
+   "nrf_saadc.h",
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "microsoft/pxt-bluedot",
+  "approved": false,
+  "name": "bluedot",
+  "description": "",
+  "category": "Bluetooth",
+  "tier": 4,
+  "tier_name": "conflicts with MicroPython",
+  "code_lines": 111,
+  "native_files": [
+   "BlueDotService.cpp",
+   "BlueDotService.h",
+   "extension.cpp"
+  ],
+  "features": [
+   "Bluetooth",
+   "callbacks",
+   "heap"
+  ],
+  "libraries": [],
+  "includes": [
+   "BlueDotService.h",
+   "EventModel.h",
+   "MicroBitConfig.h",
+   "MicroBitThermometer.h",
+   "ble/BLE.h",
+   "ble/UUID.h",
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "microsoft/pxt-bluetooth-midi",
+  "approved": true,
+  "name": "bluetooth-midi",
+  "description": "A Bluetooth MIDI service",
+  "category": "Bluetooth",
+  "tier": 4,
+  "tier_name": "conflicts with MicroPython",
+  "code_lines": 106,
+  "native_files": [
+   "BluetoothMIDIService.cpp",
+   "BluetoothMIDIService.h",
+   "midi.cpp"
+  ],
+  "features": [
+   "Bluetooth",
+   "Buffer",
+   "heap"
+  ],
+  "libraries": [],
+  "includes": [
+   "BluetoothMIDIService.h",
+   "MicroBit.h",
+   "ble/BLE.h",
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "microsoft/pxt-bluetooth-temperature-sensor",
+  "approved": true,
+  "name": "bluetooth-temperature-sensor",
+  "description": "A Bluetooth service to expose a temperature reading.",
+  "category": "Bluetooth",
+  "tier": 4,
+  "tier_name": "conflicts with MicroPython",
+  "code_lines": 90,
+  "native_files": [
+   "TemperatureSensorService.cpp",
+   "TemperatureSensorService.h",
+   "extension.cpp"
+  ],
+  "features": [
+   "Bluetooth",
+   "callbacks",
+   "heap"
+  ],
+  "libraries": [],
+  "includes": [
+   "EventModel.h",
+   "MicroBitConfig.h",
+   "MicroBitThermometer.h",
+   "TemperatureSensorService.h",
+   "ble/BLE.h",
+   "ble/UUID.h",
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "orklann/bluetooth-gamepad-aaron",
+  "approved": false,
+  "name": "bluetooth-gamepad-aaron",
+  "description": "A Bluetooth Gamepad service",
+  "category": "Bluetooth",
+  "tier": 4,
+  "tier_name": "conflicts with MicroPython",
+  "code_lines": 362,
+  "native_files": [
+   "BluetoothGamepadService.cpp",
+   "BluetoothGamepadService.h",
+   "HIDBatteryService.h",
+   "HIDDeviceInformationService.h",
+   "USBHID_types.h",
+   "gamepad.cpp"
+  ],
+  "features": [
+   "Bluetooth",
+   "heap",
+   "mbed-style API"
+  ],
+  "libraries": [
+   "HID (USB/BLE)"
+  ],
+  "includes": [
+   "BluetoothGamepadService.h",
+   "HIDDeviceInformationService.h",
+   "MicroBit.h",
+   "USBHID_types.h",
+   "ble/BLE.h",
+   "ble/GapAdvertisingData.h",
+   "ble/GattAttribute.h",
+   "ble/GattCharacteristic.h",
+   "ble/GattService.h",
+   "pxt.h",
+   "stdint.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "pizayanz/pxt-linebeacon",
+  "approved": true,
+  "name": "linebeacon",
+  "description": "LINE Beacon",
+  "category": "Bluetooth",
+  "tier": 4,
+  "tier_name": "conflicts with MicroPython",
+  "code_lines": 190,
+  "native_files": [
+   "LineBeaconService.cpp",
+   "LineBeaconService.h",
+   "linebeacon.cpp"
+  ],
+  "features": [
+   "5x5 display",
+   "Bluetooth",
+   "String",
+   "V1/V2 split",
+   "heap"
+  ],
+  "libraries": [],
+  "includes": [
+   "LineBeaconService.h",
+   "MicroBitBLEManager.h",
+   "MicroBitBLEService.h",
+   "MicroBitConfig.h",
+   "app_timer.h",
+   "ble/BLE.h",
+   "ble/UUID.h",
+   "ble_advdata.h",
+   "ble_gap.h",
+   "bsp.h",
+   "ctype.h",
+   "nordic_common.h",
+   "nrf_log.h",
+   "nrf_log_ctrl.h",
+   "nrf_log_default_backends.h",
+   "nrf_pwr_mgmt.h",
+   "nrf_sdh.h",
+   "nrf_sdh_ble.h",
+   "nrf_soc.h",
+   "pxt.h",
+   "stdbool.h",
+   "stdint.h",
+   "stdio.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "ruthsarian/pxt-swge-beacon",
+  "approved": false,
+  "name": "pxt-swge-beacon",
+  "description": "Advertise SWGE Beacons with the micro:bit.",
+  "category": "Bluetooth",
+  "tier": 4,
+  "tier_name": "conflicts with MicroPython",
+  "code_lines": 140,
+  "native_files": [
+   "SwgeBeacon.cpp",
+   "SwgeBeaconService.cpp",
+   "SwgeBeaconService.h"
+  ],
+  "features": [
+   "Bluetooth",
+   "C++ std",
+   "String",
+   "heap"
+  ],
+  "libraries": [],
+  "includes": [
+   "MicroBit.h",
+   "SwgeBeaconService.h",
+   "algorithm",
+   "ble/BLE.h",
+   "ble/GapAdvertisingData.h",
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "samelhusseini/pxt-goosci",
+  "approved": false,
+  "name": "bluetooth-temperature-sensor",
+  "description": "A Bluetooth service to expose a temperature reading.",
+  "category": "Bluetooth",
+  "tier": 4,
+  "tier_name": "conflicts with MicroPython",
+  "code_lines": 90,
+  "native_files": [
+   "TemperatureSensorService.cpp",
+   "TemperatureSensorService.h",
+   "extension.cpp"
+  ],
+  "features": [
+   "Bluetooth",
+   "callbacks",
+   "heap"
+  ],
+  "libraries": [],
+  "includes": [
+   "EventModel.h",
+   "MicroBitConfig.h",
+   "MicroBitThermometer.h",
+   "TemperatureSensorService.h",
+   "ble/BLE.h",
+   "ble/UUID.h",
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "finneyj/energy-in-schools",
+  "approved": false,
+  "name": "energy-in-schools",
+  "description": "Energy in Schools",
+  "category": "Displays",
+  "tier": 4,
+  "tier_name": "conflicts with MicroPython",
+  "code_lines": 865,
+  "native_files": [
+   "CarbonService.cpp",
+   "CarbonService.h",
+   "EnergyService.cpp",
+   "EnergyService.h",
+   "InitService.cpp",
+   "InitService.h",
+   "IssService.cpp",
+   "IssService.h",
+   "PeridoBridge.cpp",
+   "PeridoBridge.h",
+   "PeridoFrag.cpp",
+   "PeridoFrag.h",
+   "PeridoRESTClient.cpp",
+   "PeridoRESTClient.h",
+   "PeridoUtil.cpp",
+   "PeridoUtil.h",
+   "WeatherService.cpp",
+   "WeatherService.h",
+   "bridge.cpp",
+   "carbon.cpp",
+   "energy.cpp",
+   "power-meter.cpp",
+   "weather.cpp"
+  ],
+  "features": [
+   "5x5 display",
+   "String",
+   "V1/V2 split",
+   "floats",
+   "heap",
+   "motion sensors",
+   "pin events",
+   "printf",
+   "radio",
+   "serial"
+  ],
+  "libraries": [],
+  "includes": [
+   "CarbonService.h",
+   "EnergyService.h",
+   "EventModel.h",
+   "InitService.h",
+   "IssService.h",
+   "MessageBus.h",
+   "MicroBitComponent.h",
+   "MicroBitConfig.h",
+   "MicroBitDevice.h",
+   "MicroBitDisplay.h",
+   "MicroBitEvent.h",
+   "MicroBitFiber.h",
+   "MicroBitLock.h",
+   "MicroBitMessageBus.h",
+   "MicroBitRadio.h",
+   "MicroBitSerial.h",
+   "PeridoBridge.h",
+   "PeridoFrag.h",
+   "PeridoRESTClient.h",
+   "PeridoUtil.h",
+   "WeatherService.h",
+   "pxt.h",
+   "stdio.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "Company-of-Things/pxt-deploii",
+  "approved": false,
+  "name": "deploii",
+  "description": "Connect your micro:bit to Deploii (deploii.no) over Bluetooth",
+  "category": "IR remote",
+  "tier": 4,
+  "tier_name": "conflicts with MicroPython",
+  "code_lines": 3464,
+  "native_files": [
+   "cmp.c",
+   "cmp.h",
+   "deploii.cpp",
+   "deploii_config.h",
+   "deploii_hash.cpp",
+   "deploii_hash.h",
+   "deploii_msgpack.cpp",
+   "deploii_msgpack.h",
+   "deploii_service.cpp",
+   "deploii_service.h"
+  ],
+  "features": [
+   "Bluetooth",
+   "Buffer",
+   "String",
+   "V1/V2 split",
+   "callbacks",
+   "floats",
+   "heap",
+   "printf",
+   "serial"
+  ],
+  "libraries": [],
+  "includes": [
+   "MicroBitBLEManager.h",
+   "MicroBitBLEService.h",
+   "ble_advdata.h",
+   "ble_gap.h",
+   "ble_gatts.h",
+   "cmp.h",
+   "deploii_config.h",
+   "deploii_hash.h",
+   "deploii_msgpack.h",
+   "deploii_service.h",
+   "math.h",
+   "pxt.h",
+   "stdbool.h",
+   "stddef.h",
+   "stdint.h",
+   "stdlib.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "hensonm1/intercept-jd",
+  "approved": false,
+  "name": "intercept",
+  "description": "Intercept GPIO to Jacdac",
+  "category": "LED strips",
+  "tier": 4,
+  "tier_name": "conflicts with MicroPython",
+  "code_lines": 865,
+  "native_files": [
+   "adc.cpp",
+   "adc.h",
+   "gpio.cpp",
+   "gpio.h",
+   "i2c.cpp",
+   "i2c.h",
+   "intercept.cpp",
+   "intercept.h",
+   "led.cpp",
+   "led.h",
+   "pwm.cpp",
+   "pwm.h",
+   "serial.cpp",
+   "serial.h",
+   "touch.cpp",
+   "touch.h"
+  ],
+  "features": [
+   "I2C",
+   "busy-wait µs",
+   "callbacks",
+   "floats",
+   "heap",
+   "nRF registers",
+   "serial"
+  ],
+  "libraries": [],
+  "includes": [
+   "CodalFiber.h",
+   "NRF52I2C.h",
+   "NRF52PWM.h",
+   "NRF52Pin.h",
+   "NRF52Serial.h",
+   "Timer.h",
+   "adc.h",
+   "gpio.h",
+   "i2c.h",
+   "intercept.h",
+   "intercepthook.h",
+   "jdlow.h",
+   "led.h",
+   "neopixel.h",
+   "pwm.h",
+   "pxt.h",
+   "serial.h",
+   "touch.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "RBilsland/pxt-meshradio",
+  "approved": false,
+  "name": "meshRadio",
+  "description": "The mesh radio services",
+  "category": "Radio/networking",
+  "tier": 4,
+  "tier_name": "conflicts with MicroPython",
+  "code_lines": 157,
+  "native_files": [
+   "meshRadio.cpp"
+  ],
+  "features": [
+   "Buffer",
+   "V1/V2 split",
+   "callbacks",
+   "radio"
+  ],
+  "libraries": [],
+  "includes": [
+   "NRF52Radio.h",
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "robotgyms/pxt-robotpu",
+  "approved": true,
+  "name": "pxt-robotpu-pro",
+  "description": "MakeCode extension (micro:bit (V2) only) for the advanced Robot PU API.",
+  "category": "Robots/motors",
+  "tier": 4,
+  "tier_name": "conflicts with MicroPython",
+  "code_lines": 213,
+  "native_files": [
+   "i2c.cpp",
+   "watchdog.cpp"
+  ],
+  "features": [
+   "Buffer",
+   "busy-wait µs",
+   "callbacks",
+   "interrupts",
+   "nRF registers",
+   "power"
+  ],
+  "libraries": [],
+  "includes": [
+   "hal/nrf_twim.h",
+   "nrf.h",
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "jaustin/pxt-group-party",
+  "approved": false,
+  "name": "pxt-parties",
+  "description": "",
+  "category": "Utilities",
+  "tier": 4,
+  "tier_name": "conflicts with MicroPython",
+  "code_lines": 258,
+  "native_files": [
+   "parties.cpp"
+  ],
+  "features": [
+   "Buffer",
+   "C++ std",
+   "String",
+   "callbacks",
+   "radio"
+  ],
+  "libraries": [],
+  "includes": [
+   "algorithm",
+   "pxt.h",
+   "string.h",
+   "vector"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "jacdac/pxt-jacdac",
+  "approved": true,
+  "name": "jacdac",
+  "description": "Jacdac for MakeCode",
+  "category": "Wi-Fi/IoT",
+  "tier": 4,
+  "tier_name": "conflicts with MicroPython",
+  "code_lines": 1518,
+  "native_files": [
+   "JacdacBLE.cpp",
+   "JacdacBLE.h",
+   "app.cpp",
+   "hw-esp32.c",
+   "hw.cpp",
+   "hw.h",
+   "jdble.cpp",
+   "jdlow.c",
+   "jdlow.h",
+   "jdprotocol.h",
+   "jdutil.c",
+   "led.cpp",
+   "mbbridge.cpp",
+   "mbbridge.h"
+  ],
+  "features": [
+   "Bluetooth",
+   "Buffer",
+   "V1/V2 split",
+   "busy-wait µs",
+   "callbacks",
+   "floats",
+   "heap",
+   "interrupts",
+   "nRF registers",
+   "pin events",
+   "µs clock"
+  ],
+  "libraries": [
+   "Jacdac"
+  ],
+  "includes": [
+   "CodalDmesg.h",
+   "ErrorNo.h",
+   "ExternalEvents.h",
+   "JacdacBLE.h",
+   "MicroBitBLEManager.h",
+   "MicroBitBLEService.h",
+   "MicroBitConfig.h",
+   "MicroBitFiber.h",
+   "NotifyEvents.h",
+   "ZSingleWireSerial.h",
+   "dmesg.h",
+   "driver/gpio.h",
+   "driver/ledc.h",
+   "driver/periph_ctrl.h",
+   "driver/uart.h",
+   "esp_timer.h",
+   "hal/uart_ll.h",
+   "hardware/gpio.h",
+   "hardware/pwm.h",
+   "hw.h",
+   "jdlow.h",
+   "jdprotocol.h",
+   "mbbridge.h",
+   "pxt.h",
+   "stdbool.h",
+   "stdint.h",
+   "string.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "jacdac/pxt-jacdac-test",
+  "approved": true,
+  "name": "jacdac",
+  "description": "Jacdac for MakeCode",
+  "category": "Wi-Fi/IoT",
+  "tier": 4,
+  "tier_name": "conflicts with MicroPython",
+  "code_lines": 1518,
+  "native_files": [
+   "JacdacBLE.cpp",
+   "JacdacBLE.h",
+   "app.cpp",
+   "hw-esp32.c",
+   "hw.cpp",
+   "hw.h",
+   "jdble.cpp",
+   "jdlow.c",
+   "jdlow.h",
+   "jdprotocol.h",
+   "jdutil.c",
+   "led.cpp",
+   "mbbridge.cpp",
+   "mbbridge.h"
+  ],
+  "features": [
+   "Bluetooth",
+   "Buffer",
+   "V1/V2 split",
+   "busy-wait µs",
+   "callbacks",
+   "floats",
+   "heap",
+   "interrupts",
+   "nRF registers",
+   "pin events",
+   "µs clock"
+  ],
+  "libraries": [
+   "Jacdac"
+  ],
+  "includes": [
+   "CodalDmesg.h",
+   "ErrorNo.h",
+   "ExternalEvents.h",
+   "JacdacBLE.h",
+   "MicroBitBLEManager.h",
+   "MicroBitBLEService.h",
+   "MicroBitConfig.h",
+   "MicroBitFiber.h",
+   "NotifyEvents.h",
+   "ZSingleWireSerial.h",
+   "dmesg.h",
+   "driver/gpio.h",
+   "driver/ledc.h",
+   "driver/periph_ctrl.h",
+   "driver/uart.h",
+   "esp_timer.h",
+   "hal/uart_ll.h",
+   "hardware/gpio.h",
+   "hardware/pwm.h",
+   "hw.h",
+   "jdlow.h",
+   "jdprotocol.h",
+   "mbbridge.h",
+   "pxt.h",
+   "stdbool.h",
+   "stdint.h",
+   "string.h"
+  ],
+  "forks_merged": 1
+ },
+ {
+  "repo": "lancaster-university/cloud-variables",
+  "approved": false,
+  "name": "cloud-variables",
+  "description": "The cloud variable IoT library",
+  "category": "Wi-Fi/IoT",
+  "tier": 4,
+  "tier_name": "conflicts with MicroPython",
+  "code_lines": 54,
+  "native_files": [
+   "cloud-variables.cpp"
+  ],
+  "features": [
+   "String",
+   "callbacks",
+   "heap",
+   "radio"
+  ],
+  "libraries": [],
+  "includes": [
+   "CloudVariable.h",
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "lancaster-university/samsung-weather",
+  "approved": false,
+  "name": "weather",
+  "description": "The weather IoT library",
+  "category": "Wi-Fi/IoT",
+  "tier": 4,
+  "tier_name": "conflicts with MicroPython",
+  "code_lines": 22,
+  "native_files": [
+   "weather.cpp"
+  ],
+  "features": [
+   "String",
+   "radio"
+  ],
+  "libraries": [],
+  "includes": [
+   "WeatherService.h",
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "League-Robotics/pxt-nezha-diffdrive",
+  "approved": false,
+  "name": "nezha-diffdrive",
+  "description": "Closed-loop differential drive for the Nezha brick: encoder-servoed wheel speeds, twist and distance moves, curved go-to, and pose from odometry. The wheel controller runs in its own fiber.",
+  "category": "Wi-Fi/IoT",
+  "tier": 4,
+  "tier_name": "conflicts with MicroPython",
+  "code_lines": 9645,
+  "native_files": [
+   "src/comms/config_fields.h",
+   "src/comms/emit_queue.h",
+   "src/comms/protocol.cpp",
+   "src/comms/protocol.h",
+   "src/comms/radio_transport.cpp",
+   "src/comms/radio_transport.h",
+   "src/comms/reply_backpressure.h",
+   "src/comms/run_bridge.cpp",
+   "src/comms/run_bridge.h",
+   "src/comms/run_queue.h",
+   "src/comms/run_registry.cpp",
+   "src/comms/run_registry.h",
+   "src/comms/serial_transport.cpp",
+   "src/comms/serial_transport.h",
+   "src/comms/transport_sink.h",
+   "src/comms/wifi_address.h",
+   "src/comms/wifi_credential_store.cpp",
+   "src/comms/wifi_credential_store.h",
+   "src/comms/wifi_join_sequencer.cpp",
+   "src/comms/wifi_join_sequencer.h",
+   "src/comms/wifi_link.cpp",
+   "src/comms/wifi_link.h",
+   "src/comms/wifi_uart.cpp",
+   "src/comms/wifi_uart.h",
+   "src/comms/wire_adapter.cpp",
+   "src/comms/wire_adapter.h",
+   "src/comms/wire_handler.cpp",
+   "src/comms/wire_handler.h",
+   "src/core/bus_guard.h",
+   "src/core/diffdrive.cpp",
+   "src/core/diffdrive.h",
+   "src/core/encoder_glitch_armor.h",
+   "src/core/fiber_identity.h",
+   "src/core/heading_wrap.h",
+   "src/core/motion_owner.h",
+   "src/core/motor_wiring.h",
+   "src/core/position_motor.h",
+   "src/motion/gyro_bias_tracker.h",
+   "src/motion/motion_engine.cpp",
+   "src/motion/motion_engine.h",
+   "src/motion/motion_limits.h",
+   "src/motion/odometry.h",
+   "src/motion/pose_estimator.h",
+   "src/motion/position_move.h",
+   "src/motion/segment.h",
+   "src/motion/velocity_shaper.cpp",
+   "src/motion/velocity_shaper.h",
+   "src/motion/wheel_command_tap.h",
+   "src/platform/board.h",
+   "src/platform/board_cutebot.cpp",
+   "src/platform/board_detect.cpp",
+   "src/platform/board_detect.h",
+   "src/platform/board_impl.h",
+   "src/platform/board_nezha.cpp",
+   "src/platform/board_select.cpp",
+   "src/platform/cutebot_actuation_policy.cpp",
+   "src/platform/cutebot_actuation_policy.h",
+   "src/platform/cutebot_port.cpp",
+   "src/platform/cutebot_port.h",
+   "src/platform/gyro_source.h",
+   "src/platform/i2c_bus.h",
+   "src/platform/microbit_i2c_bus.cpp",
+   "src/platform/nezha_port.cpp",
+   "src/platform/nezha_port.h",
+   "src/platform/otos_port.cpp",
+   "src/platform/otos_port.h",
+   "src/platform/platform_ports.h",
+   "src/platform/sensor_config.h",
+   "src/platform/vfp_guard.cpp",
+   "src/platform/vfp_guard.h",
+   "src/platform/wifi_flash_port.cpp",
+   "src/platform/wifi_flash_port.h",
+   "src/shims.cpp"
+  ],
+  "features": [
+   "C++ std",
+   "I2C",
+   "String",
+   "V1/V2 split",
+   "assembly",
+   "busy-wait µs",
+   "callbacks",
+   "flash/log",
+   "floats",
+   "heap",
+   "interrupts",
+   "motion sensors",
+   "nRF registers",
+   "printf",
+   "radio",
+   "serial",
+   "µs clock"
+  ],
+  "libraries": [],
+  "includes": [
+   "../comms/wifi_credential_store.h",
+   "../core/diffdrive.h",
+   "../core/encoder_glitch_armor.h",
+   "../core/fiber_identity.h",
+   "../core/heading_wrap.h",
+   "../core/motion_owner.h",
+   "../core/motor_wiring.h",
+   "../core/position_motor.h",
+   "../motion/motion_engine.h",
+   "../motion/wheel_command_tap.h",
+   "../platform/board.h",
+   "../platform/board_detect.h",
+   "../platform/gyro_source.h",
+   "../platform/platform_ports.h",
+   "../platform/sensor_config.h",
+   "../platform/vfp_guard.h",
+   "../platform/wifi_flash_port.h",
+   "MicroBitFlash.h",
+   "algorithm",
+   "board.h",
+   "board_detect.h",
+   "board_impl.h",
+   "cctype",
+   "cerrno",
+   "cmath",
+   "comms/run_registry.h",
+   "config_fields.h",
+   "core/bus_guard.h",
+   "core/diffdrive.h",
+   "core/motor_wiring.h",
+   "cstddef",
+   "cstdint",
+   "cstdio",
+   "cstdlib",
+   "cstring",
+   "cutebot_actuation_policy.h",
+   "cutebot_port.h",
+   "diffdrive.h",
+   "emit_queue.h",
+   "gyro_bias_tracker.h",
+   "gyro_source.h",
+   "i2c_bus.h",
+   "limits",
+   "motion/motion_engine.h",
+   "motion/pose_estimator.h",
+   "motion_engine.h",
+   "motion_limits.h",
+   "nezha_port.h",
+   "odometry.h",
+   "otos_port.h",
+   "platform/board.h",
+   "platform/otos_port.h",
+   "platform/platform_ports.h",
+   "platform/sensor_config.h",
+   "position_move.h",
+   "protocol.h",
+   "pxt.h",
+   "radio_transport.h",
+   "reply_backpressure.h",
+   "run_bridge.h",
+   "run_queue.h",
+   "run_registry.h",
+   "segment.h",
+   "serial_transport.h",
+   "stdint.h",
+   "transport_sink.h",
+   "velocity_shaper.h",
+   "vfp_guard.h",
+   "wheel_command_tap.h",
+   "wifi_address.h",
+   "wifi_credential_store.h",
+   "wifi_flash_port.h",
+   "wifi_join_sequencer.h",
+   "wifi_link.h",
+   "wifi_uart.h",
+   "wire_adapter.h",
+   "wire_handler.h"
+  ],
+  "forks_merged": 0
+ },
+ {
+  "repo": "ubirch/pxt-ubirch",
+  "approved": false,
+  "name": "pxt-ubirch",
+  "description": "ubirch NB-IoT Messaging",
+  "category": "Wi-Fi/IoT",
+  "tier": 4,
+  "tier_name": "conflicts with MicroPython",
+  "code_lines": 82,
+  "native_files": [
+   "ubirch.cpp"
+  ],
+  "features": [
+   "Bluetooth",
+   "String",
+   "heap",
+   "printf"
+  ],
+  "libraries": [],
+  "includes": [
+   "machine/endian.h",
+   "nacl/armnacl.h",
+   "nrf_soc.h",
+   "pxt.h"
+  ],
+  "forks_merged": 0
+ }
+]

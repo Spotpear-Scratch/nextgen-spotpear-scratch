@@ -1,0 +1,38 @@
+diff --git a/src/codal_port/microbitfs.c b/src/codal_port/microbitfs.c
+index f6b8831..f7d9790 100644
+--- a/src/codal_port/microbitfs.c
++++ b/src/codal_port/microbitfs.c
+@@ -531,6 +531,17 @@ mp_lexer_t *uos_mbfs_new_reader(const char *filename) {
+     return mp_lexer_new(qstr_from_str(filename), reader);
+ }
+ 
++// SpotPear: the reader MicroPython uses to load a .mpy file.
++void mp_reader_new_file(mp_reader_t *reader, const char *filename) {
++    file_descriptor_obj *fd = microbit_file_open(filename, strlen(filename), false, true);
++    if (fd == NULL) {
++        mp_raise_OSError(MP_ENOENT);
++    }
++    reader->data = fd;
++    reader->readbyte = (mp_uint_t(*)(void*))file_read_byte;
++    reader->close = (void(*)(void*))microbit_file_close; // no-op
++}
++
+ mp_import_stat_t uos_mbfs_import_stat(const char *path) {
+     uint8_t chunk = microbit_find_file(path, strlen(path));
+     if (chunk == FILE_NOT_FOUND) {
+diff --git a/src/codal_port/mpconfigport.h b/src/codal_port/mpconfigport.h
+index 81112bb..618da89 100644
+--- a/src/codal_port/mpconfigport.h
++++ b/src/codal_port/mpconfigport.h
+@@ -36,6 +36,11 @@
+ 
+ // MicroPython emitters
+ #define MICROPY_EMIT_INLINE_THUMB               (1)
++#define MICROPY_EMIT_THUMB                      (1)
++
++// SpotPear: load .mpy files (bytecode and native code) from the filesystem.
++#define MICROPY_PERSISTENT_CODE_LOAD            (1)
++#define MICROPY_HAS_FILE_READER                 (1)
+ 
+ // Python internal features
+ #define MICROPY_VM_HOOK_COUNT                   (64)
