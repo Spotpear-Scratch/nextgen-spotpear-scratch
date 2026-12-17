@@ -1274,7 +1274,7 @@ now and on later builds):
 
 | File | What it is |
 |---|---|
-| [`tools/makecode-survey/`](tools/makecode-survey/) | the survey: `fetch.sh` (find and download), `analyse.py`, `classify.py` (tiers), `update_readme.py` (section 8) |
+| [`tools/makecode-survey/`](tools/makecode-survey/) | the survey: `fetch.sh` (find and download), `analyse.py`, `classify.py` (tiers), `update_readme.py` (section 8); the weekly importer regression's corpus: `corpus.tsv` (the surveyed repositories, each pinned to a commit), `corpus.py` (`pin` from a `fetch.sh` run, `fetch` at the pinned commits) and `regression-baseline.json` (the counts `scripts/regression.mjs --baseline` must not fall below; `.github/workflows/makecode-regression.yml`) |
 | [`docs/makecode/`](docs/makecode/) | survey results as JSON, CSV and Markdown |
 | [`openblocks/packages/spotpear-makecode-import/`](openblocks/packages/spotpear-makecode-import/) | `@spotpear/makecode-import`, the importer for the browser and Node: `fetchExtension()` (GitHub URL → files), `importExtension()` (files → `pack.json`, `blocks.json`, Python driver, translations, report), `scripts/regression.mjs` (runs it over the survey's extensions). The editor's "Add from URL" takes a GitHub URL and adds the result as a draft |
 | [`tools/makecode-import/import.mjs`](tools/makecode-import/import.mjs) | the importer from the command line (an extension folder → `pack.json`, `blocks.json`, Python, translations, `report.md`); needs `npm run build` in the package above |
