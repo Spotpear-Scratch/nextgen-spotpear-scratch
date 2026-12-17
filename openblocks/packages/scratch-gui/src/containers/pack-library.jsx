@@ -99,7 +99,9 @@ class PackLibrary extends React.Component {
                 ...(record.unbuiltBlocks && record.unbuiltBlocks.length ?
                     {unbuiltBlocks: record.unbuiltBlocks} : {}),
                 ...(record.translations && Object.keys(record.translations).length ?
-                    {translations: record.translations} : {})
+                    {translations: record.translations} : {}),
+                ...(record.targetDrivers && Object.keys(record.targetDrivers).length ?
+                    {targetDrivers: record.targetDrivers} : {})
             };
         return (remember ? putCachedPack(stored) : Promise.resolve()).then(() => {
             const device = vm.runtime.getDevice();

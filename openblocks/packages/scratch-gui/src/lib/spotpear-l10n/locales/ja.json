@@ -517,7 +517,9 @@
         "gui.packLibrary.nativeNeededTooltip": "C++ を実行するブロックがあり、SpotPear micro:bit ファームウェア (V2) が必要です。ボード情報 (ボードの横の i ボタン) から入れてから、拡張機能をもう一度インポートしてください。",
         "gui.menuBar.packDrivers": "パックのドライバー",
         "gui.menuBar.packDriversCompiled": "ボードが読み込めるときはコンパイル済み (.mpy)",
-        "gui.menuBar.packDriversSource": "常に Python ソース (.py)"
+        "gui.menuBar.packDriversSource": "常に Python ソース (.py)",
+        "gui.packLibrary.makecode.target.esp32": "SpotPear ESP32 ボードでは：{count} 個のブロックのうち {working} 個が専用のドライバーで動きます",
+        "gui.packLibrary.makecode.target.leftOut": "これらのボードで省いたブロック（そこでは ✗ で表示）："
     },
     "findings": {
         "{a} must stay unconnected. {a.note}": "{a}には何もつながないでください。{a.note}",

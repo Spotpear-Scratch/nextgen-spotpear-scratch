@@ -347,6 +347,43 @@ const MakeCodeReport = ({report, native, requests, rateLimit, dependencies}) => 
                     report={report}
                 />
             ) : null}
+            {(report.targets || []).map(target => (
+                <section
+                    data-section={`target-${target.name}`}
+                    key={target.name}
+                >
+                    <div className={styles.subheading}>
+                        <FormattedMessage
+                            defaultMessage={'On the SpotPear ESP32 boards: {working} of {count} blocks work, ' +
+                                'with a driver of their own'}
+                            description={'Heading of the part of a MakeCode import report about the ESP32 boards: ' +
+                                'how many of the imported blocks work there'}
+                            id="gui.packLibrary.makecode.target.esp32"
+                            values={{working: report.blockCount - target.unavailable.length, count: report.blockCount}}
+                        />
+                    </div>
+                    {target.unavailable.length ? (
+                        <React.Fragment>
+                            <FormattedMessage
+                                defaultMessage="Left out on these boards (shown with ✗ there):"
+                                description={'Before the list of imported blocks that do not work on the ESP32 ' +
+                                    'boards, each with why'}
+                                id="gui.packLibrary.makecode.target.leftOut"
+                            />
+                            <ul className={styles.list}>
+                                {target.unavailable.map(item => (
+                                    <li
+                                        data-unavailable={item.opcode}
+                                        key={item.opcode}
+                                    >
+                                        <code>{item.opcode}</code>{`: ${item.reason}`}
+                                    </li>
+                                ))}
+                            </ul>
+                        </React.Fragment>
+                    ) : null}
+                </section>
+            ))}
             {report.events.length ? (
                 <section data-section="events">
                     <div className={styles.subheading}>
@@ -481,6 +518,10 @@ MakeCodeReport.propTypes = {
         languages: PropTypes.arrayOf(PropTypes.string),
         native: PropTypes.arrayOf(PropTypes.shape({module: PropTypes.string, name: PropTypes.string})),
         nativeBlocks: PropTypes.arrayOf(PropTypes.string),
+        targets: PropTypes.arrayOf(PropTypes.shape({
+            name: PropTypes.string,
+            unavailable: PropTypes.arrayOf(PropTypes.shape({opcode: PropTypes.string, reason: PropTypes.string}))
+        })),
         translated: PropTypes.arrayOf(PropTypes.string),
         warnings: PropTypes.arrayOf(PropTypes.string)
     }).isRequired,

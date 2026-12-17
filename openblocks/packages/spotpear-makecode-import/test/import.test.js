@@ -29,7 +29,7 @@ describe('the Pybit extension (siyeenove/pxt_pybit)', async () => {
     expect(result.report.checks.pack.ok && result.report.checks.blocks.ok).toBe(true)
     expect(result.pack).toMatchObject({
       id: 'makecode-pxt-pybit',
-      boards: ['bbc-microbit'],
+      boards: ['bbc-microbit', 'spotpear-c3-minitv-144', 'spotpear-s3-amoled-143', 'spotpear-s3-lcd-128-box'],
       driver: 'mc_pybit.py',
       version: '1.0.2',
       requires: { features: ['gpio', 'i2c'] },
@@ -106,7 +106,7 @@ describe('the Pybit extension (siyeenove/pxt_pybit)', async () => {
             kind: 'poll',
             name: 'on_mc_pybit_ir_call_back',
             condition: 'mc_pybit.when_ir_call_back()',
-            imports: ['from microbit import *', 'import mc_pybit'],
+            imports: ['import mc_pybit'],
           },
         },
       },
@@ -129,6 +129,27 @@ describe('the Pybit extension (siyeenove/pxt_pybit)', async () => {
       input: result.driver,
     })
   })
+
+  test('an ESP32 driver for the SpotPear boards: the blocks that need the micro:bit are listed with why', () => {
+    expect(result.pack.targets['spotpear-c3-minitv-144'].driver).toBe('esp32/mc_pybit.py')
+    const esp32 = result.targetDrivers['esp32/mc_pybit.py']
+    expect(esp32).toContain('import spotpear_engines')
+    expect(esp32).not.toContain('from microbit import')
+    expect(esp32).toContain('pin13 = _Wired(13)')
+    expect(esp32).toContain('return _no_native("pybit_infrared").ir_code()')
+    const unavailable = result.pack.targets['spotpear-s3-lcd-128-box'].unavailable
+    expect(unavailable.sonar).toMatch(/pin P13 directly/)
+    expect(unavailable.event_mcpybit_irCallBack).toMatch(/pin P9 directly/)
+    // The motors are on I2C: they work on the ESP32 boards' I2C #1.
+    expect(unavailable.wheelStop).toBeUndefined()
+    expect(result.report.targets[0].flagged.map((f) => f.name)).toContain('ir_code')
+  })
+
+  test.runIf(python3)('the ESP32 driver is valid Python', () => {
+    execFileSync('python3', ['-I', '-c', 'import sys; compile(sys.stdin.read(), "mc_pybit.py", "exec")'], {
+      input: result.targetDrivers['esp32/mc_pybit.py'],
+    })
+  })
 })
 
 describe('the Tinker Kit extension (pisupply/pxt-tinker-kit)', async () => {
@@ -137,10 +158,11 @@ describe('the Tinker Kit extension (pisupply/pxt-tinker-kit)', async () => {
   test('top-level enums become menus and classes; pins are a menu of pin objects', () => {
     expect(result.driver).toContain('class ADKeys:\n    A = 1')
     const led = blocksOf(result).find((b) => b.opcode === 'LED')
-    expect(led.arguments.P).toEqual({ type: 'string', menu: 'DigitalPin', default: 'pin0' })
+    expect(led.arguments.P).toEqual({ type: 'string', menu: 'DigitalPin' })
     expect(led.python.code).toBe('mc_tinker_kit.led(${P:field}, ${STATE:field})')
-    expect(result.blocks.categories[0].menus.DigitalPin.items[1]).toEqual({ text: 'P1', value: 'pin1' })
-    expect(result.driver).toMatch(/def led\(p, state\):\n {4}p\.write_digital\(state\)/)
+    // The board's pins: on the micro:bit P0..P20, on an ESP32 board its header pins (the menu's value is the pin's id).
+    expect(result.blocks.categories[0].menus.DigitalPin).toEqual({ source: 'pins' })
+    expect(result.driver).toMatch(/def led\(p, state\):\n {4}_pin\(p\)\.write_digital\(state\)/)
     expect(validateBlocks(result.blocks).ok).toBe(true)
   })
 
@@ -369,6 +391,39 @@ namespace demo {
     expect(blocksOf(result).map((b) => b.text)).toEqual(['CO2 [V] (ppm)', '(Grove - LCD) clear'])
     expect(result.report.droppedBlocks).toEqual([])
     expect(result.report.checks.blocks.ok).toBe(true)
+  })
+
+  test('a variable or parameter that holds a function is called by its own name', async () => {
+    const result = await importExtension(
+      extension({
+        'main.ts': `
+namespace morse {
+    let symbolHandler: (s: string) => void = null
+    //% block="on symbol"
+    export function onSymbol(handler: (s: string) => void): void { symbolHandler = handler }
+    //% block="dot"
+    export function dot(): void { if (symbolHandler) symbolHandler(".") }
+    export function each(onItem: (n: number) => void): void { onItem(1) }
+}`,
+      }),
+      { typescript: ts },
+    )
+    expect(result.driver).toContain('symbolHandler(".")')
+    expect(result.driver).toContain('onItem(1)')
+  })
+
+  test('Math.idiv and Math.pow keep their arguments together', async () => {
+    const result = await importExtension(
+      extension({
+        'main.ts': `
+namespace calc {
+    //% block="half %n"
+    export function half(n: number): number { return Math.idiv(n - 1, 2) + Math.pow(n + 1, 2) }
+}`,
+      }),
+      { typescript: ts },
+    )
+    expect(result.driver).toContain('return int((n - 1) / 2) + ((n + 1) ** 2)')
   })
 
   test('an extension without code is an ImportError, not a crash', async () => {

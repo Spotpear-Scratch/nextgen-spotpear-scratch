@@ -26,6 +26,8 @@ export interface Translation {
   hats: BoardBlock[]
   menus: Partial<Record<string, BoardMenu>>
   python: string
+  /** The driver in parts, for a driver for another target (esp32.ts): its imports, helpers and the rest. */
+  parts: DriverParts
   /** opcode -> the `_locales` key of its block text and how its placeholders map to argument names. */
   blockTexts: Record<string, { key: string; placeholder: Record<string, string> }>
   /** menu name -> the `_locales` key prefix of its items (`pybit.PybitWheels`) and its members. */
@@ -35,6 +37,14 @@ export interface Translation {
   native: NativeFunction[]
   events: EventFunction[]
   warnings: string[]
+}
+
+/** A driver before it is put together: `python` is its imports, then its helpers, then `body`. */
+export interface DriverParts {
+  imports: string[]
+  /** The keys of the HELPERS it uses, in the order they are written. */
+  helpers: string[]
+  body: string[]
 }
 
 /** Raised when an extension has nothing the importer can turn into blocks. */
@@ -89,11 +99,14 @@ const pyString = (s: string): string => JSON.stringify(s)
 /** micro:bit V2 edge connector pins MicroPython names `pin0`..`pin20`. */
 const MICROBIT_PINS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 19, 20]
 const ANALOG_PINS = [0, 1, 2, 3, 4, 10]
-/** MakeCode's pin types, shown as a menu of pins whose value is the MicroPython pin object. */
-const PIN_MENUS: Record<string, number[]> = {
-  DigitalPin: MICROBIT_PINS,
-  AnalogPin: MICROBIT_PINS,
-  AnalogInPin: ANALOG_PINS,
+/**
+ * MakeCode's pin types, shown as the board's own pins (a menu filled from the board's manifest, whose values are
+ * the board's pin numbers: the driver's `_pin()` turns them into pins), and the micro:bit pins a hat offers.
+ */
+const PIN_MENUS: Partial<Record<string, { source: string; pins: number[] }>> = {
+  DigitalPin: { source: 'pins', pins: MICROBIT_PINS },
+  AnalogPin: { source: 'pins:pwm', pins: MICROBIT_PINS },
+  AnalogInPin: { source: 'pins:adc', pins: ANALOG_PINS },
 }
 const PIN = (n: string): string | null => {
   const m = /^(?:DigitalPin|AnalogPin|AnalogInPin|SerialPin|TouchPin)\.P(\d+)$/.exec(n)
@@ -174,7 +187,7 @@ const RUNTIME_NAMESPACES =
   /^(pins|control|basic|serial|input|led|music|radio|bluetooth|game|images|Math|console|loops|power)$/
 
 /** Helpers added to the driver when a translated call needs them. */
-const HELPERS: Record<string, string> = {
+export const HELPERS: Record<string, string> = {
   _i2c_read_number: `def _i2c_read_number(addr, fmt, repeat=False):
     return ustruct.unpack(fmt, i2c.read(addr, ustruct.calcsize(fmt), repeat))[0]`,
   _i2c_write_number: `def _i2c_write_number(addr, value, fmt, repeat=False):
@@ -311,8 +324,10 @@ def _raise_event(src, value, timestamp=None):
 
 
 def _pin(p):
-    # MakeCode numbers its pins by their event id (DigitalPin.P8 is 108).
-    return _PINS[p - 100] if isinstance(p, int) else p`,
+    # A pin, a pin's number from a block's menu (8) or MakeCode's event id of a pin (DigitalPin.P8 is 108).
+    if isinstance(p, int):
+        return _PINS[p - 100 if p >= 100 else p]
+    return p`,
   _watch_pin: `_watching = []
 
 
@@ -321,7 +336,7 @@ def _watch_pin(src):
     if src in _watching:
         return
     _watching.append(src)
-    pin = _PINS[src - 100]
+    pin = _pin(src)
 
     def watch():
         level = pin.read_digital()
@@ -338,7 +353,7 @@ def _watch_pin(src):
 
 
 def _on_pulsed(pin, high, handler):
-    _on_event(100 + _PINS.index(pin), 4 if high else 5, handler)`,
+    _on_event(100 + (pin if isinstance(pin, int) else _PINS.index(pin)), 4 if high else 5, handler)`,
   _on_button: `def _on_button(which, handler):
     def watch():
         held = False
@@ -574,6 +589,13 @@ const HELPER_IMPORTS: Partial<Record<string, string[]>> = {
   _radio: ['import radio'],
   _neopixel: ['import neopixel'],
 }
+
+/**
+ * An argument as an operand of a Python operator: in parentheses unless it is a name, a number or a call.
+ * @param s - the argument's Python
+ * @returns it, safe next to an operator
+ */
+const operand = (s: string): string => (/^[\w.]+(\([^()]*\))?$/.test(s) ? s : `(${s})`)
 
 const strip = (s: string): string =>
   s.startsWith('(') && s.endsWith(')') && balanced(s.slice(1, -1)) ? s.slice(1, -1) : s
@@ -959,9 +981,7 @@ export function translate(
   for (const sf of files) for (const st of sf.statements) if (ts.isEnumDeclaration(st)) enumDecl(st, '')
   for (const n of own) for (const s of n.body.statements) if (ts.isEnumDeclaration(s)) enumDecl(s, mainNs)
   const enumNames = new Set(Object.keys(enumValues))
-  for (const [type, pins] of Object.entries(PIN_MENUS)) {
-    menus[type] ??= { items: pins.map((p) => ({ text: `P${p}`, value: `pin${p}` })) }
-  }
+  for (const [type, pins] of Object.entries(PIN_MENUS)) if (pins) menus[type] ??= { source: pins.source }
 
   // ------------------------------------------------------------------------------------- expressions
 
@@ -1235,8 +1255,9 @@ export function translate(
       const arg = node.arguments.at(i)
       const literal = PIN(arg?.getText() ?? '')
       if (literal) return literal
-      // a pin given by its number (`<number>DAL.MICROBIT_ID_IO_P8`, an enum of pins) rather than a pin object
-      return arg && !ts.isIdentifier(arg) ? `${helper('_pins', '_pin')}(${a[i]})` : `${a[i]}`
+      // A pin given by its number: a block's pin menu gives the board's number of the pin, an expression may be
+      // MakeCode's event id (`<number>DAL.MICROBIT_ID_IO_P8`) or an enum of pins.
+      return arg ? `${helper('_pins', '_pin')}(${a[i]})` : `${a[i]}`
     }
     const api: Record<string, () => string> = {
       'basic.pause': () => `sleep(${a[0]})`,
@@ -1307,9 +1328,9 @@ export function translate(
       'Math.floor': () => (imp('import math'), `math.floor(${a[0]})`),
       'Math.ceil': () => (imp('import math'), `math.ceil(${a[0]})`),
       'Math.trunc': () => `int(${a[0]})`,
-      'Math.idiv': () => `int(${a[0]} / ${a[1]})`,
+      'Math.idiv': () => `int(${operand(a[0])} / ${operand(a[1])})`,
       'Math.sqrt': () => (imp('import math'), `math.sqrt(${a[0]})`),
-      'Math.pow': () => `(${a[0]} ** ${a[1]})`,
+      'Math.pow': () => `(${operand(a[0])} ** ${operand(a[1])})`,
       'Math.sin': () => (imp('import math'), `math.sin(${a[0]})`),
       'Math.cos': () => (imp('import math'), `math.cos(${a[0]})`),
       'Math.tan': () => (imp('import math'), `math.tan(${a[0]})`),
@@ -1496,7 +1517,12 @@ export function translate(
         return `${target}.${pyAttr(method)}(${a.join(', ')})`
       }
     }
-    if (ts.isIdentifier(callee)) return `${pyName(snake(callee.text))}(${a.join(', ')})`
+    if (ts.isIdentifier(callee)) {
+      // Functions are snake_case in Python; a variable or parameter that holds one keeps its name.
+      const symbol = checker.getSymbolAtLocation(callee)
+      const named = symbol && symbol.flags & ts.SymbolFlags.Variable ? callee.text : snake(callee.text)
+      return `${pyName(named)}(${a.join(', ')})`
+    }
     return flag(node, `call to ${name} (another extension or an unknown API)`)
   }
 
@@ -1822,7 +1848,7 @@ export function translate(
    */
   const defaultValue = (type: string, defl: string): { python: string; menu: string } => {
     const pin = PIN(defl)
-    if (pin) return { python: pin, menu: pin }
+    if (pin) return { python: pin, menu: pin.slice(3) }
     const member = defl.split('.').pop() ?? defl
     const v = enumValues[type]?.[member]
     if (v !== undefined) return { python: typeof v === 'number' ? String(v) : pyString(v), menu: String(v) }
@@ -1864,12 +1890,10 @@ export function translate(
       if (attrs[`${pname}.shadow`] === 'colorNumberPicker') {
         args[key] = { type: 'color', default: '#ff0000' }
       } else if (menus[type]) {
-        const first = menus[type].items?.[0]?.value ?? ''
-        args[key] = {
-          type: 'string',
-          menu: type,
-          default: defl !== undefined ? defaultValue(type, defl).menu : first,
-        }
+        const first = menus[type].items?.[0]?.value
+        const value = defl !== undefined ? defaultValue(type, defl).menu : first
+        args[key] = { type: 'string', menu: type }
+        if (value !== undefined) args[key].default = value
       } else if (type === 'boolean') {
         args[key] = { type: 'boolean' }
       } else if (type === 'string') {
@@ -1936,7 +1960,9 @@ export function translate(
       const defl = attrs[`${pname}.defl`] ?? (p.initializer ? p.initializer.getText() : undefined)
       params.push(pyName(pname))
       const shown = new RegExp(`[%$]${pname}\\b`).test(source)
-      const items = menus[type]?.items
+      // A hat's menu is written out: a pin menu lists the micro:bit's pins.
+      const pinMenu = PIN_MENUS[type]
+      const items = pinMenu ? pinMenu.pins.map((n) => ({ text: `P${n}`, value: String(n) })) : menus[type]?.items
       if (shown && items?.length) {
         const key = snake(pname)
           .toUpperCase()
@@ -1978,8 +2004,7 @@ export function translate(
           kind: 'poll',
           name: `on_${moduleName}_${snake(fnName).replace(/[^a-z0-9_]/g, '_')}`,
           condition: `${moduleName}.when_${py}(${callArgs.join(', ')})`,
-          // A hat's imports replace the board's: the script under it uses the micro:bit API too.
-          imports: ['from microbit import *', `import ${moduleName}`],
+          imports: [`import ${moduleName}`],
         },
       },
     }
@@ -2107,9 +2132,14 @@ export function translate(
   category.color2 = shade(category.color1, 0.9)
   category.color3 = shade(category.color1, 0.8)
 
-  const py = [...[...imports].sort()]
-  for (const h of Object.keys(HELPERS)) if (helpers.has(h)) py.push('', '', HELPERS[h])
-  py.push(...enumLines, ...bodyLines, ...whenLines)
+  const parts: DriverParts = {
+    imports: [...imports].sort(),
+    helpers: Object.keys(HELPERS).filter((h) => helpers.has(h)),
+    body: [...enumLines, ...bodyLines, ...whenLines],
+  }
+  const py = [...parts.imports]
+  for (const h of parts.helpers) py.push('', '', HELPERS[h])
+  py.push(...parts.body)
 
   return {
     namespace: mainNs,
@@ -2119,6 +2149,7 @@ export function translate(
     hats,
     menus,
     python: py.join('\n'),
+    parts,
     blockTexts,
     menuTexts,
     translated,
