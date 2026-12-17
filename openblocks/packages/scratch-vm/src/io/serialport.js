@@ -370,6 +370,9 @@ class Serialport extends JSONRPC {
                     url: params.url
                 });
             break;
+        case 'uploadWarning': // OpenBlock / SpotPear: a pack driver that could not be compiled went as Python
+            this._runtime.emit(this._runtime.constructor.PERIPHERAL_UPLOAD_WARNING, params);
+            break;
         case 'uploadSuccess':
             this._runtime.emit(
                 this._runtime.constructor.PERIPHERAL_UPLOAD_SUCCESS, params ? params.aborted : false);

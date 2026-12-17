@@ -1155,6 +1155,115 @@ test('native modules are refused on a micro:bit without the SpotPear firmware th
     t.end();
 });
 
+// ---- compiled pack drivers (devices/compiled-modules.js) ----
+
+/** `sys.implementation` of the boards as measured: SpotPear micro:bit firmware (1.18), C3 MiniTV (1.24.1). */
+const MPY_MICROBIT = 6661;
+const MPY_C3 = 12038;
+
+/**
+ * A stand-in for the editor's mpy-cross: a module of the right header for the version, the source after it.
+ * @param {Array} calls - receives `[source, options]` of every call.
+ * @param {object} [behaviour] - `fail: {message, kind, line}` rejects; `off` resolves to null; `version` overrides.
+ * @returns {function} the compiler.
+ */
+const fakeCompiler = (calls, behaviour = {}) => (source, options) => {
+    calls.push([source, options]);
+    if (behaviour.fail) return Promise.reject(Object.assign(new Error(behaviour.fail.message), behaviour.fail));
+    if (behaviour.off) return Promise.resolve(null);
+    const version = behaviour.version || (options.micropython === '1.18' ? 5 : 6);
+    const header = version === 5 ? [77, 5, 2, 31] : [77, 6, 0, 31];
+    return Promise.resolve({mpy: Uint8Array.from(header.concat(Array.from(Buffer.from(source))))});
+};
+
+test('a micro:bit on the SpotPear firmware gets a pack driver compiled, and loses the old pybit.py', async t => {
+    const rig = await discoverMicrobit({
+        machine: 'micro:bit with nRF52833 (SpotPear ABI 1)',
+        mpy: MPY_MICROBIT,
+        files: {'/main.py': 'print("old")\n', '/pybit.py': 'old = 1\n'}
+    });
+    const calls = [];
+    const text = 'def car_stop():\n    pass\n';
+    const drivers = [{path: '/lib/pybit.py', module: 'pybit', pack: 'pybit', text}];
+    const compileModule = fakeCompiler(calls);
+
+    let {done, stdout} = await uploadTo(rig, 'import pybit\n', {drivers, compileModule});
+    t.equal(done.method, 'uploadSuccess');
+    t.same(calls[0], [text, {file: 'pybit.py', micropython: '1.18', march: 'armv7em'}]);
+    t.same(Array.from(rig.port.board.readFile('/pybit.mpy').slice(0, 4)), [77, 5, 2, 31], 'pybit.mpy landed');
+    t.notOk(rig.port.board.exists('/pybit.py'), 'the old pybit.py, which MicroPython would import first, is gone');
+    t.match(stdout, /Compiled pybit\.py for MicroPython 1\.18\.\nUploading driver pybit\.mpy \(\d+ bytes\)/);
+    t.match(stdout, /Removed pybit\.py, left over from an earlier upload\./);
+
+    ({done, stdout} = await uploadTo(rig, 'import pybit\n', {drivers, compileModule}));
+    t.equal(done.method, 'uploadSuccess');
+    t.match(stdout, /Driver pybit\.mpy is up to date/, 'the same compiled bytes are not sent again');
+    t.notMatch(stdout, /Uploading driver|Removed/);
+    rig.socket.close();
+    t.end();
+});
+
+test('a driver that does not compile goes as Python, and the upload says so with the line', async t => {
+    const rig = await discoverMicrobit({
+        machine: 'micro:bit with nRF52833 (SpotPear ABI 1)',
+        mpy: MPY_MICROBIT,
+        files: {'/main.py': 'print("old")\n', '/pybit.mpy': new Uint8Array([77, 5, 2, 31])}
+    });
+    const fail = {message: 'SyntaxError on line 3: invalid syntax', kind: 'SyntaxError', line: 3};
+    const drivers = [{path: '/lib/pybit.py', text: 'def (:\n'}];
+    const mark = rig.notifications.length;
+    const {done, stdout} = await uploadTo(rig, 'import pybit\n', {drivers, compileModule: fakeCompiler([], {fail})});
+    t.equal(done.method, 'uploadSuccess', 'the upload goes on');
+    t.equal(rig.port.board.readText('/pybit.py'), 'def (:\n');
+    t.notOk(rig.port.board.exists('/pybit.mpy'), 'an older compiled pybit.mpy does not stay behind');
+    const sentence = 'pybit.py could not be compiled (SyntaxError on line 3: invalid syntax); ' +
+        'it is uploaded as Python source instead.';
+    t.match(stdout, sentence);
+    const warning = rig.notifications.slice(mark).find(message => message.method === 'uploadWarning');
+    t.same(warning.params, {message: sentence, file: 'pybit.py', kind: 'SyntaxError', line: 3});
+    rig.socket.close();
+    t.end();
+});
+
+test('the official micro:bit firmware, a compiler turned off, a module the board would refuse: Python', async t => {
+    const program = 'import pybit\n';
+    const drivers = [{path: '/lib/pybit.py', text: 'x = 1\n'}];
+
+    const official = await discoverMicrobit();
+    const calls = [];
+    let result = await uploadTo(official, program, {drivers, compileModule: fakeCompiler(calls)});
+    t.equal(result.done.method, 'uploadSuccess');
+    t.equal(official.port.board.readText('/pybit.py'), 'x = 1\n');
+    t.equal(calls.length, 0, 'a firmware that loads no .mpy files is not compiled for');
+    official.socket.close();
+
+    const off = await discoverMicrobit({mpy: MPY_MICROBIT});
+    result = await uploadTo(off, program, {drivers, compileModule: fakeCompiler([], {off: true})});
+    t.equal(off.port.board.readText('/pybit.py'), 'x = 1\n', 'compiled uploads turned off');
+    t.notOk(off.port.board.exists('/pybit.mpy'));
+    off.socket.close();
+
+    const refused = await discoverMicrobit({mpy: MPY_MICROBIT});
+    result = await uploadTo(refused, program, {drivers, compileModule: fakeCompiler([], {version: 6})});
+    t.equal(refused.port.board.readText('/pybit.py'), 'x = 1\n', 'a .mpy of another version is not sent');
+    t.notOk(refused.port.board.exists('/pybit.mpy'));
+    refused.socket.close();
+    t.end();
+});
+
+test('an ESP32 board gets the compiled driver in /lib/ with its own architecture', async t => {
+    const rig = await discover({boardInfo: INFO, boardApi: API('1.2.0'), mpy: MPY_C3});
+    const calls = [];
+    const drivers = [{path: '/lib/ledstrip.py', text: 'def strip_show():\n    pass\n'}];
+    const {done} = await uploadTo(rig, 'import ledstrip\n', {drivers, compileModule: fakeCompiler(calls)});
+    t.equal(done.method, 'uploadSuccess');
+    t.same(calls[0][1], {file: 'ledstrip.py', micropython: '1.24', march: 'rv32imc'});
+    t.same(Array.from(rig.port.board.readFile('/lib/ledstrip.mpy').slice(0, 2)), [77, 6]);
+    t.notOk(rig.port.board.exists('/lib/ledstrip.py'));
+    rig.socket.close();
+    t.end();
+});
+
 test('the file manager lists and reads a micro:bit\'s files', async t => {
     const rig = await discoverMicrobit();
     t.same(await rig.request('fsList', {path: '/'}), [{name: 'main.py', size: 13, isDir: false}]);

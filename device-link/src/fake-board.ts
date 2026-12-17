@@ -28,6 +28,11 @@ export interface FakeBoardOptions {
    * the build has no `probe()`.
    */
   probe?: FakeProbeTable | null
+  /**
+   * `sys.implementation._mpy` (`.mpy` on 1.18): the `.mpy` files the firmware loads; `null` (the default) means it loads
+   * none, as the official micro:bit firmware.
+   */
+  mpy?: number | null
   /** `false`: nothing answers on the port at all (no MicroPython). Default true. */
   micropython?: boolean
   /**
@@ -134,6 +139,7 @@ export class FakeBoard {
   readonly boardInfo: Record<string, unknown> | null
   readonly boardApi: Record<string, unknown> | null
   readonly boardApiLines: boolean
+  readonly mpy: number | null
   probe: FakeProbeTable | null
   micropython: boolean
   chatter: string | null
@@ -183,6 +189,7 @@ export class FakeBoard {
     this.boardInfo = options.boardInfo ?? null
     this.boardApi = options.boardApi ?? null
     this.boardApiLines = options.boardApiLines ?? true
+    this.mpy = options.mpy ?? null
     this.probe = options.probe ?? null
     this.micropython = options.micropython ?? true
     this.chatter = !this.micropython && options.chatter ? options.chatter : null
@@ -534,6 +541,9 @@ export class FakeBoard {
     if (expression === 'os.uname()') return this.unameRepr
     if (expression === 'os.uname().machine') return this.machine
     if (expression === 'os.uname().release') return this.release
+    if (expression === "getattr(sys.implementation,'_mpy',getattr(sys.implementation,'mpy',None))") {
+      return this.mpy === null ? 'None' : String(this.mpy)
+    }
     // Like the firmware, `info()` returns a JSON line (a `str`); `json.dumps` of it double-encodes.
     if (expression === 'spotpear_board.info()' || expression === 'json.dumps(spotpear_board.info())') {
       if (this.boardInfo === null) throw new PyError('NameError', "name 'spotpear_board' isn't defined")
