@@ -321,6 +321,30 @@ class MicroBitIO {
     Pin P20{DEVICE_ID_IO_P0 + 20, 20, PIN_CAPABILITY_ALL};
 };
 
+// The DAL's and mbed's byte-level I2C (start(), write(byte), read(ack), stop()) on the firmware's whole-transaction
+// I2C: the bytes written after start() are kept here and sent as one write at stop(), or at a repeated start(). One
+// such transaction is open at a time in a module, whatever I2C object it goes through. (A module's state lives here,
+// not in the I2C object: uBit.i2c is the firmware's, and its layout is fixed by ABI 1.)
+struct SpcodalI2CBytes {
+    int address = -1; // the first byte after start(): the 8-bit address with the read bit
+    int len = 0;
+    uint8_t data[64];
+
+    static SpcodalI2CBytes &get() {
+        static SpcodalI2CBytes t;
+        return t;
+    }
+    // Sends the bytes written so far; repeated keeps the bus for a repeated start.
+    int flush(bool repeated) {
+        int r = DEVICE_OK;
+        if (address >= 0 && !(address & 1))
+            r = spcodal_i2c_write(address, data, len, repeated);
+        address = -1;
+        len = 0;
+        return r;
+    }
+};
+
 class I2C {
   public:
     I2C() {}
@@ -341,6 +365,38 @@ class I2C {
     }
     int read(uint16_t address, char *data, int len, bool repeated = false) {
         return spcodal_i2c_read(address, (uint8_t *)data, len, repeated);
+    }
+    // DAL and mbed: a transaction byte by byte. write() returns 1 (acknowledged), read() the byte; a read() is a
+    // transaction of its own, one byte long.
+    void start() { SpcodalI2CBytes::get().flush(true); }
+    void stop() { SpcodalI2CBytes::get().flush(false); }
+    int write(int data) {
+        SpcodalI2CBytes &t = SpcodalI2CBytes::get();
+        if (t.address < 0) {
+            t.address = data & 0xff;
+        } else {
+            if (t.len == (int)sizeof(t.data)) {
+                int address = t.address;
+                if (t.flush(true) != DEVICE_OK)
+                    return 0;
+                t.address = address;
+            }
+            t.data[t.len++] = (uint8_t)data;
+        }
+        return 1;
+    }
+    int read(int ack) {
+        SpcodalI2CBytes &t = SpcodalI2CBytes::get();
+        uint8_t value = 0;
+        if (t.address >= 0 && (t.address & 1) && spcodal_i2c_read(t.address & ~1, &value, 1, ack != 0) != DEVICE_OK)
+            return 0xff;
+        return value;
+    }
+    // The DAL's one-byte readRegister: the byte, or an error code (negative).
+    int readRegister(uint16_t address, uint8_t reg) {
+        uint8_t value;
+        int r = readRegister(address, reg, &value, 1);
+        return r != DEVICE_OK ? r : value;
     }
     int writeRegister(uint16_t address, uint8_t reg, uint8_t value) {
         uint8_t data[2] = {reg, value};
@@ -425,6 +481,23 @@ struct Missing {
     int fail() const { spcodal_unsupported(what); return DEVICE_NOT_SUPPORTED; }
 };
 
+// Settings of what the boards do not have that an extension may set and read back without using it (a sensor's
+// sample period, the display's rotation): kept in the module, since the objects in uBit are the firmware's and
+// their layout is fixed by ABI 1. Each is a module's own, starting at CODAL's default.
+template <int WHICH, int DEFAULT> struct KeptSetting {
+    static int &value() {
+        static int v = DEFAULT;
+        return v;
+    }
+};
+
+enum DisplayRotation {
+    MATRIX_DISPLAY_ROTATION_0,
+    MATRIX_DISPLAY_ROTATION_90,
+    MATRIX_DISPLAY_ROTATION_180,
+    MATRIX_DISPLAY_ROTATION_270
+};
+
 struct ImageData {
     uint16_t ptr;
     uint8_t width;
@@ -468,6 +541,9 @@ class MicroBitDisplay {
     void disable() { missing.fail(); }
     int readLightLevel() { return missing.fail(); }
     void stopAnimation() { missing.fail(); }
+    // Kept for getRotation(); nothing is drawn.
+    void rotateTo(DisplayRotation position) { KeptSetting<0, MATRIX_DISPLAY_ROTATION_0>::value() = position; }
+    DisplayRotation getRotation() { return (DisplayRotation)KeptSetting<0, MATRIX_DISPLAY_ROTATION_0>::value(); }
     int animate(Image image, int delay, int stride, int startingPosition = 0, int autoClear = 0) {
         (void)image; (void)delay; (void)stride; (void)startingPosition; (void)autoClear;
         return missing.fail();
@@ -510,7 +586,9 @@ class MicroBitAccelerometer {
     int getRoll() { return missing.fail(); }
     int getStrength() { return missing.fail(); }
     int getGesture() { return missing.fail(); }
-    int setPeriod(int period) { (void)period; return missing.fail(); }
+    // The sample period in ms: kept for getPeriod() (CODAL's default 20 ms).
+    int setPeriod(int period) { KeptSetting<1, 20>::value() = period; return DEVICE_OK; }
+    int getPeriod() { return KeptSetting<1, 20>::value(); }
     int setRange(int range) { (void)range; return missing.fail(); }
 };
 
@@ -525,6 +603,9 @@ class MicroBitCompass {
     int getFieldStrength() { return missing.fail(); }
     int calibrate() { return missing.fail(); }
     int isCalibrated() { return missing.fail(); }
+    // The sample period in ms: kept for getPeriod() (CODAL's default 20 ms).
+    int setPeriod(int period) { KeptSetting<2, 20>::value() = period; return DEVICE_OK; }
+    int getPeriod() { return KeptSetting<2, 20>::value(); }
 };
 
 class MicroBitThermometer {
@@ -656,6 +737,125 @@ inline int MicroBitDisplay::scroll(ManagedString s, int delay) { (void)s; (void)
 inline int MicroBitDisplay::scrollAsync(ManagedString s, int delay) { (void)s; (void)delay; return missing.fail(); }
 inline int MicroBitDisplay::print(ManagedString s, int delay) { (void)s; (void)delay; return missing.fail(); }
 inline int MicroBitDisplay::printAsync(ManagedString s, int delay) { (void)s; (void)delay; return missing.fail(); }
+
+// CODAL's CodalComponent and the DAL's MicroBitComponent: an object the scheduler calls back. Here every component
+// a module adds is called from one timer event of that module, every SYSTEM_TICK_PERIOD_US (CODAL's 6 ms system
+// tick), in MicroPython's thread: periodicCallback() for those added with system_timer_add_component, idleCallback()
+// for those added with fiber_add_idle_component (CODAL calls it when the fibers are idle). The default
+// periodicCallback() and idleCallback() call the DAL's systemTick() and idleTick(), so DAL components tick too.
+#ifndef SYSTEM_TICK_PERIOD_US
+#define SYSTEM_TICK_PERIOD_US 6000
+#endif
+class CodalComponent;
+struct SpcodalComponents {
+    enum { MAX = 16 };
+    CodalComponent *list[MAX];
+    int count;
+
+    static SpcodalComponents &get() {
+        static SpcodalComponents c;
+        return c;
+    }
+    // The module's own event value, so modules do not share (and cancel) each other's timer.
+    uint16_t value() const {
+        uint16_t v = (uint16_t)((uintptr_t)this >> 2);
+        return v ? v : 1;
+    }
+    static inline void tick(Event e, void *self);
+    inline int add(CodalComponent *c, uint16_t flag);
+    inline int remove(CodalComponent *c, uint16_t flag);
+};
+
+class CodalComponent {
+  public:
+    uint16_t id;
+    uint16_t status;
+
+    CodalComponent() : id(0), status(0) {}
+    CodalComponent(uint16_t id, uint16_t status) : id(id), status(status) {}
+    virtual ~CodalComponent() {
+        SpcodalComponents::get().remove(this, DEVICE_COMPONENT_STATUS_SYSTEM_TICK | DEVICE_COMPONENT_STATUS_IDLE_TICK);
+    }
+    virtual int init() { return DEVICE_OK; }
+    virtual void periodicCallback() { systemTick(); }
+    virtual void idleCallback() { idleTick(); }
+    // The DAL's names.
+    virtual void systemTick() {}
+    virtual void idleTick() {}
+    virtual int setSleep(bool doSleep) { (void)doSleep; return DEVICE_OK; }
+};
+typedef CodalComponent MicroBitComponent;
+
+inline int SpcodalComponents::add(CodalComponent *c, uint16_t flag) {
+    int free = -1;
+    for (int i = 0; i < count; i++) {
+        if (list[i] == c) {
+            c->status |= flag;
+            return DEVICE_OK;
+        }
+        if (!list[i])
+            free = i;
+    }
+    if (free < 0) {
+        if (count == MAX)
+            return DEVICE_NO_RESOURCES;
+        free = count++;
+    }
+    if (free == 0 && count == 1) {
+        EventModel().listen(SPCODAL_ID_COMPONENT_TICK, value(), &SpcodalComponents::tick, this);
+        spcodal_timer_event(SPCODAL_ID_COMPONENT_TICK, value(), SYSTEM_TICK_PERIOD_US, 1);
+    }
+    list[free] = c;
+    c->status |= flag;
+    return DEVICE_OK;
+}
+inline int SpcodalComponents::remove(CodalComponent *c, uint16_t flag) {
+    int live = 0;
+    for (int i = 0; i < count; i++) {
+        if (list[i] == c) {
+            c->status &= ~flag;
+            if (!(c->status & (DEVICE_COMPONENT_STATUS_SYSTEM_TICK | DEVICE_COMPONENT_STATUS_IDLE_TICK)))
+                list[i] = NULL;
+        }
+        live += list[i] != NULL;
+    }
+    if (count && !live) {
+        count = 0;
+        spcodal_timer_cancel(SPCODAL_ID_COMPONENT_TICK, value());
+        EventModel().ignore(SPCODAL_ID_COMPONENT_TICK, value(), &SpcodalComponents::tick);
+    }
+    return DEVICE_OK;
+}
+inline void SpcodalComponents::tick(Event e, void *self) {
+    (void)e;
+    SpcodalComponents *s = (SpcodalComponents *)self;
+    for (int i = 0; i < s->count; i++) {
+        CodalComponent *c = s->list[i];
+        if (c && (c->status & DEVICE_COMPONENT_STATUS_SYSTEM_TICK))
+            c->periodicCallback();
+        c = s->list[i];
+        if (c && (c->status & DEVICE_COMPONENT_STATUS_IDLE_TICK))
+            c->idleCallback();
+    }
+}
+
+inline int system_timer_add_component(CodalComponent *c) {
+    return SpcodalComponents::get().add(c, DEVICE_COMPONENT_STATUS_SYSTEM_TICK);
+}
+inline int system_timer_remove_component(CodalComponent *c) {
+    return SpcodalComponents::get().remove(c, DEVICE_COMPONENT_STATUS_SYSTEM_TICK);
+}
+inline int fiber_add_idle_component(CodalComponent *c) {
+    return SpcodalComponents::get().add(c, DEVICE_COMPONENT_STATUS_IDLE_TICK);
+}
+inline int fiber_remove_idle_component(CodalComponent *c) {
+    return SpcodalComponents::get().remove(c, DEVICE_COMPONENT_STATUS_IDLE_TICK);
+}
 } // namespace codal
+
+// mbed's classes, as the DAL's MicroBit.h reached them (V1 extensions use DigitalOut or AnalogIn with pxt.h alone).
+#include "mbed_compat.h"
+// CODAL's 5x5 font, which pxt.h reaches on the micro:bit.
+#include "BitmapFont.h"
 
 #endif // SPOTPEAR_MICROBIT_H
