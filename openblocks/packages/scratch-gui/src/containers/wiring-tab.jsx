@@ -8,7 +8,7 @@ import React, {useCallback, useEffect, useMemo} from 'react';
 import {defineMessages, useIntl} from 'react-intl';
 import {connect} from 'react-redux';
 import VM from '@scratch/scratch-vm';
-import {bundledPartsFor, bundledRules, loadBundledIndex, loadBundledParts} from '@spotpear/boards';
+import {bundledPartsFor, bundledRules, loadBundledIndex, loadBundledParts, placePlugged} from '@spotpear/boards';
 
 import WiringTabComponent from '../components/wiring-tab/wiring-tab.jsx';
 import {useBoardVariant} from '../lib/boards/variants';
@@ -77,8 +77,9 @@ const WiringTab = props => {
         .join(',');
     const rules = useMemo(() => bundledRules(profiles ? profiles.split(',') : []), [profiles]);
 
+    // A part plugged into a socket (a board in a robot car) is kept where its socket is.
     useEffect(() => {
-        const settled = ensureBoard(diagram, catalogue, boardPartId, rules);
+        const settled = placePlugged(ensureBoard(diagram, catalogue, boardPartId, rules), catalogue);
         if (settled !== diagram) onSettle(settled);
     }, [diagram, catalogue, boardPartId, onSettle, rules]);
 

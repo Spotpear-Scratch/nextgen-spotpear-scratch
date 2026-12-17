@@ -211,7 +211,8 @@ class DeviceLibraryComponent extends React.Component {
                             iconURL={dataItem.iconURL}
                             id={index}
                             internetConnectionRequired={dataItem.internetConnectionRequired}
-                            key={dataItem.deviceId}
+                            key={dataItem.kitId ? `${dataItem.deviceId}:kit:${dataItem.kitId}` : dataItem.deviceId}
+                            kitId={dataItem.kitId}
                             learnMore={dataItem.learnMore}
                             manufactor={dataItem.manufactor}
                             name={dataItem.name}

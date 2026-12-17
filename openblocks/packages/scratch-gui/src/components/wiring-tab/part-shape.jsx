@@ -243,8 +243,10 @@ PartBody.propTypes = {
 // The pads of a part. A pad with `instanceId` carries `data-pin` (`<instance>:<pin>`), which the canvas reads to
 // know what the pointer is on. `states` marks pads while a wire is being drawn, a problem is pointed out or a net
 // is lit: 'source', 'ok', 'warning', 'refuse', 'problem' or 'net' by pin reference. `hot` is the pad under the
-// pointer, drawn larger.
-const PartPads = ({part, layout, instanceId, name, note, value, showLabels, labelMode, functions, hot, states}) => (
+// pointer, drawn larger. `hidden` pads are not drawn: a socket's pads under the part plugged into it.
+const PartPads = ({
+    part, layout, instanceId, name, note, value, showLabels, labelMode, functions, hidden, hot, states
+}) => (
     <g>
         {name ? (
             <text
@@ -263,7 +265,8 @@ const PartPads = ({part, layout, instanceId, name, note, value, showLabels, labe
                 {name}
             </text>
         ) : null}
-        {(showLabels ? Object.keys(layout.pins) : []).filter(id => layout.pins[id].labelled !== false)
+        {(showLabels ? Object.keys(layout.pins) : [])
+            .filter(id => layout.pins[id].labelled !== false && !(hidden && hidden.includes(id)))
             .map(id => (
                 <text
                     key={id}
@@ -326,6 +329,7 @@ const PartPads = ({part, layout, instanceId, name, note, value, showLabels, labe
             </text>
         )) : null}
         {Object.keys(layout.pins).map(id => {
+            if (hidden && hidden.includes(id)) return null;
             const place = layout.pins[id];
             const pin = part.pins[id];
             const ref = instanceId ? `${instanceId}:${id}` : null;
@@ -372,6 +376,7 @@ const PartPads = ({part, layout, instanceId, name, note, value, showLabels, labe
 
 PartPads.propTypes = {
     functions: PropTypes.objectOf(PropTypes.string),
+    hidden: PropTypes.arrayOf(PropTypes.string),
     hot: PropTypes.string,
     instanceId: PropTypes.string,
     labelMode: PropTypes.oneOf(LABEL_MODES),

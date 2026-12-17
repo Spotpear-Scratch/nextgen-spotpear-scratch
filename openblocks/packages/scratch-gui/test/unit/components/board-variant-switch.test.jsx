@@ -7,6 +7,17 @@ import {renderWithIntl} from '../../helpers/intl-helpers.jsx';
 import {BoardVariantSwitchBase} from '../../../src/components/board-variant-switch/board-variant-switch.jsx';
 import {applyStoredVariants, chooseVariant, variantState} from '../../../src/lib/boards/variants';
 
+// The modal chrome (it needs the GUI's store) is not under test.
+jest.mock('../../../src/containers/modal.jsx', () => {
+    const MockModal = ({children, contentLabel}) => (
+        <div data-testid="modal">
+            <h1>{contentLabel}</h1>
+            {children}
+        </div>
+    );
+    return MockModal;
+});
+
 /**
  * A VM with the board registry's part in choosing a version: the bundled micro:bit and a board with one version.
  * @returns {object} the VM; `calls` lists what `setBoardVariant` was asked
@@ -47,7 +58,7 @@ const fakeVm = () => {
     return vm;
 };
 
-const pressed = container => Array.from(container.querySelectorAll('button'))
+const pressed = container => Array.from(container.querySelectorAll('button[data-variant]'))
     .map(button => `${button.textContent}:${button.getAttribute('aria-pressed')}`);
 
 beforeEach(() => window.localStorage.clear());
@@ -129,5 +140,47 @@ describe('the version chosen for a board', () => {
     test('no board, no versions', () => {
         expect(variantState(fakeVm(), 'nosuchboard')).toEqual({deviceId: null, variants: [], variant: null});
         expect(variantState(null, 'bbcmicrobit')).toEqual({deviceId: null, variants: [], variant: null});
+    });
+});
+
+describe('the ⓘ next to the switch', () => {
+    test('shows the micro:bit\'s versions side by side, for the project\'s kit when it has one', () => {
+        const vm = fakeVm();
+        vm.runtime.kit = {id: 'microbit-pybit'};
+        const {container, getByTestId, queryByTestId} = renderWithIntl(<BoardVariantSwitchBase
+            deviceId="bbcmicrobit"
+            vm={vm}
+        />);
+        expect(queryByTestId('spotpear-variant-compare')).toBeNull();
+        fireEvent.click(getByTestId('board-variant-compare'));
+        const dialog = getByTestId('spotpear-variant-compare');
+        expect(dialog.textContent).toContain('micro:bit Pybit robot car');
+        const rows = Array.from(document.querySelectorAll('[data-testid="spotpear-variant-table"] tbody tr'))
+            .map(row => row.getAttribute('data-kind'));
+        expect(rows[0]).toBe('pin');
+        expect(rows).toContain('feature');
+        expect(rows).toContain('fact');
+        const p9 = document.querySelector('[data-testid="spotpear-variant-table"] tbody tr');
+        expect(p9.textContent).toContain('IR receiver');
+        expect(p9.textContent).toContain('LED Col 7');
+        expect(p9.textContent).toContain('display.off()');
+        // The ⓘ only shows: the versions are not buttons there
+        expect(document.querySelector('[data-testid="spotpear-variant-v1"]')).toBeNull();
+        fireEvent.click(getByTestId('spotpear-variant-close'));
+        expect(queryByTestId('spotpear-variant-compare')).toBeNull();
+        expect(container).toBeTruthy();
+    });
+
+    test('compares the board alone without a kit: no pin rows', () => {
+        const vm = fakeVm();
+        const {getByTestId} = renderWithIntl(<BoardVariantSwitchBase
+            deviceId="bbcmicrobit"
+            vm={vm}
+        />);
+        fireEvent.click(getByTestId('board-variant-compare'));
+        const rows = Array.from(document.querySelectorAll('[data-testid="spotpear-variant-table"] tbody tr'))
+            .map(row => row.getAttribute('data-kind'));
+        expect(rows).not.toContain('pin');
+        expect(rows).toContain('fact');
     });
 });

@@ -14,6 +14,7 @@ import {closeDeviceLibrary} from '../reducers/modals';
 
 import {buildDeviceCatalogue, loadDeviceCatalogue} from '../lib/boards/catalogue';
 import {selectDevice} from '../lib/boards/select-device';
+import {selectKit, withKitEntries} from '../lib/boards/kits'; // OpenBlock / SpotPear: kits (docs/design-kits.md)
 import {deleteCachedBoard} from '../lib/boards/board-store';
 import {unregisterBoardPacks} from '../lib/boards/board-loader'; // OpenBlock / SpotPear: a board's packs leave with it
 
@@ -63,8 +64,9 @@ class DeviceLibrary extends React.PureComponent {
     requestLoadDevice (device) {
         const id = device.deviceId;
         // OpenBlock / SpotPear: the connect dialog's board switch loads devices the same way
-        // (lib/boards/select-device.js)
-        return selectDevice(this.props.vm, device).then(loaded => {
+        // (lib/boards/select-device.js); a kit's tile loads its board, then the kit
+        const select = device.kitId ? selectKit : selectDevice;
+        return select(this.props.vm, device).then(loaded => {
             if (!loaded) return;
             this.props.onDeviceSelected(id);
             analytics.event({
@@ -124,7 +126,7 @@ class DeviceLibrary extends React.PureComponent {
      */
     localizedData () {
         const say = text => translateText(text, this.props.locale);
-        return this.props.deviceData.map(device => Object.assign({}, device,
+        return withKitEntries(this.props.deviceData, this.props.locale || 'en').map(device => Object.assign({}, device,
             typeof device.description === 'string' ? {description: say(device.description)} : null,
             device.capability ? {
                 capability: Object.assign({}, device.capability, {reasons: (device.capability.reasons || []).map(say)})
