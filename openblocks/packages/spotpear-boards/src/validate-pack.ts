@@ -22,7 +22,9 @@ const PACK_KEYS = [
   'blocks',
   'provides',
   'translations',
+  'targets',
 ]
+const TARGET_KEYS = ['driver', 'unavailable']
 const REQUIRES_KEYS = ['api', 'features']
 const PROVIDES_KEYS = ['engines']
 const ENGINE_KEYS = ['protocol', 'id', 'name', 'pins', 'sampled', 'tones', 'rates']
@@ -129,6 +131,24 @@ export function validatePack(input: unknown): ValidationResult<BlockPack> {
       const path = `pack.translations.${language}`
       if (!LANGUAGE.test(language)) c.fail(path, 'expected a language in lower case ("de", "zh-cn")')
       c.string(path, file)
+    }
+  }
+  const targets = c.object('pack.targets', p.targets, false)
+  if (targets) {
+    const module = (file: unknown) => (typeof file === 'string' ? file.replace(/^.*\//, '') : null)
+    for (const [board, target] of Object.entries(targets)) {
+      const path = `pack.targets.${board}`
+      if (!boards?.includes(board) && !boards?.includes('*')) c.fail(path, 'the board is not in pack.boards')
+      const t = c.object(path, target)
+      if (!t) continue
+      c.onlyKeys(path, t, TARGET_KEYS)
+      const driver = c.string(`${path}.driver`, t.driver, false, DRIVER_FILE, 'expected a "<module>.py" file name')
+      if (driver !== null && module(driver) !== module(p.driver)) {
+        c.fail(`${path}.driver`, 'must have the same module name as pack.driver: the blocks import that module')
+      }
+      const unavailable = c.object(`${path}.unavailable`, t.unavailable, false)
+      if (unavailable)
+        for (const [opcode, why] of Object.entries(unavailable)) c.string(`${path}.unavailable.${opcode}`, why)
     }
   }
   const provides = c.object('pack.provides', p.provides, false)

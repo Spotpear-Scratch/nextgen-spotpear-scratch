@@ -517,7 +517,9 @@
         "gui.packLibrary.nativeNeededTooltip": "Einige Blöcke führen C++ aus und brauchen dafür die SpotPear-micro:bit-Firmware (V2). Installiere sie über die Board-Informationen (die Schaltfläche i neben dem Board) und importiere die Erweiterung danach noch einmal.",
         "gui.menuBar.packDrivers": "Pack-Treiber",
         "gui.menuBar.packDriversCompiled": "Kompiliert (.mpy), wo das Board sie laden kann",
-        "gui.menuBar.packDriversSource": "Immer als Python-Quelltext (.py)"
+        "gui.menuBar.packDriversSource": "Immer als Python-Quelltext (.py)",
+        "gui.packLibrary.makecode.target.esp32": "Auf den SpotPear-ESP32-Boards: {working} von {count} Blöcken funktionieren, mit einem eigenen Treiber",
+        "gui.packLibrary.makecode.target.leftOut": "Auf diesen Boards weggelassen (dort mit ✗ markiert):"
     },
     "findings": {
         "{a} must stay unconnected. {a.note}": "{a} muss frei bleiben. {a.note}",

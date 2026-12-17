@@ -70,6 +70,10 @@ describe('importMakeCodeExtension', () => {
         expect(record.driver).toMatch(/^# mc_pybit: MicroPython translation/);
         expect(record.hash).toMatch(/^([0-9a-f]{64}|fnv1a64-[0-9a-f]{16})$/);
         expect(record.translations['zh-cn'].texts['on IR receiving']).toBe('当接收到红外信号');
+        // The ESP32 boards' driver, as pack.targets names it.
+        expect(record.pack.targets['spotpear-c3-minitv-144'].driver).toBe('esp32/mc_pybit.py');
+        expect(record.targetDrivers['esp32/mc_pybit.py']).toMatch(/^# mc_pybit: .*\n# for the SpotPear ESP32 boards/);
+        expect(report.targets[0].unavailable.map(item => item.opcode)).toContain('sonar');
         expect(report.blockCount).toBe(26);
         expect(report.native[0].module).toBe('pybit_infrared.ir_code');
         expect(fetched.requests).toEqual({raw: 6, api: 0});

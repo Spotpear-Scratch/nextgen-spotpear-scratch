@@ -517,7 +517,9 @@
         "gui.packLibrary.nativeNeededTooltip": "Algunos bloques ejecutan C++, que necesita el firmware SpotPear para micro:bit (V2). Instálalo desde la información de la placa (el botón i junto a la placa) y vuelve a importar la extensión.",
         "gui.menuBar.packDrivers": "Controladores de paquetes",
         "gui.menuBar.packDriversCompiled": "Compilados (.mpy) cuando la placa puede cargarlos",
-        "gui.menuBar.packDriversSource": "Siempre como código fuente Python (.py)"
+        "gui.menuBar.packDriversSource": "Siempre como código fuente Python (.py)",
+        "gui.packLibrary.makecode.target.esp32": "En las placas ESP32 de SpotPear: funcionan {working} de {count} bloques, con un driver propio",
+        "gui.packLibrary.makecode.target.leftOut": "Omitidos en estas placas (se muestran con ✗ allí):"
     },
     "findings": {
         "{a} must stay unconnected. {a.note}": "{a} debe quedar sin conectar. {a.note}",

@@ -11,6 +11,7 @@ import {
   type BoardBlocks,
   type TextPack,
 } from '@spotpear/boards'
+import { ESP32_BOARDS, esp32Driver, missingItems, unavailableBlocks } from './esp32'
 import { ImportError, translate, blockText } from './translator'
 import type {
   CheckResult,
@@ -21,6 +22,7 @@ import type {
   ImportResult,
   NativeModule,
   PxtJson,
+  TargetReport,
   TypeScriptModule,
 } from './types'
 
@@ -162,7 +164,7 @@ function blocksCallingNative(
 }
 
 /**
- * Import a MakeCode extension as a draft block pack for the BBC micro:bit.
+ * Import a MakeCode extension as a draft block pack for the BBC micro:bit and the SpotPear ESP32 boards.
  * @param files - the extension's files by relative path; `pxt.json` and the files it lists
  * @param options - the compiler to use, and where the files came from
  * @returns the pack, its blocks, the driver, the translations and the report
@@ -237,11 +239,35 @@ export async function importExtension(files: ExtensionFiles, options: ImportOpti
     name: `${pxt.name} (imported from MakeCode)`,
     description: `${pxt.description?.trim() ? pxt.description : pxt.name}. Imported from MakeCode: a draft, not checked.`,
     ...(pxt.version && /^\d+(?:\.\d+){0,2}(?:-[0-9A-Za-z.-]+)?$/.test(pxt.version) ? { version: pxt.version } : {}),
-    boards: ['bbc-microbit'],
+    boards: ['bbc-microbit', ...ESP32_BOARDS],
     requires: { features: featuresOf(driver) },
     driver: `${t.moduleName}.py`,
     blocks: 'blocks.json',
   }
+
+  // The same blocks on the SpotPear ESP32 boards, with a driver of their own (esp32.ts).
+  const esp32 = esp32Driver(t.parts, [
+    `# ${t.moduleName}: MicroPython translation of the MakeCode extension "${pxt.name}" ${pxt.version ?? ''}`.trimEnd(),
+    '# for the SpotPear ESP32 boards. Imported by SpotPear Blocks: a draft that nobody has checked yet.',
+    header[2],
+  ])
+  const esp32File = `esp32/${t.moduleName}.py`
+  const esp32Unavailable = unavailableBlocks(esp32.missing, t.moduleName, blocksJson)
+  pack.targets = Object.fromEntries(
+    ESP32_BOARDS.map((board) => [
+      board,
+      { driver: esp32File, ...(Object.keys(esp32Unavailable).length ? { unavailable: esp32Unavailable } : {}) },
+    ]),
+  )
+  const targets: TargetReport[] = [
+    {
+      name: 'esp32',
+      boards: ESP32_BOARDS,
+      driver: esp32File,
+      unavailable: Object.entries(esp32Unavailable).map(([opcode, reason]) => ({ opcode, reason })),
+      flagged: missingItems(esp32.missing),
+    },
+  ]
 
   // Translations: MakeCode's _locales/<lang>/<name>-strings.json -> the pack's texts by their English text, as
   // the editor's language packs give them (pack.translations, @spotpear/boards makeTranslator).
@@ -337,9 +363,10 @@ export async function importExtension(files: ExtensionFiles, options: ImportOpti
     blockCount,
     menuCount: Object.keys(blocksJson.categories[0].menus ?? {}).length,
     languages,
+    targets,
     checks: { pack: check(validatePack(pack)), blocks: check(validateBlocks(blocksJson)) },
   }
-  return { pack, blocks: blocksJson, driver, translations, report }
+  return { pack, blocks: blocksJson, driver, translations, targetDrivers: { [esp32File]: esp32.driver }, report }
 }
 
 export { ImportError }

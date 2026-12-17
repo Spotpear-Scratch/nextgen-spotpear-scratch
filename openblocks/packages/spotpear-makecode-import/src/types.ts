@@ -145,7 +145,22 @@ export interface ImportReport {
   blockCount: number
   menuCount: number
   languages: string[]
+  /** The other boards the pack works on, with their own driver: the SpotPear ESP32 boards. */
+  targets: TargetReport[]
   checks: { pack: CheckResult; blocks: CheckResult }
+}
+
+/** One target of the pack (`pack.targets`): its boards, its driver and what does not work there. */
+export interface TargetReport {
+  /** `esp32` */
+  name: string
+  boards: string[]
+  /** The driver's file, relative to pack.json. */
+  driver: string
+  /** Blocks that do not work on these boards, with why. */
+  unavailable: { opcode: string; reason: string }[]
+  /** Driver functions that do not work on these boards, with why. */
+  flagged: FlaggedItem[]
 }
 
 export interface ImportResult {
@@ -158,5 +173,7 @@ export interface ImportResult {
    * text, the files `pack.translations` names.
    */
   translations: Record<string, TextPack>
+  /** The targets' drivers by file (`esp32/mc_x.py`, as `pack.targets` names them). */
+  targetDrivers: Record<string, string>
   report: ImportReport
 }

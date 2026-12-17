@@ -7,6 +7,7 @@ export { importFromGitHub } from './dependencies'
 export type { ImportedFromGitHub, ImportFromGitHubOptions } from './dependencies'
 export { FetchError, fetchExtension, parseGitHubUrl } from './github'
 export type { FetchedExtension, FetchOptions, GitHubRepo } from './github'
+export { ESP32_BOARDS } from './esp32'
 export { formatReport } from './report'
 export type {
   CheckResult,
@@ -22,5 +23,6 @@ export type {
   NativeFunction,
   NativeModule,
   PxtJson,
+  TargetReport,
   TypeScriptModule,
 } from './types'

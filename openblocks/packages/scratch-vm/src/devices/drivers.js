@@ -2,9 +2,11 @@
  * OpenBlock / SpotPear: the driver modules a program needs (TODO 41). A pack may ship a MicroPython `driver`
  * (`ledstrip.py`); when a program imports that module, the driver is uploaded to `/lib/<module>.py` before
  * `main.py` (the serial link skips the write when the board already has the same content). A board without
- * folders (the micro:bit) gets it next to `main.py` as `<module>.py`. The native modules a driver imports (built
- * from a MakeCode extension's C++, `<module>.mpy`) go with it: the driver imports them where it calls them, so the
- * program's own imports do not name them.
+ * folders (the micro:bit) gets it next to `main.py` as `<module>.py`. A pack's `targets` may give a board a driver
+ * of its own (an imported MakeCode extension's driver for the ESP32 boards): that one is uploaded there, under the
+ * same module name. The native modules a driver imports (built from a MakeCode extension's C++ for the micro:bit,
+ * `<module>.mpy`) go with the pack's own driver: it imports them where it calls them, so the program's own imports
+ * do not name them.
  */
 
 /**
@@ -33,26 +35,28 @@ const programImports = (code, module) => {
  */
 const driversForProgram = (runtime, boardId, code) => {
     if (!runtime || !runtime.packs) return [];
-    const candidates = runtime.packs.forBoard(boardId).filter(entry => entry.driver && entry.driverModule);
+    const candidates = runtime.packs.forBoard(boardId)
+        .map(entry => ({entry, driver: runtime.packs.driverFor(entry, boardId)}))
+        .filter(({entry, driver}) => driver && entry.driverModule);
     const needed = new Set();
     const pending = [String(code)];
     while (pending.length) {
         const text = pending.pop();
-        for (const entry of candidates) {
-            if (!needed.has(entry) && programImports(text, entry.driverModule)) {
-                needed.add(entry);
-                pending.push(entry.driver);
+        for (const candidate of candidates) {
+            if (!needed.has(candidate) && programImports(text, candidate.entry.driverModule)) {
+                needed.add(candidate);
+                pending.push(candidate.driver);
             }
         }
     }
     return candidates
-        .filter(entry => needed.has(entry))
-        .flatMap(entry => [{
+        .filter(candidate => needed.has(candidate))
+        .flatMap(({entry, driver}) => [{
             path: `/lib/${entry.driverModule}.py`,
             module: entry.driverModule,
             pack: entry.id,
-            text: entry.driver
-        }].concat((entry.natives || []).map(native => ({
+            text: driver
+        }].concat((driver === entry.driver ? entry.natives || [] : []).map(native => ({
             path: `/lib/${native.module}.mpy`,
             module: native.module,
             pack: entry.id,
