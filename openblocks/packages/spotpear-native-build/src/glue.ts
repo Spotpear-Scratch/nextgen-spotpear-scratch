@@ -223,9 +223,11 @@ function requiredArgs(fn: CppFunction): number {
 }
 
 /**
- * bridge.cpp: includes the extension's C++ files and gives each exposed function a C name. Each
- * is defined in the function's namespace, so the extension's own type names resolve.
- * @param files paths of the extension's .cpp files as the compiler sees them
+ * A bridge unit: includes one of the extension's C++ files and gives each exposed function it
+ * defines a C name. Each is defined in the function's namespace, after the file, so the
+ * extension's own type names resolve. The C++ files are compiled one unit each, as MakeCode
+ * compiles them (two files may rely on that, e.g. a .cpp with its header's include guard).
+ * @param files paths of the C++ files to include as the compiler sees them (one, for a unit)
  * @param module the Python module name
  * @param funcs the exposed functions
  * @param enums the extension's enums (findEnums)
