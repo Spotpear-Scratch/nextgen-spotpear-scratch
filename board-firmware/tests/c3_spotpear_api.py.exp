@@ -7,7 +7,7 @@ rbg_to_rgb 0x123456 -> 0x125634
 ValueError: Input does not form a square NxN matrix.
 spi baud 40000000 writes True
 st7735 init starts ['0x01', '0x11', '0xb1', '0xb2']
-st7735 init ends ['0x13', '0x29', '0x36', '0x00']
+st7735 init ends ['0x13', '0x29', '0x36', '0x08']
 pins [0, 2, 3, 4, 5]
 display 128 128 ('set_color_format', 18) ('set_render_mode', 0)
 screen active obj (('color', 65280), 0)
