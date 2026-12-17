@@ -1,4 +1,5 @@
 const Buffer = require('buffer').Buffer;
+const formatMessage = require('format-message');
 const {
     toDeviceInfo, toFirmwareDescriptor, toLibraryInfo, toLinkDescriptor, translateDeviceInfo, wiringMenuDefault,
     wiringMenuItems
@@ -178,7 +179,9 @@ const createManifestDeviceClass = function (boardManifest, blocks, baseUrl) {
             const sprites = spriteBundlesForProgram(this._runtime, code);
             const sounds = soundsForProgram(this._runtime, code);
             const base64Str = Buffer.from(code).toString('base64');
-            this._serialport.upload(base64Str, Object.assign({}, this.deviceOpt, {drivers, sprites, sounds}), 'base64');
+            const compileModule = this._runtime.moduleCompiler;
+            this._serialport.upload(base64Str,
+                Object.assign({}, this.deviceOpt, {drivers, sprites, sounds, compileModule}), 'base64');
         }
     }
 
@@ -279,15 +282,21 @@ const createManifestDeviceClass = function (boardManifest, blocks, baseUrl) {
          */
         buildInfo () {
             const info = toDeviceInfo(manifest, blocks);
+            const say = this.runtime.sayText || (text => text);
+            const sayings = [{info: info.slice(), say}];
             if (this.runtime.packs) {
+                const locale = formatMessage.setup().locale;
                 this.runtime.packs.forBoard(manifest.id).forEach(entry => {
-                    info.push(...packDeviceInfo(manifest, entry));
+                    const packInfo = packDeviceInfo(manifest, entry);
+                    info.push(...packInfo);
+                    sayings.push({info: packInfo, say: this.runtime.packs.sayFor(entry, locale, say)});
                 });
             }
             // Capability badges and hover tooltips (devices/capabilities.js) on every block, board and pack.
             if (this.runtime.capabilities) this.runtime.capabilities.annotate(info, manifest.deviceId);
-            // The words of the blocks, the categories and the written-out menus in the app's language.
-            if (this.runtime.sayText) translateDeviceInfo(info, this.runtime.sayText);
+            // The words of the blocks, the categories and the written-out menus in the app's language: a pack's
+            // own translations first.
+            sayings.forEach(saying => translateDeviceInfo(saying.info, saying.say));
             // Menus filled when the dropdown opens, for the board's categories and the packs' (each pack's
             // categories follow the board's, in registration order).
             const catalogues = [{blocks, pack: null}].concat(this.runtime.packs ?

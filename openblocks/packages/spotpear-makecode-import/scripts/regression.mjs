@@ -63,6 +63,7 @@ for (const name of fs.readdirSync(root).sort()) {
       reasons: report.flagged.map((f) => f.reason),
       native: report.native.length,
       events: report.events.length,
+      hats: report.events.filter((e) => e.hat).length,
       dropped: report.droppedBlocks.length,
       languages: report.languages.length,
       errors: [...report.checks.pack.errors, ...report.checks.blocks.errors],
@@ -84,7 +85,10 @@ console.log(`blocks: ${sum('blocks')}, dropped blocks: ${sum('dropped')}, transl
 console.log(
   `functions translated cleanly: ${sum('translated')}, functions with flagged items: ${sum('flaggedFunctions')}`,
 )
-console.log(`flagged items: ${sum('flagged')}, C++ functions: ${sum('native')}, event functions: ${sum('events')}`)
+console.log(
+  `flagged items: ${sum('flagged')}, C++ functions: ${sum('native')}, event functions: ${sum('events')} ` +
+    `(${sum('hats')} became hats)`,
+)
 const reasons = {}
 for (const r of imported) {
   for (const why of r.reasons) {

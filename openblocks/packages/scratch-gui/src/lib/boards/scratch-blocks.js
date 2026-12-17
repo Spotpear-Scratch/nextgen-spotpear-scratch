@@ -43,17 +43,20 @@ const defineScratchBlockDefinitions = (ScratchBlocks, definitions, jsonOf = (typ
 };
 
 /**
- * Define a board's hats and shadows on a ScratchBlocks instance. A hat is worded when it is made, in the language
- * the VM has then (`vm.setTextPack`), so the palette and the workspace follow a change of language.
+ * Define a board's or a pack's hats and shadows on a ScratchBlocks instance. A hat is worded when it is made, in
+ * the language the VM has then (`vm.setTextPack`; a pack's own translations first), so the palette and the
+ * workspace follow a change of language.
  * @param {object} ScratchBlocks - scratch-blocks module
- * @param {object} blocks - the board's block catalogue
+ * @param {object} blocks - the board's or the pack's block catalogue
  * @param {object} [vm] - the VM, for the language
+ * @param {object} [pack] - the pack's registry entry, for its own translations
  * @returns {Array<string>} the block types defined by this call
  */
-const defineBoardScratchBlocks = (ScratchBlocks, blocks, vm) => {
+const defineBoardScratchBlocks = (ScratchBlocks, blocks, vm, pack) => {
     const worded = new WeakMap(); // a language's translator -> the definitions in that language, by type
     const jsonOf = (type, json) => {
-        const say = vm && vm.runtime.sayText;
+        const say = vm && (pack ? vm.runtime.packs.sayFor(pack, vm.getLocale(), vm.runtime.sayText) :
+            vm.runtime.sayText);
         if (!say) return json;
         if (!worded.has(say)) {
             worded.set(say, new Map(toScratchBlockDefinitions(blocks, {say}).map(made => [made.type, made.json])));
@@ -92,7 +95,7 @@ const defineDeviceScratchBlocks = (ScratchBlocks, vm, deviceId) => {
     // The block packs registered for the board (hats and shadows of theirs), see lib/packs.
     if (vm.runtime.packs) {
         vm.runtime.packs.forBoard(board.id).forEach(entry => {
-            defined.push(...defineBoardScratchBlocks(ScratchBlocks, entry.blocks, vm));
+            defined.push(...defineBoardScratchBlocks(ScratchBlocks, entry.blocks, vm, entry));
         });
     }
     return defined;

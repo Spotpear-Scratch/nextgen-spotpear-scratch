@@ -22,6 +22,8 @@ export interface Translation {
   moduleName: string
   category: { id: string; name: string; color1: string; color2: string; color3: string }
   blocks: DraftBlock[]
+  /** Hats made from event functions (`irCallBack(handler)`), in the pack's `hats`. */
+  hats: BoardBlock[]
   menus: Partial<Record<string, BoardMenu>>
   python: string
   /** opcode -> the `_locales` key of its block text and how its placeholders map to argument names. */
@@ -68,7 +70,9 @@ const PY_RESERVED = new Set([
   // builtins and micro:bit names the generated code calls
   'str', 'int', 'float', 'len', 'abs', 'min', 'max', 'round', 'print', 'range', 'list', 'bytes', 'bytearray', 'ord',
   'chr', 'sleep', 'display', 'i2c', 'spi', 'uart', 'math', 'utime', 'machine', 'ustruct', 'music', 'random', 'id',
-  'type', 'pin0', 'pin1', 'pin2', 'button_a', 'button_b', 'self', 'accelerometer', 'Image', 'sum',
+  'type', 'pin0', 'pin1', 'pin2', 'button_a', 'button_b', 'self', 'accelerometer', 'Image', 'sum', 'compass',
+  'temperature', 'microphone', 'pin_logo', 'set_volume', 'radio', 'neopixel', 'run_every', 'any', 'callable',
+  'isinstance', 'setattr', 'hasattr', 'next', 'bool', 'tuple', 'dict', 'iter',
 ]) // prettier-ignore
 const pyName = (n: string): string => {
   const clean = n.replace(/\$/g, '_S')
@@ -92,7 +96,7 @@ const PIN_MENUS: Record<string, number[]> = {
   AnalogInPin: ANALOG_PINS,
 }
 const PIN = (n: string): string | null => {
-  const m = /^(?:DigitalPin|AnalogPin|AnalogInPin)\.P(\d+)$/.exec(n)
+  const m = /^(?:DigitalPin|AnalogPin|AnalogInPin|SerialPin|TouchPin)\.P(\d+)$/.exec(n)
   return m ? `pin${m[1]}` : null
 }
 const PULL: Record<string, string> = {
@@ -111,11 +115,60 @@ const ICONS: Record<string, string> = {
   LeftTriangle: 'TRIANGLE_LEFT', Chessboard: 'CHESSBOARD', Diamond: 'DIAMOND', SmallDiamond: 'DIAMOND_SMALL',
   Square: 'SQUARE', SmallSquare: 'SQUARE_SMALL', Scissors: 'SCISSORS',
 } // prettier-ignore
+/** MakeCode's `Note` enum: the frequency of each note, octaves 3 to 5 (`C` and `C4` are middle C). */
+const NOTES: Partial<Record<string, number>> = (() => {
+  const names = ['C', 'CSharp', 'D', 'Eb', 'E', 'F', 'FSharp', 'G', 'GSharp', 'A', 'Bb', 'B']
+  const out: Record<string, number> = {}
+  for (const octave of [3, 4, 5]) {
+    names.forEach((n, i) => {
+      const hz = Math.round(440 * 2 ** ((12 * (octave + 1) + i - 69) / 12))
+      out[`${n}${octave}`] = hz
+      if (octave === 4) out[n] = hz
+    })
+  }
+  return out
+})()
+/** Values of runtime enums an extension uses as constants (CODAL's event ids among them). */
+const RUNTIME_CONSTANTS: Partial<Record<string, number | string>> = {
+  'BeatFraction.Whole': 1, 'BeatFraction.Half': 2, 'BeatFraction.Quarter': 4, 'BeatFraction.Eighth': 8,
+  'BeatFraction.Sixteenth': 16, 'BeatFraction.Double': 32, 'BeatFraction.Breve': 64,
+  'Delimiters.NewLine': '\n', 'Delimiters.Comma': ',', 'Delimiters.Dollar': '$', 'Delimiters.Colon': ':',
+  'Delimiters.Fullstop': '.', 'Delimiters.Hash': '#', 'Delimiters.CarriageReturn': '\r', 'Delimiters.Space': ' ',
+  'Delimiters.Tab': '\t', 'Delimiters.Pipe': '|', 'Delimiters.SemiColon': ';',
+  'Button.A': 'A', 'Button.B': 'B', 'Button.AB': 'AB',
+  'ArrowNames.North': 0, 'ArrowNames.NorthEast': 1, 'ArrowNames.East': 2, 'ArrowNames.SouthEast': 3,
+  'ArrowNames.South': 4, 'ArrowNames.SouthWest': 5, 'ArrowNames.West': 6, 'ArrowNames.NorthWest': 7,
+  'Gesture.Shake': 'shake', 'Gesture.LogoUp': 'up', 'Gesture.LogoDown': 'down', 'Gesture.ScreenUp': 'face up',
+  'Gesture.ScreenDown': 'face down', 'Gesture.TiltLeft': 'left', 'Gesture.TiltRight': 'right',
+  'Gesture.FreeFall': 'freefall', 'Gesture.ThreeG': '3g', 'Gesture.SixG': '6g', 'Gesture.EightG': '8g',
+  'EventBusValue.MICROBIT_EVT_ANY': 0, 'EventBusValue.MES_EVT_ANY': 0,
+  'EventBusValue.MICROBIT_PIN_EVT_RISE': 2, 'EventBusValue.MICROBIT_PIN_EVT_FALL': 3,
+  'EventBusValue.MICROBIT_PIN_EVT_PULSE_HI': 4, 'EventBusValue.MICROBIT_PIN_EVT_PULSE_LO': 5,
+  'EventBusValue.MICROBIT_BUTTON_EVT_DOWN': 1, 'EventBusValue.MICROBIT_BUTTON_EVT_UP': 2,
+  'EventBusValue.MICROBIT_BUTTON_EVT_CLICK': 3, 'EventBusValue.MICROBIT_BUTTON_EVT_LONG_CLICK': 4,
+  'EventBusValue.MICROBIT_BUTTON_EVT_HOLD': 5, 'EventBusValue.MICROBIT_BUTTON_EVT_DOUBLE_CLICK': 6,
+  'EventBusSource.MICROBIT_ID_BUTTON_A': 1, 'EventBusSource.MICROBIT_ID_BUTTON_B': 2,
+  'EventBusSource.MICROBIT_ID_BUTTON_AB': 3,
+  'PinEventType.Edge': 1, 'PinEventType.Pulse': 2, 'PinEventType.Touch': 3, 'PinEventType.None': 0,
+  'NeoPixelMode.RGB': 1, 'NeoPixelMode.RGBW': 2, 'NeoPixelMode.RGB_RGB': 3,
+  'NeoPixelColors.Red': 0xff0000, 'NeoPixelColors.Orange': 0xffa500, 'NeoPixelColors.Yellow': 0xffff00,
+  'NeoPixelColors.Green': 0x00ff00, 'NeoPixelColors.Blue': 0x0000ff, 'NeoPixelColors.Indigo': 0x4b0082,
+  'NeoPixelColors.Violet': 0x8a2be2, 'NeoPixelColors.Purple': 0xff00ff, 'NeoPixelColors.White': 0xffffff,
+  'NeoPixelColors.Black': 0,
+} // prettier-ignore
 const NUMBER_FORMAT: Record<string, string> = {
   Int8LE: '<b', UInt8LE: '<B', Int16LE: '<h', UInt16LE: '<H', Int32LE: '<i', UInt32LE: '<I', Float32LE: '<f',
   Float64LE: '<d', Int8BE: '>b', UInt8BE: '>B', Int16BE: '>h', UInt16BE: '>H', Int32BE: '>i', UInt32BE: '>I',
   Float32BE: '>f', Float64BE: '>d',
 } // prettier-ignore
+/** Calls whose function argument runs in the background: it is translated as a generator (HELPERS._tasks). */
+const BACKGROUND_CALLS = new Set([
+  'control.inBackground',
+  'control.runInBackground',
+  'control.runInParallel',
+  'basic.forever',
+  'loops.everyInterval',
+])
 /** MakeCode namespaces of the micro:bit runtime: a call into them without a mapping below is flagged. */
 const RUNTIME_NAMESPACES =
   /^(pins|control|basic|serial|input|led|music|radio|bluetooth|game|images|Math|console|loops|power)$/
@@ -159,6 +212,367 @@ def _spi_init(**settings):
     return buf[0]`,
   _todo: `def _todo(what):
     raise NotImplementedError("not translated from MakeCode yet: " + what)`,
+  _image: `def _image(text):
+    # MakeCode's LED picture ("# . # . #" rows) as an Image.
+    rows = [r.replace(" ", "") for r in str(text).strip().split("\\n")]
+    return Image(":".join("".join("0" if c in ".0" else "9" for c in r) for r in rows if r))`,
+  _obj: `class _obj:
+    # A TypeScript object literal: its keys become attributes.
+    def __init__(self, **fields):
+        for k in fields:
+            setattr(self, k, fields[k])`,
+  _typeof: `def _typeof(value):
+    if value is None:
+        return "undefined"
+    if isinstance(value, bool):
+        return "boolean"
+    if isinstance(value, (int, float)):
+        return "number"
+    if isinstance(value, str):
+        return "string"
+    return "function" if callable(value) else "object"`,
+  _tasks: `try:
+    from microbit import run_every as _run_every
+except ImportError:
+    _run_every = None
+_tasks = []
+_scheduled = []
+
+
+def _step():
+    # The extension's background work, as MakeCode runs it in fibers: each task runs until it pauses.
+    now = utime.ticks_ms()
+    for task in _tasks[:]:
+        if utime.ticks_diff(now, task[1]) < 0:
+            continue
+        try:
+            task[1] = utime.ticks_add(now, int(next(task[0]) or 0))
+        except StopIteration:
+            _tasks.remove(task)
+        except Exception as e:
+            _tasks.remove(task)
+            print("background task stopped:", e)
+
+
+def _background(fn):
+    work = fn()
+    if work is None or not hasattr(work, "send"):
+        return
+    _tasks.append([work, 0])
+    if _run_every and not _scheduled:
+        _scheduled.append(1)
+        _run_every(_step, ms=10)
+
+
+def _poll():
+    # Without run_every (MicroPython before 2.1) the tasks run when a hat asks for its event.
+    if not _run_every:
+        _step()`,
+  _forever: `def _forever(fn, ms=20):
+    def loop():
+        while True:
+            work = fn()
+            if work is not None and hasattr(work, "send"):
+                yield from work
+            yield ms
+    _background(loop)`,
+  _when: `_pending = []
+_watched = []
+
+
+def _when(key, register):
+    # A hat asks whether its event happened since it last asked; the first time, it starts listening.
+    if key not in _watched:
+        _watched.append(key)
+        register(lambda *values: _pending.append(key))
+    _poll()
+    if key in _pending:
+        _pending.remove(key)
+        return True
+    return False`,
+  _events: `_handlers = []
+_event = [0, 0]
+
+
+def _on_event(src, value, handler):
+    _handlers.append((src, value, handler))
+    if 100 <= src <= 120:
+        _watch_pin(src)
+
+
+def _raise_event(src, value, timestamp=None):
+    _event[0] = value
+    _event[1] = utime.ticks_us() if timestamp is None else timestamp
+    for s, v, handler in _handlers[:]:
+        if s == src and v in (0, value):
+            handler()`,
+  _pins: `_PINS = (pin0, pin1, pin2, pin3, pin4, pin5, pin6, pin7, pin8, pin9, pin10, pin11, pin12, pin13, pin14,
+         pin15, pin16, None, None, pin19, pin20)
+
+
+def _pin(p):
+    # MakeCode numbers its pins by their event id (DigitalPin.P8 is 108).
+    return _PINS[p - 100] if isinstance(p, int) else p`,
+  _watch_pin: `_watching = []
+
+
+def _watch_pin(src):
+    # CODAL's pin events, from a task that reads the pin: pulses shorter than its 10 ms are missed.
+    if src in _watching:
+        return
+    _watching.append(src)
+    pin = _PINS[src - 100]
+
+    def watch():
+        level = pin.read_digital()
+        since = utime.ticks_us()
+        while True:
+            now = pin.read_digital()
+            if now != level:
+                t = utime.ticks_us()
+                _raise_event(src, 2 if now else 3)
+                _raise_event(src, 5 if now else 4, utime.ticks_diff(t, since))
+                level, since = now, t
+            yield 0
+    _background(watch)
+
+
+def _on_pulsed(pin, high, handler):
+    _on_event(100 + _PINS.index(pin), 4 if high else 5, handler)`,
+  _on_button: `def _on_button(which, handler):
+    def watch():
+        held = False
+        while True:
+            if which == "A":
+                hit = button_a.was_pressed()
+            elif which == "B":
+                hit = button_b.was_pressed()
+            else:
+                now = button_a.is_pressed() and button_b.is_pressed()
+                hit = now and not held
+                held = now
+            if hit:
+                handler()
+            yield 20
+    _background(watch)`,
+  _on_gesture: `def _on_gesture(gesture, handler):
+    def watch():
+        while True:
+            if accelerometer.was_gesture(gesture):
+                handler()
+            yield 20
+    _background(watch)`,
+  _serial: `_serial_buf = [b""]
+
+
+def _serial_fill():
+    data = uart.read()
+    if data:
+        _serial_buf[0] += data
+
+
+def _serial_read_string():
+    _serial_fill()
+    data = _serial_buf[0]
+    _serial_buf[0] = b""
+    return data.decode()
+
+
+def _serial_read_until(delimiter):
+    mark = str(delimiter).encode()
+    while True:
+        _serial_fill()
+        i = _serial_buf[0].find(mark)
+        if i >= 0:
+            line = _serial_buf[0][:i]
+            _serial_buf[0] = _serial_buf[0][i + len(mark):]
+            return line.decode()
+        sleep(1)
+
+
+def _serial_read_buffer(size):
+    _serial_fill()
+    while size > 0 and len(_serial_buf[0]) < size:
+        sleep(1)
+        _serial_fill()
+    n = size if size > 0 else len(_serial_buf[0])
+    data = _serial_buf[0][:n]
+    _serial_buf[0] = _serial_buf[0][n:]
+    return bytearray(data)
+
+
+def _on_serial(delimiters, handler):
+    def watch():
+        while True:
+            _serial_fill()
+            if any(d.encode() in _serial_buf[0] for d in str(delimiters)):
+                handler()
+            yield 20
+    _background(watch)`,
+  _beat: `_tempo = [120]
+
+
+def _beat(fraction=1):
+    # MakeCode's BeatFraction: 1 whole, 2 half, 4 quarter, 8 eighth, 16 sixteenth, 32 double, 64 breve.
+    beat = 60000 // _tempo[0]
+    return beat * 2 if fraction == 32 else beat * 4 if fraction == 64 else beat // fraction
+
+
+def _set_tempo(bpm):
+    _tempo[0] = max(1, int(bpm))
+    music.set_tempo(bpm=_tempo[0])`,
+  _pitch_pin: `_pitch_pin = [pin0]
+
+
+def _set_pitch_pin(pin):
+    _pitch_pin[0] = pin`,
+  _led_toggle: `def _led_toggle(x, y):
+    display.set_pixel(x, y, 0 if display.get_pixel(x, y) else 9)`,
+  _radio: `_radio_on = []
+_radio_handlers = []
+
+
+def _radio():
+    if not _radio_on:
+        radio.on()
+        _radio_on.append(1)
+    return radio
+
+
+def _on_radio(kind, handler):
+    # MakeCode's radio packets are not MicroPython's: these blocks talk to boards running this driver.
+    _radio_handlers.append((kind, handler))
+    if len(_radio_handlers) > 1:
+        return
+
+    def watch():
+        while True:
+            data = _radio().receive_bytes()
+            if data is not None:
+                text = str(data, "utf-8")
+                parts = text.split(":", 1)
+                name, value = (parts[0], parts[1]) if len(parts) > 1 else (text, "")
+                for k, h in _radio_handlers:
+                    if k == "buffer":
+                        h(bytearray(data))
+                    elif k == "string":
+                        h(text)
+                    elif k == "number" and not value:
+                        h(float(text) if "." in text else int(text))
+                    elif k == "value" and value:
+                        h(name, float(value) if "." in value else int(value))
+            yield 20
+    _background(watch)`,
+  _rgb: `def _rgb(r, g, b):
+    return ((int(r) & 255) << 16) | ((int(g) & 255) << 8) | (int(b) & 255)`,
+  _hsl: `def _hsl(h, s, l):
+    # MakeCode's neopixel.hsl: hue 0-360, saturation and luminosity 0-99.
+    h = int(h) % 360
+    s = max(0, min(99, int(s)))
+    l = max(0, min(99, int(l)))
+    c = (((100 - abs(2 * l - 100)) * s) << 8) // 10000
+    h1 = h // 60
+    h2 = (h - h1 * 60) * 256 // 60
+    x = (c * (256 - abs((((h1 % 2) << 8) + h2) - 256))) >> 8
+    rgb = ((c, x, 0), (x, c, 0), (0, c, x), (0, x, c), (x, 0, c), (c, 0, x))[h1 % 6]
+    m = ((l << 8) // 100) - (c >> 1)
+    return _rgb(rgb[0] + m, rgb[1] + m, rgb[2] + m)`,
+  _neopixel: `class _Strip:
+    # MakeCode's neopixel.Strip over MicroPython's neopixel module (the methods keep MakeCode's names).
+    def __init__(self, np, start, length, mode):
+        self._np = np
+        self._start = start
+        self._length = length
+        self._mode = mode
+        self._brightness = 255
+
+    def length(self):
+        return self._length
+
+    def setBrightness(self, brightness):
+        self._brightness = max(0, min(255, int(brightness)))
+
+    def setPixelColor(self, i, rgb):
+        i = int(i)
+        if 0 <= i < self._length:
+            b = self._brightness
+            px = (((rgb >> 16) & 255) * b // 255, ((rgb >> 8) & 255) * b // 255, (rgb & 255) * b // 255)
+            self._np[self._start + i] = px + (0,) if self._mode == 2 else px
+
+    def showColor(self, rgb):
+        for i in range(self._length):
+            self.setPixelColor(i, rgb)
+        self.show()
+
+    def showRainbow(self, start=1, end=360):
+        for i in range(self._length):
+            self.setPixelColor(i, _hsl(start + (end - start) * i // max(1, self._length), 99, 50))
+        self.show()
+
+    def showBarGraph(self, value, high):
+        lit = self._length * max(0, min(value, high)) // max(1, high)
+        for i in range(self._length):
+            self.setPixelColor(i, 0xFF0000 if i < lit else 0)
+        self.show()
+
+    def show(self):
+        self._np.show()
+
+    def clear(self):
+        for i in range(self._length):
+            self.setPixelColor(i, 0)
+
+    def range(self, start, length):
+        part = _Strip(self._np, self._start + int(start), max(0, min(int(length), self._length - int(start))),
+                      self._mode)
+        part._brightness = self._brightness
+        return part
+
+    def rotate(self, offset=1):
+        n = self._length
+        px = [self._np[self._start + i] for i in range(n)]
+        for i in range(n):
+            self._np[self._start + (i + int(offset)) % n] = px[i]
+
+    def shift(self, offset=1):
+        n = self._length
+        px = [self._np[self._start + i] for i in range(n)]
+        for i in range(n):
+            j = i - int(offset)
+            self._np[self._start + i] = px[j] if 0 <= j < n else (0,) * len(px[i])
+
+    def setMatrixWidth(self, width):
+        pass
+
+    def easeBrightness(self):
+        pass
+
+
+def _neopixel_create(pin, length, mode=1):
+    return _Strip(neopixel.NeoPixel(pin, int(length), bpp=4 if mode == 2 else 3), 0, int(length), mode)`,
+}
+
+/** Helpers that use other helpers. */
+const HELPER_NEEDS: Partial<Record<string, string[]>> = {
+  _forever: ['_tasks'],
+  _when: ['_tasks'],
+  _events: ['_tasks', '_watch_pin'],
+  _watch_pin: ['_events', '_tasks', '_pins'],
+  _on_button: ['_tasks'],
+  _on_gesture: ['_tasks'],
+  _serial: ['_tasks'],
+  _radio: ['_tasks'],
+  _neopixel: ['_hsl', '_rgb'],
+  _hsl: ['_rgb'],
+}
+/** Modules a helper needs imported. */
+const HELPER_IMPORTS: Partial<Record<string, string[]>> = {
+  _tasks: ['import utime'],
+  _events: ['import utime'],
+  _watch_pin: ['import utime'],
+  _beat: ['import music'],
+  _radio: ['import radio'],
+  _neopixel: ['import neopixel'],
 }
 
 const strip = (s: string): string =>
@@ -258,13 +672,23 @@ interface ShimDecl {
   shim: string
 }
 
+export interface TranslateOptions {
+  /** Namespaces of dependencies imported as packs of their own -> their driver modules (`mc_kitronik_rtc`). */
+  dependencies?: Record<string, string>
+}
+
 /**
  * Translate an extension whose sources are given in memory.
  * @param ts - the TypeScript compiler
  * @param sources - path -> text of the `.ts` and `.d.ts` files `pxt.json` lists
+ * @param options - what the extension's dependencies became
  * @returns the translation
  */
-export function translate(ts: TypeScriptModule, sources: Record<string, string>): Translation {
+export function translate(
+  ts: TypeScriptModule,
+  sources: Record<string, string>,
+  options: TranslateOptions = {},
+): Translation {
   const paths = Object.keys(sources)
   const rootNames = paths.map((p) => `/${p}`)
   const parsed = new Map<string, TS.SourceFile>()
@@ -317,6 +741,46 @@ export function translate(ts: TypeScriptModule, sources: Record<string, string>)
   const scopes: Set<string>[] = []
   /** What a `break` would leave, innermost last; a function body starts a new list. */
   let breakTargets: ('loop' | 'switch')[] = []
+  /** True inside a function that runs in the background: a pause there is a `yield` (HELPERS._tasks). */
+  let inGenerator = false
+  /**
+   * More than 0 where an expression may not run every time the statement does (a branch of `?:`, the right of
+   * `&&`, a loop's condition, a lambda): an assignment or `++` there cannot become a statement before it.
+   */
+  let hoistBlocked = 0
+  let tempCount = 0
+  const guarded = (f: () => string): string => {
+    hoistBlocked++
+    try {
+      return f()
+    } finally {
+      hoistBlocked--
+    }
+  }
+  /**
+   * An assignment or `++`/`--` inside an expression: Python has none, so it becomes a statement just before.
+   * @param node - the expression
+   * @returns the value the expression has, or a flagged item where that would change what the code does
+   */
+  const hoisted = (node: TS.Expression): string => {
+    const why = ts.isBinaryExpression(node) ? 'assignment inside an expression' : '++/-- inside an expression'
+    if (hoistBlocked) return flag(node, why)
+    if (ts.isBinaryExpression(node)) {
+      const target = strip(expr(node.left))
+      pendingDefs.push(`${currentIndent}${target} ${ASSIGN[node.operatorToken.kind]} ${strip(expr(node.right))}`)
+      return target
+    }
+    const unary = node as TS.PrefixUnaryExpression | TS.PostfixUnaryExpression
+    const target = strip(expr(unary.operand))
+    const step = `${currentIndent}${target} ${unary.operator === ts.SyntaxKind.PlusPlusToken ? '+=' : '-='} 1`
+    if (ts.isPrefixUnaryExpression(node)) {
+      pendingDefs.push(step)
+      return target
+    }
+    const temp = `_t${++tempCount}`
+    pendingDefs.push(`${currentIndent}${temp} = ${target}`, step)
+    return temp
+  }
 
   const fileName = (sf: TS.SourceFile): string => sf.fileName.replace(/^\//, '')
   const flag = (node: TS.Node, why: string): string => {
@@ -331,8 +795,21 @@ export function translate(ts: TypeScriptModule, sources: Record<string, string>)
     helpers.add('_todo')
     return `_todo(${pyString(why)})`
   }
-  const helper = (name: string): string => (helpers.add(name), name)
   const imp = (line: string): void => void imports.add(line)
+  /**
+   * Add a helper to the driver (with the helpers and imports it needs).
+   * @param name - the helper's key in HELPERS
+   * @param use - the name the code calls (defaults to `name`)
+   * @returns `use`
+   */
+  const helper = (name: string, use = name): string => {
+    if (!helpers.has(name)) {
+      helpers.add(name)
+      for (const line of HELPER_IMPORTS[name] ?? []) imp(line)
+      for (const other of HELPER_NEEDS[name] ?? []) helper(other)
+    }
+    return use
+  }
   const isString = (node: TS.Node): boolean => {
     try {
       return (checker.getTypeAtLocation(node).flags & ts.TypeFlags.StringLike) !== 0
@@ -573,6 +1050,11 @@ export function translate(ts: TypeScriptModule, sources: Record<string, string>)
       if (node.tag.getText() === 'hex' && hex !== null && /^([0-9a-fA-F]{2})*$/.test(hex)) {
         return `bytearray(b"${hex.replace(/../g, '\\x$&')}")`
       }
+      if (node.tag.getText() === 'img' && ts.isNoSubstitutionTemplateLiteral(node.template)) {
+        // An LED picture; a picture in colours is MakeCode Arcade's, for a screen the micro:bit does not have.
+        if (/^[.#\s]*$/.test(node.template.text)) return `${helper('_image')}(${pyString(node.template.text)})`
+        return flag(node, 'img`...` literal in colours (MakeCode Arcade)')
+      }
       return flag(node, `${node.tag.getText()}\`...\` literal`)
     }
     if (ts.isArrayLiteralExpression(node)) return `[${node.elements.map((x) => strip(expr(x))).join(', ')}]`
@@ -584,25 +1066,37 @@ export function translate(ts: TypeScriptModule, sources: Record<string, string>)
         [ts.SyntaxKind.TildeToken]: '~',
       }
       const op = ops[node.operator]
-      if (!op) return flag(node, '++/-- inside an expression')
+      if (!op) return hoisted(node)
       return `(${op}${expr(node.operand)})`
     }
-    if (ts.isPostfixUnaryExpression(node)) return flag(node, '++/-- inside an expression')
+    if (ts.isPostfixUnaryExpression(node)) return hoisted(node)
     if (ts.isConditionalExpression(node)) {
-      return `(${strip(expr(node.whenTrue))} if ${strip(expr(node.condition))} else ${strip(expr(node.whenFalse))})`
+      const condition = strip(expr(node.condition))
+      const yes = guarded(() => strip(expr(node.whenTrue)))
+      return `(${yes} if ${condition} else ${guarded(() => strip(expr(node.whenFalse)))})`
     }
+    if (ts.isTypeOfExpression(node)) return `${helper('_typeof')}(${strip(expr(node.expression))})`
     if (ts.isBinaryExpression(node)) {
       const k = node.operatorToken.kind
-      if (ASSIGN[k]) return flag(node, 'assignment inside an expression')
+      if (ASSIGN[k]) return hoisted(node)
+      if (
+        k === ts.SyntaxKind.AmpersandAmpersandToken ||
+        k === ts.SyntaxKind.BarBarToken ||
+        k === ts.SyntaxKind.QuestionQuestionToken
+      ) {
+        // The right side runs only sometimes.
+        const left = expr(node.left)
+        const right = guarded(() => expr(node.right))
+        if (k === ts.SyntaxKind.QuestionQuestionToken) {
+          return `(${strip(left)} if ${strip(left)} is not None else ${strip(right)})`
+        }
+        return `(${left} ${k === ts.SyntaxKind.BarBarToken ? 'or' : 'and'} ${right})`
+      }
       // `x | 0` is TypeScript's idiom for "to integer".
       if (k === ts.SyntaxKind.BarToken && node.right.getText() === '0') return `int(${strip(expr(node.left))})`
       if (k === ts.SyntaxKind.GreaterThanGreaterThanGreaterThanToken) {
         warnings.push(`${currentFunction}: \`>>>\` translated as \`>>\` (same for non-negative numbers)`)
         return `(${expr(node.left)} >> ${expr(node.right)})`
-      }
-      if (k === ts.SyntaxKind.QuestionQuestionToken) {
-        const left = strip(expr(node.left))
-        return `(${left} if ${left} is not None else ${strip(expr(node.right))})`
       }
       const op = BIN[k]
       if (!op) return flag(node, `operator ${node.operatorToken.getText()}`)
@@ -616,7 +1110,17 @@ export function translate(ts: TypeScriptModule, sources: Record<string, string>)
     if (ts.isPropertyAccessExpression(node)) return property(node)
     if (ts.isCallExpression(node)) return call(node)
     if (ts.isArrowFunction(node) || ts.isFunctionExpression(node)) return closure(node)
-    if (ts.isObjectLiteralExpression(node)) return flag(node, 'object literal')
+    if (ts.isObjectLiteralExpression(node)) {
+      const fields: string[] = []
+      for (const p of node.properties) {
+        const key = p.name && (ts.isIdentifier(p.name) || ts.isStringLiteral(p.name)) ? p.name.text : null
+        if (!key || !/^[A-Za-z_]\w*$/.test(key)) return flag(node, 'object literal')
+        if (ts.isPropertyAssignment(p)) fields.push(`${pyAttr(key)}=${strip(expr(p.initializer))}`)
+        else if (ts.isShorthandPropertyAssignment(p)) fields.push(`${pyAttr(key)}=${pyName(key)}`)
+        else return flag(node, 'object literal')
+      }
+      return `${helper('_obj')}(${fields.join(', ')})`
+    }
     if (ts.isNewExpression(node)) {
       return `${pyName(node.expression.getText())}(${(node.arguments ?? []).map((a) => strip(expr(a))).join(', ')})`
     }
@@ -626,11 +1130,19 @@ export function translate(ts: TypeScriptModule, sources: Record<string, string>)
   /**
    * A function value: a lambda when it is one expression, else a nested `def` emitted before the statement.
    * @param node - the arrow function or function expression
+   * @param generator - translate it as a generator (background work: `basic.pause` becomes `yield`)
    * @returns the lambda, or the name of the nested def
    */
-  const closure = (node: TS.ArrowFunction | TS.FunctionExpression): string => {
+  const closure = (node: TS.ArrowFunction | TS.FunctionExpression, generator = false): string => {
     const params = paramList(node.parameters)
-    if (!ts.isBlock(node.body)) return `(lambda ${params.join(', ')}: ${strip(expr(node.body))})`
+    const savedGenerator = inGenerator
+    inGenerator = generator
+    if (!ts.isBlock(node.body)) {
+      const body = node.body
+      const lambda = `(lambda ${params.join(', ')}: ${guarded(() => strip(expr(body)))})`
+      inGenerator = savedGenerator
+      return lambda
+    }
     const name = `_handler${++closureCount}`
     const lines: string[] = [`${currentIndent}def ${name}(${params.join(', ')}):`]
     const inner = `${currentIndent}    `
@@ -646,14 +1158,36 @@ export function translate(ts: TypeScriptModule, sources: Record<string, string>)
     pendingDefs = []
     const savedTargets = breakTargets
     breakTargets = []
+    const savedBlocked = hoistBlocked
+    hoistBlocked = 0
     scopes.push(localNames(node))
     stmts(node.body.statements, inner, lines)
     scopes.pop()
+    hoistBlocked = savedBlocked
     breakTargets = savedTargets
     pendingDefs = savedPending
     currentIndent = savedIndent
+    inGenerator = savedGenerator
     pendingDefs.push(...lines)
     return name
+  }
+
+  /**
+   * The leftmost name of `a.b.c` (`a`).
+   * @param node - the expression
+   * @returns the name
+   */
+  const left0 = (node: TS.Expression): string => node.getText().split('.')[0].trim()
+  /**
+   * The driver module of an imported dependency's namespace (`kitronik_RTC` -> `mc_kitronik_rtc`), imported.
+   * @param ns - the namespace
+   * @returns the module, or null when the namespace is not an imported dependency's
+   */
+  const dependencyOf = (ns: string): string | null => {
+    const mod = options.dependencies?.[ns]
+    if (!mod) return null
+    imp(`import ${mod}`)
+    return mod
   }
 
   const property = (node: TS.PropertyAccessExpression): string => {
@@ -664,6 +1198,20 @@ export function translate(ts: TypeScriptModule, sources: Record<string, string>)
     if (full.startsWith('NumberFormat.')) return pyString(NUMBER_FORMAT[full.slice(13)] ?? '<B')
     if (full === 'PulseValue.High') return '1'
     if (full === 'PulseValue.Low') return '0'
+    const constant = RUNTIME_CONSTANTS[full.replace(/^DAL\./, 'EventBusValue.')] ?? RUNTIME_CONSTANTS[full]
+    if (constant !== undefined) return typeof constant === 'number' ? String(constant) : pyString(constant)
+    const io = /^(?:EventBusSource|DAL)\.MICROBIT_ID_IO_P(\d+)$/.exec(full)
+    if (io) return String(100 + Number(io[1]))
+    const button = /^(?:EventBusSource|DAL)\.(MICROBIT_ID_BUTTON_(?:A|B|AB))$/.exec(full)
+    if (button) return String(RUNTIME_CONSTANTS[`EventBusSource.${button[1]}`] ?? 0)
+    const note = /^Note\.(\w+)$/.exec(full)
+    if (note && NOTES[note[1]] !== undefined) return String(NOTES[note[1]])
+    const baud = /^BaudRate\.BaudRate(\d+)$/.exec(full)
+    if (baud) return baud[1]
+    const icon = /^IconNames\.(\w+)$/.exec(full)
+    if (icon && ICONS[icon[1]]) return `Image.${ICONS[icon[1]]}`
+    const dep = dependencyOf(left0(node))
+    if (dep) return `${dep}.${full.split('.').slice(1).map(pyAttr).join('.')}`
     if (full === 'Math.PI') return (imp('import math'), 'math.pi')
     if (node.name.text === 'length') return `len(${strip(expr(node.expression))})`
     const left = node.expression.getText()
@@ -677,9 +1225,19 @@ export function translate(ts: TypeScriptModule, sources: Record<string, string>)
 
   const call = (node: TS.CallExpression): string => {
     const callee = node.expression
-    const a = node.arguments.map((x) => strip(expr(x)))
     const name = callee.getText()
-    const pinArg = (i: number): string => PIN(node.arguments.at(i)?.getText() ?? '') ?? `${a[i]}`
+    // The function a background call runs becomes a generator: its pauses hand the board back (HELPERS._tasks).
+    const background = BACKGROUND_CALLS.has(name)
+    const a = node.arguments.map((x) =>
+      strip(background && (ts.isArrowFunction(x) || ts.isFunctionExpression(x)) ? closure(x, true) : expr(x)),
+    )
+    const pinArg = (i: number): string => {
+      const arg = node.arguments.at(i)
+      const literal = PIN(arg?.getText() ?? '')
+      if (literal) return literal
+      // a pin given by its number (`<number>DAL.MICROBIT_ID_IO_P8`, an enum of pins) rather than a pin object
+      return arg && !ts.isIdentifier(arg) ? `${helper('_pins', '_pin')}(${a[i]})` : `${a[i]}`
+    }
     const api: Record<string, () => string> = {
       'basic.pause': () => `sleep(${a[0]})`,
       'basic.showString': () => `display.scroll(str(${a[0]}))`,
@@ -764,6 +1322,130 @@ export function translate(ts: TypeScriptModule, sources: Record<string, string>)
       parseInt: () => `int(${a[0]})`,
       parseFloat: () => `float(${a[0]})`,
       'String.fromCharCode': () => `chr(${a[0]})`,
+      'Math.random': () => (imp('import random'), 'random.random()'),
+      'Math.randomBoolean': () => (imp('import random'), '(random.getrandbits(1) == 1)'),
+      'Math.asin': () => (imp('import math'), `math.asin(${a[0]})`),
+      'Math.acos': () => (imp('import math'), `math.acos(${a[0]})`),
+      'Math.atan': () => (imp('import math'), `math.atan(${a[0]})`),
+      'Buffer.create': () => `bytearray(${a[0]})`,
+      'Buffer.fromArray': () => `bytearray(${a[0]})`,
+      'Buffer.fromUTF8': () => `bytearray(str(${a[0]}).encode())`,
+      // Background work and events: MicroPython on the micro:bit has no threads (README.MakeCode.md, 5.8).
+      'control.inBackground': () => `${helper('_tasks', '_background')}(${a[0]})`,
+      'control.runInBackground': () => `${helper('_tasks', '_background')}(${a[0]})`,
+      'control.runInParallel': () => `${helper('_tasks', '_background')}(${a[0]})`,
+      'basic.forever': () => `${helper('_forever')}(${a[0]})`,
+      'loops.everyInterval': () => `${helper('_forever')}(${a[1]}, ${a[0]})`,
+      'control.onEvent': () => `${helper('_events', '_on_event')}(${a[0]}, ${a[1]}, ${a[2]})`,
+      'control.internalOnEvent': () => `${helper('_events', '_on_event')}(${a[0]}, ${a[1]}, ${a[2]})`,
+      'control.raiseEvent': () => `${helper('_events', '_raise_event')}(${a[0]}, ${a[1]})`,
+      'control.eventValue': () => `${helper('_events', '_event')}[0]`,
+      'control.eventTimestamp': () => `${helper('_events', '_event')}[1]`,
+      'pins.onPulsed': () => `${helper('_watch_pin', '_on_pulsed')}(${pinArg(0)}, ${a[1]}, ${a[2]})`,
+      'pins.pulseDuration': () => `${helper('_events', '_event')}[1]`,
+      'pins.setEvents': () => 'None',
+      'input.onButtonPressed': () => `${helper('_on_button')}(${a[0]}, ${a[1]})`,
+      'input.onGesture': () => `${helper('_on_gesture')}(${a[0]}, ${a[1]})`,
+      'serial.onDataReceived': () => `${helper('_serial', '_on_serial')}(${a[0]}, ${a[1]})`,
+      'radio.onReceivedString': () => `${helper('_radio', '_on_radio')}("string", ${a[0]})`,
+      'radio.onReceivedNumber': () => `${helper('_radio', '_on_radio')}("number", ${a[0]})`,
+      'radio.onReceivedValue': () => `${helper('_radio', '_on_radio')}("value", ${a[0]})`,
+      'radio.onReceivedBuffer': () => `${helper('_radio', '_on_radio')}("buffer", ${a[0]})`,
+      // serial: the micro:bit's UART (the USB serial until redirected)
+      'serial.readString': () => `${helper('_serial', '_serial_read_string')}()`,
+      'serial.readLine': () => `${helper('_serial', '_serial_read_until')}("\\n")`,
+      'serial.readUntil': () => `${helper('_serial', '_serial_read_until')}(${a[0]})`,
+      'serial.readBuffer': () => `${helper('_serial', '_serial_read_buffer')}(${a[0] ?? '0'})`,
+      'serial.delimiters': () => a[0],
+      'serial.redirect': () => `uart.init(baudrate=${a[2] ?? '115200'}, tx=${pinArg(0)}, rx=${pinArg(1)})`,
+      'serial.redirectToUSB': () => 'uart.init(115200)',
+      'serial.setBaudRate': () => `uart.init(baudrate=${a[0]})`,
+      'serial.setRxBufferSize': () => 'None',
+      'serial.setTxBufferSize': () => 'None',
+      'serial.setWriteLinePadding': () => 'None',
+      'serial.writeValue': () => `print(str(${a[0]}) + ":" + str(${a[1]}))`,
+      'serial.writeNumbers': () => `print(",".join([str(x) for x in ${a[0]}]))`,
+      // music
+      'music.beat': () => `${helper('_beat')}(${a[0] ?? '1'})`,
+      'music.tempo': () => `${helper('_beat', '_tempo')}[0]`,
+      'music.setTempo': () => `${helper('_beat', '_set_tempo')}(${a[0]})`,
+      'music.changeTempoBy': () => `${helper('_beat', '_set_tempo')}(_tempo[0] + ${a[0]})`,
+      'music.rest': () => `sleep(${a[0]})`,
+      'music.ringTone': () => (imp('import music'), `music.pitch(int(${a[0]}), -1, wait=False)`),
+      'music.stopAllSounds': () => (imp('import music'), 'music.stop()'),
+      'music.stopMelody': () => (imp('import music'), 'music.stop()'),
+      'music.noteFrequency': () => a[0],
+      'music.setVolume': () => `set_volume(${a[0]})`,
+      'pins.analogSetPitchPin': () => `${helper('_pitch_pin', '_set_pitch_pin')}(${pinArg(0)})`,
+      'pins.analogPitch': () => (
+        imp('import music'),
+        `music.pitch(int(${a[0]}), int(${a[1]}), pin=${helper('_pitch_pin')}[0])`
+      ),
+      // basic, led, images
+      'basic.showLeds': () => `display.show(${helper('_image')}(${a[0]}))`,
+      'basic.plotLeds': () => `display.show(${helper('_image')}(${a[0]}))`,
+      'basic.showArrow': () => `display.show(Image.ALL_ARROWS[${a[0]}])`,
+      'images.createImage': () => `${helper('_image')}(${a[0]})`,
+      'images.createBigImage': () => `${helper('_image')}(${a[0]})`,
+      'images.iconImage': () => a[0],
+      'images.arrowImage': () => `Image.ALL_ARROWS[${a[0]}]`,
+      'led.toggle': () => `${helper('_led_toggle')}(${a[0]}, ${a[1]})`,
+      'led.point': () => `(display.get_pixel(${a[0]}, ${a[1]}) > 0)`,
+      'led.pointBrightness': () => `int(display.get_pixel(${a[0]}, ${a[1]}) * 255 / 9)`,
+      'led.stopAnimation': () => 'None',
+      'led.setBrightness': () => 'None',
+      'led.setDisplayMode': () => 'None',
+      'led.brightness': () => '255',
+      // control
+      'control.dmesg': () => 'None',
+      'control.hardwareVersion': () => '"2"',
+      'control.ramSize': () => '131072',
+      'control.deviceName': () => '"micro:bit"',
+      'control.deviceSerialNumber': () => (
+        imp('import machine'),
+        'int.from_bytes(machine.unique_id()[:4], "little")'
+      ),
+      'control.reset': () => (imp('import machine'), 'machine.reset()'),
+      'control.getConfigValue': () => a[1] ?? '0',
+      // pins, input
+      'pins.sizeOf': () => (imp('import ustruct'), `ustruct.calcsize(${a[0]})`),
+      'pins.pushButton': () => `${pinArg(0)}.set_pull(${pinArg(0)}.PULL_UP)`,
+      'pins.setAudioPin': () => 'None',
+      'input.magneticForce': () => {
+        const axis = /^Dimension\.(\w+)$/.exec(node.arguments.at(0)?.getText() ?? '')?.[1]
+        if (axis === 'X' || axis === 'Y' || axis === 'Z') return `compass.get_${axis.toLowerCase()}()`
+        return 'compass.get_field_strength()'
+      },
+      'input.compassHeading': () => 'compass.heading()',
+      'input.calibrateCompass': () => 'compass.calibrate()',
+      'input.temperature': () => 'temperature()',
+      'input.lightLevel': () => 'display.read_light_level()',
+      'input.soundLevel': () => 'microphone.sound_level()',
+      'input.logoIsPressed': () => 'pin_logo.is_touched()',
+      'input.pinIsPressed': () => `${pinArg(0)}.is_touched()`,
+      'input.isGesture': () => `accelerometer.is_gesture(${a[0]})`,
+      // radio: micro:bit MicroPython's radio, not MakeCode's packet format
+      'radio.sendString': () => `${helper('_radio')}().send(str(${a[0]}))`,
+      'radio.sendNumber': () => `${helper('_radio')}().send(str(${a[0]}))`,
+      'radio.sendValue': () => `${helper('_radio')}().send(str(${a[0]}) + ":" + str(${a[1]}))`,
+      'radio.sendBuffer': () => `${helper('_radio')}().send_bytes(bytes(${a[0]}))`,
+      'radio.setGroup': () => `${helper('_radio')}().config(group=int(${a[0]}))`,
+      'radio.setTransmitPower': () => `${helper('_radio')}().config(power=min(7, int(${a[0]})))`,
+      'radio.setFrequencyBand': () => `${helper('_radio')}().config(channel=int(${a[0]}))`,
+      'console.log': () => `print(${a.join(', ')})`,
+      'console.error': () => `print(${a.join(', ')})`,
+      'console.warn': () => `print(${a.join(', ')})`,
+      'console.logValue': () => `print(str(${a[0]}) + ": " + str(${a[1]}))`,
+    }
+    // The neopixel extension, which many extensions build on: MicroPython's neopixel module.
+    const neopixelApi: Record<string, () => string> = {
+      'neopixel.create': () => `${helper('_neopixel', '_neopixel_create')}(${pinArg(0)}, ${a[1]}, ${a[2] ?? '1'})`,
+      'neopixel.colors': () => a[0],
+      'neopixel.rgb': () => `${helper('_rgb')}(${a.join(', ')})`,
+      'neopixel.hsl': () => `${helper('_hsl')}(${a.join(', ')})`,
+    }
+    if (!options.dependencies?.neopixel && Object.prototype.hasOwnProperty.call(neopixelApi, name)) {
+      return neopixelApi[name]()
     }
     if (Object.prototype.hasOwnProperty.call(api, name)) return api[name]()
     const shimmed = shimCalls.get(name)
@@ -773,6 +1455,8 @@ export function translate(ts: TypeScriptModule, sources: Record<string, string>)
       const obj = callee.expression.getText()
       const method = callee.name.text
       if (obj === mainNs) return `${pyName(snake(method))}(${a.join(', ')})`
+      const dep = dependencyOf(obj)
+      if (dep) return `${dep}.${pyName(snake(method))}(${a.join(', ')})`
       if (RUNTIME_NAMESPACES.test(obj)) return flag(node, `no MicroPython mapping for ${name}`)
       const target = expr(callee.expression)
       const methods: Record<string, () => string> = {
@@ -796,6 +1480,13 @@ export function translate(ts: TypeScriptModule, sources: Record<string, string>)
         includes: () => `(${a[0]} in ${target})`,
         join: () => `${a[0] ?? '","'}.join([str(x) for x in ${target}])`,
         toString: () => `str(${target})`,
+        trim: () => `${target}.strip()`,
+        // an Image (images.createImage)
+        showImage: () => `display.show(${target})`,
+        plotImage: () => `display.show(${target})`,
+        scrollImage: () => `display.show(${target})`,
+        plotFrame: () => `display.show(${target}.crop(int(${a[0]}) * 5, 0, 5, 5))`,
+        showFrame: () => `display.show(${target}.crop(int(${a[0]}) * 5, 0, 5, 5))`,
       }
       if (Object.prototype.hasOwnProperty.call(methods, method)) return methods[method]()
       // A method of a variable of the extension's own code (another extension's namespace has no symbol here).
@@ -818,8 +1509,12 @@ export function translate(ts: TypeScriptModule, sources: Record<string, string>)
    */
   const localNames = (fn: TS.SignatureDeclaration): Set<string> => {
     const locals = new Set(fn.parameters.map((p) => p.name.getText()))
+    const names = (b: TS.BindingName): void => {
+      if (ts.isIdentifier(b)) locals.add(b.text)
+      else for (const el of b.elements) if (!ts.isOmittedExpression(el)) names(el.name)
+    }
     const visit = (n: TS.Node): void => {
-      if (ts.isVariableDeclaration(n)) locals.add(n.name.getText())
+      if (ts.isVariableDeclaration(n)) names(n.name)
       if (ts.isFunctionDeclaration(n) && n !== fn && n.name) locals.add(n.name.text)
       if (!ts.isFunctionLike(n) || n === fn) ts.forEachChild(n, visit)
     }
@@ -876,7 +1571,29 @@ export function translate(ts: TypeScriptModule, sources: Record<string, string>)
   const varStatement = (list: TS.VariableDeclarationList, ind: string, out: string[]): void => {
     for (const d of list.declarations) {
       if (!ts.isIdentifier(d.name)) {
-        out.push(`${ind}${flag(d, 'destructuring declaration')}`)
+        // `[a, b] = list` and `{a, b: c} = object`, without defaults or rest
+        const pattern = d.name
+        const simple = pattern.elements.every(
+          (el) =>
+            ts.isOmittedExpression(el) ||
+            (ts.isIdentifier(el.name) &&
+              !el.initializer &&
+              !el.dotDotDotToken &&
+              (!el.propertyName || ts.isIdentifier(el.propertyName))),
+        )
+        if (!d.initializer || !simple) {
+          out.push(`${ind}${flag(d, 'destructuring declaration')}`)
+          continue
+        }
+        const temp = `_t${++tempCount}`
+        out.push(`${ind}${temp} = ${strip(expr(d.initializer))}`)
+        pattern.elements.forEach((el, i) => {
+          if (ts.isOmittedExpression(el) || !ts.isIdentifier(el.name)) return
+          const from = ts.isArrayBindingPattern(pattern)
+            ? `${temp}[${i}]`
+            : `${temp}.${pyAttr((el.propertyName as TS.Identifier | undefined)?.text ?? el.name.text)}`
+          out.push(`${ind}${pyName(el.name.text)} = ${from}`)
+        })
         continue
       }
       out.push(`${ind}${pyName(d.name.text)} = ${d.initializer ? strip(expr(d.initializer)) : 'None'}`)
@@ -895,6 +1612,19 @@ export function translate(ts: TypeScriptModule, sources: Record<string, string>)
     }
     if (isIncDec(x)) {
       out.push(`${ind}${strip(expr(x.operand))} ${x.operator === ts.SyntaxKind.PlusPlusToken ? '+=' : '-='} 1`)
+      return
+    }
+    if (ts.isBinaryExpression(x) && x.operatorToken.kind === ts.SyntaxKind.CommaToken) {
+      // `i++, j--` (a for loop's increment): one statement each
+      expressionStatement(x.left, ind, out)
+      expressionStatement(x.right, ind, out)
+      return
+    }
+    if (inGenerator && ts.isCallExpression(x) && /^(basic\.pause|music\.rest)$/.test(x.expression.getText())) {
+      // In the background a pause lets the rest of the program run (HELPERS._tasks).
+      const ms = x.arguments.at(0)
+      const value = !ms ? '0' : ts.isNumericLiteral(ms) ? ms.text : `int(${strip(expr(ms))})`
+      out.push(`${ind}yield ${value}`)
       return
     }
     out.push(`${ind}${strip(expr(x))}`)
@@ -920,7 +1650,8 @@ export function translate(ts: TypeScriptModule, sources: Record<string, string>)
       body(s.thenStatement, I, out)
       let els = s.elseStatement
       while (els && ts.isIfStatement(els)) {
-        out.push(`${ind}elif ${e(els.expression)}:`)
+        const condition = els.expression
+        out.push(`${ind}elif ${guarded(() => e(condition))}:`)
         body(els.thenStatement, I, out)
         els = els.elseStatement
       }
@@ -930,14 +1661,26 @@ export function translate(ts: TypeScriptModule, sources: Record<string, string>)
       }
       return
     }
+    // In the background a loop that does not always pause gives the board back once a turn, at its top.
+    const turn = (loop: TS.Statement): void => {
+      const pauses = (ts.isBlock(loop) ? loop.statements : [loop]).some(
+        (x) =>
+          ts.isExpressionStatement(x) &&
+          ts.isCallExpression(x.expression) &&
+          /^(basic\.pause|music\.rest)$/.test(x.expression.expression.getText()),
+      )
+      if (inGenerator && !pauses) out.push(`${I}yield 0`)
+    }
     if (ts.isWhileStatement(s)) {
-      out.push(`${ind}while ${e(s.expression)}:`)
+      out.push(`${ind}while ${guarded(() => e(s.expression))}:`)
+      turn(s.statement)
       return loopBody(s.statement, I, out)
     }
     if (ts.isDoStatement(s)) {
       out.push(`${ind}while True:`)
+      turn(s.statement)
       loopBody(s.statement, I, out)
-      out.push(`${I}if not (${e(s.expression)}):`, `${I}    break`)
+      out.push(`${I}if not (${guarded(() => e(s.expression))}):`, `${I}    break`)
       return
     }
     if (ts.isForOfStatement(s)) {
@@ -969,31 +1712,82 @@ export function translate(ts: TypeScriptModule, sources: Record<string, string>)
         if (ts.isVariableDeclarationList(s.initializer)) varStatement(s.initializer, ind, out)
         else expressionStatement(s.initializer, ind, out)
       }
-      out.push(`${ind}while ${s.condition ? e(s.condition) : 'True'}:`)
+      const condition = s.condition
+      out.push(`${ind}while ${condition ? guarded(() => e(condition)) : 'True'}:`)
       loopBody(s.statement, I, out)
-      if (s.incrementor) expressionStatement(s.incrementor, I, out)
+      if (s.incrementor) {
+        hoistBlocked++
+        expressionStatement(s.incrementor, I, out)
+        hoistBlocked--
+      }
       warnings.push(
         `${currentFunction}: a for loop became a while loop; \`continue\` inside it would skip the increment`,
       )
       return
     }
     if (ts.isSwitchStatement(s)) {
+      // A break before the end of a case: the if/elif chain goes inside a loop that runs once, so it can leave.
+      const inner = (kind: TS.SyntaxKind): boolean =>
+        s.caseBlock.clauses.some((clause) =>
+          clause.statements.some((x, i) => {
+            if (kind === ts.SyntaxKind.BreakStatement && i === clause.statements.length - 1 && ts.isBreakStatement(x))
+              return false
+            let found = false
+            const visit = (n: TS.Node): void => {
+              if (n.kind === kind && !(n as TS.BreakStatement).label) found = true
+              if (!found && !ts.isIterationStatement(n, false) && !ts.isSwitchStatement(n) && !ts.isFunctionLike(n))
+                ts.forEachChild(n, visit)
+            }
+            visit(x)
+            return found
+          }),
+        )
+      const wrap = inner(ts.SyntaxKind.BreakStatement) && !inner(ts.SyntaxKind.ContinueStatement)
       const subject = e(s.expression)
+      const at = wrap ? I : ind
+      const C = wrap ? `${I}    ` : I
+      if (wrap) out.push(`${ind}while True:`)
       let first = true
       let pending: string[] = []
       for (const clause of s.caseBlock.clauses) {
-        if (ts.isCaseClause(clause)) pending.push(`${subject} == ${e(clause.expression)}`)
+        if (ts.isCaseClause(clause)) pending.push(`${subject} == ${guarded(() => e(clause.expression))}`)
         if (!clause.statements.length) continue // falls through to the next case
-        const statements = clause.statements.filter((x) => !ts.isBreakStatement(x))
-        if (ts.isDefaultClause(clause)) out.push(first ? `${ind}if True:` : `${ind}else:`)
-        else out.push(`${ind}${first ? 'if' : 'elif'} ${pending.join(' or ')}:`)
-        breakTargets.push('switch')
-        stmts(statements, I, out)
+        const last = clause.statements.length - 1
+        const statements = clause.statements.filter(
+          (x, i) => !ts.isBreakStatement(x) || (wrap && i !== last && !x.label),
+        )
+        if (ts.isDefaultClause(clause)) out.push(first ? `${at}if True:` : `${at}else:`)
+        else out.push(`${at}${first ? 'if' : 'elif'} ${pending.join(' or ')}:`)
+        breakTargets.push(wrap ? 'loop' : 'switch')
+        stmts(statements, C, out)
         breakTargets.pop()
         first = false
         pending = []
       }
+      if (wrap) out.push(`${I}break`)
       return
+    }
+    if (ts.isTryStatement(s)) {
+      out.push(`${ind}try:`)
+      body(s.tryBlock, I, out)
+      if (s.catchClause) {
+        const v = s.catchClause.variableDeclaration?.name
+        out.push(`${ind}except Exception${v && ts.isIdentifier(v) ? ` as ${pyName(v.text)}` : ''}:`)
+        body(s.catchClause.block, I, out)
+      }
+      if (s.finallyBlock) {
+        out.push(`${ind}finally:`)
+        body(s.finallyBlock, I, out)
+      }
+      return
+    }
+    if (ts.isThrowStatement(s)) {
+      const thrown = s.expression
+      const message =
+        ts.isNewExpression(thrown) && /^(Error|TypeError|RangeError)$/.test(thrown.expression.getText())
+          ? (thrown.arguments ?? []).map((x) => strip(expr(x))).join(', ')
+          : `str(${e(thrown)})`
+      return void out.push(`${ind}raise Exception(${message})`)
     }
     if (ts.isFunctionDeclaration(s)) return func(s, ind, out)
     if (ts.isInterfaceDeclaration(s) || ts.isTypeAliasDeclaration(s) || ts.isEnumDeclaration(s)) return
@@ -1113,6 +1907,88 @@ export function translate(ts: TypeScriptModule, sources: Record<string, string>)
     blockTexts[opcode] = { key: `${mainNs}.${fnName}|block`, placeholder }
   }
 
+  const categoryId = `mc${mainNs.replace(/[^A-Za-z0-9]/g, '')}`
+  const hats: BoardBlock[] = []
+  /** Driver lines after the functions: one `when_<event>` per hat, which the hat's condition calls. */
+  const whenLines: string[] = []
+
+  /**
+   * An event function (`irCallBack(handler)`) as a hat. The program's `repeat()` asks the driver's
+   * `when_<event>(...)` each turn; the first time it registers a handler that notes the event (HELPERS._when).
+   * @param fn - the function
+   * @param attrs - its annotations
+   * @param py - its Python name
+   * @returns why it is not a hat, or null when it became one
+   */
+  const addHat = (fn: TS.FunctionDeclaration, attrs: Attrs, py: string): string | null => {
+    const handlers = fn.parameters.filter(isFunctionParam)
+    if (handlers.length !== 1) return 'it takes more than one handler'
+    const source = attrs.block ?? ''
+    const fnName = fn.name?.text ?? ''
+    const args: Record<string, BoardArgument> = {}
+    const placeholder: Record<string, string> = {}
+    const callArgs: string[] = []
+    const params: string[] = []
+    for (const p of fn.parameters) {
+      if (isFunctionParam(p)) continue
+      const pname = p.name.getText()
+      const type = p.type ? p.type.getText() : 'number'
+      const defl = attrs[`${pname}.defl`] ?? (p.initializer ? p.initializer.getText() : undefined)
+      params.push(pyName(pname))
+      const shown = new RegExp(`[%$]${pname}\\b`).test(source)
+      const items = menus[type]?.items
+      if (shown && items?.length) {
+        const key = snake(pname)
+          .toUpperCase()
+          .replace(/[^A-Z0-9_]/g, '_')
+        placeholder[pname] = key
+        const literal = (value: string): string =>
+          /^pin\d+$/.test(value) || /^-?\d+(\.\d+)?$/.test(value) ? value : pyString(value)
+        args[key] = {
+          type: 'menu',
+          options: items.map((item) => ({ text: item.text, value: item.value, python: literal(item.value) })),
+        }
+        callArgs.push(`\${${key}:item}`)
+      } else if (defl !== undefined) {
+        callArgs.push(defaultValue(type, defl).python)
+      } else {
+        return `its ${pname} (${type}) is not a menu: a hat only takes choices from a menu`
+      }
+    }
+    // The handler's place in the text, if it has one, says nothing.
+    const handler = handlers[0].name.getText()
+    const text = blockText(source.replace(new RegExp(`[%$]${handler}\\b`, 'g'), ''), placeholder)
+    let opcode = `event_${categoryId}_${fnName.replace(/\W/g, '_')}`
+    while (usedOpcodes.has(opcode)) opcode += '_'
+    usedOpcodes.add(opcode)
+    const at = fn.parameters.indexOf(handlers[0])
+    const registerArgs = fn.parameters.map((p, i) => (i === at ? 'h' : pyName(p.name.getText())))
+    whenLines.push(
+      '',
+      '',
+      `def when_${py}(${params.join(', ')}):`,
+      `    return ${helper('_when')}((${[pyString(py), ...params].join(', ')},), lambda h: ${py}(${registerArgs.join(', ')}))`,
+    )
+    const hat: BoardBlock = {
+      opcode,
+      blockType: 'hat',
+      text,
+      python: {
+        hat: {
+          kind: 'poll',
+          name: `on_${moduleName}_${snake(fnName).replace(/[^a-z0-9_]/g, '_')}`,
+          condition: `${moduleName}.when_${py}(${callArgs.join(', ')})`,
+          // A hat's imports replace the board's: the script under it uses the micro:bit API too.
+          imports: ['from microbit import *', `import ${moduleName}`],
+        },
+      },
+    }
+    if (Object.keys(args).length) hat.arguments = args
+    hats.push(hat)
+    blockTexts[opcode] = { key: `${mainNs}.${fnName}|block`, placeholder }
+    return null
+  }
+
   const wantsBlock = (fn: TS.FunctionDeclaration, attrs: Attrs, ind: string): boolean =>
     ind === '' && attrs.blockHidden !== 'true' && attrs.deprecated !== 'true' && !fn.parameters.some(isFunctionParam)
 
@@ -1121,6 +1997,8 @@ export function translate(ts: TypeScriptModule, sources: Record<string, string>)
     const name = fn.name.text
     const py = pyName(snake(name))
     const savedFunction = currentFunction
+    const savedGenerator = inGenerator
+    inGenerator = false
     currentFunction = `${mainNs}.${name}`
     const attrs = annotations(ts, fn)
     const params = paramList(fn.parameters).join(', ')
@@ -1143,14 +2021,34 @@ export function translate(ts: TypeScriptModule, sources: Record<string, string>)
       if (nonlocals.length) out.push(`${I}nonlocal ${nonlocals.map(pyName).join(', ')}`)
       const savedTargets = breakTargets
       breakTargets = []
+      const savedBlocked = hoistBlocked
+      hoistBlocked = 0
       scopes.push(locals)
       stmts(fn.body.statements, I, out)
       scopes.pop()
+      hoistBlocked = savedBlocked
       breakTargets = savedTargets
     }
-    if (fn.parameters.some(isFunctionParam)) events.push({ name: currentFunction, block: attrs.block ?? '' })
+    if (fn.parameters.some(isFunctionParam)) {
+      const handler = fn.parameters.find(isFunctionParam)?.type as TS.FunctionTypeNode | undefined
+      const values = (handler?.parameters ?? []).map((p) => p.name.getText())
+      let reason: string | null = null
+      if (ind !== '') reason = 'it is not at the top of the namespace'
+      else if (!attrs.block) reason = 'it has no block'
+      else if (attrs.blockHidden === 'true' || attrs.deprecated === 'true') reason = 'its block is hidden'
+      else if (flagged.length > before) reason = 'part of it is not translated'
+      else reason = addHat(fn, attrs, py)
+      events.push({
+        name: currentFunction,
+        block: attrs.block ?? '',
+        hat: reason === null ? (hats.at(-1)?.opcode ?? null) : null,
+        reason,
+        values,
+      })
+    }
     if (flagged.length === before && ind === '' && !attrs.shim) translated.push(currentFunction)
     if (attrs.block && wantsBlock(fn, attrs, ind)) addBlock(fn, attrs, attrs.block, py)
+    inGenerator = savedGenerator
     currentFunction = savedFunction
   }
 
@@ -1200,7 +2098,7 @@ export function translate(ts: TypeScriptModule, sources: Record<string, string>)
   }
 
   const category = {
-    id: `mc${mainNs.replace(/[^A-Za-z0-9]/g, '')}`,
+    id: categoryId,
     name: nsAttrs.block ?? mainNs,
     color1: colourOf(nsAttrs.color),
     color2: '',
@@ -1211,13 +2109,14 @@ export function translate(ts: TypeScriptModule, sources: Record<string, string>)
 
   const py = [...[...imports].sort()]
   for (const h of Object.keys(HELPERS)) if (helpers.has(h)) py.push('', '', HELPERS[h])
-  py.push(...enumLines, ...bodyLines)
+  py.push(...enumLines, ...bodyLines, ...whenLines)
 
   return {
     namespace: mainNs,
     moduleName,
     category,
     blocks,
+    hats,
     menus,
     python: py.join('\n'),
     blockTexts,

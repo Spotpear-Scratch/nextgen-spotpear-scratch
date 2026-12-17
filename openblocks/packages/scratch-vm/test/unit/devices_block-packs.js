@@ -108,6 +108,35 @@ test('the manifest device reports pack categories after the board categories', t
     t.end();
 });
 
+test('a pack\'s own translations say its texts in the app\'s language, before the app\'s', t => {
+    const formatMessage = require('format-message');
+    const before = formatMessage.setup().locale;
+    const runtime = new Runtime();
+    const {pack, blocks} = fakePack();
+    runtime.packs.add(pack, blocks, {
+        translations: {'zh-cn': {texts: {'temperature': '温度', 'Test sensors': '测试传感器'}}}
+    });
+    runtime.sayText = text => (text === 'temperature' || text === 'beep [MS]' ? `app: ${text}` : text);
+    const Device = runtime.boards.get('spotpear').DeviceClass;
+    const device = new Device(runtime, 'spotpear');
+    const packCategory = () => device.getInfo().find(category => category.pack === 'test-sensors');
+    try {
+        formatMessage.setup({locale: 'zh-cn'});
+        t.equal(packCategory().name, '测试传感器');
+        t.same(packCategory().blocks.map(block => block.text), ['温度', 'app: beep [MS]'],
+            'the pack first, then the app');
+        const entry = runtime.packs.get('test-sensors');
+        t.equal(runtime.packs.sayFor(entry, 'zh-CN', runtime.sayText), runtime.packs.sayFor(entry, 'zh-cn',
+            runtime.sayText), 'the same translator while the language stays');
+        formatMessage.setup({locale: 'ja'});
+        t.same(packCategory().blocks.map(block => block.text), ['app: temperature', 'app: beep [MS]'],
+            'no translation of the pack: the app\'s');
+    } finally {
+        formatMessage.setup({locale: before});
+    }
+    t.end();
+});
+
 test('adding and removing a pack while the device is loaded updates its categories', async t => {
     const vm = new VirtualMachine();
     await loadDefault(vm);

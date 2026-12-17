@@ -7,7 +7,11 @@
  * A pack's categories are appended to the selected board's device categories, so its opcodes are
  * `<deviceId>_<categoryId>_<opcode>` like the board's own.
  */
-const {assertPack, assertBlocks, clashingCategoryIds, driverModuleName, toDeviceInfo} = require('@spotpear/boards');
+const {
+    assertPack, assertBlocks, clashingCategoryIds, driverModuleName, makeTranslator, toDeviceInfo
+} = require('@spotpear/boards');
+
+const SAY_AS_IS = text => text;
 
 /** Colours of placeholder categories and blocks. */
 const PLACEHOLDER_COLORS = {color1: '#8C8C8C', color2: '#747474', color3: '#5C5C5C'};
@@ -28,7 +32,9 @@ class PackRegistry {
      * @param {object} [options] - `baseUrl` (the pack.json's location or folder), `url` (where it was added from),
      * `hash` (content hash computed by the loader), `source` (`bundled`, `url`, `project`), `icon` (svg text or
      * data URL), `driver` (the driver's Python text), `natives` (native modules the driver imports, built from a
-     * MakeCode extension's C++: `[{module, abi, mpy}]`), `nativeBlocks` (the opcodes that reach them)
+     * MakeCode extension's C++: `[{module, abi, mpy}]`), `nativeBlocks` (the opcodes that reach them),
+     * `unbuiltBlocks` (those of them that reach a module whose C++ did not compile while others did),
+     * `translations` (the pack's own texts in other languages, by lower-case language: `{zh-cn: {texts}}`)
      * @returns {object} the registry entry
      */
     add (pack, blocks, options = {}) {
@@ -50,6 +56,8 @@ class PackRegistry {
             driverModule: validPack.driver ? driverModuleName(validPack.driver) : null,
             natives: options.natives || [],
             nativeBlocks: options.nativeBlocks || [],
+            unbuiltBlocks: options.unbuiltBlocks || [],
+            translations: options.translations || {},
             placeholder: null,
             recorded: null,
             categoryIds: validBlocks.categories.map(category => category.id),
@@ -105,6 +113,7 @@ class PackRegistry {
             driverModule: null,
             natives: [],
             nativeBlocks: [],
+            translations: {},
             placeholder: {reason, tooltip},
             recorded: record,
             categoryIds: validBlocks.categories.map(category => category.id),
@@ -112,6 +121,30 @@ class PackRegistry {
         };
         this._packs.set(entry.id, entry);
         return entry;
+    }
+
+    /**
+     * The function that says a pack's texts in a language: the pack's own translations first (an imported
+     * MakeCode extension brings its blocks' texts), then the app's.
+     * @param {object} entry - a registry entry
+     * @param {?string} locale - the app's language (`zh-cn`)
+     * @param {?function(string): string} say - the app's translator (`runtime.sayText`)
+     * @returns {function(string): string} text -> text, the same function while the language does not change
+     */
+    sayFor (entry, locale, say) {
+        const language = String(locale || '').toLowerCase();
+        const own = entry.translations[language] || entry.translations[language.split('-')[0]];
+        const fallback = say || SAY_AS_IS;
+        if (!own) return fallback;
+        const cached = entry.sayCache;
+        if (cached && cached.own === own && cached.fallback === fallback) return cached.say;
+        const translate = makeTranslator(own);
+        const composed = text => {
+            const translated = translate(text);
+            return translated === text ? fallback(text) : translated;
+        };
+        entry.sayCache = {own, fallback, say: composed};
+        return composed;
     }
 
     /**

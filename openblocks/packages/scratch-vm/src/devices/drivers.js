@@ -23,7 +23,8 @@ const programImports = (code, module) => {
 
 /**
  * The drivers to upload with a program: one per registered pack (for the board) whose driver module the
- * program imports.
+ * program imports, or that another of these drivers imports (a MakeCode extension's driver calls the drivers of
+ * the extensions it depends on).
  * @param {Runtime} runtime - the runtime (its pack registry)
  * @param {string} boardId - the board the program targets
  * @param {string} code - the program
@@ -32,8 +33,20 @@ const programImports = (code, module) => {
  */
 const driversForProgram = (runtime, boardId, code) => {
     if (!runtime || !runtime.packs) return [];
-    return runtime.packs.forBoard(boardId)
-        .filter(entry => entry.driver && entry.driverModule && programImports(code, entry.driverModule))
+    const candidates = runtime.packs.forBoard(boardId).filter(entry => entry.driver && entry.driverModule);
+    const needed = new Set();
+    const pending = [String(code)];
+    while (pending.length) {
+        const text = pending.pop();
+        for (const entry of candidates) {
+            if (!needed.has(entry) && programImports(text, entry.driverModule)) {
+                needed.add(entry);
+                pending.push(entry.driver);
+            }
+        }
+    }
+    return candidates
+        .filter(entry => needed.has(entry))
         .flatMap(entry => [{
             path: `/lib/${entry.driverModule}.py`,
             module: entry.driverModule,

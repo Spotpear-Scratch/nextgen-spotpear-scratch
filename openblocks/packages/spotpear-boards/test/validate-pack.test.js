@@ -13,6 +13,7 @@ import {
   packAppliesToBoard,
   validatePack,
   validatePackIndex,
+  validatePackTranslation,
 } from '../src/index.ts'
 import { clone, setAt } from './helpers.js'
 
@@ -37,6 +38,7 @@ const goodPack = () => ({
   ],
   driver: 'sensors.py',
   blocks: 'blocks.json',
+  translations: { 'zh-cn': 'translations/zh-cn.json', de: 'translations/de.json' },
 })
 
 describe('validatePack', () => {
@@ -82,6 +84,8 @@ describe('validatePack', () => {
     ],
     ['driver not a module file', 'driver', 'driver.txt', 'pack.driver', '<module>.py'],
     ['missing blocks', 'blocks', undefined, 'pack.blocks', 'required'],
+    ['translation file', 'translations.de', 1, 'pack.translations.de', 'expected a string'],
+    ['translation language', 'translations.zh-CN', 'x.json', 'pack.translations.zh-CN', 'lower case'],
   ]
   for (const [description, dotted, value, expectedPath, fragment] of BAD) {
     test(description, () => {
@@ -97,6 +101,21 @@ describe('validatePack', () => {
   test('assertPack throws with every problem', () => {
     expect(() => assertPack({ packVersion: 1 })).toThrow(BoardValidationError)
     expect(() => assertPack({ packVersion: 1 })).toThrow(/pack\.id: required.*pack\.name: required/)
+  })
+})
+
+describe('validatePackTranslation', () => {
+  test('texts by their English text', () => {
+    const result = validatePackTranslation({
+      texts: { 'car stop': '小车停止', 'when [PIN] pulsed': '当 [PIN] 脉冲' },
+    })
+    expect(result.errors).toEqual([])
+    expect(result.value.texts['car stop']).toBe('小车停止')
+  })
+
+  test('only texts, and only strings', () => {
+    const result = validatePackTranslation({ texts: { a: 1 }, sentences: {} })
+    expect(result.errors.map((e) => e.path)).toEqual(['translation.sentences', 'translation.texts["a"]'])
   })
 })
 

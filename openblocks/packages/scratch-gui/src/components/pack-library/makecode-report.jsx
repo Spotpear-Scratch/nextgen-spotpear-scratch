@@ -37,6 +37,18 @@ const nativeStatus = native => {
                 values={{abi: native.abi}}
             />
         );
+    case 'partial':
+        return (
+            <FormattedMessage
+                defaultMessage={'Built in part for the SpotPear micro:bit firmware (V2, SpotPear ABI {abi}): ' +
+                    '{failed, plural, one {# module} other {# modules}} did not compile. The blocks that need ' +
+                    'them stay in the pack, marked as not working; the others work.'}
+                description={'MakeCode import report: some of the C++ native modules were built, others did ' +
+                    'not compile'}
+                id="gui.packLibrary.makecode.native.partial"
+                values={{abi: native.abi, failed: native.modules.filter(module => module.error).length}}
+            />
+        );
     case 'failed':
         return native.code === 'missing' ? (
             <FormattedMessage
@@ -99,7 +111,8 @@ const nativeStatus = native => {
  * @returns {React.ReactElement} the section
  */
 const NativeSection = ({report, native}) => {
-    const built = native && native.state === 'built';
+    const built = native && (native.state === 'built' || native.state === 'partial');
+    const logs = native ? native.modules.filter(module => module.error && module.log) : [];
     const advice = native && ['official', 'unknown'].includes(native.state);
     return (
         <section
@@ -117,7 +130,21 @@ const NativeSection = ({report, native}) => {
             {native ? <p className={built ? styles.nativeBuilt : styles.nativeNeeded}>{nativeStatus(native)}</p> : null}
             {advice ? <p className={styles.nativeHow}>{INSTALL_HOW}</p> : null}
             <ul className={styles.list}>
-                {built ? native.modules.map(module => (
+                {built ? native.modules.map(module => (module.error ? (
+                    <li
+                        data-native-module={module.module}
+                        key={module.module}
+                    >
+                        <code>{`${module.module}.mpy`}</code>
+                        {' '}
+                        <FormattedMessage
+                            defaultMessage="did not compile: {error}"
+                            description="MakeCode import report: a native module whose C++ did not compile. {error} is in English" // eslint-disable-line @stylistic/max-len
+                            id="gui.packLibrary.makecode.native.moduleFailed"
+                            values={{error: module.error}}
+                        />
+                    </li>
+                ) : (
                     <li
                         data-native-module={module.module}
                         key={module.module}
@@ -141,7 +168,7 @@ const NativeSection = ({report, native}) => {
                             </div>
                         ) : null}
                     </li>
-                )) : report.native.map(item => (
+                ))) : report.native.map(item => (
                     <li key={item.shim}>
                         <code>{item.name}</code>{' → '}<code>{item.module}</code>
                     </li>
@@ -160,6 +187,23 @@ const NativeSection = ({report, native}) => {
                     />
                 </p>
             ) : null}
+            {logs.map(module => (
+                <details
+                    className={styles.log}
+                    data-native-log={module.module}
+                    key={module.module}
+                >
+                    <summary>
+                        <FormattedMessage
+                            defaultMessage="The compiler's messages for {module}"
+                            description="MakeCode import report: opens the C++ compiler's full output for a module"
+                            id="gui.packLibrary.makecode.native.log"
+                            values={{module: module.module}}
+                        />
+                    </summary>
+                    <pre>{module.log}</pre>
+                </details>
+            ))}
         </section>
     );
 };
@@ -175,7 +219,51 @@ NativeSection.propTypes = {
     report: PropTypes.object.isRequired
 };
 
-const MakeCodeReport = ({report, native, requests, rateLimit}) => {
+/**
+ * What became of an extension the imported one depends on.
+ * @param {object} dep - the report's dependency (`status`, `note`, `pack`)
+ * @param {Array<object>} dependencies - the dependencies imported as drafts (`id`, `name`, `report`, `native`)
+ * @returns {React.ReactElement} the sentence
+ */
+const dependencyStatus = (dep, dependencies) => {
+    if (dep.status === 'mapped') {
+        return (
+            <FormattedMessage
+                defaultMessage="translated to MicroPython's own module ({note})"
+                description="MakeCode import report: a dependency mapped to a MicroPython module. {note} is in English"
+                id="gui.packLibrary.makecode.dependency.mapped"
+                values={{note: dep.note || ''}}
+            />
+        );
+    }
+    if (dep.status === 'imported') {
+        const draft = dependencies.find(each => each.id === dep.pack);
+        const report = draft && draft.report;
+        return (
+            <FormattedMessage
+                defaultMessage={'imported as the draft pack {name} ({blocks} blocks, {flagged} left out), added ' +
+                    'with this one'}
+                description="MakeCode import report: a dependency imported as a draft pack of its own"
+                id="gui.packLibrary.makecode.dependency.imported"
+                values={{
+                    name: draft ? draft.name : dep.pack,
+                    blocks: report ? report.blockCount : 0,
+                    flagged: report ? report.flagged.length : 0
+                }}
+            />
+        );
+    }
+    return (
+        <FormattedMessage
+            defaultMessage="not imported: {reason}. Calls into it are left out."
+            description="MakeCode import report: a dependency that was not imported. {reason} is in English"
+            id="gui.packLibrary.makecode.dependency.notImported"
+            values={{reason: dep.note || dep.kind}}
+        />
+    );
+};
+
+const MakeCodeReport = ({report, native, requests, rateLimit, dependencies}) => {
     const ext = report.extension;
     const others = report.dependencies.filter(dep => dep.kind !== 'core');
     return (
@@ -263,14 +351,22 @@ const MakeCodeReport = ({report, native, requests, rateLimit}) => {
                 <section data-section="events">
                     <div className={styles.subheading}>
                         <FormattedMessage
-                            defaultMessage="Event blocks: not imported yet"
+                            defaultMessage={'Event blocks: {hats} of {count} became hat blocks (in Events); the ' +
+                                'others are left out'}
                             description="Heading of the list of a MakeCode extension's event blocks"
-                            id="gui.packLibrary.makecode.events"
+                            id="gui.packLibrary.makecode.eventHats"
+                            values={{hats: report.events.filter(item => item.hat).length, count: report.events.length}}
                         />
                     </div>
                     <ul className={styles.list}>
                         {report.events.map(item => (
-                            <li key={item.name}><code>{item.name}</code>{item.block ? `: ${item.block}` : ''}</li>
+                            <li
+                                data-event-hat={item.hat || ''}
+                                key={item.name}
+                            >
+                                <code>{item.name}</code>{item.block ? `: ${item.block}` : ''}
+                                {item.hat ? null : ` (${item.reason})`}
+                            </li>
                         ))}
                     </ul>
                 </section>
@@ -295,14 +391,21 @@ const MakeCodeReport = ({report, native, requests, rateLimit}) => {
                 <section data-section="dependencies">
                     <div className={styles.subheading}>
                         <FormattedMessage
-                            defaultMessage="Other extensions it uses are not imported: calls into them are left out"
+                            defaultMessage="Other extensions it uses"
                             description="Heading of the list of extensions a MakeCode extension depends on"
-                            id="gui.packLibrary.makecode.dependencies"
+                            id="gui.packLibrary.makecode.dependencyList"
                         />
                     </div>
                     <ul className={styles.list}>
                         {others.map(dep => (
-                            <li key={dep.name}><code>{dep.name}</code>{` (${dep.spec})`}</li>
+                            <li
+                                data-dependency={dep.name}
+                                data-status={dep.status}
+                                key={dep.name}
+                            >
+                                <code>{dep.name}</code>{` (${dep.spec}): `}
+                                {dependencyStatus(dep, dependencies)}
+                            </li>
                         ))}
                     </ul>
                 </section>
@@ -345,14 +448,30 @@ const MakeCodeReport = ({report, native, requests, rateLimit}) => {
 };
 
 MakeCodeReport.propTypes = {
+    dependencies: PropTypes.arrayOf(PropTypes.shape({
+        id: PropTypes.string,
+        name: PropTypes.string,
+        report: PropTypes.object
+    })),
     native: NativeSection.propTypes.native,
     rateLimit: PropTypes.shape({limit: PropTypes.number, remaining: PropTypes.number}),
     report: PropTypes.shape({
         blockCount: PropTypes.number,
         cppFiles: PropTypes.arrayOf(PropTypes.string),
-        dependencies: PropTypes.arrayOf(PropTypes.shape({kind: PropTypes.string, name: PropTypes.string})),
+        dependencies: PropTypes.arrayOf(PropTypes.shape({
+            kind: PropTypes.string,
+            name: PropTypes.string,
+            note: PropTypes.string,
+            pack: PropTypes.string,
+            status: PropTypes.string
+        })),
         droppedBlocks: PropTypes.arrayOf(PropTypes.shape({opcode: PropTypes.string, reason: PropTypes.string})),
-        events: PropTypes.arrayOf(PropTypes.shape({block: PropTypes.string, name: PropTypes.string})),
+        events: PropTypes.arrayOf(PropTypes.shape({
+            block: PropTypes.string,
+            hat: PropTypes.string,
+            name: PropTypes.string,
+            reason: PropTypes.string
+        })),
         extension: PropTypes.shape({name: PropTypes.string, version: PropTypes.string}),
         flagged: PropTypes.arrayOf(PropTypes.shape({
             name: PropTypes.string,
@@ -369,6 +488,7 @@ MakeCodeReport.propTypes = {
 };
 
 MakeCodeReport.defaultProps = {
+    dependencies: [],
     native: null,
     rateLimit: null,
     requests: 0

@@ -28,6 +28,10 @@ const BLOCKING_STATES = ['no-firmware', 'unknown-build', 'incompatible'];
 const NATIVE_NOT_BUILT = 'Needs the SpotPear micro:bit firmware (V2): this block runs the extension\'s C++, which ' +
     'was not built. Install the firmware, connect the board, then import the extension again.';
 
+/** A pack block that reaches a native module whose C++ did not compile when the extension was imported. */
+const NATIVE_BUILD_FAILED = 'This block runs the extension\'s C++, which did not compile when the extension was ' +
+    'imported (the import report has the compiler\'s messages): it cannot run.';
+
 /**
  * The native modules of a pack link against one firmware's function table: a board whose banner says another
  * `SpotPear ABI` (or none) cannot run the blocks that reach them. Known without a board when nothing was built,
@@ -51,15 +55,19 @@ const markNativeBlocks = (report, deviceId, packs, compatibility) => {
             text = `Needs the SpotPear micro:bit firmware (V2, SpotPear ABI ${abi}): this block runs the ` +
                 'extension\'s C++.';
         }
-        if (!text) continue;
+        // The blocks of the modules that did not compile, when others did.
+        const unbuilt = abi === null ? [] : (entry.unbuiltBlocks || []);
+        if (!text && !unbuilt.length) continue;
         blocks = blocks || Object.assign({}, report.blocks);
         for (const category of entry.blocks.categories) {
             for (const opcode of entry.nativeBlocks) {
                 const full = `${deviceId}_${category.id}_${opcode}`;
+                const reason = unbuilt.includes(opcode) ? NATIVE_BUILD_FAILED : text;
+                if (!reason) continue;
                 if (!blocks[full]) continue;
                 blocks[full] = Object.assign({}, blocks[full], {
                     state: 'missing',
-                    reasons: [{kind: 'firmware', text}].concat(blocks[full].reasons || [])
+                    reasons: [{kind: 'firmware', text: reason}].concat(blocks[full].reasons || [])
                 });
             }
         }
@@ -357,3 +365,4 @@ module.exports.withBlockBadge = withBlockBadge;
 module.exports.BLOCKING_STATES = BLOCKING_STATES;
 module.exports.markNativeBlocks = markNativeBlocks;
 module.exports.NATIVE_NOT_BUILT = NATIVE_NOT_BUILT;
+module.exports.NATIVE_BUILD_FAILED = NATIVE_BUILD_FAILED;

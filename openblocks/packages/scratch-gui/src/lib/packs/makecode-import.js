@@ -8,7 +8,7 @@
  * need that firmware.
  */
 import {validateBlocks, validatePack} from '@spotpear/boards';
-import {fetchExtension, importExtension, parseGitHubUrl} from '@spotpear/makecode-import';
+import {importFromGitHub, parseGitHubUrl} from '@spotpear/makecode-import';
 
 import {buildNativeModules} from './native-modules';
 import {packHash} from './pack-hash';
@@ -38,8 +38,9 @@ const validationMessage = (what, result) => `The imported ${what} is not valid:\
  * @param {object} files - the extension's files
  * @param {object} options - `target` (`nativeTarget`: `{state, abi}`), `board`, `onProgress`, `buildNative`
  * @returns {Promise<?{state: string, abi: ?number, modules: Array<object>, error: ?string}>} null without C++;
- * `state` is `built`, `failed`, or the target's state when nothing was built (`unknown`, `official`, `v1`,
- * `not-microbit`)
+ * `state` is `built`, `partial` (some modules did not compile: the others are kept), `failed`, or the target's
+ * state when nothing was built (`unknown`, `official`, `v1`, `not-microbit`); a module that did not compile has
+ * its `error` and the compiler's `log`
  */
 const nativePart = (result, files, options) => {
     const wanted = result.report.nativeModules;
@@ -56,12 +57,14 @@ const nativePart = (result, files, options) => {
     const build = options.buildNative || buildNativeModules;
     return build({report: result.report, files, abi: target.abi, board: options.board, onProgress: options.onProgress})
         .then(modules => {
-            const failed = modules.find(native => native.error);
+            const failed = modules.filter(native => native.error);
+            let state = 'built';
+            if (failed.length) state = failed.length === modules.length ? 'failed' : 'partial';
             return {
-                state: failed ? 'failed' : 'built',
+                state,
                 abi: target.abi,
                 modules,
-                error: failed ? `${failed.module}: ${failed.error}` : null
+                error: failed.length ? failed.map(native => `${native.module}: ${native.error}`).join('\n') : null
             };
         })
         .catch(err => ({
@@ -74,47 +77,74 @@ const nativePart = (result, files, options) => {
 };
 
 /**
- * Fetch and import a MakeCode extension.
+ * A draft pack record from an import, checked like every pack.
+ * @param {object} result - the import (`pack`, `blocks`, `driver`, `translations`, `report`)
+ * @param {object} fetched - what was fetched (`files`, `source`)
+ * @param {object} options - as importMakeCodeExtension's
+ * @returns {Promise<{record: object, native: ?object}>} the record (not registered) and its C++ part
+ */
+const draftOf = async (result, fetched, options) => {
+    const packResult = validatePack(result.pack);
+    if (!packResult.ok) throw new PackLoadError(validationMessage('pack', packResult), packResult.errors);
+    const blocksResult = validateBlocks(result.blocks);
+    if (!blocksResult.ok) throw new PackLoadError(validationMessage('blocks', blocksResult), blocksResult.errors);
+    const native = await nativePart(result, fetched.files, options);
+    const built = native ? native.modules.filter(module => module.mpy) : [];
+    // When some modules compiled, the blocks of the others are marked on their own.
+    const unbuiltBlocks = built.length ? [...new Set(result.report.nativeModules
+        .filter(wanted => !built.some(module => module.module === wanted.module))
+        .flatMap(wanted => wanted.blocks))] : [];
+    const hash = await packHash({pack: packResult.value, blocks: blocksResult.value, driver: result.driver});
+    return {
+        record: {
+            id: packResult.value.id,
+            pack: packResult.value,
+            blocks: blocksResult.value,
+            hash,
+            baseUrl: fetched.source.url,
+            url: fetched.source.url,
+            icon: null,
+            driver: result.driver,
+            natives: built.map(module => ({module: module.module, abi: module.abi, mpy: module.mpy})),
+            nativeBlocks: result.report.nativeBlocks,
+            unbuiltBlocks,
+            translations: result.translations,
+            source: MAKECODE_SOURCE
+        },
+        native
+    };
+};
+
+/**
+ * Fetch and import a MakeCode extension, with the GitHub extensions it depends on as draft packs of their own.
  * @param {string} url - its GitHub URL
  * @param {object} [options] - `fetch` (defaults to the browser's); for the C++: `target` (`nativeTarget` of
  * firmware-abi.js), `board` (the selected board's registry entry), `onProgress`, `buildNative` (tests)
- * @returns {Promise<{record: object, report: object, fetched: object, native: ?object}>} the draft's pack record
- * (not registered), the import report, what was fetched (requests made, the API's rate limit, notes) and the C++
- * part (`nativePart`)
+ * @returns {Promise<{record: object, report: object, fetched: object, native: ?object, requests: number,
+ * dependencies: Array<{record: object, report: object, native: ?object}>}>} the draft's pack record (not
+ * registered), the import report, what was fetched (the API's rate limit, notes), the C++ part (`nativePart`),
+ * the GitHub requests made in all and the dependencies' drafts, each before the drafts that need it
  */
-const importMakeCodeExtension = (url, options = {}) => fetchExtension(url, {fetch: options.fetch})
-    .then(fetched => importExtension(fetched.files, {source: fetched.source}).then(async result => {
-        // The same checks as every pack, before the draft is offered.
-        const packResult = validatePack(result.pack);
-        if (!packResult.ok) throw new PackLoadError(validationMessage('pack', packResult), packResult.errors);
-        const blocksResult = validateBlocks(result.blocks);
-        if (!blocksResult.ok) throw new PackLoadError(validationMessage('blocks', blocksResult), blocksResult.errors);
-        if (!result.report.blockCount) {
-            throw new PackLoadError(`No block of ${fetched.source.url} could be imported.`);
+const importMakeCodeExtension = (url, options = {}) => importFromGitHub(url, {fetch: options.fetch})
+    .then(async ({main, dependencies, requests}) => {
+        if (!main.report.blockCount) {
+            throw new PackLoadError(`No block of ${main.fetched.source.url} could be imported.`);
         }
-        const native = await nativePart(result, fetched.files, options);
-        const built = native && native.state === 'built' ? native.modules : [];
-        return packHash({pack: packResult.value, blocks: blocksResult.value, driver: result.driver})
-            .then(hash => ({
-                record: {
-                    id: packResult.value.id,
-                    pack: packResult.value,
-                    blocks: blocksResult.value,
-                    hash,
-                    baseUrl: fetched.source.url,
-                    url: fetched.source.url,
-                    icon: null,
-                    driver: result.driver,
-                    natives: built.map(module => ({module: module.module, abi: module.abi, mpy: module.mpy})),
-                    nativeBlocks: result.report.nativeBlocks,
-                    locales: result.locales,
-                    source: MAKECODE_SOURCE
-                },
-                report: result.report,
-                fetched,
-                native
-            }));
-    }))
+        const drafts = [];
+        for (const dependency of dependencies) {
+            const draft = await draftOf(dependency, dependency.fetched, options);
+            drafts.push({...draft, report: dependency.report});
+        }
+        const {record, native} = await draftOf(main, main.fetched, options);
+        return {
+            record,
+            report: main.report,
+            fetched: main.fetched,
+            native,
+            requests: requests.raw + requests.api,
+            dependencies: drafts
+        };
+    })
     .catch(err => {
         // FetchError and ImportError carry messages meant for the user.
         if (err && (err.name === 'FetchError' || err.name === 'ImportError')) throw new PackLoadError(err.message);

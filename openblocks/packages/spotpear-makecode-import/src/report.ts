@@ -15,7 +15,7 @@ export function formatReport(report: ImportReport): string {
     `- Functions translated cleanly: ${report.translated.length}`,
     `- Items needing a person: ${report.flagged.length}`,
     `- Functions bound to C++ (need a native module): ${report.native.length}`,
-    `- Event blocks (need a hat mapping): ${report.events.length}`,
+    `- Event functions: ${report.events.length}, of which became hat blocks: ${report.events.filter((e) => e.hat).length}`,
     `- Blocks: ${report.blockCount}, menus: ${report.menuCount}, translations: ${report.languages.join(', ') || 'none'}`,
     `- pack.json check: ${checks.pack.ok ? 'passes' : 'fails'}; blocks.json check: ${checks.blocks.ok ? 'passes' : 'fails'}`,
     '',
@@ -48,10 +48,13 @@ export function formatReport(report: ImportReport): string {
     md.push(
       '## Event blocks',
       '',
-      'Functions that take a handler become hats in SpotPear Blocks. Not generated yet:',
+      'Functions that take a handler become hat blocks (Events); the driver notes the event and the hat runs from',
+      "the program's loop.",
       '',
     )
-    for (const ev of report.events) md.push(`- ${ev.name}: \`${ev.block}\``)
+    for (const ev of report.events) {
+      md.push(`- ${ev.name}: \`${ev.block}\` ${ev.hat ? `-> hat ${ev.hat}` : `(no hat: ${ev.reason ?? 'unknown'})`}`)
+    }
     md.push('')
   }
   if (report.flagged.length) {
@@ -60,8 +63,11 @@ export function formatReport(report: ImportReport): string {
     md.push('')
   }
   if (report.dependencies.length) {
-    md.push('## Dependencies', '', 'Reported only: dependencies are not fetched or imported.', '')
-    for (const d of report.dependencies) md.push(`- ${d.name}: ${d.spec} (${d.kind})`)
+    md.push('## Dependencies', '')
+    for (const d of report.dependencies) {
+      const what = d.status === 'imported' ? `imported as the draft pack ${d.pack}` : (d.status ?? d.kind)
+      md.push(`- ${d.name}: ${d.spec}: ${what}${d.note ? ` (${d.note})` : ''}`)
+    }
     md.push('')
   }
   if (report.warnings.length) md.push('## Notes', '', ...report.warnings.map((n) => `- ${n}`), '')

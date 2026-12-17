@@ -69,5 +69,5 @@ test('a module that does not compile carries the compiler\'s message', async () 
         {module: 'pybit_infrared', error: {name: 'BuildError', message: 'clang failed'}}
     ]);
     const modules = await buildNativeModules({report, files, abi: 1, board, deps: deps(run)});
-    expect(modules).toEqual([{module: 'pybit_infrared', error: 'clang failed'}]);
+    expect(modules).toEqual([{module: 'pybit_infrared', error: 'clang failed', log: ''}]);
 });

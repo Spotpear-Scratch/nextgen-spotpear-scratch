@@ -1,4 +1,4 @@
-import type { BlockPack, BoardBlocks } from '@spotpear/boards'
+import type { BlockPack, BoardBlocks, TextPack } from '@spotpear/boards'
 import type * as TS from 'typescript'
 
 /** The TypeScript compiler module (`import * as ts from 'typescript'`). */
@@ -31,14 +31,42 @@ export interface ImportOptions {
   typescript?: TypeScriptModule
   /** Where the files came from (shown in the report and the driver's header). */
   source?: ExtensionSource
+  /** Dependencies imported as draft packs of their own (fetchWithDependencies), whose functions the driver calls. */
+  dependencies?: DependencyPack[]
+  /** Why a GitHub dependency was not imported (it failed, or a limit was reached), by its name in pxt.json. */
+  dependencyNotes?: Record<string, string>
 }
 
-/** A dependency named in `pxt.json`. Dependencies are reported, never fetched or translated. */
+/** A dependency imported as a draft pack of its own. */
+export interface DependencyPack {
+  /** Its name in pxt.json. */
+  name: string
+  /** The namespace its blocks are in (`kitronik_RTC`): the calls into it go to its driver. */
+  namespace: string
+  /** Its driver's module (`mc_kitronik_rtc`). */
+  module: string
+  /** Its pack's id. */
+  pack: string
+}
+
+/** A dependency named in `pxt.json`. */
 export interface ExtensionDependency {
   name: string
   spec: string
-  /** `core`: part of MakeCode itself; `github`: another extension on GitHub; `other`: a file or workspace path. */
-  kind: 'core' | 'github' | 'other'
+  /**
+   * `core`: part of MakeCode itself; `mapped`: an extension the importer translates to MicroPython's own module
+   * (neopixel); `github`: another extension on GitHub; `other`: a file or workspace path.
+   */
+  kind: 'core' | 'mapped' | 'github' | 'other'
+  /**
+   * What became of it: `core` and `mapped` need nothing; `imported` is a draft pack of its own (`pack`); `not
+   * imported` says why in `note`.
+   */
+  status?: 'core' | 'mapped' | 'imported' | 'not imported'
+  /** What it maps to, or why it was not imported. */
+  note?: string
+  /** The draft pack it became. */
+  pack?: string
 }
 
 /** Something a person has to translate by hand; the driver raises NotImplementedError there. */
@@ -71,11 +99,20 @@ export interface NativeModule {
   module: string
   /** The functions the driver calls in it. */
   functions: string[]
+  /** The opcodes of the blocks that reach it: they do not work without it. */
+  blocks: string[]
 }
 
+/** A function that takes a handler: MakeCode shows it as an event block, here a hat when it can be one. */
 export interface EventFunction {
   name: string
   block: string
+  /** The hat's opcode, or null when the function did not become a hat. */
+  hat: string | null
+  /** Why it is not a hat. */
+  reason: string | null
+  /** What MakeCode hands the handler (`receivedNumber`): the hat does not pass these on. */
+  values: string[]
 }
 
 export interface CheckResult {
@@ -85,6 +122,9 @@ export interface CheckResult {
 
 export interface ImportReport {
   extension: { name: string; version: string; description: string; license: string }
+  /** The namespace whose blocks became the pack, and the driver's module. */
+  namespace: string
+  module: string
   source: ExtensionSource | null
   /** Functions translated with nothing left to do by hand. */
   translated: string[]
@@ -96,7 +136,7 @@ export interface ImportReport {
   nativeBlocks: string[]
   /** C++ files of the extension (.cpp, .c, .h), built into the native modules by `@spotpear/native-build`. */
   cppFiles: string[]
-  /** Functions that take a handler: MakeCode shows them as event blocks; no hat is generated for them yet. */
+  /** Functions that take a handler: MakeCode shows them as event blocks; most become hats. */
   events: EventFunction[]
   dependencies: ExtensionDependency[]
   /** Blocks left out of the pack, with the validator's reason. */
@@ -113,7 +153,10 @@ export interface ImportResult {
   blocks: BoardBlocks
   /** The MicroPython driver (`pack.driver` names its file). */
   driver: string
-  /** Block texts by language (lower case), keyed by opcode, and menu items by `Enum.Member`. */
-  locales: Record<string, Record<string, string>>
+  /**
+   * The blocks in other languages (lower case, `zh-cn`): their texts, categories and menu items by the English
+   * text, the files `pack.translations` names.
+   */
+  translations: Record<string, TextPack>
   report: ImportReport
 }

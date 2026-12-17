@@ -19,8 +19,16 @@ const report = {
     nativeModules: [{module: 'pybit_infrared', functions: ['ir_code']}],
     nativeBlocks: ['irValue'],
     cppFiles: ['IR.cpp'],
-    events: [{name: 'pybit.irCallBack', block: 'on IR receiving'}],
-    dependencies: [{name: 'core', spec: '*', kind: 'core'}, {name: 'OLED', spec: 'github:a/oled', kind: 'github'}],
+    events: [
+        {name: 'pybit.irCallBack', block: 'on IR receiving', hat: 'event_mcpybit_irCallBack', reason: null},
+        {name: 'pybit.onThing', block: 'on thing %x', hat: null, reason: 'parameter x has no menu and no default'}
+    ],
+    dependencies: [
+        {name: 'core', spec: '*', kind: 'core', status: 'core'},
+        {name: 'OLED', spec: 'github:a/oled', kind: 'github', status: 'not imported', note: 'more than 5 dependencies: not fetched'},
+        {name: 'neopixel', spec: 'github:microsoft/pxt-neopixel', kind: 'mapped', status: 'mapped', note: 'MicroPython\'s neopixel module'},
+        {name: 'clock', spec: 'github:me/clock', kind: 'github', status: 'imported', pack: 'makecode-clock'}
+    ],
     droppedBlocks: [],
     warnings: ['a note'],
     blockCount: 26,
@@ -48,7 +56,12 @@ describe('AddPackModal with a MakeCode import', () => {
         const onSubmit = jest.fn();
         const {container, getByText} = renderWithIntl(<AddPackModal
             makecode
-            importResult={{report, requests: 5, rateLimit: {limit: 60, remaining: 57}}}
+            importResult={{
+                report,
+                requests: 5,
+                rateLimit: {limit: 60, remaining: 57},
+                dependencies: [{id: 'makecode-clock', name: 'Clock', report: {blockCount: 3, flagged: []}}]
+            }}
             url="https://github.com/siyeenove/pxt_pybit"
             onAddDraft={onAddDraft}
             onChangeUrl={noop}
@@ -65,8 +78,13 @@ describe('AddPackModal with a MakeCode import', () => {
         expect(text).toContain('C++: 1 function runs C++ from the extension');
         expect(text).toContain('pybit.irCode → pybit_infrared.ir_code');
         expect(text).toContain('Blocks that run C++: irValue');
-        expect(text).toContain('OLED (github:a/oled)');
+        expect(text).toContain('OLED (github:a/oled): not imported: more than 5 dependencies: not fetched.');
+        expect(text).toContain('neopixel (github:microsoft/pxt-neopixel): translated to MicroPython\'s own module');
+        expect(text).toContain('clock (github:me/clock): imported as the draft pack Clock (3 blocks, 0 left out)');
         expect(text).not.toContain('core (*)');
+        expect(text).toContain('Event blocks: 1 of 2 became hat blocks (in Events)');
+        expect(container.querySelector('[data-event-hat="event_mcpybit_irCallBack"]')).toBeTruthy();
+        expect(text).toContain('pybit.onThing: on thing %x (parameter x has no menu and no default)');
         expect(text).toContain('GitHub requests: 5');
         expect(text).toContain('57 of 60 GitHub API requests left this hour');
         fireEvent.click(getByText('Add as draft'));
@@ -112,6 +130,26 @@ describe('the C++ part of the report', () => {
         const unknown = render({state: 'unknown', abi: null, error: null, modules});
         expect(unknown.textContent).toContain('no micro:bit has been connected yet');
         expect(render({state: 'v1', abi: null, error: null, modules}).textContent).toContain('not on a V1');
+    });
+
+    test('in part: the modules that built, the one that did not, and its compiler messages', () => {
+        const section = render({
+            state: 'partial',
+            abi: 1,
+            error: 'infrared: a.cpp:3: error',
+            modules: [
+                {module: 'sonar', abi: 1, size: 99, functions: ['distance'], missing: []},
+                {module: 'infrared', error: 'a.cpp:3: error', log: 'a.cpp:3:5: error: expected \';\'\n1 error'}
+            ]
+        });
+        expect(section.textContent).toContain('Built in part for the SpotPear micro:bit firmware (V2, SpotPear ' +
+            'ABI 1): 1 module did not compile.');
+        expect(section.querySelector('[data-native-module="sonar"]').textContent).toContain('sonar.mpy (99 bytes)');
+        expect(section.querySelector('[data-native-module="infrared"]').textContent)
+            .toContain('infrared.mpy did not compile: a.cpp:3: error');
+        const log = section.querySelector('details[data-native-log="infrared"]');
+        expect(log.querySelector('summary').textContent).toBe('The compiler\'s messages for infrared');
+        expect(log.querySelector('pre').textContent).toContain('expected \';\'\n1 error');
     });
 
     test('a failed build: no compiler on the site, or the reason', () => {

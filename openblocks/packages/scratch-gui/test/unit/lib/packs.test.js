@@ -11,7 +11,7 @@ import {
     putCachedPack
 } from '../../../src/lib/packs/pack-store';
 import {buildPackCatalogue, staticCapability} from '../../../src/lib/packs/catalogue';
-import {registerPackInVM, resolveRecordedPack} from '../../../src/lib/packs/pack-loader';
+import {fetchPackFromUrl, registerPackInVM, resolveRecordedPack} from '../../../src/lib/packs/pack-loader';
 
 const c3Manifest = {
     id: 'spotpear-c3-minitv-144',
@@ -163,9 +163,52 @@ describe('loader', () => {
         const record = {id: 'p', pack: {id: 'p'}, blocks: {}, baseUrl: 'b/', url: 'u', hash: 'h', source: 'url', icon: null, driver: 'x'};
         expect(registerPackInVM(vm, record)).toBe(true);
         expect(vm.addBlockPack).toHaveBeenCalledWith({id: 'p'}, {}, {
-            baseUrl: 'b/', url: 'u', hash: 'h', source: 'url', icon: null, driver: 'x', natives: [], nativeBlocks: []
+            baseUrl: 'b/',
+            url: 'u',
+            hash: 'h',
+            source: 'url',
+            icon: null,
+            driver: 'x',
+            natives: [],
+            nativeBlocks: [],
+            unbuiltBlocks: [],
+            translations: {}
         });
         expect(registerPackInVM(fakeVm([{id: 'p'}]), record)).toBe(false);
+    });
+
+    test('fetchPackFromUrl brings the translations the pack names; a bad one is left out', async () => {
+        const files = {
+            'https://packs.test/p/pack.json': {
+                packVersion: 2,
+                id: 'p',
+                name: 'P',
+                boards: ['*'],
+                blocks: 'blocks.json',
+                translations: {'zh-cn': 'translations/zh-cn.json', 'ja': 'translations/ja.json'}
+            },
+            'https://packs.test/p/blocks.json': {categories: [{
+                id: 'pp',
+                name: 'P',
+                color1: '#123456',
+                color2: '#123456',
+                color3: '#123456',
+                blocks: [{opcode: 'go', blockType: 'command', text: 'go', python: {code: 'go()\n'}}],
+                menus: {}
+            }]},
+            'https://packs.test/p/translations/zh-cn.json': {texts: {go: '走'}},
+            'https://packs.test/p/translations/ja.json': {texts: {go: 1}}
+        };
+        const saved = global.fetch;
+        global.fetch = jest.fn(url => Promise.resolve(files[url] ?
+            {ok: true, status: 200, text: () => Promise.resolve(JSON.stringify(files[url]))} :
+            {ok: false, status: 404}));
+        try {
+            const record = await fetchPackFromUrl('https://packs.test/p/pack.json');
+            expect(record.translations).toEqual({'zh-cn': {texts: {go: '走'}}});
+        } finally {
+            global.fetch = saved;
+        }
     });
 
     test('resolveRecordedPack: bundled by id, then the store, else null', async () => {

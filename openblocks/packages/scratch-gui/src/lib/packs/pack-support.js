@@ -24,7 +24,7 @@ const installPackSupport = (ScratchBlocks, vm) => {
     vm.runtime.packResolver = resolveRecordedPack;
     vm.on('PACK_ADDED', entry => {
         try {
-            defineBoardScratchBlocks(ScratchBlocks, entry.blocks, vm);
+            defineBoardScratchBlocks(ScratchBlocks, entry.blocks, vm, entry);
         } catch (err) {
             log.warn(`Could not define the blocks of pack ${entry.id}`, err);
         }

@@ -651,6 +651,11 @@ export interface BlockPack {
   blocks: string
   /** Version 2: engines the pack adds (a sound output the Sound blocks can be routed to). */
   provides?: PackProvides
+  /**
+   * The blocks in other languages: language (`zh-cn`) -> a JSON file, relative to `pack.json` unless absolute,
+   * with the texts of the pack's blocks, categories and menus by their English text (`{"texts": {...}}`).
+   */
+  translations?: Record<string, string>
 }
 
 /** `index.json`: a list of packs at URLs, added all at once. */

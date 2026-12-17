@@ -144,6 +144,12 @@
     "blocks": {
       "type": "string",
       "description": "blocks.json location, relative to pack.json unless absolute"
+    },
+    "translations": {
+      "type": "object",
+      "description": "the blocks in other languages: language in lower case (de, zh-cn) -> a JSON file, relative to pack.json unless absolute, {\"texts\": {English text: translation}} for the pack's blocks, categories and menus",
+      "propertyNames": { "pattern": "^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$" },
+      "additionalProperties": { "type": "string" }
     }
   },
   "$defs": {

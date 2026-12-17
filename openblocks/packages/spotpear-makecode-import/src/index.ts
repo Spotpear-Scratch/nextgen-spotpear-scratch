@@ -3,11 +3,14 @@
  * See README.MakeCode.md at the root of the repository.
  */
 export { dependenciesOf, importExtension, ImportError, loadTypeScript, parsePxtJson } from './import-extension'
+export { importFromGitHub } from './dependencies'
+export type { ImportedFromGitHub, ImportFromGitHubOptions } from './dependencies'
 export { FetchError, fetchExtension, parseGitHubUrl } from './github'
 export type { FetchedExtension, FetchOptions, GitHubRepo } from './github'
 export { formatReport } from './report'
 export type {
   CheckResult,
+  DependencyPack,
   EventFunction,
   ExtensionDependency,
   ExtensionFiles,
