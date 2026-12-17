@@ -338,7 +338,7 @@ For existing MakeCode C++, which cannot be translated to Python automatically.
 | Board | Chip | Main route | C++ route |
 |---|---|---|---|
 | micro:bit V2 | nRF52833, Cortex-M4F | yes, with our firmware (`.mpy` loading on) | yes, with our firmware plus exported symbols |
-| ESP32-C3 boards | RISC-V | yes (tested on v1.24.1, section 6.3) | native C modules work (tested, section 6.3); for MakeCode C++ there is no CODAL, so it needs its own function table |
+| ESP32-C3 boards | RISC-V | yes (tested on v1.24.1, section 6.3); imported drivers per section 5.9 | native C modules work (tested, section 6.3); for MakeCode C++ there is no CODAL, so it needs its own function table |
 | ESP32-S3 boards, AI Dog | Xtensa | yes (`mpy-cross` supports `xtensawin`) | no CODAL, as for the C3; Espressif's clang compiles Xtensa but is not built for the browser yet |
 | micro:bit V1 | nRF51822 | no (`.mpy` loading off, almost no flash) | no |
 
@@ -419,6 +419,68 @@ functions:
   five packs at most), before the pack that needs them; its driver calls theirs
   (`import mc_clock`), and the upload sends every driver a driver imports. The report lists what
   became of each, and the number of GitHub requests.
+
+### 5.9 Targets: the micro:bit and the SpotPear ESP32 boards
+
+One import makes one pack with two drivers. `pack.boards` names the micro:bit and the three SpotPear
+ESP32 boards (C3 MiniTV, S3 AMOLED, S3 LCD BOX). `pack.targets` gives each ESP32 board a driver of
+its own and lists the blocks that do not work there:
+
+```json
+"driver": "mc_pybit.py",
+"targets": {
+  "spotpear-c3-minitv-144": {
+    "driver": "esp32/mc_pybit.py",
+    "unavailable": {"sonar": "uses the micro:bit's pin P13 directly (wired for micro:bit hardware); ..."}
+  }
+}
+```
+
+`validatePack` checks that every target is one of the pack's boards. A target driver must have
+the same module name as `driver`, because the blocks import that module.
+
+- **Upload and capabilities.** The editor uploads the target's driver as `/lib/<module>.py` on
+  that board. The native modules (C++) go only with the micro:bit driver. The blocks a target
+  lists show ✗ on that board, with "Not on this board: <why>". The import report has a section
+  on the ESP32 boards that lists these blocks.
+- **Pins.** A pin menu of an imported block (`DigitalPin`, `AnalogPin`, `AnalogInPin`) is a
+  `pins` source menu (`pins:pwm`, `pins:adc`). The editor fills it from the selected board's
+  manifest: P0 to P20 on the micro:bit, IO1/IO6/IO7/IO20/IO21 on the C3. The value is the pin's
+  id. The driver's `_pin(n)` turns that id into the board's pin: `pinN` on the micro:bit,
+  `spotpear.PIN_MAP` on an ESP32 board.
+  - **Hats keep the micro:bit's pins.** A hat's menu is written into the block, so it cannot
+    follow the board. Hats with a pin menu are therefore listed as unavailable on the ESP32
+    boards.
+- **The ESP32 driver** (`src/esp32.ts`) has the same body as the micro:bit driver, with
+  stand-ins for the micro:bit names it uses:
+  - **Pins:** a `_Pin` class over `machine.Pin`. `read_digital` is `value()`, `write_analog` is
+    PWM duty 0..1023, `read_analog` is the ADC scaled to 0..1023, and `time_pulse_us` works on
+    the pin.
+  - **Buses:** `i2c`, `spi` and `uart` use #1 of `spotpear_engines`, on the board's default pins
+    or the pins `init()` names. Until `uart.init()` names pins, `uart` is the USB console.
+  - **Background work:** `run_every` becomes a `machine.Timer(-1)`.
+  - **Screen, sound, buttons and radio:**
+    - `display.scroll`/`show` write text and numbers on the screen.
+    - `music.pitch`/`stop` play tones.
+    - `button_a`/`button_b.was_pressed` count presses.
+    - `radio` is the board's ESP-NOW radio, which talks to other SpotPear boards, not to a
+      micro:bit.
+- **What is left out on ESP32, and why:** anything that uses the following raises a clear error
+  there, and the blocks that reach it (through other functions, or through a module variable
+  set to `pinN`) are listed as unavailable:
+  - the micro:bit's own pins by number (`pin13`), which are wired for micro:bit hardware;
+  - the 5×5 LEDs (pictures, `set_pixel`);
+  - the accelerometer, compass, microphone and touch logo;
+  - a button's live state (`is_pressed`);
+  - melodies and sound effects;
+  - the extension's C++, which "needs the ESP32 runtime for MakeCode C++, not available yet".
+  
+  The S3 AMOLED has no header pins (`PIN_MAP` is empty), and the S3 BOX has no I2C on its
+  header, so pin and I2C blocks raise there when they run.
+- **Numbers:** `scripts/regression.mjs` reports per target. Over the 572 surveyed extensions,
+  377 drafts have blocks that work on the ESP32 boards (4,658 of 7,500 blocks), and 100 have
+  nothing left out there. On the micro:bit, the numbers are 526 and 317. Blocks are left out
+  mostly because of fixed micro:bit pins (1,542 blocks) or the extension's C++ (1,078).
 
 ## 6. Proof of concept
 
@@ -807,6 +869,34 @@ now and on later builds):
   `mc_pybit.py` and `pybit_infrared.mpy`. With the editor in Chinese (`zh-cn`) the pack's blocks
   and the hat use the extension's own translations ("当接收到红外信号"). In CPython, with stub
   `microbit` and IR modules, the hat runs once per IR code, with `run_every` and without it.
+
+2026-12-17, **TypeScript-only extensions on the ESP32 boards** (section 5.9):
+
+- **Over the 572 surveyed extensions:** before this change no draft attached to an ESP32 board.
+  Now 377 of the 526 valid drafts have blocks that work there (4,658 of 7,500 blocks), and 100
+  have nothing left out there (micro:bit: 317). All 546 ESP32 drivers pass CPython's
+  `compile()`, and none uses a micro:bit name without a stand-in. Two translator bugs found on
+  the way were fixed for both targets:
+  - a call through a variable that holds a function used a snake_case name;
+  - `Math.idiv(a - 1, 2)` lost its grouping.
+- **On the boards** (`mpremote`, drivers in `/lib`): `bsiever/pxt-morse`, `pxt-simple-maths`,
+  `pisupply/pxt-tinker-kit` and `makecode-extensions/ds1307` were tested on the C3 (MicroPython
+  1.24.1) and the S3 LCD BOX (1.29.0). All four import and their functions return the expected
+  values:
+  - **Morse:** the background task runs on `machine.Timer`, and its hat answers True after the
+    silence.
+  - **Maths:** the numbers show on the screen.
+  - **Tinker Kit:** the pins come from the menu ids (IO1/ADC on the C3, P14/P9 on the BOX), and
+    pin 9 raises "this board's pins are [...]".
+  - **DS1307:** the I2C scan gives `[]` and a read raises `ENODEV` on the C3. On the BOX, which
+    has no I2C on its header, both raise "I2C #1 is not enabled".
+- **In the editor** (a fake C3 on the dev server):
+  - The Pybit imports with "23 of 26 blocks work" on the ESP32 boards and lists the three left
+    out. On the C3, `sonar` shows ✗ "Not on this board: ... pin P13" while the motor blocks
+    stay ✓.
+  - The Tinker Kit's pin menu lists IO1, IO6, IO7, IO20 and IO21, and the block generates
+    `mc_tinker_kit.led(4, 1)`.
+  - The upload writes the ESP32 driver to `/lib/mc_tinker_kit.py`.
 
 ### 6.4 Files and how to run them
 
