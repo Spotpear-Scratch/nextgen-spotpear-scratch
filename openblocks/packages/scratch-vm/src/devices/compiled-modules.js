@@ -3,36 +3,51 @@
  * A compiled module imports faster and needs less of the board's memory than its Python source, which the board
  * would have to compile itself on every start.
  *
- * The board says which `.mpy` files it loads (`sys.implementation._mpy`, device-link `readMpyFormat`): version 5 on
- * the micro:bit's SpotPear firmware (MicroPython 1.18), version 6 on our ESP32 boards (1.24); the official
- * micro:bit firmware loads none and gets the Python source as before. The compiler is MicroPython's `mpy-cross`
- * of the same version (`@spotpear/mpy-cross`), which the editor hands to the VM (`vm.setModuleCompiler`), so the
- * VM itself carries no WebAssembly. The board's native architecture goes with every compile: it only matters for
- * functions marked `@micropython.native` / `@micropython.viper`, and a module without them comes out the same.
+ * The board says which `.mpy` files it loads (`sys.implementation._mpy`) and its MicroPython version
+ * (`sys.implementation.version`), both from device-link `readMpyFormat`: version 5 on the micro:bit's SpotPear
+ * firmware (MicroPython 1.18), version 6 on our ESP32 boards (MicroPython 1.29, or 1.24 on older firmware); the
+ * official micro:bit firmware loads none and gets the Python source as before. The compiler is MicroPython's
+ * `mpy-cross` of the board's version (`@spotpear/mpy-cross`), which the editor hands to the VM
+ * (`vm.setModuleCompiler`), so the VM itself carries no WebAssembly. 1.24 and 1.29 write the same `.mpy` version,
+ * so only the MicroPython version tells which a version-6 board gets; a board that does not say gets 1.24's. The
+ * board's native architecture goes with every compile: it only matters for functions marked `@micropython.native` /
+ * `@micropython.viper`, and a module without them comes out the same.
  *
  * MicroPython imports `x.py` before `x.mpy` from the same folder, so writing one removes the other.
  */
 
-/** The mpy-cross build for each `.mpy` version a board loads. */
-const COMPILER_FOR_VERSION = {5: '1.18', 6: '1.24'};
-
-/** The `-march` values each mpy-cross build has (`@spotpear/mpy-cross` NATIVE_ARCHS), by `.mpy` version. */
+/** The `-march` values each mpy-cross build has (`@spotpear/mpy-cross` NATIVE_ARCHS). */
+const VERSION_6_ARCHS = ['x86', 'x64', 'armv6', 'armv6m', 'armv7m', 'armv7em', 'armv7emsp', 'armv7emdp', 'xtensa',
+    'xtensawin', 'rv32imc'];
 const ARCHS = {
-    5: ['x86', 'x64', 'armv6', 'armv7m', 'armv7em', 'armv7emsp', 'armv7emdp', 'xtensa', 'xtensawin'],
-    6: ['x86', 'x64', 'armv6', 'armv6m', 'armv7m', 'armv7em', 'armv7emsp', 'armv7emdp', 'xtensa', 'xtensawin',
-        'rv32imc']
+    1.18: ['x86', 'x64', 'armv6', 'armv7m', 'armv7em', 'armv7emsp', 'armv7emdp', 'xtensa', 'xtensawin'],
+    1.24: VERSION_6_ARCHS,
+    1.29: VERSION_6_ARCHS
+};
+
+/**
+ * The mpy-cross build for a board: by the `.mpy` version it loads, and for version 6 by its MicroPython version.
+ * @param {object} format - device-link `MpyFormat` of the board
+ * @returns {?string} the `@spotpear/mpy-cross` version, or null when there is none for the board
+ */
+const compilerFor = format => {
+    if (format.version === 5) return '1.18';
+    if (format.version !== 6) return null;
+    const [major, minor] = format.micropython || [];
+    return major > 1 || (major === 1 && minor >= 29) ? '1.29' : '1.24';
 };
 
 /**
  * How to compile for a board.
- * @param {?object} format - device-link `MpyFormat` of the board, null when it loads no `.mpy` files
+ * @param {?object} format - device-link `MpyFormat` of the board (`micropython`: its MicroPython version as
+ * `[major, minor, micro]`, null when unknown), null when it loads no `.mpy` files
  * @returns {?{micropython: string, march: (string|undefined)}} the mpy-cross version and architecture, or null when
  * the editor has no compiler for the board
  */
 const compileTarget = format => {
-    const micropython = format && COMPILER_FOR_VERSION[format.version];
+    const micropython = format && compilerFor(format);
     if (!micropython) return null;
-    return {micropython, march: ARCHS[format.version].includes(format.archName) ? format.archName : void 0};
+    return {micropython, march: ARCHS[micropython].includes(format.archName) ? format.archName : void 0};
 };
 
 /**

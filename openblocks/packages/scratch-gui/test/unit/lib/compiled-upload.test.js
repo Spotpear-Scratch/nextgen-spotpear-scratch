@@ -45,6 +45,10 @@ describe('compiled pack drivers', () => {
         await compileModule('x = 2\n', OPTIONS);
         await compileModule('x = 1\n', {micropython: '1.24', march: 'rv32imc', file: 'pybit.py'});
         expect(compile).toHaveBeenCalledTimes(3);
+        // MicroPython 1.29 writes the same .mpy version as 1.24, but its own compile is kept apart.
+        await compileModule('x = 1\n', {micropython: '1.29', march: 'rv32imc', file: 'pybit.py'});
+        expect(compile).toHaveBeenCalledTimes(4);
+        expect(compile).toHaveBeenLastCalledWith('x = 1\n', {micropython: '1.29', march: 'rv32imc', file: 'pybit.py'});
     });
 
     test('turned off: nothing is loaded, the VM sends the source', async () => {

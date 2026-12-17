@@ -200,8 +200,8 @@ class WebSerialLinkSocket {
         this._capabilities = null;
         this._compatibility = null;
         /**
-         * device-link `MpyFormat`: the compiled modules the board loads (null: none); undefined until asked, again
-         * after each identification and each new REPL session.
+         * device-link `MpyFormat`: the compiled modules the board loads and its MicroPython version (null: it loads
+         * none); undefined until asked, again after each identification and each new REPL session.
          */
         this._mpyFormat = void 0;
         /** How the open port reaches the board (device-link `describeConnection`); null before a port is open. */

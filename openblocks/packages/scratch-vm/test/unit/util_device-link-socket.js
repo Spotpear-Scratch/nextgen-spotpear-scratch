@@ -1157,7 +1157,10 @@ test('native modules are refused on a micro:bit without the SpotPear firmware th
 
 // ---- compiled pack drivers (devices/compiled-modules.js) ----
 
-/** `sys.implementation` of the boards as measured: SpotPear micro:bit firmware (1.18), C3 MiniTV (1.24.1). */
+/**
+ * `sys.implementation._mpy` of the boards as measured: SpotPear micro:bit firmware (1.18), C3 MiniTV (1.24.1 and
+ * 1.29.0 alike).
+ */
 const MPY_MICROBIT = 6661;
 const MPY_C3 = 12038;
 
@@ -1263,6 +1266,26 @@ test('an ESP32 board gets the compiled driver in /lib/ with its own architecture
     rig.socket.close();
     t.end();
 });
+
+test('an ESP32 board on MicroPython 1.29 gets the driver from mpy-cross 1.29, though it loads .mpy 6 as 1.24 does',
+    async t => {
+        const rig = await discover({
+            boardInfo: Object.assign({}, INFO, {micropython: '1.29.0'}),
+            boardApi: API('1.2.0'),
+            mpy: MPY_C3,
+            release: '1.29.0',
+            version: 'v1.29.0 on 2026-08-24'
+        });
+        const calls = [];
+        const drivers = [{path: '/lib/ledstrip.py', text: 'def strip_show():\n    pass\n'}];
+        const {done, stdout} = await uploadTo(rig, 'import ledstrip\n', {drivers, compileModule: fakeCompiler(calls)});
+        t.equal(done.method, 'uploadSuccess');
+        t.same(calls[0][1], {file: 'ledstrip.py', micropython: '1.29', march: 'rv32imc'});
+        t.match(stdout, /Compiled ledstrip\.py for MicroPython 1\.29\./);
+        t.same(Array.from(rig.port.board.readFile('/lib/ledstrip.mpy').slice(0, 2)), [77, 6]);
+        rig.socket.close();
+        t.end();
+    });
 
 test('the file manager lists and reads a micro:bit\'s files', async t => {
     const rig = await discoverMicrobit();
