@@ -5,7 +5,7 @@
 import React from 'react';
 import {render, screen, fireEvent} from '@testing-library/react';
 import {IntlProvider} from 'react-intl';
-import UploadStep, {uploadCause} from '../../../src/components/upload-progress/upload-steps.jsx';
+import UploadStep, {firmwareCause, uploadCause} from '../../../src/components/upload-progress/upload-steps.jsx';
 
 const step = (props = {}) => render(
     <IntlProvider locale="en">
@@ -135,5 +135,98 @@ describe('upload step', () => {
         expect(uploadCause({message: 'The device has been lost.'})).toBe('portLost');
         expect(uploadCause({message: 'OSError: [Errno 28] ENOSPC'})).toBe('full');
         expect(uploadCause({message: 'NameError: name x is not defined'})).toBe('other');
+    });
+});
+
+describe('upload step, firmware mode (an install from Board information, the banner or the alert)', () => {
+    const SPOTPEAR_MICROBIT = {kind: 'spotpearMicrobit', version: '2.1.2_spotpear2', erases: true};
+    const SPOTPEAR_ESP32 = {kind: 'spotpear', version: '4e19a2042b', erases: false};
+    const install = (props = {}) => step(Object.assign({
+        firmware: SPOTPEAR_MICROBIT,
+        flashStage: 0,
+        flashPercent: 0,
+        log: 'Downloading firmware image v2...\n'
+    }, props));
+
+    test('installing: what is installed, that the files go, the install\'s stages, no program words', () => {
+        install({flashStage: 2, flashPercent: 40});
+        const verdict = screen.getByTestId('connect-outcome');
+        expect(verdict.getAttribute('data-outcome')).toBe('installing');
+        expect(verdict.textContent).toBe('Installing the SpotPear micro:bit firmware 2.1.2_spotpear2');
+        expect(screen.getByTestId('version-verdict').textContent).toBe('Keep the board plugged in. Installing erases ' +
+            'every file on the board, your program included; the board restarts by itself when this is done.');
+        expect(stageStates()).toEqual(['Download:done', 'Connect:done', 'Write:current', 'Restart:todo']);
+        expect(screen.getByTestId('upload-percent').getAttribute('data-percent')).toBe('40');
+        expect(screen.getByRole('progressbar').getAttribute('aria-label')).toBe('Installing the firmware');
+        expect(screen.queryByText('Uploading your program')).toBeNull();
+        expect(screen.queryByTestId('upload-stop')).toBeNull();
+        expect(screen.queryByTestId('upload-close')).toBeNull();
+    });
+
+    test('an ESP32 install says the files stay', () => {
+        install({firmware: SPOTPEAR_ESP32});
+        expect(screen.getByTestId('connect-outcome').textContent).toBe('Installing SpotPear Blocks firmware 4e19a2042b');
+        expect(screen.getByTestId('version-verdict').textContent).toMatch(/Only the firmware is replaced: the files saved on the board stay/);
+    });
+
+    test('installed: every stage done, the next step, Close without a countdown', () => {
+        const onCancel = jest.fn();
+        install({phase: 'success', flashStage: 4, flashPercent: 100, autoCloseCount: 0, onCancel});
+        const verdict = screen.getByTestId('connect-outcome');
+        expect(verdict.getAttribute('data-outcome')).toBe('installed');
+        expect(verdict.getAttribute('data-tone')).toBe('ok');
+        expect(verdict.textContent).toBe('SpotPear micro:bit firmware 2.1.2_spotpear2 installed');
+        expect(screen.getByTestId('version-verdict').textContent)
+            .toBe('The board restarted with the new firmware. Its files were erased: upload your program again.');
+        expect(stageStates()).toEqual(['Download:done', 'Connect:done', 'Write:done', 'Restart:done']);
+        expect(screen.queryByText('Program uploaded')).toBeNull();
+        expect(screen.queryByText('It is running on the board now.')).toBeNull();
+        expect(screen.getByTestId('upload-close').textContent).toBe('Close');
+        fireEvent.click(screen.getByTestId('upload-close'));
+        expect(onCancel).toHaveBeenCalled();
+    });
+
+    test('installed, by what was installed', () => {
+        const {unmount} = install({phase: 'success', firmware: SPOTPEAR_ESP32});
+        expect(screen.getByTestId('connect-outcome').textContent).toBe('Firmware 4e19a2042b installed');
+        expect(screen.getByTestId('version-verdict').textContent)
+            .toBe('The board restarted with the new firmware. The files saved on it are still there.');
+        unmount();
+        install({phase: 'success', firmware: {kind: 'micropython', version: '1.1.1_2.1.2', erases: true}});
+        expect(screen.getByTestId('connect-outcome').textContent).toBe('MicroPython installed');
+    });
+
+    test('failed before writing: nothing written, the log open, Install again', () => {
+        const onRetry = jest.fn();
+        install({phase: 'error', cause: 'notWritten', flashStage: 1, onRetry});
+        const verdict = screen.getByTestId('connect-outcome');
+        expect(verdict.getAttribute('data-outcome')).toBe('installFailed');
+        expect(verdict.textContent).toBe('The install stopped');
+        expect(screen.getByTestId('version-verdict').textContent).toMatch(/^Nothing was written, so the board still runs its previous firmware/);
+        expect(stageStates()).toEqual(['Download:done', 'Connect:failed', 'Write:todo', 'Restart:todo']);
+        expect(screen.getByTestId('upload-log').textContent).toMatch(/Downloading firmware/);
+        expect(screen.getByTestId('upload-retry').textContent).toBe('Install again');
+        fireEvent.click(screen.getByTestId('upload-retry'));
+        expect(onRetry).toHaveBeenCalled();
+    });
+
+    test('a write that stopped part way, a lost port and a silent board each say what to do', () => {
+        let view = install({phase: 'error', cause: 'partial', flashStage: 2});
+        expect(screen.getByTestId('version-verdict').textContent).toMatch(/may not start/);
+        view.unmount();
+        view = install({phase: 'error', cause: 'portLost', flashStage: 2});
+        expect(screen.getByTestId('version-verdict').textContent).toMatch(/lost during the install/);
+        view.unmount();
+        install({phase: 'timeout', flashStage: 2});
+        expect(screen.getByTestId('version-verdict').textContent).toMatch(/stopped answering during the install/);
+    });
+
+    test('firmwareCause reads the flash failure', () => {
+        expect(firmwareCause({kind: 'download', message: 'HTTP 404'})).toBe('notWritten');
+        expect(firmwareCause({kind: 'integrity'})).toBe('notWritten');
+        expect(firmwareCause({kind: 'usb', touched: false})).toBe('notWritten');
+        expect(firmwareCause({kind: 'usb', touched: true})).toBe('partial');
+        expect(firmwareCause({kind: 'other', message: 'Failed to connect'})).toBe('other');
+        expect(firmwareCause(null)).toBe('other');
     });
 });

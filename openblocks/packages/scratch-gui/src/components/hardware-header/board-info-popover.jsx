@@ -12,7 +12,8 @@ import {FormattedMessage, defineMessages, injectIntl} from 'react-intl';
 import intlShape from '../../lib/intlShape.js';
 import {useCapabilities} from '../../lib/spotpear-capabilities';
 import {versionColumns} from '../../lib/connect-flow';
-import {alternativeDescriptor, spotpearFirmwareOf, spotpearFirmwareState} from '../../lib/boards/alternative-firmware';
+import {spotpearFirmwareOf, spotpearFirmwareState} from '../../lib/boards/alternative-firmware';
+import {firmwareInstallOf, startFirmwareInstall} from '../../lib/boards/firmware-install';
 import {openUploadProgress} from '../../reducers/modals';
 import {setRealtimeConnection} from '../../reducers/connection-modal';
 import {VersionTable} from '../connection-modal/board-steps.jsx';
@@ -108,9 +109,10 @@ const BoardInfoPopoverBase = ({intl, deviceId, peripheralName, vm, onOpenUploadP
     const handleInstall = useCallback(() => {
         if (!board || !alternative) return;
         setOpen(false);
-        vm.uploadFirmwareToPeripheral(deviceId, null, alternativeDescriptor(board, alternative));
+        const install = firmwareInstallOf(board, alternative);
+        startFirmwareInstall(vm, deviceId, install);
         onSetRealtimeConnection(false);
-        onOpenUploadProgress();
+        onOpenUploadProgress(install);
     }, [vm, deviceId, board, alternative, onOpenUploadProgress, onSetRealtimeConnection]);
     if (!peripheralName || !compatibility) return null;
     const firmwareState = spotpearFirmwareState(alternative, compatibility.machine);
@@ -185,7 +187,7 @@ const mapStateToProps = state => ({
     vm: state.scratchGui.vm
 });
 const mapDispatchToProps = dispatch => ({
-    onOpenUploadProgress: () => dispatch(openUploadProgress()),
+    onOpenUploadProgress: install => dispatch(openUploadProgress(install)),
     onSetRealtimeConnection: connected => dispatch(setRealtimeConnection(connected))
 });
 const BoardInfoPopover = injectIntl(connect(mapStateToProps, mapDispatchToProps)(BoardInfoPopoverBase));

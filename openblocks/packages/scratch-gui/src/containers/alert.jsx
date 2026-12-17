@@ -5,6 +5,7 @@ import {connect} from 'react-redux';
 import SB3Downloader from './sb3-downloader.jsx';
 import AlertComponent from '../components/alerts/alert.jsx';
 import {openConnectionModal, openUploadProgress} from '../reducers/modals';
+import {firmwareInstallOf, startFirmwareInstall} from '../lib/boards/firmware-install';
 import {setConnectionModalExtensionId} from '../reducers/connection-modal';
 import {manualUpdateProject} from '../reducers/project-state';
 import {showAlertWithTimeout} from '../reducers/alerts';
@@ -28,8 +29,11 @@ class Alert extends React.Component {
     // OpenBlock: "Upload firmware" button on device alerts
     handleUploadFirmware () {
         if (this.props.deviceName) {
-            this.props.vm.uploadFirmwareToPeripheral(this.props.deviceId);
-            this.props.onOpenUploadProgress();
+            const {vm, deviceId} = this.props;
+            const boards = vm.runtime && vm.runtime.boards;
+            const install = firmwareInstallOf(boards && boards.get ? boards.get(deviceId) : null);
+            startFirmwareInstall(vm, deviceId, install);
+            this.props.onOpenUploadProgress(install);
         } else {
             this.props.onNoPeripheralIsConnected();
         }
@@ -93,7 +97,7 @@ const mapDispatchToProps = dispatch => ({
     onSaveNow: () => {
         dispatch(manualUpdateProject());
     },
-    onOpenUploadProgress: () => dispatch(openUploadProgress()),
+    onOpenUploadProgress: install => dispatch(openUploadProgress(install)),
     onNoPeripheralIsConnected: () => showAlertWithTimeout(dispatch, 'connectAPeripheralFirst')
 });
 
@@ -119,7 +123,7 @@ Alert.propTypes = {
     showReconnect: PropTypes.bool,
     showSaveNow: PropTypes.bool,
     showUploadFirmware: PropTypes.bool,
-    vm: PropTypes.shape({uploadFirmwareToPeripheral: PropTypes.func})
+    vm: PropTypes.shape({runtime: PropTypes.object, uploadFirmwareToPeripheral: PropTypes.func})
 };
 
 export default connect(

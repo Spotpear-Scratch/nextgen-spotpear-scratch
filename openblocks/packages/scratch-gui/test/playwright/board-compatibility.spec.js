@@ -236,6 +236,77 @@ test.describe('Connect dialog (docs/design-connect-flow.md decisions 9-22)', () 
         expect(pageErrors).toEqual([]);
     });
 
+    test('the banner\'s Reflash suggested installs the firmware in a window that says so, and the board is checked again', async ({page}) => {
+        const pageErrors = await openWithFakeBoard(page, {boardInfo: INFO, apiVersion: '1.0.0'});
+        await connectAndExpect(page, 'version');
+        await page.getByTestId('connect-ok').click();
+        await expectConnected(page);
+        await expect(page.getByTestId('board-banner-action')).toHaveText('Reflash suggested');
+        // the flasher stood in for: its lines, then the new verdict and the success, each when the test says so
+        const asked = await page.evaluate(() => {
+            const {vm} = window.__spotpearTestHooks;
+            window.__flashCalls = [];
+            vm.uploadFirmwareToPeripheral = (...args) => {
+                window.__flashCalls.push(args.map(arg => (typeof arg === 'undefined' ? null : arg)));
+                const manifest = vm.runtime.boards.get('spotpear').manifest;
+                window.__flashLines = () => ['Downloading firmware images...', 'Connected to ESP32-C3',
+                    'Writing app: 40%', 'Writing app: 100%', 'Finished writing the firmware, the device is restarting.']
+                    .forEach(line => vm.emit('PERIPHERAL_UPLOAD_STDOUT', {message: `${line}\n`}));
+                window.__finishFlash = () => {
+                    vm.runtime.reportBoardCompatibility(Object.assign({}, vm.runtime.capabilities.compatibility, {
+                        deviceId: 'spotpear',
+                        state: 'compatible',
+                        reason: 'Your board is compatible.',
+                        boardApi: manifest.firmware.apiVersion,
+                        firmwareVersion: manifest.firmware.version,
+                        updateAvailable: false
+                    }));
+                    vm.emit('PERIPHERAL_UPLOAD_SUCCESS', {aborted: false});
+                };
+            };
+            return true;
+        });
+        expect(asked).toBe(true);
+        await page.getByTestId('board-banner-action').click();
+
+        // a firmware install, not a program upload: what is written, and that the board's files stay
+        const dialog = page.getByTestId('upload-progress');
+        await expect(dialog).toHaveAttribute('data-mode', 'firmware');
+        const verdict = dialog.getByTestId('connect-outcome');
+        await expect(verdict).toHaveAttribute('data-outcome', 'installing');
+        await expect(verdict).toHaveText(`Installing SpotPear Blocks firmware ${await editorImage(page)}`);
+        await expect(dialog.getByTestId('version-verdict')).toContainText('the files saved on the board stay');
+        await expect(dialog).not.toContainText('Uploading your program');
+        await expect(dialog.getByTestId('upload-stages').locator('li')).toHaveText(['Download', 'Connect', 'Write', 'Restart']);
+        await expect(dialog.getByTestId('upload-stages').locator('li')
+            .first()).toHaveAttribute('data-stage-state', 'current');
+        // the flasher's lines move the stages and the bar
+        await page.evaluate(() => window.__flashLines());
+        await expect(dialog.getByTestId('upload-percent')).toHaveAttribute('data-percent', '100');
+        await expect(dialog.getByTestId('upload-stages').locator('li')
+            .nth(3)).toHaveAttribute('data-stage-state', 'current');
+
+        // the board's own firmware: the VM's descriptor, no other
+        const calls = await page.evaluate(() => window.__flashCalls);
+        expect(calls).toHaveLength(1);
+        expect(calls[0][0]).toBe('spotpear');
+        expect(calls[0][2] || null).toBeNull();
+        await page.evaluate(() => window.__finishFlash());
+        await expect(verdict).toHaveAttribute('data-outcome', 'installed');
+        await expect(verdict).toHaveText(`Firmware ${await editorImage(page)} installed`);
+        await expect(dialog.getByTestId('version-verdict')).toHaveText(
+            'The board restarted with the new firmware. The files saved on it are still there.');
+        await expect(dialog).not.toContainText('Program uploaded');
+        await dialog.getByTestId('upload-close').click();
+        await expect(dialog).toHaveCount(0);
+        // the board was checked again: no banner, and Board information shows the image it runs now
+        await expect(banner(page)).toHaveCount(0);
+        await page.getByTestId('board-info-button').click();
+        await expect(page.getByTestId('board-info-popover').getByTestId('version-board-image'))
+            .toHaveText(await editorImage(page));
+        expect(pageErrors).toEqual([]);
+    });
+
     test('incompatible (major behind): the board needs an update; no Use as it is', async ({page}) => {
         const pageErrors = await openWithFakeBoard(page, {boardInfo: INFO, apiVersion: '0.9.0'});
         const step = await connectAndExpect(page, 'version');
