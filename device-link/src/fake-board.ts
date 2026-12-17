@@ -33,6 +33,11 @@ export interface FakeBoardOptions {
    * none, as the official micro:bit firmware.
    */
   mpy?: number | null
+  /**
+   * `sys.implementation.version` (major, minor, micro); `null` makes `getattr(sys.implementation,'version',None)`
+   * print `None`. Default: from `version` (`MicroPython v1.18` in a micro:bit's, else a leading `v1.24.1`).
+   */
+  micropythonVersion?: readonly [number, number, number] | null
   /** `false`: nothing answers on the port at all (no MicroPython). Default true. */
   micropython?: boolean
   /**
@@ -132,6 +137,19 @@ class PyError extends Error {
 
 const enoent = (): PyError => new PyError('OSError', '[Errno 2] ENOENT')
 
+/**
+ * The MicroPython version in an `os.uname().version`.
+ * @param version E.g. `v1.24.1 on 2024-11-29`, or a micro:bit's `micro:bit v2.1.2+0697c6d on 2023-10-30; MicroPython
+ * v1.18 on 2023-10-30`.
+ * @returns Major, minor and micro; null when the text names none.
+ */
+const versionFromBanner = (version: string): [number, number, number] | null => {
+  const match = /MicroPython v(\d+)\.(\d+)(?:\.(\d+))?/.exec(version) ?? /^v(\d+)\.(\d+)(?:\.(\d+))?/.exec(version)
+  if (!match) return null
+  const [, major, minor, micro = '0'] = match
+  return [Number(major), Number(minor), Number(micro)]
+}
+
 export class FakeBoard {
   readonly machine: string
   readonly release: string
@@ -140,6 +158,7 @@ export class FakeBoard {
   readonly boardApi: Record<string, unknown> | null
   readonly boardApiLines: boolean
   readonly mpy: number | null
+  readonly micropythonVersion: readonly [number, number, number] | null
   probe: FakeProbeTable | null
   micropython: boolean
   chatter: string | null
@@ -190,6 +209,8 @@ export class FakeBoard {
     this.boardApi = options.boardApi ?? null
     this.boardApiLines = options.boardApiLines ?? true
     this.mpy = options.mpy ?? null
+    this.micropythonVersion =
+      options.micropythonVersion === undefined ? versionFromBanner(this.version) : options.micropythonVersion
     this.probe = options.probe ?? null
     this.micropython = options.micropython ?? true
     this.chatter = !this.micropython && options.chatter ? options.chatter : null
@@ -543,6 +564,12 @@ export class FakeBoard {
     if (expression === 'os.uname().release') return this.release
     if (expression === "getattr(sys.implementation,'_mpy',getattr(sys.implementation,'mpy',None))") {
       return this.mpy === null ? 'None' : String(this.mpy)
+    }
+    if (expression === "getattr(sys.implementation,'version',None)") {
+      const v = this.micropythonVersion
+      if (v === null) return 'None'
+      // From MicroPython 1.22 the tuple has a fourth item, the release level ('' for a release).
+      return v[0] > 1 || v[1] >= 22 ? `(${v.join(', ')}, '')` : `(${v.join(', ')})`
     }
     // Like the firmware, `info()` returns a JSON line (a `str`); `json.dumps` of it double-encodes.
     if (expression === 'spotpear_board.info()' || expression === 'json.dumps(spotpear_board.info())') {

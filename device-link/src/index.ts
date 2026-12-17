@@ -66,7 +66,14 @@ export {
   type UsbDeviceLike,
   type UsbLike,
 } from './daplink'
-export { MPY_ARCHS, MPY_FORMAT_PROGRAM, type MpyFormat, parseMpyFormat, readMpyFormat } from './mpy'
+export {
+  MPY_ARCHS,
+  MPY_FORMAT_PROGRAM,
+  type MpyFormat,
+  parseMicroPythonVersion,
+  parseMpyFormat,
+  readMpyFormat,
+} from './mpy'
 export {
   ProgramTooLargeError,
   uploadProgram,
