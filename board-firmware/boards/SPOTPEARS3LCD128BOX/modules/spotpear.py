@@ -26,7 +26,7 @@ import lvgl as lv
 import spotpear_draw
 
 # The GC9A01 (MADCTL BGR, lcd128.py) shows 0xRRGGBB block colours as sent: the shared module's
-# green/blue exchange, right for the MiniTV, made green blue and blue green here (the R G B W Y C M
+# green/blue exchange made green blue and blue green here (the R G B W Y C M
 # strip test, session 16). The manifest's display.swapGB is false to match, so costumes and
 # backdrops converted by the editor need no exchange either.
 spotpear_draw.SWAP_GB = False

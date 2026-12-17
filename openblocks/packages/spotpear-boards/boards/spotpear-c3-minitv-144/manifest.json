@@ -161,6 +161,6 @@
       "width": 64,
       "height": 64
     },
-    "swapGB": true
+    "swapGB": false
   }
 }

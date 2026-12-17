@@ -68,6 +68,12 @@ partial strips and walks every object for each strip.
    shows purple and magenta shows yellow-green, on the framebuf path and LVGL's draw path alike;
    with it on, red/green/blue, white/yellow/cyan/magenta, coloured text and an arc are all right.
    So `SWAP_GB = True`: the inherited G/B swap was correct for this panel (TODO 49 closed).
+   Revisited 2026-12-18: that exchange made up for the driver swapping LVGL's already swapped
+   bytes back on every flush, which sent the panel little-endian pixels: pure red, black and white
+   survived, other colours did not (a grey ramp came out green and magenta). The C3 now sets the
+   panel's MADCTL BGR bit and drops the driver's swap (`bgr=True` in `init_display`), and its
+   `spotpear.py` sets `SWAP_GB = False`, as the BOX's does; labelled R G B Y C M bars drawn
+   through `draw_rectangle` are right. The manifest's `display.swapGB` (sprite palettes) is false too.
 9. **Everything common.** The painter lives in one shared module,
    `board-firmware/modules-common/spotpear_draw.py`, symlinked into both boards' `modules/` and
    frozen by both manifests. Each board's `spotpear.py` only sets up its panel and delegates.

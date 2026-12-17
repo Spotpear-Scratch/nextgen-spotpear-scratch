@@ -18,6 +18,12 @@ import math
 import lvgl as lv
 import st77xx
 import spotpear_draw
+
+# The ST7735 shows 0xRRGGBB block colours as sent: LVGL byte-swaps every flush (LV_COLOR_16_SWAP) and
+# the MADCTL BGR bit (bgr=True in init_display) does the rest. The shared module's green/blue exchange
+# made green blue and blue green here (labelled R G B Y C M bars drawn through draw_rectangle). The
+# manifest's display.swapGB is false to match, so the editor's costumes need no exchange either.
+spotpear_draw.SWAP_GB = False
 import spotpear_engines
 import spotpear_sound
 import spotpear_sprites

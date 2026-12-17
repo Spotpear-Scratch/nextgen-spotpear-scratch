@@ -1,8 +1,8 @@
 rbg_to_rgb 0x000000 -> 0x000000
 rbg_to_rgb 0xff0000 -> 0xff0000
-rbg_to_rgb 0x00ff00 -> 0x0000ff
-rbg_to_rgb 0x0000ff -> 0x00ff00
-rbg_to_rgb 0x123456 -> 0x125634
+rbg_to_rgb 0x00ff00 -> 0x00ff00
+rbg_to_rgb 0x0000ff -> 0x0000ff
+rbg_to_rgb 0x123456 -> 0x123456
 [[0, 9, 0, 9, 0], [9, 0, 9, 0, 9], [9, 0, 0, 0, 9], [0, 9, 0, 9, 0], [0, 0, 9, 0, 0]]
 ValueError: Input does not form a square NxN matrix.
 spi baud 40000000 writes True
@@ -10,26 +10,26 @@ st7735 init starts ['0x01', '0x11', '0xb1', '0xb2']
 st7735 init ends ['0x13', '0x29', '0x36', '0x08']
 pins [0, 2, 3, 4, 5]
 display 128 128 ('set_color_format', 18) ('set_render_mode', 0)
-screen active obj (('color', 65280), 0)
+screen active obj (('color', 255), 0)
 canvas child 0 True canvas (32768, 128, 128, 18) buf 32768
-clear (('color', 65280), 0) px(0,0) 0x1184 px(127,127) 0x1184
-pixel None 0xf800 0x1184
-rect None 0x001f 0x001f 0x1184
-line thin None 0x07e0 0x07e0 []
-line thick None ('line', {'color': ('color', 65280), 'opa': 255, 'p1': (1, 2), 'p2': (3, 4), 'width': 3}, None)
-circle None 0x12a6 0x12a6 0x1184
+clear (('color', 255), 0) px(0,0) 0x1106 px(127,127) 0x1106
+pixel None 0xf800 0x1106
+rect None 0x07e0 0x07e0 0x1106
+line thin None 0x001f 0x001f []
+line thick None ('line', {'color': ('color', 255), 'opa': 255, 'p1': (1, 2), 'p2': (3, 4), 'width': 3}, None)
+circle None 0x11aa 0x11aa 0x1106
 label None ('label', {'text': 'Hi', 'color': ('color', 16777215), 'font': 'montserrat_24', 'opa': 255}, (7, 8, 127, 127))
 label default font None unscii_8
-outline None ('rect', {'radius': 0, 'border_color': ('color', 16776960), 'border_opa': 255, 'border_width': 2, 'bg_opa': 0}, (2, 3, 11, 7))
-outline thin None 0xffe0 0x07e0
+outline None ('rect', {'radius': 0, 'border_color': ('color', 16711935), 'border_opa': 255, 'border_width': 2, 'bg_opa': 0}, (2, 3, 11, 7))
+outline thin None 0xf81f 0x001f
 rounded None ('rect', {'border_width': 0, 'bg_opa': 255, 'radius': 3, 'bg_color': ('color', 65535)}, (4, 5, 23, 14))
-arc None ('arc', {'color': ('color', 16711935), 'center': (64, 64), 'start_angle': 0, 'end_angle': 90, 'radius': 30, 'opa': 255, 'width': 5}, None)
-circle outline None ('arc', {'color': ('color', 16711935), 'center': (64, 64), 'start_angle': 0, 'end_angle': 360, 'radius': 30, 'opa': 255, 'width': 2}, None)
+arc None ('arc', {'color': ('color', 16776960), 'center': (64, 64), 'start_angle': 0, 'end_angle': 90, 'radius': 30, 'opa': 255, 'width': 5}, None)
+circle outline None ('arc', {'color': ('color', 16776960), 'center': (64, 64), 'start_angle': 0, 'end_angle': 360, 'radius': 30, 'opa': 255, 'width': 2}, None)
 rgb 0x010203 0x00ffff
 objects created by drawing []
 children before ['canvas', 'label', 'obj']
-children after ['canvas'] 0x02a7
-fill 0xf800 (('color', 65280), 0)
+children after ['canvas'] 0x01ca
+fill 0xf800 (('color', 255), 0)
 grid None cell (19, 19)
 cell (0,0) border 0x0000 fill 0xf800 cell (0,1) dark 0x0000 cell (0,2) fill 0xf800
 ValueError: Grid must be NxN
@@ -56,10 +56,10 @@ fs_cat missing -> Error reading file:
 removed True
 board_setup on soft reset -> hard reset:
 [('reset',), ('reset',)]
-rect float 0xf81f 0xf81f 0x0000
+rect float 0xffe0 0xffe0 0x0000
 circle float 0xffff
 line float (0, 1) 2
-pixel float 0x07e0
+pixel float 0x001f
 label float (2, 2, 127, 127) spotpear_montserrat_14
 display bus sck 3 mosi 4 miso None
 bus claims the CS pin: False
