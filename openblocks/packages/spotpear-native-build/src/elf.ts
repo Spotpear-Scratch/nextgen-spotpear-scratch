@@ -7,6 +7,7 @@ export const SHT_PROGBITS = 1
 export const SHT_SYMTAB = 2
 export const SHT_RELA = 4
 export const SHT_NOBITS = 8
+export const SHT_INIT_ARRAY = 14
 export const SHT_REL = 9
 
 export const SHN_UNDEF = 0

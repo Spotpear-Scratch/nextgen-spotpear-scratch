@@ -163,3 +163,85 @@ describe('readArchive', () => {
     expect(() => readArchive('x.a', fixture('xtensa-gcc/features0.o'))).toThrow('x.a: not an ar archive')
   })
 })
+
+// C++ modules against a SpotPear ESP32 firmware's function table (SpotPear ESP ABI 1): the Pybit IR.cpp for the
+// C3 and probe.cpp for the S3, compiled by clang.wasm with the header bundles of scripts/make-esp.ts --table.
+describe('linkMpyV6 with a function table', () => {
+  const table = (chip: string) => {
+    const fw = JSON.parse(
+      readFileSync(fileURLToPath(new URL(`../firmware/spotpear-${chip}-abi1.json`, import.meta.url)), 'utf8'),
+    ) as { abi: number; table: string[] }
+    return { abi: fw.abi, symbols: Object.fromEntries(fw.table.map((name, i) => [name, i])) }
+  }
+  const objects = (dir: string) => [
+    { name: 'module.o', data: fixture(`${dir}/module.o`) },
+    { name: 'bridge.o', data: fixture(`${dir}/bridge.o`) },
+  ]
+  /**
+   * Checks that the relocations start with the ABI op.
+   * @param mpy the module
+   * @param abi the ABI it must name
+   * @returns where the op is
+   */
+  const tableOps = (mpy: Uint8Array, abi: number) => {
+    const start = mpy.lastIndexOf(125 << 1, mpy.length - 1)
+    expect(start).toBeGreaterThan(0)
+    expect(mpy[start + 1]).toBe(abi)
+    return start
+  }
+
+  test('links a RISC-V module, its calls to the firmware through stubs', () => {
+    const r = linkMpyV6(objects('esp-table-riscv'), {
+      arch: 'rv32imc',
+      staticQstrs: esp32s3.qstrs,
+      qstrVals: qstrsFromConfigHeader(fixtureText('esp-table-riscv/pybit_infrared.config.h')).vals,
+      table: table('esp32c3'),
+    })
+    expect(r.tableUsed.sort()).toEqual(['_ZN3pxt4uBitE', 'spcodal_pin_get_digital', 'spcodal_time_us'])
+    // Its globals (ir_code, ir_addr, data) are in the text: RISC-V reaches static data PC-relative.
+    expect(r.bssSize).toBe(0)
+    tableOps(r.mpy, 1)
+  })
+
+  test('links an Xtensa module, two objects with a .rodata each', () => {
+    const r = linkMpyV6(objects('esp-table-xtensa'), {
+      arch: 'xtensawin',
+      staticQstrs: esp32s3.qstrs,
+      qstrVals: qstrsFromConfigHeader(fixtureText('esp-table-xtensa/probe.config.h')).vals,
+      table: table('esp32s3'),
+    })
+    expect(r.tableUsed.sort()).toEqual(['_ZN3pxt4uBitE', 'spcodal_pin_get_digital'])
+    // Each object's literal to its own .rodata has a GOT entry of its own: they once shared one, and bridge.o's
+    // pointer table was read from module.o's function objects.
+    const literals = new Set<string>()
+    for (const { name, data } of objects('esp-table-xtensa')) {
+      const elf = readElf(data)
+      for (const { section, entries } of elf.relocations.values()) {
+        if (section.name !== '.rela.literal') continue
+        for (const rel of entries) {
+          const sym = elf.symbols[rel.symbol]
+          literals.add(sym.type === 3 ? `${name}:${elf.sections[sym.shndx].name}+${rel.addend}` : sym.name)
+        }
+      }
+    }
+    expect(literals.has('module.o:.rodata+0')).toBe(true)
+    expect(literals.has('bridge.o:.rodata+0')).toBe(true)
+    expect(r.gotEntries).toBe(literals.size)
+    tableOps(r.mpy, 1)
+  })
+
+  test('names the ABI when the table lacks a symbol', () => {
+    const { symbols } = table('esp32c3')
+    delete symbols.spcodal_time_us
+    expect(() =>
+      linkMpyV6(objects('esp-table-riscv'), {
+        arch: 'rv32imc',
+        staticQstrs: esp32s3.qstrs,
+        qstrVals: qstrsFromConfigHeader(fixtureText('esp-table-riscv/pybit_infrared.config.h')).vals,
+        table: { abi: 1, symbols },
+      }),
+    ).toThrow(
+      "bridge.o: undefined symbol: spcodal_time_us: neither the module nor the firmware's function table (SpotPear ESP ABI 1) defines it",
+    )
+  })
+})

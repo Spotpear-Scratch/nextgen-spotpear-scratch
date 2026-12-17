@@ -281,10 +281,10 @@ export function genGlue(module: string, funcs: CppFunction[], enums = new Set<st
       else if (retKind === 'bool') body = `return mp_obj_new_bool(${call});`
       else if (retKind === 'float') body = `return mp_obj_new_float(${call});`
       else body = `return mp_obj_new_int(${call});`
-      out.push(`STATIC mp_obj_t ${py}_py(${pyargs}) { ${body} }`)
-      out.push(`STATIC MP_DEFINE_CONST_FUN_OBJ_${n}(${py}_obj, ${py}_py);`)
+      out.push(`static mp_obj_t ${py}_py(${pyargs}) { ${body} }`)
+      out.push(`static MP_DEFINE_CONST_FUN_OBJ_${n}(${py}_obj, ${py}_py);`)
     } else {
-      const lines = [`STATIC mp_obj_t ${py}_py(size_t n_args, const mp_obj_t *args) {`]
+      const lines = [`static mp_obj_t ${py}_py(size_t n_args, const mp_obj_t *args) {`]
       const argExprs: string[] = []
       kinds.forEach((k, i) => {
         const a = fn.args[i]
@@ -317,7 +317,7 @@ export function genGlue(module: string, funcs: CppFunction[], enums = new Set<st
       }[retKind]
       lines.push(`    return ${result};`, '}')
       out.push(...lines)
-      out.push(`STATIC MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(${py}_obj, ${required}, ${n}, ${py}_py);`)
+      out.push(`static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(${py}_obj, ${required}, ${n}, ${py}_py);`)
     }
     out.push('')
     regs.push(`    mp_store_global(MP_QSTR_${py}, MP_OBJ_FROM_PTR(&${py}_obj));`)

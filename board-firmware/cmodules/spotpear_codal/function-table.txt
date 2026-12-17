@@ -197,3 +197,8 @@ fmax
 fmaxf
 hypot
 hypotf
+# Appended in ABI 1 (more of libc)
+strspn
+strcspn
+strpbrk
+strtok

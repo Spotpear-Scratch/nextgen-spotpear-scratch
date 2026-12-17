@@ -18,11 +18,25 @@
 #include <stdlib.h>
 #include <string.h>
 
+// CODAL's headers reach these through mbed and libstdc++; extensions use std::numeric_limits without including it.
+#include <limits>
+
 #include "MicroBitConfig.h"
 #include "codal_constants.h"
 #include "spotpear_codal.h"
 
 #define CODAL_TIMESTAMP uint64_t
+
+// codal-core CodalCompat.h
+#ifndef PI
+#define PI 3.14159265359
+#endif
+#undef min
+#undef max
+namespace codal {
+inline int min(int a, int b) { return a < b ? a : b; }
+inline int max(int a, int b) { return a > b ? a : b; }
+}
 
 #ifndef DMESG
 #define DMESG(...) ((void)0)

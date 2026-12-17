@@ -1,7 +1,7 @@
 // Plain C → MicroPython native module (.mpy version 6) for our ESP32 firmwares, in the browser or in
 // Node: mpy_ld's config header, clang (WebAssembly, the back end for the firmware's arch) against the
-// firmware's headers, and mpy_ld in TypeScript. There is no CODAL-shaped runtime for the ESP32 yet,
-// so MakeCode extension C++ does not build for it; C written for MicroPython's dynruntime.h does.
+// firmware's headers, and mpy_ld in TypeScript: C written for MicroPython's dynruntime.h. MakeCode
+// extension C++ for the ESP32 (the firmware's CODAL-shaped runtime) goes through buildNativeModule.
 import { BuildError } from './build.ts'
 import type { Clang } from './clang.ts'
 import { readElf, SHN_UNDEF } from './elf.ts'

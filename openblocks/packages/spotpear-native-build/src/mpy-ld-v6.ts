@@ -10,9 +10,19 @@
 // literal pool words against a section symbol with the offset in the addend (GCC keeps it in the
 // word), l32r instructions with 0xffff in their offset field (GCC leaves 0), and mpy_init at the start
 // of the text. For RISC-V, clang's -fpic objects need no change.
+//
+// With a function table (options.table: a SpotPear ESP32 firmware's, board-firmware/cmodules/spotpear_codal) it
+// links MakeCode extensions' C++ as the micro:bit linker (mpy-ld.ts) does: firmware symbols are entries of the table
+// (relocation op 126, after the ABI check, op 125), calls to them go through a stub per function (RISC-V) or a
+// literal (Xtensa), writable data (.data, .sdata) and static constructors (.init_array, between __init_array_start
+// and __init_array_end, which the glue's mpy_init calls) are linked, and weak symbols (C++ inline functions) may be
+// defined more than once. On RISC-V, code reaches static variables relative to the PC, so the module's .data and
+// .bss go in its text (which the loader allocates in RAM); on Xtensa they are reached through literals, and stay in
+// the loader's rodata and bss blocks. Without a table nothing of this applies: the output stays mpy_ld.py's.
 import {
   readElf,
   SHN_UNDEF,
+  SHT_INIT_ARRAY,
   SHT_NOBITS,
   SHT_PROGBITS,
   STB_GLOBAL,
@@ -20,6 +30,7 @@ import {
   STT_SECTION,
   type ElfSymbol,
 } from './elf.ts'
+import { SPOTPEAR_RELOC_ABI, SPOTPEAR_RELOC_ENTRY, type FunctionTable } from './mpy-ld.ts'
 
 export const EM_XTENSA = 94
 export const EM_RISCV = 243
@@ -110,7 +121,6 @@ const ARCH_INFO: Record<V6Arch, ArchInfo> = {
 
 const WORD_SIZE = 4
 const QSTR_ENTRY_SIZE = 2
-
 // Objects mp_fun_table holds at fixed indices (py/nativeglue.h, MicroPython 1.24 to 1.29).
 const FUN_TABLE: Record<string, number> = Object.fromEntries(
   [
@@ -142,6 +152,10 @@ class Section {
   reloc: Reloc[] = []
   /** The function-table word of a RISC-V memset/memmove stub: its offset and mp_fun_table index. */
   internal?: { offset: number; index: number }
+  /** The word of a RISC-V stub to a firmware function: its offset and the function table entry. */
+  tableStub?: { offset: number; entry: number }
+  /** Where the loader puts it, once laid out. */
+  block?: 'text' | 'rodata' | 'bss'
   constructor(name: string, data: Uint8Array, alignment: number, filename = '') {
     this.name = name
     this.data = data
@@ -155,6 +169,8 @@ interface Sym extends ElfSymbol {
   section?: Section
   resolved?: Sym
   funTableOffset?: number
+  /** Its entry in the firmware's function table. */
+  tableIndex?: number
 }
 
 interface Reloc {
@@ -177,10 +193,12 @@ interface GotEntry {
 }
 
 /** A relocation of the .mpy: where (base, byte offset) and what it points to. */
-type MpyReloc = [base: '.text' | '.rodata', addr: number, kind: string | number]
+type MpyReloc = [base: '.text' | '.rodata', addr: number, kind: string | number | { entry: number }]
 
 class Env {
   readonly arch: ArchInfo
+  /** The firmware's function table, for C++ modules (see the top of the file). */
+  table?: FunctionTable
   sections: Section[] = []
   literalSections: Section[] = []
   knownSyms = new Map<string, Sym>()
@@ -197,8 +215,9 @@ class Env {
   fullBss: number[] = []
   entryTrampolineLen = 0
 
-  constructor(arch: ArchInfo) {
+  constructor(arch: ArchInfo, table?: FunctionTable) {
     this.arch = arch
+    this.table = table
   }
 
   findSym(name: string): Sym {
@@ -259,6 +278,19 @@ function asmJumpAbsWordRiscv32(): [number[], number] {
   return [out, 8]
 }
 
+// A jump to a firmware function through the word after it, which the loader fills from the function table
+// (op 126): auipc t1, 0; lw t1, 12(t1); jr t1; .word 0. t1 is free at a call (PLT stubs use it), so the
+// arguments in a0-a7 pass through. Returns the code and the word's offset.
+function asmJumpTableRiscv32(): [number[], number] {
+  const t1 = 6
+  const out: number[] = []
+  writeU32(out, 0, 0x17 | (t1 << 7))
+  writeU32(out, 4, (12 << 20) | (t1 << 15) | (2 << 12) | (t1 << 7) | 0x03)
+  writeU32(out, 8, (t1 << 15) | 0x67)
+  writeU32(out, 12, 0)
+  return [out, 12]
+}
+
 /**
  * mpy_ld.py's split_riscv_address: the upper 20 bits (for lui/auipc) and lower 12 bits of a value,
  * the upper part rounded so that the sign-extended lower part adds back to the value.
@@ -281,14 +313,35 @@ function loadObjectFile(env: Env, filename: string, bytes: Uint8Array): void {
   if (elf.machine !== env.arch.machine) throw new LinkErrorV6('incompatible arch')
 
   const byIndex = new Map<number, Section>()
+  const cxx = env.table !== undefined
   for (const s of elf.sections) {
-    if (s.type !== SHT_PROGBITS && s.type !== SHT_NOBITS) continue
+    if (s.type !== SHT_PROGBITS && s.type !== SHT_NOBITS && !(cxx && s.type === SHT_INIT_ARRAY)) continue
     if (s.size === 0) continue
-    if (['.literal', '.text', '.rodata', '.data.rel.ro', '.bss'].some((p) => s.name.startsWith(p))) {
+    if (cxx && (s.name.startsWith('.tdata') || s.name.startsWith('.tbss'))) {
+      throw new LinkErrorV6(`${filename}: thread-local variables (${s.name}) are not supported`)
+    }
+    // C++ modules: small data is data like any other; destructors of globals never run (the module's code
+    // goes at a soft reset).
+    const name = !cxx
+      ? s.name
+      : s.name.startsWith('.sdata')
+        ? `.data${s.name.slice(6)}`
+        : s.name.startsWith('.sbss')
+          ? `.bss${s.name.slice(5)}`
+          : s.name.startsWith('.srodata')
+            ? `.rodata${s.name.slice(8)}`
+            : s.name
+    if (cxx && (name.startsWith('.fini_array') || name.startsWith('.dtors'))) continue
+    if (cxx && (name.startsWith('.data') || name.startsWith('.init_array'))) {
       if (s.addr !== 0) throw new LinkErrorV6(`${filename}: section ${s.name} has an address`)
-      const sec = new Section(s.name, s.data, s.addralign, filename)
+      const sec = new Section(name, s.data, Math.max(s.addralign, 1), filename)
       byIndex.set(s.index, sec)
-      if (s.name.startsWith('.literal')) env.literalSections.push(sec)
+      env.sections.push(sec)
+    } else if (['.literal', '.text', '.rodata', '.data.rel.ro', '.bss'].some((p) => name.startsWith(p))) {
+      if (s.addr !== 0) throw new LinkErrorV6(`${filename}: section ${s.name} has an address`)
+      const sec = new Section(name, s.data, s.addralign, filename)
+      byIndex.set(s.index, sec)
+      if (name.startsWith('.literal')) env.literalSections.push(sec)
       else env.sections.push(sec)
     } else if (s.name.startsWith('.data')) {
       throw new LinkErrorV6(`${filename}: ${s.name} non-empty`)
@@ -312,10 +365,16 @@ function loadObjectFile(env: Env, filename: string, bytes: Uint8Array): void {
     if (sec) {
       sym.section = sec
       if (isGlobal(sym)) {
-        if (env.knownSyms.has(sym.name)) dups.push(`duplicate symbol: ${sym.name}`)
+        const known = env.knownSyms.get(sym.name)
+        // C++'s inline functions and templates are weak, in every object that uses them: the first one is used.
+        if (known && cxx && (sym.bind === STB_WEAK || known.bind === STB_WEAK)) {
+          if (known.bind === STB_WEAK && sym.bind !== STB_WEAK) env.knownSyms.set(sym.name, sym)
+          continue
+        }
+        if (known) dups.push(`duplicate symbol: ${sym.name}`)
         env.knownSyms.set(sym.name, sym)
       }
-    } else if (sym.shndx === SHN_UNDEF && sym.bind === STB_GLOBAL) {
+    } else if (sym.shndx === SHN_UNDEF && (sym.bind === STB_GLOBAL || (cxx && sym.bind === STB_WEAK))) {
       env.unresolvedSyms.push(sym)
     }
   }
@@ -339,7 +398,8 @@ function buildGotXtensa(env: Env): void {
       if (s.type === STT_SECTION) {
         if (!s.section) throw new LinkErrorV6(`${sec.filename}: literal points into an unknown section`)
         existing += r.addend
-        name = `${s.section.name}+0x${existing.toString(16)}`
+        // By object too: two objects' sections can have the same name (bridge.o's and module.o's .rodata).
+        name = `${s.section.filename}:${s.section.name}+0x${existing.toString(16)}`
       } else {
         if (existing !== 0) throw new LinkErrorV6(`${sec.filename}: literal for ${s.name} is not zero`)
         name = s.name
@@ -375,7 +435,11 @@ function buildGotGeneric(env: Env): void {
 function populateGot(env: Env): void {
   for (const g of env.gotEntries.values()) {
     const sym = g.sym.resolved ?? g.sym
-    if (['memcpy', 'memset', 'memmove'].includes(sym.name)) {
+    if (sym.tableIndex !== undefined) {
+      // A firmware symbol: the loader adds the entry's address to the word.
+      g.secName = '.table'
+      g.linkAddr = g.addend
+    } else if (['memcpy', 'memset', 'memmove'].includes(sym.name)) {
       g.secName = `.external.${sym.name}`
       g.linkAddr = 0
     } else {
@@ -386,7 +450,7 @@ function populateGot(env: Env): void {
     }
   }
   const rank = (g: GotEntry) =>
-    Number(g.secName.startsWith('.external')) +
+    Number(g.secName.startsWith('.external') || g.secName === '.table') +
     2 * Number(g.secName.startsWith('.text')) +
     3 * Number(g.secName.startsWith('.rodata') || g.secName.startsWith('.data.rel.ro')) +
     4 * Number(g.secName.startsWith('.bss'))
@@ -406,7 +470,17 @@ function populateGot(env: Env): void {
     else if (g.secName === '.external.mp_fun_table') dest = g.sym.funTableOffset ?? 0
     else if (g.secName.startsWith('.external.mem'))
       dest = g.secName.includes('memset') ? MP_FUN_TABLE_MEMSET : MP_FUN_TABLE_MEMMOVE
-    else if (g.secName.startsWith('.text')) dest = '.text'
+    else if (g.secName === '.table') {
+      env.mpyRelocs.push([
+        '.text',
+        env.gotSection.addr + g.offset,
+        { entry: (g.sym.resolved ?? g.sym).tableIndex ?? 0 },
+      ])
+      continue
+    } else if (env.table && (g.sym.resolved ?? g.sym).section?.block) {
+      // C++ modules: by where the loader puts the symbol's section
+      dest = `.${(g.sym.resolved ?? g.sym).section?.block}`
+    } else if (g.secName.startsWith('.text')) dest = '.text'
     else if (g.secName.startsWith('.rodata')) dest = '.rodata'
     else if (g.secName.startsWith('.data.rel.ro')) dest = '.data.rel.ro'
     else if (g.secName.startsWith('.bss')) dest = '.bss'
@@ -552,7 +626,13 @@ function doRelocationRiscv(env: Env, textAddr: number, r: Reloc): void {
     // The loader puts .bss apart from the text, so code cannot reach it by its own address; mpy_ld.py
     // links it anyway, and the module crashes (a static variable: GCC and clang reach those so).
     const target = s.section?.name ?? ''
-    if (r.type !== R_RISCV_GOT_HI20 && (target.startsWith('.bss') || target.startsWith('.external'))) {
+    const inText = s.section?.block === 'text'
+    if (r.type !== R_RISCV_GOT_HI20 && s.tableIndex !== undefined) {
+      throw new LinkErrorV6(
+        `${s.filename}: firmware symbol ${s.name} reached relative to the PC (compile with -fpic)`,
+      )
+    }
+    if (r.type !== R_RISCV_GOT_HI20 && ((target.startsWith('.bss') && !inText) || target.startsWith('.external'))) {
       throw new LinkErrorV6(
         target.startsWith('.bss')
           ? `${s.filename}: fixed relocation to bss (bss variables can't be static): ${s.name || target}`
@@ -653,19 +733,37 @@ function doRelocationRiscv(env: Env, textAddr: number, r: Reloc): void {
   }
 }
 
-function doRelocationData(env: Env, textAddr: number, r: Reloc): void {
+function doRelocationData(env: Env, textAddr: number, r: Reloc, where?: Section): void {
   const s = r.sym.resolved ?? r.sym
   const rOffset = r.offset + textAddr
   if (r.type !== (env.arch.machine === EM_RISCV ? R_RISCV_32 : R_XTENSA_32)) {
     throw new LinkErrorV6(`${s.filename}: unsupported data relocation type ${r.type} for ${s.name}`)
   }
+  if (rOffset % WORD_SIZE) throw new LinkErrorV6(`unaligned data relocation at ${rOffset}`)
+  // C++ modules: the word is where the loader puts its section, and points where the loader puts the target's.
+  const base: '.text' | '.rodata' =
+    env.table && where?.block
+      ? where.block === 'text'
+        ? '.text'
+        : '.rodata'
+      : env.arch.separateRodata
+        ? '.rodata'
+        : '.text'
+  const data = base === '.rodata' ? env.fullRodata : env.fullText
+  if (s.tableIndex !== undefined) {
+    // A firmware symbol: the loader adds the entry's address to the addend.
+    writeU32(data, rOffset, (u32(data, rOffset) + r.addend) >>> 0)
+    env.mpyRelocs.push([base, rOffset, { entry: s.tableIndex }])
+    return
+  }
   const sec = s.section
   if (!sec) throw new LinkErrorV6(`${s.filename}: data relocation to ${s.name}, which has no section`)
-  if (rOffset % WORD_SIZE) throw new LinkErrorV6(`unaligned data relocation at ${rOffset}`)
   const addr = sec.addr + s.value + r.addend
-  const data = env.arch.separateRodata ? env.fullRodata : env.fullText
   let kind: string | number
-  if (['.text', '.rodata', '.data.rel.ro', '.bss'].some((p) => sec.name.startsWith(p))) {
+  if (env.table && sec.block && !sec.name.startsWith('.external')) {
+    writeU32(data, rOffset, (u32(data, rOffset) + addr) >>> 0)
+    kind = `.${sec.block}`
+  } else if (['.text', '.rodata', '.data.rel.ro', '.bss'].some((p) => sec.name.startsWith(p))) {
     writeU32(data, rOffset, (u32(data, rOffset) + addr) >>> 0)
     kind = sec.name
   } else if (sec.name === '.external.mp_fun_table') {
@@ -674,7 +772,7 @@ function doRelocationData(env: Env, textAddr: number, r: Reloc): void {
   } else {
     throw new LinkErrorV6(`${s.filename}: data relocation to section ${sec.name} (${s.name})`)
   }
-  env.mpyRelocs.push([env.arch.separateRodata ? '.rodata' : '.text', rOffset, kind])
+  env.mpyRelocs.push([base, rOffset, kind])
 }
 
 function generateEntryPointJump(env: Env): number[] {
@@ -692,8 +790,45 @@ function generateEntryPointJump(env: Env): number[] {
   }
 }
 
+/**
+ * C++ modules: every object's .init_array together, between two empty sections that hold __init_array_start and
+ * __init_array_end (the glue's mpy_init calls each entry), after the module's other data.
+ * @param env the link
+ */
+function placeInitArray(env: Env): void {
+  const inits = env.sections.filter((sec) => sec.name.startsWith('.init_array'))
+  env.sections = env.sections.filter((sec) => !sec.name.startsWith('.init_array'))
+  const start = new Section('.init_array.start', new Uint8Array(0), WORD_SIZE, '<internal>')
+  const end = new Section('.init_array.end', new Uint8Array(0), 1, '<internal>')
+  env.sections.push(start, ...inits, end)
+  for (const [name, section] of [
+    ['__init_array_start', start],
+    ['__init_array_end', end],
+  ] as const) {
+    if (env.knownSyms.has(name)) throw new LinkErrorV6(`the module defines ${name}`)
+    const sym: ElfSymbol = { index: -1, name, value: 0, size: 0, bind: STB_GLOBAL, type: 0, other: 0, shndx: 0 }
+    env.knownSyms.set(name, { ...sym, filename: '<internal>', section })
+  }
+}
+
+/**
+ * Where the loader puts a section: the text (code, and on RISC-V everything a C++ module has, since code
+ * reaches it relative to the PC), the rodata block or the bss block.
+ * @param env the link
+ * @param sec the section
+ * @returns its block
+ */
+function blockOf(env: Env, sec: Section): 'text' | 'rodata' | 'bss' {
+  const data = ['.rodata', '.data', '.init_array'].some((p) => sec.name.startsWith(p))
+  if (env.table && env.arch.machine === EM_RISCV) return 'text'
+  if (sec.name.startsWith('.bss')) return 'bss'
+  if (data && (env.arch.separateRodata || (env.table && !sec.name.startsWith('.rodata')))) return 'rodata'
+  return 'text'
+}
+
 function linkObjects(env: Env, nQstrVals: number): void {
   const xtensa = env.arch.machine === EM_XTENSA
+  if (env.table) placeInitArray(env)
   if (xtensa) buildGotXtensa(env)
   else buildGotGeneric(env)
   env.gotSection = new Section('GOT', new Uint8Array(env.gotEntries.size * WORD_SIZE), WORD_SIZE)
@@ -732,6 +867,24 @@ function linkObjects(env: Env, nQstrVals: number): void {
         env.sections.splice(1, 0, section)
       }
       sym.section = section
+    } else if (env.table && Object.hasOwn(env.table.symbols, sym.name)) {
+      // A firmware symbol: through the GOT (data, Xtensa's calls) or, for RISC-V's calls, a stub of its own.
+      sym.tableIndex = env.table.symbols[sym.name]
+      if (!xtensa) {
+        let section = env.sections.find((s) => s.name === `.internal.table.${sym.name}`)
+        if (!section) {
+          const [code, offset] = asmJumpTableRiscv32()
+          section = new Section(`.internal.table.${sym.name}`, new Uint8Array(code), WORD_SIZE, '<internal>')
+          section.tableStub = { offset, entry: sym.tableIndex }
+          env.sections.push(section)
+        }
+        sym.section = section
+      }
+    } else if (env.table) {
+      errors.push(
+        `${sym.filename}: undefined symbol: ${sym.name}: neither the module nor the firmware's function table ` +
+          `(SpotPear ESP ABI ${env.table.abi}) defines it`,
+      )
     } else errors.push(`${sym.filename}: undefined symbol: ${sym.name}`)
   }
   if (errors.length) throw new LinkErrorV6(errors.join('\n'))
@@ -741,11 +894,14 @@ function linkObjects(env: Env, nQstrVals: number): void {
   env.fullText = jump
   for (const sec of env.sections) {
     let data: number[]
-    if (env.arch.separateRodata && (sec.name.startsWith('.rodata') || sec.name.startsWith('.data.rel.ro')))
+    if (env.table) {
+      sec.block = blockOf(env, sec)
+      data = sec.block === 'text' ? env.fullText : sec.block === 'rodata' ? env.fullRodata : env.fullBss
+    } else if (env.arch.separateRodata && (sec.name.startsWith('.rodata') || sec.name.startsWith('.data.rel.ro')))
       data = env.fullRodata
     else if (sec.name.startsWith('.bss')) data = env.fullBss
     else data = env.fullText
-    sec.addr = alignTo(data.length, sec.alignment)
+    sec.addr = alignTo(data.length, Math.max(sec.alignment, 1))
     while (data.length < sec.addr) data.push(0)
     for (const b of sec.data) data.push(b)
   }
@@ -755,9 +911,12 @@ function linkObjects(env: Env, nQstrVals: number): void {
 
   for (const sec of env.sections) {
     if (sec.internal) env.mpyRelocs.push(['.text', sec.addr + sec.internal.offset, sec.internal.index])
+    if (sec.tableStub) env.mpyRelocs.push(['.text', sec.addr + sec.tableStub.offset, { entry: sec.tableStub.entry }])
     for (const r of sec.reloc) {
       if (sec.name.startsWith('.text') || sec.name.startsWith('.rodata')) doRelocationText(env, sec.addr, r)
-      else if (sec.name.startsWith('.data.rel.ro')) doRelocationData(env, sec.addr, r)
+      else if (sec.name.startsWith('.data.rel.ro')) doRelocationData(env, sec.addr, r, sec)
+      else if (env.table && (sec.name.startsWith('.data') || sec.name.startsWith('.init_array')))
+        doRelocationData(env, sec.addr, r, sec)
       else throw new LinkErrorV6(`relocations in section ${sec.name}`)
     }
   }
@@ -821,6 +980,8 @@ export interface LinkOptionsV6 {
    * symbol the objects need are linked too, as mpy_ld.py's -l does.
    */
   libraries?: { name: string; data: Uint8Array }[]
+  /** A SpotPear ESP32 firmware's function table: links a C++ module against it (see the top of the file). */
+  table?: FunctionTable
 }
 
 export interface LinkResultV6 {
@@ -831,6 +992,8 @@ export interface LinkResultV6 {
   gotEntries: number
   /** The archive members that were linked, as `archive:member`. */
   libraryObjects: string[]
+  /** The function table entries the module uses (C++ modules). */
+  tableUsed: string[]
 }
 
 interface ArchiveMember {
@@ -930,13 +1093,15 @@ function resolveArchives(archives: ArchiveMember[][], symbols: string[]): Archiv
  */
 export function linkMpyV6(objects: { name: string; data: Uint8Array }[], options: LinkOptionsV6): LinkResultV6 {
   if (!(options.arch in V6_ARCHS)) throw new LinkErrorV6(`unsupported arch ${options.arch}`)
-  const env = new Env(ARCH_INFO[options.arch])
+  const env = new Env(ARCH_INFO[options.arch], options.table)
   for (const o of objects) loadObjectFile(env, o.name, o.data)
   const libraryObjects: string[] = []
   if (options.libraries?.length) {
     const archives = options.libraries.map((l) => readArchive(l.name, l.data))
     // Sorted, so the link does not depend on the order mpy_ld.py's Python set happens to have.
-    const wanted = [...new Set(env.unresolvedSyms.map((s) => s.name))].sort()
+    const wanted = [...new Set(env.unresolvedSyms.map((s) => s.name))]
+      .filter((name) => !(options.table && Object.hasOwn(options.table.symbols, name)))
+      .sort()
     for (const m of resolveArchives(archives, wanted)) {
       const name = `${m.archive}:${m.name}`
       libraryObjects.push(name)
@@ -976,10 +1141,25 @@ export function linkMpyV6(objects: { name: string; data: Uint8Array }[], options
   if (env.fullBss.length) out.writeUint(env.fullBss.length)
   if (env.fullRodata.length) out.writeBytes(env.fullRodata)
 
+  // The function table's ABI first: a module for another ABI is refused before anything is relocated.
+  if (options.table) {
+    out.writeBytes([SPOTPEAR_RELOC_ABI << 1])
+    out.writeUint(options.table.abi)
+  }
   // Consecutive words with the same destination become one relocation with a count.
   let prev: { kind: number; base: string; offset: number; n: number } | undefined
   for (const [base, addr, rawKind] of env.mpyRelocs) {
     let kind: number
+    if (typeof rawKind === 'object') {
+      // An entry of the function table: op 126, the word's place, the entry.
+      if (addr % WORD_SIZE) throw new LinkErrorV6(`unaligned relocation at ${addr}`)
+      if (prev) out.writeReloc(prev.base, prev.offset - prev.n + 1, prev.kind, prev.n)
+      prev = undefined
+      out.writeBytes([(SPOTPEAR_RELOC_ENTRY << 1) | 1])
+      out.writeUint(((addr / WORD_SIZE) << 1) | (base === '.text' ? 0 : 1))
+      out.writeUint(rawKind.entry)
+      continue
+    }
     if (typeof rawKind === 'number') kind = 9 + rawKind
     else if (rawKind.startsWith('.text')) kind = 0
     else if (rawKind.startsWith('.rodata') || rawKind.startsWith('.data.rel.ro'))
@@ -1009,5 +1189,6 @@ export function linkMpyV6(objects: { name: string; data: Uint8Array }[], options
     bssSize: env.fullBss.length,
     gotEntries: env.gotEntries.size,
     libraryObjects,
+    tableUsed: [...new Set(env.unresolvedSyms.filter((s) => s.tableIndex !== undefined).map((s) => s.name))].sort(),
   }
 }
