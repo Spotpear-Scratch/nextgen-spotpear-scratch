@@ -1,0 +1,80 @@
+Lets MicroPython v1.29's tools/mpy_ld.py link xtensawin objects from clang (Espressif's LLVM, the
+Xtensa clang.wasm of tools/makecode-import/clang-wasm/build.sh). GCC's objects link byte for byte as
+before. README.MakeCode.md, section 6.3 (2026-12-17). Apply in a MicroPython v1.29 tree with patch -p1.
+
+--- a/tools/mpy_ld.py
++++ b/tools/mpy_ld.py
+@@ -185,7 +185,7 @@
+ 
+ def asm_jump_xtensa(entry):
+     if fit_signed(17, entry - 8):
+-        jump_op = ((entry - 8) << 6) | 6
++        jump_op = (((entry - 8) << 6) | 6) & 0xFFFFFF
+         return struct.pack("<BH", jump_op & 0xFF, jump_op >> 8)
+     else:
+         raise LinkError("jumps larger than 128KiB are not supported")
+@@ -575,7 +575,8 @@
+             # This entry is a global pointer
+             existing = struct.unpack_from("<I", sec.data, r["r_offset"])[0]
+             if s_type == "STT_SECTION":
+-                assert r["r_addend"] == 0
++                # GCC keeps the offset in the literal, clang in the addend
++                existing += r["r_addend"]
+                 name = "{}+0x{:x}".format(s.section.name, existing)
+             else:
+                 assert existing == 0
+@@ -588,6 +589,9 @@
+                 # Deduplicate GOT entries
+                 continue
+             env.got_entries[name] = GOTEntry(name, s, existing)
++            if s_type != "STT_SECTION":
++                # a symbol of the module plus an offset (clang): added in populate_got
++                env.got_entries[name].addend = r["r_addend"]
+ 
+         # Go through all literal entries finding those that aren't global pointers so must be actual literals
+         for i in range(0, len(sec.data), env.arch.word_size):
+@@ -621,6 +625,8 @@
+             addr = sym["st_value"]
+             got_entry.sec_name = sec.name
+             got_entry.link_addr += sec.addr + addr
++            if not sec.name.startswith(".external"):
++                got_entry.link_addr += getattr(got_entry, "addend", 0)
+ 
+     # Get sorted GOT, sorted by external, text, rodata, bss so relocations can be combined
+     got_list = sorted(
+@@ -870,8 +876,8 @@
+     elif reloc_type == "xtensa_l32r":
+         l32r = unpack_u24le(env.full_text, r_offset)
+         assert l32r & 0xF == 1  # RI16 encoded l32r
+-        l32r_imm16 = l32r >> 8
+-        l32r_imm16 = (l32r_imm16 + reloc >> 2) & 0xFFFF
++        # GCC leaves 0 in the offset field and clang 0xffff: set it rather than add to it
++        l32r_imm16 = (reloc >> 2) & 0xFFFF
+         l32r = l32r & 0xFF | l32r_imm16 << 8
+         pack_u24le(env.full_text, r_offset, l32r)
+     else:
+@@ -1256,6 +1262,13 @@
+                 for r in sec.reloc:
+                     r.sym = symtab[r["r_info_sym"]]
+ 
++    # clang (no -fpic for Xtensa) leaves constant data with relocations in .rodata, where GCC's -fpic
++    # puts it in .data.rel.ro: treat it as .data.rel.ro, whose words the loader relocates.
++    if elf["e_machine"] == "EM_XTENSA":
++        for sec in sections_shndx.values():
++            if sec.name.startswith(".rodata") and getattr(sec, "reloc", None):
++                sec.name = ".data.rel.ro" + sec.name[len(".rodata"):]
++
+     # Link symbols to their sections, and update known and unresolved symbols
+     dup_errors = []
+     for sym in symtab:
+@@ -1281,7 +1294,9 @@
+     address = entry_point.section.addr + entry_point["st_value"]
+     alignment = entry_point.section.alignment
+ 
+-    if address == 0:
++    # Not for Xtensa: its GOT and literals come first, and addresses are not known yet on the
++    # first call, so mpy_init at the start of its section (clang's order) still needs the jump.
++    if address == 0 and not env.arch.delayed_entry_offset:
+         log(
+             LOG_LEVEL_2,
+             "mpy_init is the first symbol in the .text segment, do not emit trampoline",

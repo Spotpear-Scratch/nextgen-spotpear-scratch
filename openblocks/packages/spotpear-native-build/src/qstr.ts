@@ -1,4 +1,5 @@
-// Qstr handling of MicroPython's mpy_ld (tools/mpy_ld.py and py/makeqstrdata.py, v1.18).
+// Qstr handling of MicroPython's mpy_ld (tools/mpy_ld.py and py/makeqstrdata.py, v1.18; and
+// configHeaderV6 as in v1.24).
 
 // makeqstrdata.py names characters with html.entities.codepoint2name plus its own additions;
 // these are all the ASCII ones. Other characters become _0xNN_, which differs from
@@ -129,4 +130,33 @@ export function qstrsFromConfigHeader(header: string): { vals: string[]; objs: s
     }
   }
   return { vals, objs }
+}
+
+/**
+ * mpy_ld.py --preprocess of MicroPython 1.24 to 1.29 (.mpy version 6, our ESP32 firmwares): the config
+ * header a module's C is compiled with. Every qstr it uses outside the static ones is an entry of
+ * mp_native_qstr_table, which the loader fills in; mpy_ld (--qstrs) reads them back from it.
+ * @param sources the C sources
+ * @param staticQstrList the firmware's static qstrs
+ * @param intTypes whether the header declares mp_int_t and mp_uint_t (1.24 does; 1.29's py/mpconfig.h does)
+ * @returns the C header text
+ */
+export function configHeaderV6(sources: string[], staticQstrList: string[], intTypes = true): string {
+  const used = new Set<string>()
+  for (const source of sources) for (const m of source.matchAll(/MP_QSTR_[A-Za-z0-9_]*/g)) used.add(m[0])
+  const staticQstrs = staticQstrList.map((q) => `MP_QSTR_${qstrEscape(q)}`)
+  for (const q of staticQstrs) used.delete(q)
+  const lines = intTypes
+    ? [
+        '#include <stdint.h>',
+        'typedef uintptr_t mp_uint_t;',
+        'typedef intptr_t mp_int_t;',
+        'typedef uintptr_t mp_off_t;',
+      ]
+    : ['#include <stdint.h>', 'typedef uintptr_t mp_off_t;']
+  staticQstrs.forEach((q, i) => lines.push(`#define ${q} (${i + 1})`))
+  ;[...used].sort().forEach((q, i) => lines.push(`#define ${q} (mp_native_qstr_table[${i + 1}])`))
+  lines.push('extern const uint16_t mp_native_qstr_table[];')
+  lines.push(`extern const ${intTypes ? 'mp_uint_t' : 'uintptr_t'} mp_native_obj_table[];`)
+  return lines.join('\n') + '\n'
 }
