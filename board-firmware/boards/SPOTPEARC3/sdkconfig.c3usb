@@ -19,6 +19,11 @@ CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="boards/SPOTPEARC3/partitions.csv"
 CONFIG_APP_COMPILE_TIME_DATE=n
 CONFIG_BOOTLOADER_COMPILE_TIME_DATE=n
 
+# ESP-IDF 6 places FreeRTOS in flash by default (CONFIG_FREERTOS_IN_IRAM=n); on the C3 that makes the
+# 24-widget LVGL redraw ~7% slower (113.8 -> 106.0 ms with it back in IRAM, against 104.7 ms on IDF 5.5.7),
+# for 6.8 KB of IRAM. IDF 5.5 already has it on by default, so the line changes nothing there.
+CONFIG_FREERTOS_IN_IRAM=y
+
 # Newlib, not picolibc (ESP-IDF 6's default): the SpotPear ESP ABI's function table hands newlib's functions
 # (__errno, rand, strtok, the printf family, ...) to native modules, which the editor compiles against newlib's
 # headers (the header bundle); picolibc's stdio.h also defines putc() as a macro, which breaks the runtime's
