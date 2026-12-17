@@ -123,6 +123,136 @@ describe('linkMpyV6 with GCC objects for RISC-V', () => {
   test('refuses an Xtensa object', () => {
     expect(() => link('xtensa-gcc', 'features0', [], 'rv32imc')).toThrow(new LinkErrorV6('incompatible arch'))
   })
+
+  // rvrelocs.S: one instruction per relocation type, decoded after the link. The stores' S-type
+  // mask once kept the old immediate and dropped the opcode, funct3, rs1 and rs2 (mpy_ld.py 1.29
+  // has the same mask): `sw s0, %pcrel_lo(..)(a0)` became an illegal instruction on the C3.
+  describe('patches each relocation type', () => {
+    const mpy = linkMpyV6([{ name: 'rvrelocs.o', data: fixture('riscv-gcc/rvrelocs.o') }], {
+      arch: 'rv32imc',
+      staticQstrs: esp32s3.qstrs,
+      qstrVals: [],
+    }).mpy
+    const after = (marker: number[]): number => {
+      const i = Buffer.from(mpy).indexOf(Buffer.from(marker))
+      expect(i).toBeGreaterThan(0)
+      return i + marker.length
+    }
+    const code = after([0x3c, 0xc3, 0xa5, 0x5a])
+    const far = after([0xa5, 0x5a, 0x3c, 0xc3])
+    const target = after([0x5a, 0xa5, 0xc3, 0x3c])
+    const at32 = (o: number): number => Buffer.from(mpy).readInt32LE(code + o)
+    const at16 = (o: number): number => Buffer.from(mpy).readUInt16LE(code + o)
+    const bits = (v: number, hi: number, lo: number): number => (v >>> lo) & ((1 << (hi - lo + 1)) - 1)
+    const sext = (v: number, width: number): number => (v << (32 - width)) >> (32 - width)
+    const fields = (i: number) => ({
+      op: bits(i, 6, 0),
+      rd: bits(i, 11, 7),
+      f3: bits(i, 14, 12),
+      rs1: bits(i, 19, 15),
+      rs2: bits(i, 24, 20),
+    })
+    const immU = (i: number): number => i & ~0xfff
+    const immI = (i: number): number => i >> 20
+    const immS = (i: number): number => ((i >> 25) << 5) | bits(i, 11, 7)
+    const immB = (i: number): number =>
+      sext((bits(i, 31, 31) << 12) | (bits(i, 7, 7) << 11) | (bits(i, 30, 25) << 5) | (bits(i, 11, 8) << 1), 13)
+    const immJ = (i: number): number =>
+      sext((bits(i, 31, 31) << 20) | (bits(i, 19, 12) << 12) | (bits(i, 20, 20) << 11) | (bits(i, 30, 21) << 1), 21)
+    const immCB = (i: number): number =>
+      sext(
+        (bits(i, 12, 12) << 8) |
+          (bits(i, 6, 5) << 6) |
+          (bits(i, 2, 2) << 5) |
+          (bits(i, 11, 10) << 3) |
+          (bits(i, 4, 3) << 1),
+        9,
+      )
+    const immCJ = (i: number): number =>
+      sext(
+        (bits(i, 12, 12) << 11) |
+          (bits(i, 8, 8) << 10) |
+          (bits(i, 10, 9) << 8) |
+          (bits(i, 6, 6) << 7) |
+          (bits(i, 7, 7) << 6) |
+          (bits(i, 2, 2) << 5) |
+          (bits(i, 11, 11) << 4) |
+          (bits(i, 5, 3) << 1),
+        12,
+      )
+
+    test('R_RISCV_PCREL_HI20 and PCREL_LO12_S: sw s0, target(a0)', () => {
+      const [auipc, sw] = [at32(0), at32(4)]
+      expect(fields(auipc)).toMatchObject({ op: 0x17, rd: 10 })
+      expect(fields(sw)).toMatchObject({ op: 0x23, f3: 2, rs1: 10, rs2: 8 })
+      expect(immU(auipc) + immS(sw)).toBe(target - code)
+      // The .space before target makes the low part negative: the upper part rounds up.
+      expect((target - code) & 0x800).toBe(0x800)
+      expect(immS(sw)).toBeLessThan(0)
+    })
+
+    test('R_RISCV_PCREL_LO12_I: lw a1, target(a0)', () => {
+      const lw = at32(8)
+      expect(fields(lw)).toMatchObject({ op: 0x03, rd: 11, f3: 2, rs1: 10 })
+      expect(immU(at32(0)) + immI(lw)).toBe(target - code)
+    })
+
+    test('R_RISCV_GOT_HI20: lw a2 from the GOT entry, after the text', () => {
+      const [auipc, lw] = [at32(12), at32(16)]
+      expect(fields(auipc)).toMatchObject({ op: 0x17, rd: 12 })
+      expect(fields(lw)).toMatchObject({ op: 0x03, rd: 12, f3: 2, rs1: 12 })
+      // code is word-aligned in the text (not in the .mpy file): so is the entry.
+      const entry = 12 + immU(auipc) + immI(lw)
+      expect(entry % 4).toBe(0)
+      expect(code + entry).toBeGreaterThan(target)
+    })
+
+    test('R_RISCV_BRANCH: beq a3, a4, far', () => {
+      const beq = at32(20)
+      expect(fields(beq)).toMatchObject({ op: 0x63, f3: 0, rs1: 13, rs2: 14 })
+      expect(immB(beq)).toBe(far - (code + 20))
+    })
+
+    test('R_RISCV_JAL: jal ra, far', () => {
+      const jal = at32(24)
+      expect(fields(jal)).toMatchObject({ op: 0x6f, rd: 1 })
+      expect(immJ(jal)).toBe(far - (code + 24))
+    })
+
+    test('R_RISCV_RVC_BRANCH: c.beqz a5, far', () => {
+      const cb = at16(28)
+      expect([bits(cb, 15, 13), bits(cb, 9, 7), bits(cb, 1, 0)]).toEqual([6, 15 - 8, 1])
+      expect(immCB(cb)).toBe(far - (code + 28))
+    })
+
+    test('R_RISCV_RVC_JUMP: c.j far', () => {
+      const cj = at16(30)
+      expect([bits(cj, 15, 13), bits(cj, 1, 0)]).toEqual([5, 1])
+      expect(immCJ(cj)).toBe(far - (code + 30))
+    })
+
+    test('R_RISCV_32_PCREL (and PLT32, patched alike): a word holding far - here', () => {
+      const word = after([0x3c, 0xc3, 0x96, 0x69])
+      expect(Buffer.from(mpy).readInt32LE(word)).toBe(far - word)
+    })
+
+    test('R_RISCV_CALL_PLT: auipc ra + jalr ra, far', () => {
+      const [auipc, jalr] = [at32(32), at32(36)]
+      expect(fields(auipc)).toMatchObject({ op: 0x17, rd: 1 })
+      expect(fields(jalr)).toMatchObject({ op: 0x67, rd: 1, f3: 0, rs1: 1 })
+      expect(immU(auipc) + immI(jalr)).toBe(far - (code + 32))
+    })
+
+    test('refuses absolute addressing (lui + %lo), which a .mpy cannot relocate', () => {
+      expect(() =>
+        linkMpyV6([{ name: 'rvabs.o', data: fixture('riscv-gcc/rvabs.o') }], {
+          arch: 'rv32imc',
+          staticQstrs: esp32s3.qstrs,
+          qstrVals: [],
+        }),
+      ).toThrow(/no HI20 relocation before this LO12 one \(absolute addressing\?\)/)
+    })
+  })
 })
 
 // Objects from the RISC-V clang.wasm (build.sh riscv) against MicroPython 1.29's headers, and what
