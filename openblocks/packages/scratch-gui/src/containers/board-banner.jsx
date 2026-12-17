@@ -5,6 +5,7 @@ import {connect} from 'react-redux';
 
 import BoardBannerComponent from '../components/board-banner/board-banner.jsx';
 import {bannerFor, useCapabilities} from '../lib/spotpear-capabilities';
+import {firmwareInstallOf, startFirmwareInstall} from '../lib/boards/firmware-install';
 import {openUploadProgress} from '../reducers/modals';
 import {setRealtimeConnection} from '../reducers/connection-modal';
 
@@ -30,9 +31,11 @@ const BoardBanner = ({vm, deviceId, onOpenUploadProgress, onSetRealtimeConnectio
                 vm.scanForPeripheral(deviceId);
                 return;
             }
-            vm.uploadFirmwareToPeripheral(deviceId);
+            const boards = vm.runtime && vm.runtime.boards;
+            const install = firmwareInstallOf(boards && boards.get ? boards.get(deviceId) : null);
+            startFirmwareInstall(vm, deviceId, install);
             onSetRealtimeConnection(false);
-            onOpenUploadProgress();
+            onOpenUploadProgress(install);
         } finally {
             setTimeout(() => setBusy(false), 1000);
         }
@@ -65,7 +68,7 @@ const mapStateToProps = state => ({
 });
 
 const mapDispatchToProps = dispatch => ({
-    onOpenUploadProgress: () => dispatch(openUploadProgress()),
+    onOpenUploadProgress: install => dispatch(openUploadProgress(install)),
     onSetRealtimeConnection: connected => dispatch(setRealtimeConnection(connected))
 });
 
