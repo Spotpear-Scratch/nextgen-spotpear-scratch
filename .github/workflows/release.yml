@@ -42,6 +42,8 @@ jobs:
           npm --workspace @spotpear/boards run build
           npm --workspace @scratch/scratch-vm run build
           npm --workspace @spotpear/python-generator run build
+          npm --workspace @spotpear/makecode-import run build
+          npm --workspace @spotpear/native-build run build
           cd packages/scratch-gui
           NODE_ENV=production BUILD_TYPE=dev npx webpack --output-path "$GITHUB_WORKSPACE/site"
           cd "$GITHUB_WORKSPACE"

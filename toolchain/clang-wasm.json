@@ -1,0 +1,7 @@
+{
+  "tag": "toolchain-clang-wasm-22.1.0-1",
+  "llvm": "22.1.0",
+  "file": "clang.wasm.gz",
+  "size": 18370383,
+  "sha256": "d6bf5729c3100c3ac68162dbcc842bd29c6458398b212e9190e5ee3dc8d9a920"
+}

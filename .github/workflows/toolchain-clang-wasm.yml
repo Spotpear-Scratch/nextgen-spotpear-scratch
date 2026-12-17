@@ -1,0 +1,48 @@
+name: toolchain-clang-wasm
+
+# Builds clang as WebAssembly with the ARM back end (tools/makecode-import/clang-wasm/build.sh), the compiler the
+# editor uses for the C++ of MakeCode extensions, and publishes it as the release
+# toolchain-clang-wasm-<llvm version>-<n>: clang.wasm.gz, SHA256SUMS and clang-wasm.json (the pin).
+# It is not committed: once the release exists, copy its clang-wasm.json to toolchain/clang-wasm.json, and the
+# site deploys (deploy.yml, test-site.yml) put that release's clang.wasm.gz onto the site.
+# Run by hand only; it takes about two hours on a GitHub runner.
+
+on:
+  workflow_dispatch:
+    inputs:
+      build:
+        description: the build number <n> of toolchain-clang-wasm-<llvm version>-<n> (1 for a new LLVM version)
+        required: true
+        default: '1'
+
+permissions:
+  contents: write
+
+jobs:
+  clang-wasm:
+    if: github.repository == 'Spotpear-Scratch/nextgen-spotpear-scratch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build tools
+        run: sudo apt-get update && sudo apt-get install -y cmake ninja-build
+      - name: Build clang.wasm
+        run: tools/makecode-import/clang-wasm/build.sh "$RUNNER_TEMP/clang-wasm" "$(nproc)"
+      - name: Package it
+        env: { BUILD: '${{ inputs.build }}' }
+        run: |
+          llvm=$(sed -n 's/^# The commit YoWASP\/clang pins .*: LLVM \([0-9.]*\)\.$/\1/p' tools/makecode-import/clang-wasm/build.sh)
+          test -n "$llvm" || { echo "build.sh does not name its LLVM version"; exit 1; }
+          echo "TAG=toolchain-clang-wasm-$llvm-$BUILD" >> "$GITHUB_ENV"
+          tools/makecode-import/clang-wasm/package.sh "$RUNNER_TEMP/clang-wasm/out" "toolchain-clang-wasm-$llvm-$BUILD" \
+            > "$RUNNER_TEMP/clang-wasm/out/clang-wasm.json"
+          cat "$RUNNER_TEMP/clang-wasm/out/clang-wasm.json"
+      - name: The release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/clang-wasm/out"
+          gh release create "$TAG" clang.wasm.gz SHA256SUMS clang-wasm.json --repo "${{ github.repository }}" \
+            --title "C++ compiler for the editor ($TAG)" --target "${{ github.sha }}" \
+            --notes "clang (LLVM, ARM back end) as WebAssembly, built by tools/makecode-import/clang-wasm/build.sh at ${{ github.sha }}. Copy clang-wasm.json to toolchain/clang-wasm.json to deploy it."

@@ -64,10 +64,21 @@ jobs:
         working-directory: openblocks
       - run: npm --workspace @spotpear/python-generator run build
         working-directory: openblocks
+      # The MakeCode importer and the C++ route the GUI loads lazily
+      - run: npm --workspace @spotpear/makecode-import run build && npm --workspace @spotpear/native-build run build
+        working-directory: openblocks
       - run: npm --workspace @scratch/scratch-gui run build:dev
         working-directory: openblocks
       - run: npm test && npm run lint
         working-directory: openblocks/packages/spotpear-python-generator
+      - run: npm test && npm run lint
+        working-directory: openblocks/packages/spotpear-makecode-import
+      # mpy-cross as WebAssembly: the committed builds match their checksums and the native mpy-cross byte for byte
+      - run: npm run check:wasm && npm test && npm run lint
+        working-directory: openblocks/packages/spotpear-mpy-cross
+      # The C++ route: our mpy_ld in TypeScript and the glue (the clang.wasm test needs the compiler, so it is skipped)
+      - run: npm test && npm run lint
+        working-directory: openblocks/packages/spotpear-native-build
       # ESLint directly: the package's `lint` script also runs `format-message lint`, whose bundled linter predates
       # the flat config (it rejects the @stylistic rules named in Scratch's own eslint-disable comments).
       - run: npx eslint && npm run tap

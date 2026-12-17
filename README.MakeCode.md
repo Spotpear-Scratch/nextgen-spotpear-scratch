@@ -274,7 +274,10 @@ server is needed, and results are cached by a hash of their sources as MakeCode 
    Pybricks publish it as WebAssembly (`@pybricks/mpy-cross-v5` for MicroPython 1.12–1.18,
    `-v6` for 1.19 and later, about 340 KB each); the micro:bit needs version 5, our ESP32
    firmwares (v1.24.1) version 6. We will build our own from the same scripts so the `.mpy`
-   version matches each firmware exactly.
+   version matches each firmware exactly. **Done (2026-12-17):** `@spotpear/mpy-cross`
+   (`openblocks/packages/spotpear-mpy-cross`) builds 1.18 and 1.24.1 with Emscripten
+   7.0.5; its output is byte-identical to the native `mpy-cross` in 31 cases, about
+   115 KB gzip per version, loaded on first use.
    - *bytecode* `.mpy`: same speed as `.py`, but faster to load, less RAM (no compiling on
      the board) and smaller files; works on every chip;
    - *native* and *viper* `.mpy` (`-X emit=native`, `@micropython.viper`): machine code for
@@ -313,11 +316,15 @@ For existing MakeCode C++, which cannot be translated to Python automatically.
    for Thumb code, so they are read with `readelf` (`nm` clears it, and a call to an even
    address faults).
    The firmware is linked with `--gc-sections`, so only CODAL functions the firmware itself
-   uses exist. For now a module is tied to the exact firmware build it was linked against.
-   For releases, our firmware will keep the functions extensions need and export them in a
-   fixed, append-only table, so modules keep working across firmware updates.
-5. **Compilers.** In the browser, clang compiled to WebAssembly (`@yowasp/clang`, LLVM 22,
-   about 27 MB download; contains the ARM Cortex-M and RISC-V code generators, but no Xtensa).
+   uses exist. The proof of concept tied a module to the exact firmware build it was linked
+   against. **The SpotPear micro:bit firmware** (2026-12-17, section 6.3) keeps the functions
+   extensions need and lists them in a fixed, append-only function table; a module calls the
+   firmware through entries of that table, so it keeps working on later builds of the same
+   ABI.
+5. **Compilers.** In the browser, clang compiled to WebAssembly with the ARM back end, built
+   by [`tools/makecode-import/clang-wasm/build.sh`](tools/makecode-import/clang-wasm/build.sh)
+   (`@yowasp/clang` on npm only has the WebAssembly back end; section 6.3, 2026-12-17); the
+   package `@spotpear/native-build` runs it and links the module (no Xtensa either way).
    In CI and for the proof of concept, ARM GCC 10.3-2021.10, the compiler the micro:bit
    firmware itself is built with. Flags are those CMake used for CODAL in the firmware
    build. The firmware uses the `softfp` float ABI; MicroPython 1.18's `dynruntime.mk` says
@@ -517,20 +524,184 @@ On an ESP32 board, the Spotpear C3-1.44 MiniTV (ESP32-C3, RISC-V) with our firmw
   (`esp-clang` 19.1.2), which has an Xtensa back end. Upstream clang, and so `@yowasp/clang`,
   does not; a WebAssembly build of Espressif's clang would fill the gap in section 5.4.
 
+The C++ route in the browser, micro:bit V2 only (the ESP32 boards have no CODAL), on
+2026-12-17:
+
+- **`@yowasp/clang` cannot make ARM code.** All its versions on npm (21.1.4 to
+  22.0.0-git20695-13) list only `wasm32` and `wasm64` in `clang --print-targets`; its front
+  end knows the ARM targets (it writes LLVM IR for `thumbv7em`), but there is no ARM code
+  generator. Section 5.3 said otherwise and is corrected.
+- **Our own clang.wasm:** YoWASP's LLVM fork (LLVM 22.1.0) built for WASI with
+  `LLVM_TARGETS_TO_BUILD=ARM`, the `clang` program only, no LTO
+  ([`clang-wasm/build.sh`](tools/makecode-import/clang-wasm/build.sh), about 40 minutes on
+  12 cores). One fix to the fork was needed: its WASI `close()` returned a stale `errno`, so
+  clang failed with "IO failure on output stream" after any header search that missed
+  ([`clang-wasm/llvm-wasi-close.patch`](tools/makecode-import/clang-wasm/llvm-wasi-close.patch)).
+  61.2 MB, 18.4 MB with gzip, 12.1 MB with brotli.
+- **clang against GCC's firmware (open question 2), three differences found and handled:**
+  1. *Enum size:* ARM GCC for `arm-none-eabi` makes enums as small as their values
+     (`Tag_ABI_enum_size: small`); clang does not. Without `-fshort-enums`, `MicroBit` is 4960
+     bytes instead of 4912 and `uBit.io.P9` sits at offset 1104 instead of 1096, so the module
+     would read the wrong object. With it, 31 sizes and offsets of `MicroBit` and its members
+     are the same as GCC's.
+  2. *Integer types:* clang makes `int32_t`/`uint32_t` an `int`, GCC a `long`; same size, but
+     C++ mangles them differently, so calls to CODAL functions taking `uint32_t` would not
+     link. The fast types differ in size too. [`cpp/clang-compat.h`](tools/makecode-import/cpp/clang-compat.h),
+     included first, sets GCC's predefined type macros; `uint32_t` then mangles as `m`
+     (`unsigned long`), as with GCC. It also renames CODAL's declaration of `__sync_fetch_and_add_2`,
+     which clang refuses to redeclare.
+  3. *Long calls:* clang's `-mlong-calls` loads the callee's address from a literal pool
+     (`R_ARM_ABS32` in the code), where GCC goes through the GOT, and reaches data through
+     `R_ARM_GOT_PREL` rather than `R_ARM_GOT_BREL`. MicroPython 1.18's `mpy_ld` stops on
+     both; our TypeScript port accepts them (the `.mpy` loader can relocate any word of the
+     code, and firmware addresses are written as they are).
+  Nothing more was needed: the ARM build attributes of clang's objects (CPU, FPU, `softfp`
+  calling convention, 4-byte `wchar_t`, small enums) are the same as GCC's;
+  `-fno-exceptions -fno-rtti` work as with GCC (clang still emits `.ARM.exidx`, which the
+  linker leaves out); the `libgcc` helpers clang calls (`__aeabi_uldivmod`) come from the
+  firmware's own exports.
+- **`mpy_ld` in TypeScript** (`@spotpear/native-build`): on the GCC objects of test 3 it
+  writes a `pybit_infrared.mpy` byte for byte the same as MicroPython's `mpy_ld.py` with our
+  patch (990 bytes). The externs come from the ELF as JSON (2,940 symbols, 115 KB, 35 KB
+  with gzip; the same addresses as `readelf` gives, Thumb bit kept), with the firmware's 165
+  static qstrs and the compiler flags. The `//%` scan and glue are ported too: same
+  `module.c` and config header as `build_module.py`.
+- **Header bundle:** the headers reachable from every public CODAL header, `pxt.h`,
+  `py/dynruntime.h` and the common C and C++ standard headers (newlib and libstdc++ of GCC
+  10.3), plus clang's freestanding headers: 401 files, 5.3 MB, **836 KB** as `.tar.gz`. The
+  biggest file is `nrf52833_bitfields.h` (1 MB).
+- **Test 3 again, all in clang.wasm under Node, with the browser code** (the WASI file system
+  is `@bjorn3/browser_wasi_shim`): `IR.cpp` → `pybit_infrared.mpy`, 1,077 bytes (1,000 of
+  code, 12 of `.bss`; GCC's was 932 of code), bound to the same three firmware symbols. 0.68 s
+  for the first build in a fresh process (compiling the WebAssembly and unpacking the headers
+  included), 0.22 s for the next, 323 MB of memory. The only warning left is a real one in
+  `IR.cpp` (`lasttime` used uninitialised in `readPulseIn(0)`).
+- **On the micro:bit V2 in the Pybit** (uploaded as `pybit_ir_clang.mpy`, next to the GCC
+  module, which stays): imports with 1,200 bytes of heap, exports `ir_code` and
+  `read_pulse_in`; `ir_code()` returns 0 after 100 ms with no remote, 300 calls in a row
+  take 30.0 s with no crash. A second module of our own (`pins.cpp`: `uBit.io.P9`, the
+  system timer, a 64-bit division through `__aeabi_uldivmod`, a `.bss` counter) gives P9's
+  level and the same milliseconds as `utime.ticks_ms()`.
+- **A bug in `IR.cpp`, same with both compilers:** `readPulseIn(1)` returns -1 after 83 µs
+  instead of waiting up to 70 ms, because it subtracts a 32-bit start time from the 64-bit
+  `system_timer_current_time_us()`; after 71.6 minutes of uptime (2^32 µs) the difference is
+  always huge. The board had been up 690 minutes.
+- **Download for a browser:** clang.wasm 18.4 MB (gzip) or 12.1 MB (brotli), headers 0.84 MB,
+  firmware JSON 35 KB, the package's code 10 KB: about **19.3 MB with gzip, 13 MB with
+  brotli**, once, then cached. YoWASP's LTO build and `wasm-opt` could make clang.wasm
+  smaller; not tried.
+- **In the editor, end to end (a fake micro:bit V2 saying `SpotPear ABI 1`, no hardware):**
+  "Add from URL" with the Pybit extension downloads clang.wasm.gz and the ABI 1 header bundle
+  from the site (19.9 MB together), checks both against their SHA256, builds `IR.cpp` in a Web
+  Worker into `pybit_infrared.mpy` (1,185 bytes, `ir_code` and `read_pulse_in`) and keeps it in
+  the draft; an upload writes it next to `mc_pybit.py`. 1.9 s from the URL to the report on a
+  local server; a second import uses the cached compiler. On the official firmware nothing is
+  downloaded and the report says how to install ours.
+- **Hosting the compiler:** clang.wasm is not in the repository. The manual workflow
+  `toolchain-clang-wasm.yml` builds it, and publishes `clang.wasm.gz`, `SHA256SUMS` and
+  `clang-wasm.json` as the release `toolchain-clang-wasm-<llvm>-<n>`;
+  [`toolchain/clang-wasm.json`](toolchain/clang-wasm.json) pins it, and the site deploy
+  ([`toolchain/site-toolchain.sh`](toolchain/site-toolchain.sh)) puts the checked file at
+  `static/toolchain/clang/<tag>/`. The header bundle and the function table come with the
+  firmware release (`fw-bbc-microbit-*`). The development server serves
+  `~/.cache/spotpear/clang-wasm/` (run [`clang-wasm/package.sh`](tools/makecode-import/clang-wasm/package.sh)
+  there first) and checks against the `SHA256SUMS` in that folder instead of the pin.
+
+2026-12-17, **the SpotPear micro:bit firmware** (our own V2 firmware, so that extensions load
+now and on later builds):
+
+- **What it is:** micropython-microbit-v2 v2.1.2, the `.mpy` loading of the proof of concept,
+  and a **function table** in flash: `spotpear_table` = magic `SPFT`, ABI (16 bits), count (16
+  bits) and a pointer to `count` addresses. The entries are listed in
+  [`firmware/function-table.txt`](tools/makecode-import/firmware/function-table.txt) (`@abi 1`,
+  then one symbol per line, `name = symbol` for an alias); `function-table.py gen` writes the C
+  table at build time, and listing a symbol keeps it in the image despite `--gc-sections`.
+  `function-table.py check old new` fails unless the new list only appends (or raises the ABI).
+- **Two new relocation ops** in native `.mpy` files (MicroPython 1.18 uses 0 to 6 and
+  `7 + n` for `mp_fun_table[n]`, up to 87): **125** carries the module's ABI (an unsigned
+  varint, no address) and comes first; **126** writes entry *n* of the table (offset, then the
+  varint *n*). The loader hook (`MICROPY_PORT_NATIVE_RELOC`, in `persistentcode.c`) raises
+  `ImportError: module is for SpotPear ABI 2, this firmware has ABI 1` or `ImportError:
+  module needs firmware entry 301, this firmware has 245: update it`, and the board keeps
+  working. Our TypeScript `mpy_ld` writes them: given the table (`firmware.table` in the
+  description JSON), an undefined symbol in the table becomes an op 126, and one outside it is
+  a link error naming the symbol (`undefined symbol: X: neither the module nor the firmware's
+  function table (SpotPear ABI 1) defines it`). A module with static constructors is refused
+  too: the `.mpy` loader never runs them.
+- **The table's contents (ABI 1, 245 entries):** the undefined symbols of the surveyed
+  extensions that compile with clang.wasm, minus what the firmware cannot or should not
+  provide (BLE is off, the radio, the display classes, newlib's stdio, time, `strtod`,
+  `rand` and double maths, which cost flash), plus `uBit` and MakeCode's `pxt::uBit` alias,
+  plus `pxt::getPin`, `sleep_ms`, `sleep_us` and `current_time_ms` (MakeCode's own versions,
+  [`spotpear/spotpear_pxt.cpp`](tools/makecode-import/firmware/spotpear/spotpear_pxt.cpp)). 230
+  functions (Thumb bit set) and 13 objects; `atexit` is the firmware's `__wrap_atexit`.
+- **The native emitter is left out** (`MICROPY_EMIT_NATIVE_COMPILE` 0, a new setting of the
+  MicroPython patch): `@micropython.native` and `@micropython.viper` no longer compile on the
+  board, which saves 11 KB; the native runtime stays, so native and viper `.mpy` files from
+  `mpy-cross` load and run. This answers open question 6.
+- **Identification:** `os.uname().machine` is `micro:bit with nRF52833 (SpotPear ABI 1)`
+  (the banner says the same), so the editor's `micro:bit with nRF52833` prefix still matches;
+  `import spotpear_abi` gives `ABI` 1 and `COUNT` 245.
+- **Sizes:** code 362,100 bytes, against 353,996 for the official build and 369,340 for the
+  proof of concept; it ends at `0x69a54`, 13,740 bytes below the filesystem (`0x6D000`), room
+  for later entries. `build.sh` fails if the code reaches the filesystem. The filesystem is
+  unchanged (one file of 20,096 bytes fills it, as on the official firmware), and so is the
+  heap after boot (63,808 bytes free, measured the same way on both; the proof of concept had
+  63,632). The `.hex` is 1,262,282 bytes; two builds from clean work dirs are identical.
+- **Coverage (195 surveyed extensions, 192 with C or C++):** 127 compile completely with
+  clang.wasm, MakeCode's real `pxt.h` and the ABI 1 header bundle; **49 need nothing outside
+  the table**, and of those 36 expose every `//%` function now, 7 some and 6 none
+  (`xinabox/pxt-SL25` has a static constructor). Of the 78 that compile but need more, 62
+  need MakeCode's runtime (`pxt::` helpers: `Action` callbacks through `runAction` 34,
+  `mkString` 15, `mkBuffer` 12, `registerWithDal` 9), 16 BLE, 6 newlib stdio (`sprintf` 5),
+  5 CODAL display classes, 4 double maths and 3 the radio. Of the 65 that do not compile, 30
+  use a runtime API newer or older than CODAL v0.2.43 (the firmware's; MakeCode builds against
+  a newer CODAL), 18 need DAL-era headers and 13 mbed BLE.
+- **Header bundle for ABI 1:** MakeCode's own `pxt.h`, `pxtbase.h` and the headers they
+  include (from pxt-microbit and pxt-common-packages, at pinned commits) replace our `pxt.h`,
+  with `-DMICROBIT_CODAL=1 -DMICROBIT_DAL_FIBER_USER_DATA=1`; every header of every CODAL
+  include directory is in it. 699 headers, 10.5 MB, **1.57 MB** as `.tar.gz`
+  (`spotpear-microbit-abi1.headers.tar.gz`, published with the firmware release, not in git).
+  The firmware description for the compiler is
+  `openblocks/packages/spotpear-native-build/firmware/spotpear-microbit-abi1.json` (15 KB:
+  ABI, the 245 entry names in order, 165 qstrs, flags; no addresses).
+- **On the micro:bit V2 in the Pybit** (flashed over CMSIS-DAP with pyOCD, since the DAPLink
+  drive could not be mounted here; pyOCD's own nRF52833 algorithm cannot write the last words
+  of page 0, so a mass erase and direct NVMC writes, verified): the Pybit's `IR.cpp` built
+  by clang.wasm through the table (1,185 bytes) imports with 1,488 bytes of heap, `ir_code()`
+  returns 0 in 100 ms with no remote and 300 calls in a row take 30.0 s; `pins.cpp` gives P9's
+  level and the same milliseconds as `utime.ticks_ms()`; a module for ABI 2 and one needing
+  entry 301 are refused as above, keep 512 bytes the first time and nothing after, and the
+  board goes on loading the right ones; bytecode and viper `.mpy` files from
+  `@spotpear/mpy-cross` and plain `.py` files work; the imported `pybit.py` driver uses 5,440
+  bytes and `pybit.version()` says `V2`. The wheels were never driven.
+- **Staged as an alternative:** the `.hex`, `firmware.json`, a README and the licences are in
+  `boards/bbc-microbit/firmware/2.1.2_spotpear1/` (git ignores the folder, as for the official
+  images; the release `fw-bbc-microbit-2.1.2_spotpear1` will carry them), and the manifest names
+  it in `firmware.alternatives` (`id` `spotpear`, `abi` 1, `requires` `["v2"]`). The official
+  firmware stays the default.
+
 ### 6.4 Files and how to run them
 
 | File | What it is |
 |---|---|
 | [`tools/makecode-survey/`](tools/makecode-survey/) | the survey: `fetch.sh` (find and download), `analyse.py`, `classify.py` (tiers), `update_readme.py` (section 8) |
 | [`docs/makecode/`](docs/makecode/) | survey results as JSON, CSV and Markdown |
-| [`tools/makecode-import/import.mjs`](tools/makecode-import/import.mjs) | the importer: MakeCode extension → SpotPear pack (`pack.json`, `blocks.json`, Python, translations, `report.md`) |
-| [`tools/makecode-import/firmware/build.sh`](tools/makecode-import/firmware/build.sh) | builds micro:bit MicroPython v2.1.2, unchanged (`official`) or with `.mpy` loading (`mpyload`) |
+| [`openblocks/packages/spotpear-makecode-import/`](openblocks/packages/spotpear-makecode-import/) | `@spotpear/makecode-import`, the importer for the browser and Node: `fetchExtension()` (GitHub URL → files), `importExtension()` (files → `pack.json`, `blocks.json`, Python driver, translations, report), `scripts/regression.mjs` (runs it over the survey's extensions). The editor's "Add from URL" takes a GitHub URL and adds the result as a draft |
+| [`tools/makecode-import/import.mjs`](tools/makecode-import/import.mjs) | the importer from the command line (an extension folder → `pack.json`, `blocks.json`, Python, translations, `report.md`); needs `npm run build` in the package above |
+| [`tools/makecode-import/firmware/build.sh`](tools/makecode-import/firmware/build.sh) | builds micro:bit MicroPython v2.1.2, unchanged (`official`), with `.mpy` loading (`mpyload`) or as the SpotPear micro:bit firmware (`spotpear`) |
+| [`tools/makecode-import/firmware/function-table.txt`](tools/makecode-import/firmware/function-table.txt), [`function-table.py`](tools/makecode-import/firmware/function-table.py) | the SpotPear firmware's function table (append only) and its tool: `gen` (C table), `check old new` (append-only check), `append` |
+| [`tools/makecode-import/firmware/spotpear/`](tools/makecode-import/firmware/spotpear/) | `spotpear_abi.h` (the relocation ops and the table's layout), `spotpear_abi.c` (the loader hook and the `spotpear_abi` module), `spotpear_pxt.cpp` (MakeCode's `pxt::getPin` and timing helpers) |
+| [`tools/makecode-import/firmware/micropython-1.18-spotpear.patch`](tools/makecode-import/firmware/micropython-1.18-spotpear.patch), [`microbit-v2.1.2-spotpear.patch`](tools/makecode-import/firmware/microbit-v2.1.2-spotpear.patch) | the loader hook and `MICROPY_EMIT_NATIVE_COMPILE` in MicroPython; the port's settings, the `uname` marker and the module |
 | [`tools/makecode-import/firmware/microbit-v2.1.2-mpy-load.patch`](tools/makecode-import/firmware/microbit-v2.1.2-mpy-load.patch) | the firmware change: three settings and the `.mpy` file reader |
 | [`tools/makecode-import/cpp/mpy_ld-1.18-externs.patch`](tools/makecode-import/cpp/mpy_ld-1.18-externs.patch) | adds `--externs` to MicroPython 1.18's `mpy_ld` |
 | [`tools/makecode-import/cpp/pxt.h`](tools/makecode-import/cpp/pxt.h) | replacement `pxt.h` for extension C++ |
 | [`tools/makecode-import/cpp/build_module.py`](tools/makecode-import/cpp/build_module.py) | extension C++ → native `.mpy`: finds `//%` functions, generates the bridge and glue, compiles, links against the firmware ELF |
 | [`tools/makecode-import/esp/build_natmod.py`](tools/makecode-import/esp/build_natmod.py) | C → native `.mpy` for our ESP32 firmwares (`rv32imc` for the C3, `xtensawin` for the S3), linked with MicroPython 1.29's `mpy_ld` |
 | [`tools/makecode-import/poc/`](tools/makecode-import/poc/) | `ir_py.py` and `ir_viper.py` (tests 1 and 2), `device_test.py` (runs tests 2 and 3 on the board), `listen.py` (decodes remote keys with all three decoders), `mb_upload.py` (copies files to the micro:bit and checks them) |
+| [`tools/makecode-import/cpp/clang-compat.h`](tools/makecode-import/cpp/clang-compat.h) | included first when clang compiles for the micro:bit: GCC's integer types, so names mangle as in the firmware |
+| [`tools/makecode-import/clang-wasm/build.sh`](tools/makecode-import/clang-wasm/build.sh) | builds clang.wasm (WASI, ARM back end) from YoWASP's LLVM fork, with [`llvm-wasi-close.patch`](tools/makecode-import/clang-wasm/llvm-wasi-close.patch) |
+| [`openblocks/packages/spotpear-native-build/`](openblocks/packages/spotpear-native-build/) | `@spotpear/native-build`: `buildNativeModule()` (the `//%` glue, clang.wasm, `mpy_ld` in TypeScript) for the browser and Node; `scripts/make-firmware.ts` (firmware ELF → its function table (ABI and entry names) or, without `--table`, its externs, with qstrs and flags, as JSON in `firmware/`), `scripts/make-headers.ts` (the header bundle), `scripts/build-module.ts` (builds a module from the command line) |
 
 ```sh
 WORK=~/makecode-poc                       # any folder outside the repo
@@ -542,6 +713,9 @@ node tools/makecode-import/import.mjs ext/siyeenove_pxt_pybit $WORK/import-pybit
 # Firmware with .mpy loading, and mpy-cross 1.18
 tools/makecode-import/firmware/build.sh $WORK mpyload
 MPYC=$WORK/mpmb/lib/micropython/mpy-cross/mpy-cross
+# Note: built with today's GCC, this native 1.18 mpy-cross segfaults on any Python error
+# (syntax errors too); its .mpy output is correct. Build it with
+# CFLAGS_EXTRA=-DMICROPY_NLR_SETJMP=1, or use @spotpear/mpy-cross, which reports the error.
 $MPYC -march=armv7em -o $WORK/ir_viper.mpy tools/makecode-import/poc/ir_viper.py   # not armv7emsp: see 6.3
 $MPYC -o $WORK/ir_py.mpy tools/makecode-import/poc/ir_py.py
 $MPYC -o $WORK/pybit.mpy $WORK/import-pybit/pybit.py
@@ -555,6 +729,31 @@ $WORK/venv/bin/python tools/makecode-import/cpp/build_module.py \
 $WORK/venv/bin/python tools/makecode-import/poc/mb_upload.py /dev/ttyACM1 $WORK/ir_py.mpy \
     $WORK/ir_viper.mpy $WORK/pybit.mpy $WORK/cpp-pybit/pybit_infrared.mpy
 $WORK/venv/bin/mpremote connect /dev/ttyACM1 run tools/makecode-import/poc/device_test.py
+
+# The SpotPear micro:bit firmware, and its description for the compiler
+tools/makecode-import/firmware/build.sh $WORK/sp spotpear               # $WORK/sp/MICROBIT-spotpear.hex
+python3 tools/makecode-import/firmware/function-table.py check old-function-table.txt \
+    tools/makecode-import/firmware/function-table.txt                # before changing the table
+
+# Test 3 with clang.wasm, as the browser does it (in openblocks/packages/spotpear-native-build)
+tools/makecode-import/clang-wasm/build.sh $WORK/clang-wasm 12      # out/clang.wasm, out/clang-resource-headers
+EXT=$PWD/ext/siyeenove_pxt_pybit
+cd openblocks/packages/spotpear-native-build
+node --experimental-strip-types scripts/make-firmware.ts --name "SpotPear micro:bit firmware" \
+    --elf $WORK/sp/MICROBIT-spotpear.elf --table ../../../tools/makecode-import/firmware/function-table.txt \
+    --tree $WORK/sp/mpmb --out firmware/spotpear-microbit-abi1.json
+# --pxt: a folder with MakeCode's pxt.h, pxtcore.h, platform.h (microsoft/pxt-microbit 1e04a22, libs/core)
+# and pxtbase.h, configkeys.h (microsoft/pxt-common-packages f5af667, libs/base)
+node --experimental-strip-types scripts/make-headers.ts --tree $WORK/sp/mpmb \
+    --gcc ~/.local/arm-gnu/gcc-arm-none-eabi-10.3-2021.10 \
+    --clang-headers $WORK/clang-wasm/out/clang-resource-headers --spotpear ../../../tools/makecode-import/cpp \
+    --pxt $WORK/pxt-headers --out $WORK/spotpear-microbit-abi1.headers.tar.gz
+node --experimental-strip-types scripts/build-module.ts --clang-wasm $WORK/clang-wasm/out/clang.wasm \
+    --headers $WORK/spotpear-microbit-abi1.headers.tar.gz --firmware firmware/spotpear-microbit-abi1.json \
+    --module pybit_infrared --out $WORK/clang-pybit $EXT/IR.cpp
+NATIVE_BUILD_CLANG_WASM=$WORK/clang-wasm/out/clang.wasm NATIVE_BUILD_HEADERS=$WORK/spotpear-microbit-abi1.headers.tar.gz \
+    NATIVE_BUILD_CPP=$EXT/IR.cpp npm test   # the clang test is skipped without these
+cd -
 
 # A native C module for the ESP32-C3 (needs the ESP-IDF tools, and pyelftools and ar in the venv)
 $WORK/venv/bin/pip install pyelftools ar
@@ -574,22 +773,41 @@ Decided:
    firmware's exported symbols.
 4. micro:bit V2 only; the V1 cannot load `.mpy` files.
 5. Catalogue packs are built from source and reviewed; no closed binaries for now.
-6. Until the firmware exports a fixed table, a native module is linked against one exact
-   firmware build (its ELF), and the pack records which.
+6. A native module is linked against the function table of the SpotPear micro:bit firmware,
+   not against addresses: it records the table's ABI (relocation op 125) and the entries it
+   uses (op 126), and runs on every build of that ABI with at least those entries. The table
+   only grows; removing or reordering an entry makes a new ABI, which refuses older modules
+   with an ImportError. (The proof of concept's externs, bound to one ELF, stay for tests.)
+7. In the browser, extension C++ is compiled by our own clang.wasm (ARM back end) with
+   `-fshort-enums` and GCC's integer types (`clang-compat.h`), and linked by the TypeScript
+   port of `mpy_ld` in `@spotpear/native-build`; each firmware build ships its externs JSON and
+   header bundle. Clang and GCC objects link and run alike on the micro:bit (section 6.3).
+8. Our own micro:bit V2 firmware, the **SpotPear micro:bit firmware** (2026-12-17): v2.1.2 with
+   `.mpy` loading, the function table and without the on-board native emitter. It is an
+   alternative in the manifest (`firmware.alternatives`, id `spotpear`), installed on request;
+   the official firmware stays the default. It says `(SpotPear ABI <n>)` in
+   `os.uname().machine`. Its `.hex` and header bundle are published in its own
+   `fw-bbc-microbit-<version>` release.
 
 Open:
 
 1. How much of CODAL's heap is free under MicroPython, and is it enough for tier 2?
-2. Does code compiled by clang link cleanly against firmware built by GCC (`softfp` float
-   ABI, enum size)?
+2. Answered (section 6.3, 2026-12-17): yes, with `-fshort-enums`, GCC's integer types and
+   a linker that accepts clang's long calls. Where should clang.wasm be hosted and built (CI
+   job, release asset), and should it be made smaller (LTO, `wasm-opt`)?
 3. Our ESP32-C3 firmware loads bytecode, native and viper `.mpy` files and native C modules
    (section 6.3), and so does the S3 LCD BOX for native C modules (`xtensawin`).
 4. How should device-link recover when a program redirects the serial port?
 5. The micro:bit firmware is MicroPython 1.18 (`.mpy` version 5); our ESP32 firmwares are
    v1.24.1 (version 6). Do we keep two `mpy-cross` builds and our `mpy_ld` patch, or wait for
    a micro:bit MicroPython on a newer base?
-6. Is 6 KB of spare flash enough, or should the firmware patch let the loader accept native
-   code without the native emitter (saving 15 KB)?
+6. Answered (2026-12-17): the SpotPear firmware leaves the native emitter out and keeps the
+   native runtime; 13.7 KB of flash stay free for later table entries.
+7. Answered (2026-12-17): the SpotPear micro:bit firmware, ABI 1 (decision 8). Open: the
+   MakeCode helper layer (`Action` callbacks, `String`, `Buffer`) that 62 more extensions need;
+   static constructors (refused today); `build.sh` does not fetch MakeCode's headers for the
+   bundle yet; `board-firmware/tools/release.py` publishes only `firmware.release`, not an
+   alternative's release.
 
 ## 8. Appendix: all 195 extensions
 
