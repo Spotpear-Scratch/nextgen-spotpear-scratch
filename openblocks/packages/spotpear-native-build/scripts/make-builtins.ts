@@ -1,5 +1,6 @@
 // Compiles LLVM's compiler-rt builtins (64-bit integer division and shifts, software floating point,
-// ...) for one of our ESP32 chips with clang.wasm, into a static library for the header bundle
+// quad precision for RISC-V's long double, ...) and the maths library's long double functions over the
+// double ones for one of our ESP32 chips with clang.wasm, into a static library for the header bundle
 // (make-esp.ts --lib). Native modules link it instead of the ESP-IDF toolchain's libgcc.a, so the
 // browser download carries no GPL file: compiler-rt is Apache-2.0 with LLVM exceptions.
 //
@@ -41,6 +42,36 @@ export const BUILTINS = [
 ]
   .join(' ')
   .split(' ')
+
+// long double is IEEE quad precision on RISC-V (ilp32 and ilp32f), the 64-bit double on Xtensa. On RISC-V its
+// arithmetic and conversions are these builtins, with the 128-bit integer helpers they use; clang compiles them for
+// rv32 with -fforce-enable-int128 (compiler-rt builds them only where __int128 exists).
+export const QUAD_BUILTINS = [
+  'addtf3 subtf3 multf3 divtf3 comparetf2 extenddftf2 extendsftf2 trunctfdf2 trunctfsf2 powitf2',
+  'fixtfsi fixunstfsi fixtfdi fixunstfdi floatsitf floatunsitf floatditf floatunditf',
+  'ashlti3 lshrti3 clzti2',
+]
+  .join(' ')
+  .split(' ')
+
+// The maths library's long double functions (sinl, roundl...) as calls of the double ones, which the firmware's
+// function table has: an extension's long double maths runs in double precision. Each is a member of its own, so a
+// module takes only those it calls. The name, then the C of its parameters and of the call's arguments.
+const UNARY = 'sqrt exp log log10 log2 sin cos tan asin acos atan floor ceil round trunc fabs'.split(' ')
+const BINARY = 'pow atan2 fmod fmin fmax hypot'.split(' ')
+export const LONG_DOUBLE_MATH: [string, string][] = [
+  ...UNARY.map((f): [string, string] => [
+    `${f}l`,
+    `double ${f}(double);\nlong double ${f}l(long double x) { return ${f}((double)x); }\n`,
+  ]),
+  ...BINARY.map((f): [string, string] => [
+    `${f}l`,
+    `double ${f}(double, double);\nlong double ${f}l(long double x, long double y) { return ${f}((double)x, (double)y); }\n`,
+  ]),
+  ['lroundl', 'long lround(double);\nlong lroundl(long double x) { return lround((double)x); }\n'],
+]
+/** What the long double functions call: the firmware's double functions (function-table.txt). */
+const LIBM = new Set([...UNARY, ...BINARY, 'lround'])
 
 // clang's own headers the builtins include.
 const CLANG_HEADER = /^(std\w*|__std\w*|__float_\w+|float|limits)\.h$/
@@ -122,26 +153,37 @@ const flags = [
   '-fvisibility=hidden',
   '-DNDEBUG',
 ]
+const quad = target.arch === 'rv32imc'
 const members: [string, Uint8Array][] = []
 const t0 = performance.now()
-for (const name of BUILTINS) {
+/**
+ * Compiles one member of the library.
+ * @param name the member's name, without .o
+ * @param source its C
+ * @param extra flags for it alone
+ */
+async function compile(name: string, source: Uint8Array | string, extra: string[] = []): Promise<void> {
   const input = `/work/${name}.c`
   const output = `/work/${name}.o`
-  const r = await clang.run(
-    ['clang', ...flags, '-c', input, '-o', output],
-    { [input]: readFileSync(`${src}/${name}.c`) },
-    [output],
-  )
+  const r = await clang.run(['clang', ...flags, ...extra, '-c', input, '-o', output], { [input]: source }, [output])
   const obj = r.outputs[output] as Uint8Array | undefined
   if (r.exitCode !== 0 || !obj) throw new Error(`${name}.c: clang failed (exit ${r.exitCode})\n${r.stderr}`)
   if (r.stderr.trim()) console.warn(`${name}.c: ${r.stderr.trim()}`)
   members.push([`${name}.o`, obj])
 }
+for (const name of BUILTINS) await compile(name, readFileSync(`${src}/${name}.c`))
+if (quad) {
+  for (const name of QUAD_BUILTINS) await compile(name, readFileSync(`${src}/${name}.c`), ['-fforce-enable-int128'])
+}
+for (const [name, source] of LONG_DOUBLE_MATH) await compile(name, source)
 const archive = arArchive(members)
-// Each member's needs are met inside the library, so a module never fails on a builtin's builtin.
+// Each member's needs are met inside the library, so a module never fails on a builtin's builtin; the long double
+// functions call the firmware's double ones.
 const parsed = readArchive(out, archive)
 const defined = new Set(parsed.flatMap((m) => [...m.defs]))
-const missing = parsed.flatMap((m) => [...m.undefs].filter((u) => !defined.has(u)).map((u) => `${m.name}: ${u}`))
+const missing = parsed.flatMap((m) =>
+  [...m.undefs].filter((u) => !defined.has(u) && !LIBM.has(u)).map((u) => `${m.name}: ${u}`),
+)
 if (missing.length) throw new Error(`symbols the library does not define:\n${missing.join('\n')}`)
 writeFileSync(out, archive)
 console.log(`${out}: ${members.length} objects, ${archive.length} bytes, ${Math.round(performance.now() - t0)} ms`)
