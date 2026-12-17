@@ -6,7 +6,7 @@ import { readElf } from '../src/elf.ts'
 import { EM_RISCV, EM_XTENSA, LinkErrorV6, linkMpyV6, readArchive, type V6Arch } from '../src/mpy-ld-v6.ts'
 import { riscvFloatAbi, type NatmodFirmwareInfo } from '../src/natmod.ts'
 import { configHeaderV6, qstrsFromConfigHeader } from '../src/qstr.ts'
-import { fixture, fixtureText } from './helpers.ts'
+import { fixture, fixtureText, nativeText, u32le } from './helpers.ts'
 
 /** Our ESP32-S3 firmware (MicroPython 1.24.1), as scripts/make-esp.ts describes it. */
 const esp32s3 = JSON.parse(
@@ -35,40 +35,6 @@ function link(
     libraries,
   })
 }
-
-/**
- * The machine code of a native .mpy (v6): its one raw code's fun_data, before the loader relocates it.
- * @param mpy the .mpy file
- * @returns the machine code
- */
-function nativeText(mpy: Uint8Array): Uint8Array {
-  let i = 4
-  const uint = () => {
-    let v = 0
-    for (;;) {
-      const b = mpy[i++]
-      v = (v << 7) | (b & 0x7f)
-      if (!(b & 0x80)) return v
-    }
-  }
-  const qstrs = uint()
-  uint() // constant objects: none in a native module
-  for (let q = 0; q < qstrs; q++) {
-    const len = uint()
-    if (!(len & 1)) i += (len >> 1) + 1
-  }
-  const size = uint() >> 3
-  return mpy.slice(i, i + size)
-}
-
-/**
- * A little-endian 32-bit word.
- * @param bytes the data
- * @param offset where the word is
- * @returns the word, unsigned
- */
-const u32le = (bytes: Uint8Array, offset: number): number =>
-  (bytes[offset] | (bytes[offset + 1] << 8) | (bytes[offset + 2] << 16) | (bytes[offset + 3] << 24)) >>> 0
 
 describe('clangBackend', () => {
   test('picks the clang.wasm for the firmware', () => {
