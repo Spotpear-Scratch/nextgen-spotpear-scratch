@@ -508,18 +508,36 @@ firmware"). Modules are built per board, so the layouts need not match the real 
     `get/setAnalogValue`, `setAnalogPeriodUs`, `getPulseUs`, `setPull`, events and
     `setServoValue`.
   - `system_timer_current_time(_us)`, `fiber_sleep`, `sleep_us`, `uBit.sleep`.
-  - `uBit.i2c` (`read`/`write`, `readRegister`/`writeRegister`) over `spotpear_engines` I2C #1.
-  - `uBit.serial` over the console.
-  - `MessageBus`, `registerWithDal` and `create_fiber` (events run on MicroPython's scheduler).
-  - The pxt helpers of the micro:bit (section 6.3): `Action`, `String`, `Buffer`, numbers.
+  - `uBit.i2c` (`read`/`write`, `readRegister`/`writeRegister`, and the DAL's byte-level calls)
+    over `spotpear_engines` I2C #1.
+  - `uBit.serial` over the console, and newlib's `stdout`/`stderr` (`fputs`, `fprintf`...) to it.
+  - SPI: MakeCode's `pins::spi*`, CODAL's `NRF52SPI` and mbed's `SPI` over `spotpear_engines`
+    SPI #1 (software SPI: the display owns the hardware SPI). With no MISO pin the bus reads
+    its MOSI pin back.
+  - `uBit.log` (the data logger) in `/makecode-log-head.csv` and `/makecode-log.csv`, and
+    `uBit.storage` (CODAL's key-value pairs, CODAL's limits) in `/makecode-storage.bin`.
+  - `MessageBus`, `registerWithDal` and `create_fiber` (events run on MicroPython's scheduler);
+    mbed's `InterruptIn`, `Ticker` and `Timeout`, and the DAL's `TimedInterruptIn`.
+  - The pxt helpers of the micro:bit (section 6.3): `Action`, `String`, `Buffer`, numbers, and
+    MakeCode's arrays (`RefCollection`, `Array_`).
+  - In the headers only: the nRF52 GPIO registers and `nrf_gpio_*` on the ESP32's GPIO
+    registers, the nRF timers and clocks in microseconds, mbed's `NC`, `error()` and
+    `AnalogIn`, CODAL's `BitmapFont`, the DAL's components, and `long double` (quad precision
+    on RISC-V, double on Xtensa).
   - Pins: the micro:bit's `Pn` is the board pin `spotpear.PIN_MAP[n]`. A pin missing from the
     map raises "the micro:bit's pin Pn: not on this board". The GPIO is looked up once per pin
     and kept until a soft reset, so a change to `PIN_MAP` after that pin is first used takes
     effect only after a soft reset.
-- **The table:** `cmodules/spotpear_codal/function-table.txt` has 190 entries in ABI 1:
+- **The table:** `cmodules/spotpear_codal/function-table.txt` has 229 entries in ABI 1:
   - the runtime's functions and objects;
   - the libc, libm and libstdc++ functions the surveyed extensions call (`strtok`, `sinf`,
     `operator new`...).
+
+  The first 190 are those of the firmware released before the arrays, SPI, log, storage and
+  stdio entries. The build says how many entries a module needs (`tableEntries`); the upload
+  asks the board for `spotpear_abi.COUNT` and refuses, before sending anything, a module that
+  needs more ("needs a newer firmware"). A module copied by hand to an older firmware raises
+  `ImportError: module needs firmware entry N, this firmware has 190: update it`.
 
   It is append-only, like the micro:bit's. Adding entries keeps ABI 1. Removing or reordering
   entries means a new ABI.
@@ -564,7 +582,9 @@ firmware"). Modules are built per board, so the layouts need not match the real 
   - The upload refuses modules whose ABI the connected board does not state.
   - Otherwise the import report says why nothing was built: the board has an older firmware,
     or it has not been connected yet.
-- **The glue's types:** besides those of the micro:bit (section 6.3), a `StringData *`
+- **The glue's types:** besides those of the micro:bit (section 6.3), MakeCode's arrays
+  (`RefCollection *` and `&`, taken from and given back as Python lists, on a firmware whose
+  table has them), a `StringData *`
   parameter (CODAL's string, passed through a `ManagedString` made from the Python `str`), and
   an enum named with its scope (`SL25::DistanceMode`) as an `int`. A function with a `void *`
   parameter is an internal helper that MakeCode's TypeScript cannot call (the Obloq family's
@@ -572,12 +592,10 @@ firmware"). Modules are built per board, so the layouts need not match the real 
   missing. A function returning `StringData *` is left out and counted.
 - **Not covered:**
   - BLE, the radio, audio, the power manager and Jacdac.
-  - The nRF52 registers (`NRF_P0`, `nrf_gpio_cfg`, timers), `TimedInterruptIn` and `NRF52SPI`.
-  - MakeCode's `pins::spi*` functions and `BitmapFont`.
-  - `long double` (`sinl`, `__multf3`).
-  - newlib's stdio (`fputs`, `vfprintf`), `time` and `tanhf`.
-  - MakeCode's arrays (`Array_`, `RefCollection`).
-  - mbed's `NC`, `error()` and `AnalogIn`.
+  - The nRF SoftDevice (`nrf_soc.h`), `PacketBuffer` and `FiberLock`.
+  - ARM assembly, and the nRF52 peripherals other than GPIO, the timers and the clocks.
+  - 1-wire timing is not measured: the extensions' delays run on the ESP32 clock, and
+    `system_timer_wait_cycles` waits as long as CODAL's loop on the micro:bit V2.
 
   Section 6.3 has the numbers.
 
@@ -1352,6 +1370,30 @@ now and on later builds):
   strong `hook()`, `relu` from the include-guarded file). A `StringData *` probe gives the
   length, characters and an echo of the `str`, and the C3's heap is the same after 500 calls
   with 200-character strings.
+
+2026-12-18, **the runtime headers for old micro:bit extensions, and 39 more firmware entries**
+(section 5.10):
+
+- **In the headers:** the nRF52 GPIO registers, timers and clocks on the ESP32's; mbed's `NC`,
+  `error()` and `AnalogIn`; CODAL's `BitmapFont`; the DAL's byte-level I2C, components,
+  `setPeriod`/`getPeriod` and `rotateTo`; `long double` (quad precision on RISC-V, with `sinl`
+  and friends in the builtins library).
+- **In the firmware** (table 190 → 229 entries, ABI 1): MakeCode's arrays, SPI, the data logger
+  and storage on files, newlib's stdio streams, `time`, `tanh(f)` and `TimedInterruptIn`. The
+  editor refuses a module that needs more entries than the connected board's firmware has.
+- **Coverage** (every `//%` function exposed): C3 and S3 84 → **120** (linked 85 → 123,
+  functions 487 → 698); the micro:bit is unchanged at 85.
+- **Fixed on the way:** `uBit.i2c.redirect` and `uBit.serial.redirect` gave `spotpear_engines`
+  GPIOs instead of pin ids; `spotpear_engines.enable_spi` with no MISO failed on the boards
+  with software SPI (`machine.SoftSPI` needs a MISO pin); the firmware's pin event types were
+  one less than CODAL's, so `eventOn(MICROBIT_PIN_EVENT_ON_EDGE)` gave pulse events, and its
+  `DEVICE_NO_DATA` was `DEVICE_SERIAL_IN_USE`; an `InterruptIn` left its pin's interrupt on.
+- **On the C3-1.44 MiniTV and the S3-1.28 LCD BOX** (the app slot flashed, then restored and
+  verified): on the release firmwares the redirect raised "pin 6: this board's header pins
+  are ..." and a module needing entry 206 raised `ImportError`; on the new firmware the
+  redirect, arrays, SPI without MISO, the log, storage, stdio and `TimedInterruptIn` (edges
+  from the pin's internal pull, nothing driven) work. Not tested: 1-wire timing (no DS18B20)
+  and SPI with a device attached.
 
 ### 6.4 Files and how to run them
 
