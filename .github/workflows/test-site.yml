@@ -50,10 +50,12 @@ jobs:
           python3 board-firmware/tools/site_firmware.py \
             --boards-dir openblocks/packages/spotpear-boards/boards \
             --site-dir site/static/boards --repo "${{ github.repository }}"
-      - name: The C++ compiler for MakeCode extensions (the release toolchain/clang-wasm.json pins, checksum checked)
+      - name: The C/C++ compilers for native modules (the releases toolchain/clang-wasm*.json pin, checksums checked)
         env:
           GH_TOKEN: ${{ github.token }}
-        run: sh toolchain/site-toolchain.sh toolchain/clang-wasm.json site/static "${{ github.repository }}"
+        run: |
+          sh toolchain/site-toolchain.sh toolchain/clang-wasm.json site/static "${{ github.repository }}"
+          sh toolchain/site-toolchain.sh toolchain/clang-wasm-xtensa.json site/static "${{ github.repository }}"
       - uses: actions/upload-pages-artifact@v3
         with: { path: site }
 

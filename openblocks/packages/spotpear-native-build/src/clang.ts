@@ -25,6 +25,23 @@ export interface Clang {
   run(args: string[], inputs: Record<string, string | Uint8Array>, outputs: string[]): Promise<ClangResult>
 }
 
+/**
+ * The clang.wasm builds, one back end each (tools/makecode-import/clang-wasm/build.sh): `arm` for the
+ * micro:bit (Cortex-M4), `xtensa` for the ESP32-S3 (Espressif's LLVM). Each is its own download.
+ */
+export type ClangBackend = 'arm' | 'xtensa'
+
+/**
+ * Which clang.wasm compiles for a firmware's native architecture.
+ * @param arch MicroPython's native architecture name (armv7em, xtensawin, ...)
+ * @returns the back end
+ */
+export function clangBackend(arch: string): ClangBackend {
+  if (/^armv(6m|7m|7em|7emsp|7emdp)$/.test(arch)) return 'arm'
+  if (arch === 'xtensawin') return 'xtensa'
+  throw new Error(`no clang.wasm for the native architecture ${arch}`)
+}
+
 export interface WasiClangOptions {
   /** Loads clang.wasm (its bytes or a compiled module); called once, on the first compile. */
   wasm: () => Promise<BufferSource | WebAssembly.Module>

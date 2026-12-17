@@ -7,12 +7,16 @@
 # Usage: package.sh DIR TAG
 #   DIR  the folder holding clang.wasm (build.sh's WORK_DIR/out, or ~/.cache/spotpear/clang-wasm
 #        for the development server)
-#   TAG  the release it is published as, toolchain-clang-wasm-<llvm version>-<n>
+#   TAG  the release it is published as: toolchain-clang-wasm-<llvm version>-<n> for the ARM back end,
+#        toolchain-clang-wasm-xtensa-<llvm version>-<n> for the Xtensa one (pinned in
+#        toolchain/clang-wasm-xtensa.json)
 set -eu
 DIR=$(realpath "${1:?usage: package.sh DIR TAG}")
 TAG=${2:?usage: package.sh DIR TAG}
-LLVM=$(printf '%s' "$TAG" | sed -n 's/^toolchain-clang-wasm-\([0-9.]*\)-[0-9]*$/\1/p')
-[ -n "$LLVM" ] || { echo "TAG must look like toolchain-clang-wasm-22.1.0-1" >&2; exit 1; }
+LLVM=$(printf '%s' "$TAG" | sed -n 's/^toolchain-clang-wasm-\(xtensa-\)\{0,1\}\([0-9.]*\)-[0-9]*$/\2/p')
+[ -n "$LLVM" ] || { echo "TAG must look like toolchain-clang-wasm-22.1.0-1 or toolchain-clang-wasm-xtensa-22.1.4-1" >&2; exit 1; }
+case "$TAG" in toolchain-clang-wasm-xtensa-*) BACKEND='
+  "backend": "xtensa",' ;; *) BACKEND= ;; esac
 cd "$DIR"
 [ -f clang.wasm ] || { echo "$DIR/clang.wasm not found" >&2; exit 1; }
 # -n leaves out the name and time, so the same clang.wasm always gives the same file.
@@ -23,7 +27,7 @@ sha256sum clang.wasm.gz $(ls ./*.headers.tar.gz 2>/dev/null | sed 's#^\./##') > 
 SIZE=$(wc -c < clang.wasm.gz | tr -d ' ')
 cat <<END
 {
-  "tag": "$TAG",
+  "tag": "$TAG",$BACKEND
   "llvm": "$LLVM",
   "file": "clang.wasm.gz",
   "size": $SIZE,
