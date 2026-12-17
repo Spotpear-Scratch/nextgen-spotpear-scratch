@@ -67,6 +67,7 @@ const FIRMWARE_KEYS = [
   'release',
   'flasher',
   'universal',
+  'alternatives',
   'bootloader',
   'partitionTable',
   'app',
@@ -74,6 +75,7 @@ const FIRMWARE_KEYS = [
 const IMAGE_KEYS = ['name', 'addr', 'url', 'size', 'sha256']
 const HEX_IMAGE_KEYS = ['name', 'url', 'size', 'sha256', 'usbBoardIds']
 const UNIVERSAL_KEYS = ['url', 'size', 'sha256']
+const ALTERNATIVE_KEYS = ['id', 'name', 'description', 'version', 'release', 'abi', 'requires', 'images']
 const USB_BOARD_ID = /^[0-9a-f]{4}$/
 const LEGACY_IMAGE_KEYS = ['addr', 'url']
 const LEGACY_IMAGE_NAMES = ['bootloader', 'partitionTable', 'app'] as const
@@ -219,7 +221,8 @@ export function validateManifest(input: unknown): ValidationResult<BoardManifest
       c.string(`${path}.sha256`, image.sha256, false, /^[0-9a-f]{64}$/, 'expected 64 lower-case hex digits')
       c.string(`${path}.url`, image.url)
     }
-    const checkHexImage = (path: string, value: unknown): void => {
+    // ids: the boards the firmware's other images are for (each firmware, an alternative too, has its own set)
+    const checkHexImage = (path: string, value: unknown, ids = usbBoardIds): void => {
       const image = c.object(path, value)
       if (!image) return
       c.onlyKeys(path, image, HEX_IMAGE_KEYS)
@@ -228,9 +231,8 @@ export function validateManifest(input: unknown): ValidationResult<BoardManifest
       c.array(`${path}.usbBoardIds`, image.usbBoardIds, true, true)?.forEach((id, i) => {
         if (!c.string(`${path}.usbBoardIds[${i}]`, id, true, USB_BOARD_ID, 'expected four lower-case hex digits'))
           return
-        if (usbBoardIds.has(id as string))
-          c.fail(`${path}.usbBoardIds[${i}]`, `"${id as string}" is another image's too`)
-        usbBoardIds.add(id as string)
+        if (ids.has(id as string)) c.fail(`${path}.usbBoardIds[${i}]`, `"${id as string}" is another image's too`)
+        ids.add(id as string)
       })
     }
     const checkImage = (path: string, value: unknown, withName: boolean): void => {
@@ -254,6 +256,54 @@ export function validateManifest(input: unknown): ValidationResult<BoardManifest
       }
       c.string(`${path}.url`, image.url)
     }
+    // other firmware the board can run (the SpotPear micro:bit firmware): published in a release of its own,
+    // fw-<board id>-<version>, whose files the site keeps in firmware/<version>/ (board-firmware/tools/site_firmware.py)
+    const checkAlternatives = (fw: Record<string, unknown>): void => {
+      const alternatives = c.array('manifest.firmware.alternatives', fw.alternatives, false, true)
+      if (!alternatives) return
+      const variantIds = new Set(
+        (Array.isArray(m.variants) ? (m.variants as unknown[]) : [])
+          .map((variant) => (variant as { id?: unknown } | null)?.id)
+          .filter((id): id is string => typeof id === 'string'),
+      )
+      const ids = new Set<string>()
+      alternatives.forEach((value, i) => {
+        const path = `manifest.firmware.alternatives[${i}]`
+        const alt = c.object(path, value)
+        if (!alt) return
+        c.onlyKeys(path, alt, ALTERNATIVE_KEYS)
+        const id = c.string(`${path}.id`, alt.id, true, KEBAB_ID, 'must be kebab-case (a-z, 0-9 and single hyphens)')
+        if (id !== null) {
+          if (ids.has(id)) c.fail(`${path}.id`, `duplicate alternative "${id}"`)
+          ids.add(id)
+        }
+        c.string(`${path}.name`, alt.name)
+        c.string(`${path}.description`, alt.description, false)
+        const version = c.string(`${path}.version`, alt.version, true, /^[^-/]+$/, "may not hold '-' or '/'")
+        const release = c.string(`${path}.release`, alt.release)
+        if (release !== null && version !== null && typeof m.id === 'string') {
+          const expected = `fw-${m.id}-${version}`
+          if (release !== expected) c.fail(`${path}.release`, `expected "${expected}" (fw-<board id>-<version>)`)
+          if (release === fw.release) c.fail(`${path}.release`, "the default firmware's release")
+        }
+        c.number(`${path}.abi`, alt.abi, false, { integer: true, min: 1 })
+        const requires = c.stringArray(`${path}.requires`, alt.requires, false, true)
+        if (requires && m.variants === undefined) c.fail(`${path}.requires`, 'the board has no variants')
+        // a variants list that is not valid is reported with the variants
+        else if (Array.isArray(m.variants) && m.variants.length)
+          requires?.forEach((variant, j) => {
+            if (!variantIds.has(variant)) c.fail(`${path}.requires[${j}]`, `"${variant}" is not one of the variants`)
+          })
+        const boardIds = new Set<string>()
+        c.array(`${path}.images`, alt.images, true, true)?.forEach((image, j) => {
+          const imagePath = `${path}.images[${j}]`
+          checkHexImage(imagePath, image, boardIds)
+          const url = (image as { url?: unknown } | null)?.url
+          if (version !== null && typeof url === 'string' && !url.startsWith(`firmware/${version}/`))
+            c.fail(`${imagePath}.url`, `expected a file in firmware/${version}/, where the release's files go`)
+        })
+      })
+    }
     const images = c.array('manifest.firmware.images', firmware.images, false)
     const legacy = LEGACY_IMAGE_NAMES.filter((name) => firmware[name] !== undefined)
     if (images) {
@@ -276,8 +326,11 @@ export function validateManifest(input: unknown): ValidationResult<BoardManifest
         c.onlyKeys('manifest.firmware.universal', universal, UNIVERSAL_KEYS)
         checkFile('manifest.firmware.universal', universal)
       }
+      checkAlternatives(firmware)
     } else {
       if (firmware.universal !== undefined) c.fail('manifest.firmware.universal', 'only with the daplink flasher')
+      if (firmware.alternatives !== undefined)
+        c.fail('manifest.firmware.alternatives', 'only with the daplink flasher')
       for (const name of legacy) checkImage(`manifest.firmware.${name}`, firmware[name], false)
       if (!images && legacy.length === 0) {
         c.fail('manifest.firmware.images', 'required (or the bootloader/partitionTable/app entries)')

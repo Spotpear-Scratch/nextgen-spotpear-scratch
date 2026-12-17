@@ -156,6 +156,7 @@ export {
   type DeviceBlockInfo,
   type DeviceCategoryInfo,
   type DeviceMenuInfo,
+  type FirmwareAlternativeDescriptor,
   type FirmwareDescriptor,
   type LinkDescriptor,
 } from './device-info'
@@ -236,6 +237,7 @@ export {
   type BoardPython,
   type BoardTransport,
   type BundledBoard,
+  type FirmwareAlternative,
   type FirmwareImage,
   type HatKind,
   type PyOrderName,

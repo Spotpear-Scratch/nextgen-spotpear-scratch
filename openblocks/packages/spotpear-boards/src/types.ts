@@ -80,6 +80,32 @@ export interface FirmwareImage {
   usbBoardIds?: string[]
 }
 
+/**
+ * Other firmware a `daplink` board can run instead of its default (`BoardFirmware.alternatives`): the SpotPear
+ * micro:bit firmware, which loads C++ extension modules. Published in a release of its own and offered on request;
+ * the default firmware stays what the editor installs.
+ */
+export interface FirmwareAlternative {
+  /** What the editor knows the firmware by (`spotpear`). */
+  id: string
+  name: string
+  description?: string
+  /** The images' folder (`firmware/<version>/`) and the last part of `release`, so it holds no `-`. */
+  version: string
+  /** The GitHub release holding the images, `fw-<board id>-<version>`. */
+  release: string
+  /**
+   * The SpotPear ABI of the firmware's function table: a C++ extension module is linked for one ABI and the
+   * firmware refuses a module made for another. The board reports it in `os.uname().machine`, as
+   * `... (SpotPear ABI <n>)`.
+   */
+  abi?: number
+  /** The variants (`BoardVariant.id`) the firmware runs on; every variant when absent. */
+  requires?: string[]
+  /** One .hex per kind of board, shaped as the default firmware's `images`. */
+  images: FirmwareImage[]
+}
+
 /** `images` list, or the older per-image shape `{bootloader, partitionTable, app}`. */
 export interface BoardFirmware {
   /**
@@ -106,6 +132,8 @@ export interface BoardFirmware {
   images?: FirmwareImage[]
   /** The GitHub release holding these images, `fw-<board id>-<api>-<version>` (docs/design-repo-migration.md). */
   release?: string
+  /** `daplink` only: other firmware the board can run instead of this one (`FirmwareAlternative`). */
+  alternatives?: FirmwareAlternative[]
   bootloader?: Omit<FirmwareImage, 'name'>
   partitionTable?: Omit<FirmwareImage, 'name'>
   app?: Omit<FirmwareImage, 'name'>

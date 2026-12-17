@@ -203,6 +203,90 @@
             }
           }
         },
+        "alternatives": {
+          "type": "array",
+          "minItems": 1,
+          "description": "daplink only: other firmware the board can run instead of the one above, which stays the default (the SpotPear micro:bit firmware, which loads C++ extension modules). Each is published in its own release and offered by the editor on request.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "name", "version", "release", "images"],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                "description": "What the editor knows the firmware by (`spotpear`)."
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": {
+                "type": "string",
+                "minLength": 1
+              },
+              "version": {
+                "type": "string",
+                "pattern": "^[^-/]+$",
+                "description": "The images' folder (firmware/<version>/) and the last part of the release name, so it holds no '-'."
+              },
+              "release": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The GitHub release holding the images: fw-<board id>-<version>."
+              },
+              "abi": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "The SpotPear ABI of the firmware's function table: a C++ extension module is linked for one ABI, and the firmware refuses a module made for another. The board reports it in os.uname().machine as `(SpotPear ABI <n>)`."
+              },
+              "requires": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "description": "The variants (ids of `variants`) the firmware runs on; any variant when absent."
+              },
+              "images": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["name", "url", "size", "sha256", "usbBoardIds"],
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "url": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "size": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "sha256": {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{64}$"
+                    },
+                    "usbBoardIds": {
+                      "type": "array",
+                      "minItems": 1,
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{4}$"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
         "bootloader": {
           "$ref": "#/$defs/legacyImage"
         },
@@ -261,7 +345,7 @@
       },
       "else": {
         "not": {
-          "required": ["universal"]
+          "anyOf": [{ "required": ["universal"] }, { "required": ["alternatives"] }]
         },
         "properties": {
           "images": {

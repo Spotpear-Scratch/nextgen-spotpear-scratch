@@ -1,0 +1,51 @@
+--- a/src/codal_port/mpconfigport.h
++++ b/src/codal_port/mpconfigport.h
+@@ -37,6 +37,9 @@
+ // MicroPython emitters
+ #define MICROPY_EMIT_INLINE_THUMB               (1)
+ #define MICROPY_EMIT_THUMB                      (1)
++// SpotPear: the native runtime only, to run native modules; the compiler's native emitter
++// (@micropython.native, @micropython.viper; 11 KB) is left out, as in the official firmware.
++#define MICROPY_EMIT_NATIVE_COMPILE             (0)
+ 
+ // SpotPear: load .mpy files (bytecode and native code) from the filesystem.
+ #define MICROPY_PERSISTENT_CODE_LOAD            (1)
+@@ -126,11 +129,18 @@
+ #define MICROBIT_RELEASE "2.1.2"
+ #define MICROBIT_BOARD_NAME "micro:bit"
+ #define MICROPY_HW_BOARD_NAME MICROBIT_BOARD_NAME " v" MICROBIT_RELEASE
+-#define MICROPY_HW_MCU_NAME "nRF52833"
++// SpotPear: the ABI of the firmware's function table for native modules (spotpear_abi.h). It ends
++// os.uname().machine and the REPL banner, as "nRF52833 (SpotPear ABI 1)", so tools can tell this
++// firmware from the official one.
++#include "spotpear_table.h"
++#define MICROPY_HW_MCU_NAME "nRF52833 (SpotPear ABI " SPOTPEAR_ABI_STR ")"
++#define MICROPY_PORT_NATIVE_RELOC_FIRST_OP (125)
++#define MICROPY_PORT_NATIVE_RELOC spotpear_native_reloc
+ 
+ #define MP_STATE_PORT MP_STATE_VM
+ 
+ extern const struct _mp_obj_module_t antigravity_module;
++extern const struct _mp_obj_module_t spotpear_abi_module;
+ extern const struct _mp_obj_module_t audio_module;
+ extern const struct _mp_obj_module_t log_module;
+ extern const struct _mp_obj_module_t love_module;
+@@ -156,6 +166,7 @@
+     { MP_ROM_QSTR(MP_QSTR_power), MP_ROM_PTR(&power_module) }, \
+     { MP_ROM_QSTR(MP_QSTR_radio), MP_ROM_PTR(&radio_module) }, \
+     { MP_ROM_QSTR(MP_QSTR_speech), MP_ROM_PTR(&speech_module) }, \
++    { MP_ROM_QSTR(MP_QSTR_spotpear_abi), MP_ROM_PTR(&spotpear_abi_module) }, \
+     { MP_ROM_QSTR(MP_QSTR_this), MP_ROM_PTR(&this_module) }, \
+     { MP_ROM_QSTR(MP_QSTR_utime), MP_ROM_PTR(&utime_module) }, \
+ 
+--- a/src/codal_port/Makefile
++++ b/src/codal_port/Makefile
+@@ -93,6 +93,8 @@
+ 	modthis.c \
+ 	modutime.c \
+ 	mphalport.c \
++	spotpear_abi.c \
++	spotpear_table.c \
+ 
+ SRC_C += \
+ 	shared/readline/readline.c \

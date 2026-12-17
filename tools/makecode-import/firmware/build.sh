@@ -1,10 +1,14 @@
 #!/bin/bash
-# Build the proof-of-concept micro:bit V2 firmware: MicroPython for micro:bit v2.1.2 that can
-# load .mpy files (bytecode, viper and native modules) from its filesystem.
+# Build MicroPython for the micro:bit V2 (v2.1.2) in one of three forms:
 #
-# Usage: tools/makecode-import/firmware/build.sh <work dir> [official|mpyload]
+# Usage: tools/makecode-import/firmware/build.sh <work dir> [official|mpyload|spotpear]
 #   official  the unchanged v2.1.2 firmware, to check the toolchain
-#   mpyload   v2.1.2 + microbit-v2.1.2-mpy-load.patch (the default)
+#   mpyload   v2.1.2 + microbit-v2.1.2-mpy-load.patch: loads .mpy files (bytecode, viper and
+#             native modules) from its filesystem; the proof of concept (the default)
+#   spotpear  the SpotPear micro:bit firmware: mpyload + the function table of
+#             function-table.txt, the relocation ops that use it (spotpear/spotpear_abi.h,
+#             micropython-1.18-spotpear.patch, microbit-v2.1.2-spotpear.patch) and the
+#             MakeCode helpers of spotpear/spotpear_pxt.cpp
 #
 # It needs git, curl, python3 and make. ARM GCC 10.3-2021.10
 # goes to ~/.local/arm-gnu, CMake 3.28.3 and pyelftools to a venv in the work dir (the versions
@@ -50,9 +54,21 @@ fi
 
 cd mpmb
 git checkout -q -- src
-if [ "$LABEL" = mpyload ]; then
-  git apply "$HERE/microbit-v2.1.2-mpy-load.patch"
-fi
+git -C lib/micropython checkout -q -- py
+rm -f src/codal_port/spotpear_abi.[ch] src/codal_port/spotpear_table.[ch] src/codal_app/spotpear_pxt.cpp
+case "$LABEL" in
+  official) ;;
+  mpyload) git apply "$HERE/microbit-v2.1.2-mpy-load.patch" ;;
+  spotpear)
+    git apply "$HERE/microbit-v2.1.2-mpy-load.patch"
+    git apply "$HERE/microbit-v2.1.2-spotpear.patch"
+    git -C lib/micropython apply "$HERE/micropython-1.18-spotpear.patch"
+    cp "$HERE/spotpear/spotpear_abi.h" "$HERE/spotpear/spotpear_abi.c" src/codal_port/
+    cp "$HERE/spotpear/spotpear_pxt.cpp" src/codal_app/
+    python3 -I "$HERE/function-table.py" gen "$HERE/function-table.txt" src/codal_port
+    ;;
+  *) echo "unknown firmware: $LABEL" >&2; exit 2 ;;
+esac
 
 # The linker for native modules, with firmware externs.
 if [ ! -f lib/micropython/tools/mpy_ld_externs.py ]; then
@@ -70,4 +86,17 @@ cp src/MICROBIT.hex "$WORK/MICROBIT-$LABEL.hex"
 cp lib/codal/build/MICROBIT "$WORK/MICROBIT-$LABEL.elf"
 cp lib/codal/build/MICROBIT.map "$WORK/MICROBIT-$LABEL.map"
 arm-none-eabi-size "$WORK/MICROBIT-$LABEL.elf"
+# The code must end before the filesystem (src/codal_port/filesystem.ld): the linker does not
+# check it, and a firmware that runs into it is overwritten by the first file saved.
+python3 -I - "$WORK/MICROBIT-$LABEL.elf" src/codal_port/filesystem.ld <<'PY'
+import re, subprocess, sys
+fs = int(re.search(r"_fs_start\s*=\s*(0x[0-9a-fA-F]+)", open(sys.argv[2]).read()).group(1), 16)
+end = 0
+for line in subprocess.run(["arm-none-eabi-readelf", "-lW", sys.argv[1]], capture_output=True, text=True).stdout.splitlines():
+    f = line.split()
+    if f and f[0] == "LOAD" and int(f[3], 16) < fs and int(f[4], 16) > 0:
+        end = max(end, int(f[3], 16) + int(f[4], 16))
+print(f"flash used up to 0x{end:x}; filesystem at 0x{fs:x}; {fs - end} bytes free")
+sys.exit(1 if end > fs else 0)
+PY
 echo "built $WORK/MICROBIT-$LABEL.hex"
