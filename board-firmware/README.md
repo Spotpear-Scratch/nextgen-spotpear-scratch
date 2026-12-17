@@ -218,6 +218,12 @@ Each `build-<BOARD>` first writes `boards/<BOARD>/spotpear_version.h` with
 `mpconfigboard.h` folds into `MICROPY_HW_BOARD_NAME` as `"... (version <sha>)"`. The editor compares
 that part of the banner (`os.uname().machine`) with `firmware.json`.
 
+The images carry no build time: each board's sdkconfig fragment sets `CONFIG_APP_COMPILE_TIME_DATE=n` and
+`CONFIG_BOOTLOADER_COMPILE_TIME_DATE=n`, so the app's and the bootloader's description structures have empty time
+and date fields. What is left is MicroPython's build date in the banner (`MICROPY_BUILD_DATE`, a date only) and
+the version strings Espressif's prebuilt libraries carry with their own build times (`libphy.a` and `libbtbb.a` of
+`components/esp_phy/lib/<chip>`, e.g. `15:36:21 Mar  3 2025`), which are not ours to change.
+
 `stage-<BOARD>` copies `bootloader.bin`, `partition-table.bin`, `micropython.bin` (plus any other
 image in the build's `flasher_args.json`, e.g. `ota_data_initial.bin`) into a folder per version in
 `@spotpear/boards` (`../openblocks/packages/spotpear-boards/boards/<board-id>/firmware/<version>/`, under the

@@ -13,3 +13,8 @@ CONFIG_ESPTOOLPY_FLASHFREQ_80M=y
 # Explicit partition table (same layout as the shipped image, see partitions.csv)
 CONFIG_PARTITION_TABLE_CUSTOM=y
 CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="boards/SPOTPEARC3/partitions.csv"
+
+# No build time in the images (the app's and the bootloader's description structures): a published image must not
+# carry the clock time it was built at. MicroPython's banner keeps its build date (MICROPY_BUILD_DATE, a date only).
+CONFIG_APP_COMPILE_TIME_DATE=n
+CONFIG_BOOTLOADER_COMPILE_TIME_DATE=n
