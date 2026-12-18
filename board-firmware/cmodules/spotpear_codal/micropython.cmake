@@ -36,6 +36,8 @@ add_library(usermod_spotpear_codal INTERFACE)
 target_sources(usermod_spotpear_codal INTERFACE
     ${SPOTPEAR_CODAL_DIR}/spotpear_abi.c
     ${SPOTPEAR_CODAL_DIR}/spotpear_codal.c
+    ${SPOTPEAR_CODAL_DIR}/spotpear_display.cpp
+    ${SPOTPEAR_CODAL_DIR}/spotpear_buttons.c
     ${SPOTPEAR_CODAL_DIR}/spotpear_pxtmp.c
     ${SPOTPEAR_CODAL_DIR}/pxt_esp.cpp
     ${SPOTPEAR_TABLE_DIR}/spotpear_table.c

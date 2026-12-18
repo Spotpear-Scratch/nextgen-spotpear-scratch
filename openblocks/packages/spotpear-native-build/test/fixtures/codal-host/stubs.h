@@ -130,6 +130,19 @@ int spcodal_file_remove(const char *path) {
     f->used = false;
     return 0;
 }
+// The display's, for programs that make a uBit without the firmware's display (spotpear_display.cpp replaces them).
+__attribute__((weak)) void *spcodal_display_data(void) {
+    static uint16_t frame[3 + 13] = {0xffff, 5, 5};
+    return frame;
+}
+__attribute__((weak)) void spcodal_display_changed(void *data) { (void)data; }
+__attribute__((weak)) int spcodal_display_set(int what, int value) {
+    static int kept[5];
+    if (value >= 0)
+        kept[what] = value;
+    return kept[what];
+}
+__attribute__((weak)) int spcodal_button_remove(int id) { (void)id; return 0; }
 void spcodal_irq_off(void) { printf("irq_off\n"); }
 void spcodal_irq_on(void) { printf("irq_on\n"); }
 int spcodal_irq_is_off(void) { return 0; }

@@ -1,0 +1,27 @@
+geometry full (7, 7, 113, 19, 3)
+geometry corner (75, 2, 51, 9, 1)
+full square cells True on the screen True
+corner square cells True on the screen True
+nothing stored None full
+stored corner {'matrix-size': b'corner'}
+reset full commits 2
+top layer before 0 timers 0
+panel on the top layer True pos 7 7 size 113 113
+panel flags [('remove_flag', 16), ('remove_flag', 2), ('remove_flag', 1)]
+panel grid colour (('color', 2105376), 0)
+cells 25 first 3 3 19 last 91 91
+unlit {(('color', 0), 0)}
+touches pass through True
+timer 40
+tick called 2
+lit [(0, [('set_style_bg_color', ('color', 16711680), 0)]), (6, [('set_style_bg_color', ('color', 9371648), 0)]), (24, [('set_style_bg_color', ('color', 2097152), 0)])]
+same levels restyle nothing 0
+off again [('set_style_bg_color', ('color', 0), 0)]
+disable/enable [('add_flag', 1), ('remove_flag', 1)]
+canvas bytes untouched True canvas calls True
+screen children untouched True matrix objects on the screen False
+corner panel 75 2 51 hidden from the start True
+white ('set_style_bg_color', ('color', 16777215), 0) ('set_style_bg_color', ('color', 5723991), 0)
+unknown colour is red ('set_style_bg_color', ('color', 16711680), 0)
+buttons (8, 10, -1) timers 0
+button-b has no effect with two buttons (8, 10, -1)

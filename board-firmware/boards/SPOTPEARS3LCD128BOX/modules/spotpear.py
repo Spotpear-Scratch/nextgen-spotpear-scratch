@@ -37,6 +37,10 @@ import spotpear_sound
 BOARD = "spotpear-s3-lcd-128-box"
 SCREEN_WIDTH = 240
 SCREEN_HEIGHT = 240
+# MakeCode extensions (spotpear_microbit.py): the micro:bit's button A on this GPIO (active low), the BOOT button;
+# B and the logo are the touch screen. The screen is round: the LED grid stays inside the circle.
+_CODAL_BUTTONS = (0,)
+_SCREEN_ROUND = True
 
 # The legacy generator always passes 128x128 to draw_grid (the C3 panel size). When True, a grid
 # requested at exactly that size is scaled to the whole 240x240 canvas instead of a small corner.

@@ -252,7 +252,7 @@ class Pin {
     int isAnalog() { return 0; }
     int isInput() { return 1; }
     int isOutput() { return 0; }
-    int isTouched() { spcodal_unsupported("touch pins"); return 0; }
+    int isTouched() { return spcodal_pin_touched(number()); }
     int setHighDrive(bool value) { (void)value; return DEVICE_OK; }
     int getPulseUs(int timeout) {
         int start = getDigitalValue();
@@ -438,82 +438,142 @@ enum DisplayRotation {
     MATRIX_DISPLAY_ROTATION_270
 };
 
-struct ImageData {
-    uint16_t ptr;
-    uint8_t width;
-    uint8_t height;
-    uint8_t data[0];
-};
+// CODAL's Image (codal-core), reference-counted, with CODAL's ImageData.
+#include "spotpear_image.h"
 
-class Image {
-  public:
-    Image() {}
-    Image(const int16_t x, const int16_t y) { (void)x; (void)y; }
-    Image(const char *s) { (void)s; }
-    Image(const int16_t x, const int16_t y, const uint8_t *bitmap) { (void)x; (void)y; (void)bitmap; }
-    Image(ImageData *p) { (void)p; }
-    int setPixelValue(int16_t x, int16_t y, uint8_t value) { (void)x; (void)y; (void)value; return Missing{"the LED matrix"}.fail(); }
-    int getPixelValue(int16_t x, int16_t y) { (void)x; (void)y; return Missing{"the LED matrix"}.fail(); }
-    void clear() { Missing{"the LED matrix"}.fail(); }
-    int getWidth() const { return 5; }
-    int getHeight() const { return 5; }
-    uint8_t *getBitmap() { Missing{"the LED matrix"}.fail(); return NULL; }
-    ImageData *leakData() { Missing{"the LED matrix"}.fail(); return NULL; }
+enum DisplayMode {
+    DISPLAY_MODE_BLACK_AND_WHITE,
+    DISPLAY_MODE_GREYSCALE,
+    DISPLAY_MODE_BLACK_AND_WHITE_LIGHT_SENSE,
+    DISPLAY_MODE_GREYSCALE_LIGHT_SENSE
 };
-typedef Image MicroBitImage;
+enum AnimationMode {
+    ANIMATION_MODE_NONE,
+    ANIMATION_MODE_STOPPED,
+    ANIMATION_MODE_SCROLL_TEXT,
+    ANIMATION_MODE_PRINT_TEXT,
+    ANIMATION_MODE_SCROLL_IMAGE,
+    ANIMATION_MODE_ANIMATE_IMAGE,
+    ANIMATION_MODE_ANIMATE_IMAGE_WITH_CLEAR,
+    ANIMATION_MODE_PRINT_CHARACTER
+};
+#define DISPLAY_DEFAULT_AUTOCLEAR 1
+#define DISPLAY_SPACING 1
+#define DISPLAY_ANIMATE_DEFAULT_POS -255
+#define DISPLAY_DEFAULT_SCROLL_SPEED 120
+#define DISPLAY_DEFAULT_SCROLL_STRIDE -1
+#define DISPLAY_DEFAULT_PRINT_SPEED 400
 
+// The micro:bit's display (codal-microbit-v2's MicroBitDisplay: codal-nrf52's NRF52LEDMatrix and codal-core's
+// AnimatedDisplay) on the LED matrix the firmware draws on the screen (spotpear_codal.h, spcodal_display_*).
 class MicroBitDisplay {
+    // What modules built before the LED matrix raise from uBit.display ("the LED matrix: not on this board"): the
+    // object's first word stays this C string (ABI 1).
     Missing missing{"the LED matrix"};
 
   public:
+    // The display's pixels (5x5, 0..255): the firmware's, drawn whenever they change.
     Image image;
-    int scroll(ManagedString s, int delay = 120);
-    int scroll(int n, int delay = 120) { (void)n; (void)delay; return missing.fail(); }
-    int scrollAsync(ManagedString s, int delay = 120);
-    int print(ManagedString s, int delay = 400);
-    int print(char c, int delay = 0) { (void)c; (void)delay; return missing.fail(); }
-    int print(Image i, int x = 0, int y = 0, int alpha = 0, int delay = 0) { (void)i; (void)x; (void)y; (void)alpha; (void)delay; return missing.fail(); }
-    int printAsync(ManagedString s, int delay = 400);
-    void clear() { missing.fail(); }
-    int setBrightness(int b) { (void)b; return missing.fail(); }
-    int getBrightness() { return missing.fail(); }
-    void enable() { missing.fail(); }
-    void disable() { missing.fail(); }
-    int readLightLevel() { return missing.fail(); }
-    void stopAnimation() { missing.fail(); }
-    // Kept for getRotation(); nothing is drawn.
-    void rotateTo(DisplayRotation position) { KeptSetting<0, MATRIX_DISPLAY_ROTATION_0>::value() = position; }
-    DisplayRotation getRotation() { return (DisplayRotation)KeptSetting<0, MATRIX_DISPLAY_ROTATION_0>::value(); }
-    int animate(Image image, int delay, int stride, int startingPosition = 0, int autoClear = 0) {
-        (void)image; (void)delay; (void)stride; (void)startingPosition; (void)autoClear;
-        return missing.fail();
+
+    MicroBitDisplay() : image((ImageData *)spcodal_display_data()) {}
+    int getWidth() { return 5; }
+    int getHeight() { return 5; }
+    inline int scroll(ManagedString s, int delay = DISPLAY_DEFAULT_SCROLL_SPEED);
+    inline int scroll(int n, int delay = DISPLAY_DEFAULT_SCROLL_SPEED);
+    inline int scrollAsync(ManagedString s, int delay = DISPLAY_DEFAULT_SCROLL_SPEED);
+    inline int scrollAsync(int n, int delay = DISPLAY_DEFAULT_SCROLL_SPEED);
+    int scroll(Image image, int delay = DISPLAY_DEFAULT_SCROLL_SPEED, int stride = DISPLAY_DEFAULT_SCROLL_STRIDE) {
+        return spcodal_display_image(SPCODAL_DISPLAY_SCROLL, image.ptr, stride, 0, 0, delay, 0);
     }
+    int scrollAsync(Image image, int delay = DISPLAY_DEFAULT_SCROLL_SPEED, int stride = DISPLAY_DEFAULT_SCROLL_STRIDE) {
+        return spcodal_display_image(SPCODAL_DISPLAY_SCROLL, image.ptr, stride, 0, 0, delay, 1);
+    }
+    inline int print(ManagedString s, int delay = DISPLAY_DEFAULT_PRINT_SPEED);
+    inline int printAsync(ManagedString s, int delay = DISPLAY_DEFAULT_PRINT_SPEED);
+    // The DAL's print(char) and print(int) beside CODAL's printChar.
+    int print(char c, int delay = 0) { return printChar(c, delay); }
+    int printChar(char c, int delay = 0) { return spcodal_display_char((unsigned char)c, delay, 0); }
+    int printCharAsync(char c, int delay = 0) { return spcodal_display_char((unsigned char)c, delay, 1); }
+    int print(Image i, int x = 0, int y = 0, int alpha = 0, int delay = 0) {
+        return spcodal_display_image(SPCODAL_DISPLAY_PRINT, i.ptr, x, y, alpha, delay, 0);
+    }
+    int printAsync(Image i, int x = 0, int y = 0, int alpha = 0, int delay = 0) {
+        return spcodal_display_image(SPCODAL_DISPLAY_PRINT, i.ptr, x, y, alpha, delay, 1);
+    }
+    int animate(Image image, int delay, int stride, int startingPosition = DISPLAY_ANIMATE_DEFAULT_POS,
+                int autoClear = DISPLAY_DEFAULT_AUTOCLEAR) {
+        return spcodal_display_image(SPCODAL_DISPLAY_ANIMATE, image.ptr, stride, startingPosition, autoClear, delay, 0);
+    }
+    int animateAsync(Image image, int delay, int stride, int startingPosition = DISPLAY_ANIMATE_DEFAULT_POS,
+                     int autoClear = DISPLAY_DEFAULT_AUTOCLEAR) {
+        return spcodal_display_image(SPCODAL_DISPLAY_ANIMATE, image.ptr, stride, startingPosition, autoClear, delay, 1);
+    }
+    void stopAnimation() { spcodal_display_stop(); }
+    void clear() { spcodal_display_set(SPCODAL_DISPLAY_CLEAR, 0); }
+    int setBrightness(int b) {
+        return b < 0 || b > 255 ? DEVICE_INVALID_PARAMETER : spcodal_display_set(SPCODAL_DISPLAY_BRIGHTNESS, b);
+    }
+    int getBrightness() { return spcodal_display_set(SPCODAL_DISPLAY_BRIGHTNESS, -1); }
+    void setDisplayMode(DisplayMode mode) { spcodal_display_set(SPCODAL_DISPLAY_MODE, mode); }
+    DisplayMode getDisplayMode() { return (DisplayMode)spcodal_display_set(SPCODAL_DISPLAY_MODE, -1); }
+    void rotateTo(DisplayRotation position) { spcodal_display_set(SPCODAL_DISPLAY_ROTATION, position); }
+    DisplayRotation getRotation() { return (DisplayRotation)spcodal_display_set(SPCODAL_DISPLAY_ROTATION, -1); }
+    void enable() { spcodal_display_set(SPCODAL_DISPLAY_ENABLED, 1); }
+    void disable() { spcodal_display_set(SPCODAL_DISPLAY_ENABLED, 0); }
+    int isEnabled() { return spcodal_display_set(SPCODAL_DISPLAY_ENABLED, -1); }
+    // The LEDs as a light sensor: not on a screen.
+    int readLightLevel() { return missing.fail(); }
+    Image screenShot() { return image.crop(0, 0, 5, 5); }
 };
 
 enum ButtonEventConfiguration { DEVICE_BUTTON_SIMPLE_EVENTS, DEVICE_BUTTON_ALL_EVENTS };
 enum ButtonPolarity { ACTIVE_LOW = 0, ACTIVE_HIGH = 1 };
 
+// CODAL's Button and MultiButton (codal-core): uBit.buttonA, buttonB, buttonAB and uBit.logo are the board's
+// (spotpear_codal.h, spcodal_button), a MicroBitButton(pin, id, ...) is CODAL's button on a pin, active low by
+// default, with CODAL's debounce and events from its id.
 class MicroBitButton {
-    Missing missing{"the micro:bit's buttons"};
+    // uBit's buttons: a C string, what modules built before the buttons raise ("...: not on this board") and how
+    // the firmware knows the button (ABI 1). A button on a pin: its id.
+    uintptr_t key;
 
   public:
-    MicroBitButton() {}
-    // A button on a pin: not in this runtime yet (raises when made).
+    MicroBitButton() : key((uintptr_t)"the micro:bit's buttons") {}
+    explicit MicroBitButton(const char *what) : key((uintptr_t)what) {}
     MicroBitButton(int pin, uint16_t id, ButtonEventConfiguration config = DEVICE_BUTTON_ALL_EVENTS,
-                   PullMode mode = PullMode::Down) {
-        (void)pin; (void)id; (void)config; (void)mode;
-        Missing{"buttons on pins (MicroBitButton)"}.fail();
+                   PullMode mode = PullMode::Down) : key(id) {
+        spcodal_button_add(id, pin, config, mode == PullMode::Up ? 2 : mode == PullMode::Down ? 1 : 0, 0);
     }
-    MicroBitButton(int pin, uint16_t id, ButtonEventConfiguration config, PinMode mode) {
-        (void)pin; (void)id; (void)config; (void)mode;
-        Missing{"buttons on pins (MicroBitButton)"}.fail();
+    MicroBitButton(int pin, uint16_t id, ButtonEventConfiguration config, PinMode mode) : key(id) {
+        spcodal_button_add(id, pin, config, mode == PullUp ? 2 : mode == PullDown ? 1 : 0, 0);
     }
-    int isPressed() { return missing.fail(); }
-    int wasPressed() { return missing.fail(); }
-    void enable() { missing.fail(); }
-    void disable() { missing.fail(); }
-    int setEventConfiguration(int config) { (void)config; return missing.fail(); }
+    MicroBitButton(int pin, uint16_t id, ButtonEventConfiguration config, ButtonPolarity polarity,
+                   PullMode mode = PullMode::None) : key(id) {
+        spcodal_button_add(id, pin, config, mode == PullMode::Up ? 2 : mode == PullMode::Down ? 1 : 0, polarity);
+    }
+    MicroBitButton(Pin &pin, uint16_t id, ButtonEventConfiguration config = DEVICE_BUTTON_ALL_EVENTS,
+                   ButtonPolarity polarity = ACTIVE_LOW, PullMode mode = PullMode::None) : key(id) {
+        spcodal_button_add(id, pin.number(), config, mode == PullMode::Up ? 2 : mode == PullMode::Down ? 1 : 0,
+                           polarity);
+    }
+    ~MicroBitButton() {
+        if (key < 0x10000)
+            spcodal_button_remove((int)key);
+    }
+    // key: an id, or one of uBit's buttons (the firmware tells them by their text).
+    int isPressed() { return spcodal_button((intptr_t)key, SPCODAL_BUTTON_PRESSED, 0); }
+    int wasPressed() { return spcodal_button((intptr_t)key, SPCODAL_BUTTON_WAS_PRESSED, 0); }
+    void enable() { spcodal_button((intptr_t)key, SPCODAL_BUTTON_ENABLE, 1); }
+    void disable() { spcodal_button((intptr_t)key, SPCODAL_BUTTON_ENABLE, 0); }
+    void setEventConfiguration(ButtonEventConfiguration config) {
+        spcodal_button((intptr_t)key, SPCODAL_BUTTON_EVENTS, config);
+    }
+    int setSleep(bool doSleep) { (void)doSleep; return DEVICE_OK; }
 };
+typedef MicroBitButton Button;
+typedef MicroBitButton MultiButton;
+typedef MicroBitButton TouchButton;
+typedef MicroBitButton MicroBitMultiButton;
 
 class MicroBitAccelerometer {
     Missing missing{"the motion sensor"};
@@ -548,9 +608,22 @@ class MicroBitCompass {
     int getPeriod() { return KeptSetting<2, 20>::value(); }
 };
 
+// The chip's temperature sensor, as the micro:bit's thermometer is its nRF52's (codal-microbit-v2
+// MicroBitThermometer): degrees Celsius, with CODAL's calibration offset.
 class MicroBitThermometer {
   public:
-    int getTemperature() { return Missing{"the thermometer"}.fail(); }
+    int getTemperature() { return spcodal_temperature() - KeptSetting<3, 0>::value(); }
+    int setCalibration(int calibrationTemp) {
+        KeptSetting<3, 0>::value() = spcodal_temperature() - calibrationTemp;
+        return DEVICE_OK;
+    }
+    int setOffset(int offset) {
+        KeptSetting<3, 0>::value() = offset;
+        return DEVICE_OK;
+    }
+    int getOffset() { return KeptSetting<3, 0>::value(); }
+    int setPeriod(int period) { KeptSetting<4, 1000>::value() = period; return DEVICE_OK; }
+    int getPeriod() { return KeptSetting<4, 1000>::value(); }
 };
 
 // CODAL's data logger (codal-microbit-v2 MicroBitLog), on two files of the board's filesystem: MicroBitLog.h.
@@ -733,9 +806,9 @@ class MicroBit {
     MicroBitI2C i2c;
     MicroBitSerial serial;
     MicroBitDisplay display;
-    MicroBitButton buttonA;
-    MicroBitButton buttonB;
-    MicroBitButton buttonAB;
+    MicroBitButton buttonA{"the micro:bit's button A"};
+    MicroBitButton buttonB{"the micro:bit's button B"};
+    MicroBitButton buttonAB{"the micro:bit's buttons A and B"};
     MicroBitAccelerometer accelerometer;
     MicroBitCompass compass;
     MicroBitThermometer thermometer;
@@ -745,6 +818,8 @@ class MicroBit {
     MicroBitStorage storage;
     MicroBitBLEManager bleManager;
     SpcompatBLEDevicePointer ble;
+    // The touch logo: the touch screen of the boards that have one.
+    MicroBitButton logo{"the touch logo"};
 
     void sleep(uint32_t milliseconds) { spcodal_sleep_ms(milliseconds); }
     CODAL_TIMESTAMP systemTime() { return system_timer_current_time(); }
@@ -837,10 +912,34 @@ inline int Serial::eventOn(ManagedString delimeters, SerialMode mode) {
     spcodal_unsupported("serial events");
     return DEVICE_NOT_SUPPORTED;
 }
-inline int MicroBitDisplay::scroll(ManagedString s, int delay) { (void)s; (void)delay; return missing.fail(); }
-inline int MicroBitDisplay::scrollAsync(ManagedString s, int delay) { (void)s; (void)delay; return missing.fail(); }
-inline int MicroBitDisplay::print(ManagedString s, int delay) { (void)s; (void)delay; return missing.fail(); }
-inline int MicroBitDisplay::printAsync(ManagedString s, int delay) { (void)s; (void)delay; return missing.fail(); }
+inline int MicroBitDisplay::scroll(ManagedString s, int delay) {
+    return spcodal_display_text(1, s.toCharArray(), s.length(), delay, 0);
+}
+inline int MicroBitDisplay::scroll(int n, int delay) { return scroll(ManagedString(n), delay); }
+inline int MicroBitDisplay::scrollAsync(ManagedString s, int delay) {
+    return spcodal_display_text(1, s.toCharArray(), s.length(), delay, 1);
+}
+inline int MicroBitDisplay::scrollAsync(int n, int delay) { return scrollAsync(ManagedString(n), delay); }
+inline int MicroBitDisplay::print(ManagedString s, int delay) {
+    return spcodal_display_text(0, s.toCharArray(), s.length(), delay, 0);
+}
+inline int MicroBitDisplay::printAsync(ManagedString s, int delay) {
+    return spcodal_display_text(0, s.toCharArray(), s.length(), delay, 1);
+}
+inline ManagedString Image::toString() {
+    int n = getSize() * 2;
+    char *text = (char *)malloc(n + 1);
+    if (text == NULL)
+        return ManagedString();
+    for (int i = 0; i < getSize(); i++) {
+        text[2 * i] = getBitmap()[i] ? '1' : '0';
+        text[2 * i + 1] = i % getWidth() == getWidth() - 1 ? '\n' : ',';
+    }
+    text[n] = 0;
+    ManagedString s(text);
+    free(text);
+    return s;
+}
 
 } // namespace codal
 
