@@ -6,8 +6,8 @@
  *   findings   the sentences of the wiring checker under the bundled rules
  *   sentences  sentences with values that the VM and the pin plan make (`english.json`)
  *   texts      texts said as they are: the words of the bundled boards' and packs' blocks, their categories and
- *              menus, the packs' names and descriptions, the boards' descriptions, versions and pin notes (what a
- *              board uses a pin for included), and the single words of `english.json`
+ *              menus, the packs' names and descriptions, the boards' descriptions, versions, pin notes (what a
+ *              board uses a pin for included) and settings, and the single words of `english.json`
  * Run `npm run spotpear:l10n` after adding or changing a text; a unit test fails while the file is out of date
  * or a language lacks one of its texts. To start a new language, copy `en.json`, translate the values and add
  * the file to `src/lib/spotpear-l10n/index.js`.
@@ -75,6 +75,7 @@ const bundledTexts = () => {
     const composed = new Set();
     for (const board of all) {
         add(board.manifest.description);
+        boards.settingTexts(board.manifest).forEach(add); // the Board settings dialog
         // A board with versions (the micro:bit V1 and V2) is read once per version: what a pin is used for
         // differs. A pin menu says it with the sentence "{pin} ({function})" of english.json, so the pack has
         // the function alone.

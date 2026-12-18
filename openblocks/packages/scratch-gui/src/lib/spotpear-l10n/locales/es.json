@@ -542,7 +542,26 @@
         "gui.packLibrary.makecode.native.partialEsp": "Compilado en parte para esta placa ({chip}, SpotPear ESP ABI {abi}): {failed, plural, one {# módulo no se pudo} other {# módulos no se pudieron}} compilar. Los bloques que los necesitan siguen en el paquete, marcados como no disponibles en esta placa; los demás funcionan.",
         "gui.packLibrary.makecode.native.espRuntime": "No compilado: en esta placa, el C++ de las extensiones funciona con un firmware SpotPear que tiene el entorno ESP32 para C++ de MakeCode (SpotPear ESP ABI), y tu placa tiene un firmware más antiguo. Actualízalo y vuelve a importar la extensión. Los bloques siguen en el paquete, marcados como no disponibles en esta placa.",
         "gui.packLibrary.makecode.native.espUnknown": "No compilado: esta placa aún no se ha conectado, así que no se sabe si su firmware tiene el entorno ESP32 para C++ de MakeCode. Conéctala y vuelve a importar la extensión. Los bloques siguen en el paquete, marcados como no disponibles en esta placa.",
-        "gui.packLibrary.nativeBuiltEspTooltip": "Su C++ se compiló en tu navegador para una placa ESP32 cuyo firmware SpotPear tiene el entorno ESP32 para C++ de MakeCode (SpotPear ESP ABI {abi}). Los bloques que lo ejecutan funcionan en esa placa."
+        "gui.packLibrary.nativeBuiltEspTooltip": "Su C++ se compiló en tu navegador para una placa ESP32 cuyo firmware SpotPear tiene el entorno ESP32 para C++ de MakeCode (SpotPear ESP ABI {abi}). Los bloques que lo ejecutan funcionan en esa placa.",
+        "gui.boardSettings.advanced": "Avanzado: mostrar los nombres y valores detrás de cada opción",
+        "gui.boardSettings.appliedConnected": "Se guarda en la {board} en la próxima subida.",
+        "gui.boardSettings.appliedOffline": "Se guarda con el proyecto y se graba en la {board} cada vez que subes.",
+        "gui.boardSettings.conflict": "Las extensiones {names} piden opciones distintas: se usa {option}, la más estricta.",
+        "gui.boardSettings.defaultMark": "(predeterminado)",
+        "gui.boardSettings.done": "Listo",
+        "gui.boardSettings.intro": "Ajustes de la {board} para este proyecto.",
+        "gui.boardSettings.menuItem": "Ajustes de la placa…",
+        "gui.boardSettings.needsFirmware": "La {board} conectada aún no puede usar este ajuste: necesita un firmware de {board} más reciente. Los programas se suben igualmente; el ajuste se guardará cuando el firmware lo admita.",
+        "gui.boardSettings.overridden": "La extensión {names} pide {option}; se usa tu elección en su lugar.",
+        "gui.boardSettings.rawName": "Nombre",
+        "gui.boardSettings.rawSystem": "Sistema",
+        "gui.boardSettings.rawValue": "Valor",
+        "gui.boardSettings.reset": "Restablecer el valor predeterminado",
+        "gui.boardSettings.sourceDefault": "Predeterminado",
+        "gui.boardSettings.sourceExtension": "Fijado por la extensión {name}",
+        "gui.boardSettings.sourceUser": "Fijado por ti",
+        "gui.boardSettings.title": "Ajustes de la placa",
+        "gui.boardSettings.unknownValue": "El valor {value} no es una de las opciones de esta placa y se ignora."
     },
     "findings": {
         "{a} must stay unconnected. {a.note}": "{a} debe quedar sin conectar. {a.note}",
@@ -691,7 +710,10 @@
         "This board has no folders: {path}": "Esta placa no tiene carpetas: {path}",
         "Needs a SpotPear firmware with the ESP32 runtime for MakeCode C++ (SpotPear ESP ABI {abi}): this block runs the extension's C++.": "Necesita un firmware SpotPear con el entorno ESP32 para C++ de MakeCode (SpotPear ESP ABI {abi}): este bloque ejecuta C++ de la extensión.",
         "{names} needs a SpotPear firmware with the ESP32 runtime for MakeCode C++ (SpotPear ESP ABI {abi}), but this board says \"{machine}\". Update the board's firmware, or remove the blocks that use C++.": "{names} necesita un firmware SpotPear con el entorno ESP32 para C++ de MakeCode (SpotPear ESP ABI {abi}), pero esta placa dice \"{machine}\". Actualiza el firmware de la placa o quita los bloques que usan C++.",
-        "{names} need a SpotPear firmware with the ESP32 runtime for MakeCode C++ (SpotPear ESP ABI {abi}), but this board says \"{machine}\". Update the board's firmware, or remove the blocks that use C++.": "{names} necesitan un firmware SpotPear con el entorno ESP32 para C++ de MakeCode (SpotPear ESP ABI {abi}), pero esta placa dice \"{machine}\". Actualiza el firmware de la placa o quita los bloques que usan C++."
+        "{names} need a SpotPear firmware with the ESP32 runtime for MakeCode C++ (SpotPear ESP ABI {abi}), but this board says \"{machine}\". Update the board's firmware, or remove the blocks that use C++.": "{names} necesitan un firmware SpotPear con el entorno ESP32 para C++ de MakeCode (SpotPear ESP ABI {abi}), pero esta placa dice \"{machine}\". Actualiza el firmware de la placa o quita los bloques que usan C++.",
+        "{setting} was not set on the board: it needs a newer firmware, with the {module} module.": "{setting} no se ajustó en la placa: necesita un firmware más reciente, con el módulo {module}.",
+        "{setting} was not set on the board: {error}": "{setting} no se ajustó en la placa: {error}",
+        "{setting}: the firmware has no {module} module": "{setting}: el firmware no tiene el módulo {module}"
     },
     "texts": {
         "The pocket-sized computer with 25 LEDs, two buttons and a row of pins, in its V1 and V2 versions.": "El ordenador de bolsillo con 25 LED, dos botones y una fila de pines, en sus versiones V1 y V2.",
@@ -1116,6 +1138,14 @@
         "Upload aborted; the board has no program now.": "Carga cancelada; la placa no tiene programa ahora.",
         "Upload aborted; the board restarted with its previous program.": "Carga cancelada; la placa se reinició con su programa anterior.",
         "Sprite costumes and backdrops are up to date.": "Los disfraces y fondos están al día.",
-        "Sounds are up to date.": "Los sonidos están al día."
+        "Sounds are up to date.": "Los sonidos están al día.",
+        "Bluetooth security": "Seguridad Bluetooth",
+        "How phones and tablets may connect to the micro:bit over Bluetooth. The micro:bit keeps it from one upload to the next, and its pairing mode uses it too.": "Cómo pueden conectarse los teléfonos y tabletas a la micro:bit por Bluetooth. La micro:bit lo conserva de una subida a la siguiente, y su modo de emparejamiento también lo usa.",
+        "No pairing required": "Sin emparejamiento",
+        "Anyone nearby can connect without pairing. Nothing is encrypted.": "Cualquiera cerca puede conectarse sin emparejar. No se cifra nada.",
+        "Just Works pairing": "Emparejamiento Just Works",
+        "Pair once while the micro:bit is in pairing mode (hold A and B, then press and release reset). After that, only paired devices can connect.": "Empareja una vez mientras la micro:bit está en modo de emparejamiento (mantén A y B, y pulsa y suelta reset). Después, solo los dispositivos emparejados pueden conectarse.",
+        "Passkey pairing": "Emparejamiento con clave",
+        "Like Just Works, but the micro:bit shows a 6-digit key that you type on the phone or tablet to pair.": "Como Just Works, pero la micro:bit muestra una clave de 6 dígitos que escribes en el teléfono o la tableta para emparejar."
     }
 }

@@ -542,7 +542,26 @@
         "gui.packLibrary.makecode.native.partialEsp": "已为这块板（{chip}，SpotPear ESP ABI {abi}）构建了一部分：{failed, plural, other {# 个模块}}没有编译成功。需要它们的积木留在扩展包中，标为在这块板上不可用；其他积木可以使用。",
         "gui.packLibrary.makecode.native.espRuntime": "未构建：在这块板上，扩展的 C++ 需要带有 MakeCode C++ ESP32 运行时的 SpotPear 固件（SpotPear ESP ABI），而你的板上是较旧的固件。请更新固件，然后重新导入扩展。积木留在扩展包中，标为在这块板上不可用。",
         "gui.packLibrary.makecode.native.espUnknown": "未构建：这块板还没有连接过，所以不知道它的固件是否带有 MakeCode C++ 的 ESP32 运行时。请连接它，然后重新导入扩展。积木留在扩展包中，标为在这块板上不可用。",
-        "gui.packLibrary.nativeBuiltEspTooltip": "它的 C++ 已在浏览器中为一块 ESP32 板构建，该板的 SpotPear 固件带有 MakeCode C++ 的 ESP32 运行时（SpotPear ESP ABI {abi}）。运行它的积木可以在那块板上使用。"
+        "gui.packLibrary.nativeBuiltEspTooltip": "它的 C++ 已在浏览器中为一块 ESP32 板构建，该板的 SpotPear 固件带有 MakeCode C++ 的 ESP32 运行时（SpotPear ESP ABI {abi}）。运行它的积木可以在那块板上使用。",
+        "gui.boardSettings.advanced": "高级：显示每个选项背后的名称和值",
+        "gui.boardSettings.appliedConnected": "下次上传时保存到 {board}。",
+        "gui.boardSettings.appliedOffline": "随项目一起保存；每次上传时都会保存到 {board}。",
+        "gui.boardSettings.conflict": "扩展 {names} 要求不同的选项：使用最严格的 {option}。",
+        "gui.boardSettings.defaultMark": "（默认）",
+        "gui.boardSettings.done": "完成",
+        "gui.boardSettings.intro": "本项目的 {board} 设置。",
+        "gui.boardSettings.menuItem": "开发板设置…",
+        "gui.boardSettings.needsFirmware": "已连接的 {board} 还不能使用这个设置：需要更新的 {board} 固件。程序仍然可以上传；固件支持后就会保存该设置。",
+        "gui.boardSettings.overridden": "扩展 {names} 要求 {option}；改用你的选择。",
+        "gui.boardSettings.rawName": "名称",
+        "gui.boardSettings.rawSystem": "系统",
+        "gui.boardSettings.rawValue": "值",
+        "gui.boardSettings.reset": "恢复默认",
+        "gui.boardSettings.sourceDefault": "默认",
+        "gui.boardSettings.sourceExtension": "由扩展 {name} 设置",
+        "gui.boardSettings.sourceUser": "由你设置",
+        "gui.boardSettings.title": "开发板设置",
+        "gui.boardSettings.unknownValue": "值 {value} 不是这块开发板的选项，已忽略。"
     },
     "findings": {
         "{a} must stay unconnected. {a.note}": "{a} 必须空着，不能连接。{a.note}",
@@ -691,7 +710,10 @@
         "This board has no folders: {path}": "这块开发板没有文件夹：{path}",
         "Needs a SpotPear firmware with the ESP32 runtime for MakeCode C++ (SpotPear ESP ABI {abi}): this block runs the extension's C++.": "需要带有 MakeCode C++ ESP32 运行时的 SpotPear 固件（SpotPear ESP ABI {abi}）：这个积木运行扩展的 C++。",
         "{names} needs a SpotPear firmware with the ESP32 runtime for MakeCode C++ (SpotPear ESP ABI {abi}), but this board says \"{machine}\". Update the board's firmware, or remove the blocks that use C++.": "{names} 需要带有 MakeCode C++ ESP32 运行时的 SpotPear 固件（SpotPear ESP ABI {abi}），但这块板报告的是“{machine}”。请更新板上的固件，或删除使用 C++ 的积木。",
-        "{names} need a SpotPear firmware with the ESP32 runtime for MakeCode C++ (SpotPear ESP ABI {abi}), but this board says \"{machine}\". Update the board's firmware, or remove the blocks that use C++.": "{names} 需要带有 MakeCode C++ ESP32 运行时的 SpotPear 固件（SpotPear ESP ABI {abi}），但这块板报告的是“{machine}”。请更新板上的固件，或删除使用 C++ 的积木。"
+        "{names} need a SpotPear firmware with the ESP32 runtime for MakeCode C++ (SpotPear ESP ABI {abi}), but this board says \"{machine}\". Update the board's firmware, or remove the blocks that use C++.": "{names} 需要带有 MakeCode C++ ESP32 运行时的 SpotPear 固件（SpotPear ESP ABI {abi}），但这块板报告的是“{machine}”。请更新板上的固件，或删除使用 C++ 的积木。",
+        "{setting} was not set on the board: it needs a newer firmware, with the {module} module.": "{setting} 没有在开发板上设置：需要带有 {module} 模块的更新固件。",
+        "{setting} was not set on the board: {error}": "{setting} 没有在开发板上设置：{error}",
+        "{setting}: the firmware has no {module} module": "{setting}：固件中没有 {module} 模块"
     },
     "texts": {
         "The pocket-sized computer with 25 LEDs, two buttons and a row of pins, in its V1 and V2 versions.": "口袋大小的电脑，有 25 个 LED、两个按钮和一排引脚，分 V1 和 V2 两个版本。",
@@ -1116,6 +1138,14 @@
         "Upload aborted; the board has no program now.": "上传已中止；开发板现在没有程序。",
         "Upload aborted; the board restarted with its previous program.": "上传已中止；开发板已用之前的程序重启。",
         "Sprite costumes and backdrops are up to date.": "角色造型和背景已是最新。",
-        "Sounds are up to date.": "声音已是最新。"
+        "Sounds are up to date.": "声音已是最新。",
+        "Bluetooth security": "蓝牙安全",
+        "How phones and tablets may connect to the micro:bit over Bluetooth. The micro:bit keeps it from one upload to the next, and its pairing mode uses it too.": "手机和平板电脑如何通过蓝牙连接 micro:bit。micro:bit 在多次上传之间会保留这个设置，配对模式也会使用它。",
+        "No pairing required": "无需配对",
+        "Anyone nearby can connect without pairing. Nothing is encrypted.": "附近的任何人都可以不配对就连接。所有内容都不加密。",
+        "Just Works pairing": "Just Works 配对",
+        "Pair once while the micro:bit is in pairing mode (hold A and B, then press and release reset). After that, only paired devices can connect.": "在 micro:bit 处于配对模式时配对一次（按住 A 和 B，然后按下并松开复位键）。之后只有已配对的设备才能连接。",
+        "Passkey pairing": "通行密钥配对",
+        "Like Just Works, but the micro:bit shows a 6-digit key that you type on the phone or tablet to pair.": "和 Just Works 一样，但 micro:bit 会显示一个 6 位数的密钥，你在手机或平板电脑上输入它来配对。"
     }
 }
