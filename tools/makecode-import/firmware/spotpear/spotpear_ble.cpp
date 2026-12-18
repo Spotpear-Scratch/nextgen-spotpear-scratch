@@ -11,6 +11,9 @@
 #include "peer_manager.h"
 #include "spotpear_ble.h"
 
+// The security mode MicroBitBLEManager::init chose (codal-microbit-v2-0.2.43-ble-security.patch).
+extern int microbit_ble_security_mode;
+
 // CODAL's heap regions (CodalHeapAllocator.cpp).
 extern HeapDefinition heap[];
 extern uint8_t heap_count;
@@ -69,6 +72,51 @@ int spotpear_ble_uart_read(uint8_t *buf, size_t len) {
     }
     int n = uart->read(buf, (int)len, ASYNC);
     return n < 0 ? 0 : n;
+}
+
+int spotpear_ble_stored_security(void) {
+    KeyValuePair *pair = uBit.storage.get("BLESecurity");
+    int mode = pair ? pair->value[0] : 0;
+    delete pair;
+    return mode;
+}
+
+void spotpear_ble_store_security(int mode) {
+    if (mode == spotpear_ble_stored_security()) {
+        return;
+    }
+    if (mode == 0) {
+        uBit.storage.remove("BLESecurity");
+    } else {
+        uint8_t value = mode;
+        uBit.storage.put("BLESecurity", &value, sizeof(value));
+    }
+}
+
+int spotpear_ble_security(void) {
+    if (ble_running()) {
+        return microbit_ble_security_mode;
+    }
+    int mode = spotpear_ble_stored_security();
+    return mode ? mode : MICROBIT_BLE_SECURITY_MODE;
+}
+
+static char passkey[BLE_GAP_PASSKEY_LEN + 1];
+
+const char *spotpear_ble_passkey(void) {
+    return passkey;
+}
+
+// CODAL calls this (from the SoftDevice's event handler) when a passkey pairing starts, in pairing
+// mode before MicroPython runs too: nobody may be watching the LEDs, so the key also goes out on
+// the serial port. An ASYNC send keeps only what fits in CODAL's 20-byte serial buffer, so the
+// line is 18 bytes.
+extern "C" void microbit_ble_passkey_hook(const char *key) {
+    memcpy(passkey, key, BLE_GAP_PASSKEY_LEN);
+    passkey[BLE_GAP_PASSKEY_LEN] = 0;
+    static char line[] = "\r\npasskey 000000\r\n";
+    memcpy(line + 10, passkey, BLE_GAP_PASSKEY_LEN);
+    uBit.serial.send((uint8_t *)line, sizeof(line) - 1, ASYNC);
 }
 
 void spotpear_ble_pairing_mode(void) {

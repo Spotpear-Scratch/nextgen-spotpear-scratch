@@ -36,6 +36,20 @@ bool spotpear_ble_connected(void);
 int spotpear_ble_uart_write(const uint8_t *buf, size_t len);
 // Reads the bytes received so far, up to len, without waiting: the number read.
 int spotpear_ble_uart_read(uint8_t *buf, size_t len);
+// Security modes (CODAL's MICROBIT_BLE_SECURITY_MODE values, MakeCode's three choices).
+#define SPOTPEAR_BLE_OPEN       (1) // no pairing required: anyone can connect, no encryption
+#define SPOTPEAR_BLE_JUST_WORKS (2) // pairing without a key; only bonded devices connect
+#define SPOTPEAR_BLE_PASSKEY    (3) // pairing with the 6-digit key the LEDs show; bonded only
+
+// The mode stored for the next start and pairing mode (0: none stored, the build's default).
+int spotpear_ble_stored_security(void);
+// Stores the mode (0 removes it).
+void spotpear_ble_store_security(int mode);
+// The mode Bluetooth runs with (or would start with, before it is started).
+int spotpear_ble_security(void);
+// The digits of the last passkey pairing ("" before one), also printed on the serial port.
+const char *spotpear_ble_passkey(void);
+
 // Restarts into CODAL's pairing mode, as holding A+B at reset does.
 void spotpear_ble_pairing_mode(void);
 // The number of bonded devices, or -1 when Bluetooth is not running.

@@ -12,7 +12,9 @@
 #             own pxt.h, and spotpear/spotpear_pxtmp.c)
 #   spotpear-ble  a test firmware: spotpear + CODAL's Bluetooth started on demand by the
 #             spotpear_ble module (microbit-v2.1.2-ble.patch, spotpear/spotpear_ble.*,
-#             spotpear/spotpear_modble.c); file writes go through the SoftDevice while it runs
+#             spotpear/spotpear_modble.c); file writes go through the SoftDevice while it runs.
+#             codal-microbit-v2-0.2.43-ble-security.patch makes CODAL take its security mode
+#             (open, Just Works, passkey) from KeyValueStorage at run time
 #
 # It needs git, curl, python3 and make. ARM GCC 10.3-2021.10
 # goes to ~/.local/arm-gnu, CMake 3.28.3 and pyelftools to a venv in the work dir (the versions
@@ -125,6 +127,15 @@ export PATH=$GCC_DIR/bin:$WORK/venv/bin:$PATH
 export SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH:-$(date -u -d 2023-10-30 +%s)}
 # Host GCC 14+ treats this warning in emitinlinethumb.c as an error; it only affects mpy-cross.
 make -C lib/micropython/mpy-cross -j8 CWARN="-Wall -Wno-unterminated-string-initialization" >/dev/null
+# CODAL's libraries are cloned when CMake first configures src/build: patch them after that.
+CODAL_MB=lib/codal/libraries/codal-microbit-v2
+if [ ! -d src/build ] || [ ! -d "$CODAL_MB" ]; then
+  make -C src codal_cmake
+fi
+git -C "$CODAL_MB" checkout -q -- source
+if [ "$LABEL" = spotpear-ble ]; then
+  git -C "$CODAL_MB" apply "$HERE/codal-microbit-v2-0.2.43-ble-security.patch"
+fi
 make -C src -j8
 echo "$LABEL" > src/build/spotpear-label
 cp src/MICROBIT.hex "$WORK/MICROBIT-$LABEL.hex"

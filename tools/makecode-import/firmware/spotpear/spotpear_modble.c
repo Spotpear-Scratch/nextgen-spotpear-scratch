@@ -5,9 +5,47 @@
 #include "py/runtime.h"
 #include "py/mphal.h"
 #include "py/mperrno.h"
+#include <string.h>
 #include "spotpear_ble.h"
 
-STATIC mp_obj_t spotpear_ble_mod_start(void) {
+// set_security(mode): 1 open, 2 Just Works, 3 passkey, None the build's default (Just Works). It is
+// stored, and used by the next start() and by pairing mode; Bluetooth that runs keeps its mode.
+STATIC mp_obj_t spotpear_ble_mod_set_security(mp_obj_t mode_in) {
+    mp_int_t mode = mode_in == mp_const_none ? 0 : mp_obj_get_int(mode_in);
+    if (mode < 0 || mode > SPOTPEAR_BLE_PASSKEY) {
+        mp_raise_ValueError(MP_ERROR_TEXT("security: 1 open, 2 Just Works, 3 passkey or None"));
+    }
+    if (spotpear_ble_running() && mode && mode != spotpear_ble_security()) {
+        mp_raise_msg(&mp_type_RuntimeError, MP_ERROR_TEXT("Bluetooth runs with another security: reset first"));
+    }
+    spotpear_ble_store_security(mode);
+    return mp_const_none;
+}
+STATIC MP_DEFINE_CONST_FUN_OBJ_1(spotpear_ble_mod_set_security_obj, spotpear_ble_mod_set_security);
+
+// The security mode Bluetooth runs with, or will start with.
+STATIC mp_obj_t spotpear_ble_mod_security(void) {
+    return MP_OBJ_NEW_SMALL_INT(spotpear_ble_security());
+}
+STATIC MP_DEFINE_CONST_FUN_OBJ_0(spotpear_ble_mod_security_obj, spotpear_ble_mod_security);
+
+// The digits of the last passkey pairing, or None.
+STATIC mp_obj_t spotpear_ble_mod_passkey(void) {
+    const char *key = spotpear_ble_passkey();
+    return *key ? mp_obj_new_str(key, strlen(key)) : mp_const_none;
+}
+STATIC MP_DEFINE_CONST_FUN_OBJ_0(spotpear_ble_mod_passkey_obj, spotpear_ble_mod_passkey);
+
+// start(security=None): security as set_security, when given.
+STATIC mp_obj_t spotpear_ble_mod_start(size_t n_args, const mp_obj_t *pos_args, mp_map_t *kw_args) {
+    static const mp_arg_t allowed[] = {
+        { MP_QSTR_security, MP_ARG_OBJ, {.u_rom_obj = MP_ROM_NONE} },
+    };
+    mp_arg_val_t args[MP_ARRAY_SIZE(allowed)];
+    mp_arg_parse_all(n_args, pos_args, kw_args, MP_ARRAY_SIZE(allowed), allowed, args);
+    if (args[0].u_obj != mp_const_none) {
+        spotpear_ble_mod_set_security(args[0].u_obj);
+    }
     switch (spotpear_ble_start()) {
         case SPOTPEAR_BLE_RADIO_USED:
             mp_raise_msg(&mp_type_RuntimeError,
@@ -17,7 +55,7 @@ STATIC mp_obj_t spotpear_ble_mod_start(void) {
     }
     return mp_const_none;
 }
-STATIC MP_DEFINE_CONST_FUN_OBJ_0(spotpear_ble_mod_start_obj, spotpear_ble_mod_start);
+STATIC MP_DEFINE_CONST_FUN_OBJ_KW(spotpear_ble_mod_start_obj, 0, spotpear_ble_mod_start);
 
 STATIC mp_obj_t spotpear_ble_mod_running(void) {
     return mp_obj_new_bool(spotpear_ble_running());
@@ -106,6 +144,9 @@ STATIC MP_DEFINE_CONST_FUN_OBJ_0(spotpear_ble_mod_heap_obj, spotpear_ble_mod_hea
 STATIC const mp_rom_map_elem_t spotpear_ble_module_globals_table[] = {
     { MP_ROM_QSTR(MP_QSTR___name__), MP_ROM_QSTR(MP_QSTR_spotpear_ble) },
     { MP_ROM_QSTR(MP_QSTR_start), MP_ROM_PTR(&spotpear_ble_mod_start_obj) },
+    { MP_ROM_QSTR(MP_QSTR_set_security), MP_ROM_PTR(&spotpear_ble_mod_set_security_obj) },
+    { MP_ROM_QSTR(MP_QSTR_security), MP_ROM_PTR(&spotpear_ble_mod_security_obj) },
+    { MP_ROM_QSTR(MP_QSTR_passkey), MP_ROM_PTR(&spotpear_ble_mod_passkey_obj) },
     { MP_ROM_QSTR(MP_QSTR_running), MP_ROM_PTR(&spotpear_ble_mod_running_obj) },
     { MP_ROM_QSTR(MP_QSTR_connected), MP_ROM_PTR(&spotpear_ble_mod_connected_obj) },
     { MP_ROM_QSTR(MP_QSTR_uart_write), MP_ROM_PTR(&spotpear_ble_mod_uart_write_obj) },
