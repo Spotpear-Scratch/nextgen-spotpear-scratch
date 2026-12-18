@@ -10,6 +10,7 @@
  */
 import {encodeLvglIndexed, padToPivot} from '@spotpear/device-link';
 import {getDeviceDisplay, getDeviceSprites} from './device-files';
+import {ditherMonochrome} from './dither';
 import getCostumeUrl from './get-costume-url';
 
 const loadImage = url => new Promise((resolve, reject) => {
@@ -134,8 +135,8 @@ const bytesToBase64 = bytes => {
  * Convert the project's sprites (every non-stage target) to bundles for the upload config, and the stage's
  * backdrops to one more bundle (`backdrops: true`, last) when `settings.display` is given.
  * @param {VM} vm - the VM.
- * @param {object} settings - the board's sprite settings (`box`, `swapGB`, see `getDeviceSprites`) and its
- * display size (`display: {width, height}`).
+ * @param {object} settings - the board's sprite settings (`box`, `swapGB`, `monochrome`, see `getDeviceSprites`)
+ * and its display size (`display: {width, height}`).
  * @param {function} [drawImage] - test hook, see `rasterizeCostumeForSprite`.
  * @returns {Promise<Array.<{name: string, backdrops: boolean, costumes: Array.<object>}>>} bundles with base64
  * file bytes (`name`, `bytes`, `width`, `height`, `bits` per costume), sprites and costumes in project order.
@@ -143,7 +144,9 @@ const bytesToBase64 = bytes => {
 const spriteBundlesForProject = async (vm, settings, drawImage = null) => {
     const bundles = [];
     const encode = (name, raster) => {
-        const encoded = encodeLvglIndexed(raster, {swapGB: settings.swapGB});
+        // a one-colour panel (`display.monochrome`): dithered to black and white before the palette is built
+        const pixels = settings.monochrome ? ditherMonochrome(raster) : raster;
+        const encoded = encodeLvglIndexed(pixels, {swapGB: settings.swapGB});
         return {
             name,
             bytes: bytesToBase64(encoded.bytes),

@@ -278,6 +278,26 @@ export interface BoardPacks {
   mode?: 'complement' | 'replace'
 }
 
+/**
+ * How finished a board is (`manifest.status`). Absent: a released board. `wip`: work in progress, a draft written
+ * before the board was tried (typically without a firmware release); the device library labels it and the board can
+ * still be chosen.
+ */
+export const BOARD_STATUSES = ['wip'] as const
+export type BoardStatus = (typeof BOARD_STATUSES)[number]
+
+/** The board's display, for the sprite and backdrop converters (`manifest.display`). */
+export interface BoardDisplay {
+  width: number
+  height: number
+  /** The box sprite costumes are scaled into (default half the display). */
+  spriteBox?: { width: number; height: number }
+  /** The panel shows green and blue exchanged: the converters exchange them back. */
+  swapGB?: boolean
+  /** A one-colour panel (an OLED): costumes and backdrops are dithered to black and white. */
+  monochrome?: boolean
+}
+
 export interface BoardManifest {
   manifestVersion: typeof MANIFEST_VERSION
   /** Folder / catalogue id, kebab-case. */
@@ -292,6 +312,8 @@ export interface BoardManifest {
   icon: string
   /** Optional larger illustration for the connection modal (transparent background), same rules as `icon`. */
   connectionIcon?: string
+  /** `wip` for a work-in-progress board (`BOARD_STATUSES`); absent for a released one. */
+  status?: BoardStatus
   tags?: string[]
   helpUrl?: string
   learnMoreUrl?: string
@@ -318,6 +340,8 @@ export interface BoardManifest {
   engines?: Record<string, BoardEngine>
   /** The board's versions, the first being the one a new session starts with (`variants.ts`). */
   variants?: BoardVariant[]
+  /** The display's size and how images are converted for it. */
+  display?: BoardDisplay
   /** Settings a project chooses for the board and the editor stores on it at every upload (`board-settings.ts`). */
   settings?: BoardSetting[]
 }

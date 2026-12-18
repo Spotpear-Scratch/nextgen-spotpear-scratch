@@ -1,7 +1,8 @@
 /**
  * The CI gate of TODO 36: every block template of every bundled board (and of every bundled pack, against every
  * board it applies to) resolves against the board's frozen API (`boards/<id>/api.json`, staged by the firmware
- * build). A board with firmware must have an api.json; a demo board without firmware (example-blink) is skipped.
+ * build). A board with firmware must have an api.json, and so must a work-in-progress board (`status: "wip"`), whose
+ * firmware is built but not released; a demo board without firmware (example-blink) is skipped.
  * A board that runs someone else's MicroPython (the micro:bit) has an api.json written by hand from that
  * firmware's documentation, and its templates are held to it the same way.
  */
@@ -32,11 +33,14 @@ describe('bundled boards against their api.json', () => {
     const apiFile = path.join(BOARDS_DIR, board.id, 'api.json')
     // a board sharing another's images carries that board's firmware section (stage --shared-by) but no api.json
     const byHand = WRITTEN_BY_HAND.includes(board.id)
-    const own = board.manifest.firmware?.apiVersion !== undefined && !SHARED_FIRMWARE[board.id]
-    test(`${board.id}: ${byHand ? 'has an api.json written by hand' : own ? 'has an api.json' : SHARED_FIRMWARE[board.id] ? `runs the ${SHARED_FIRMWARE[board.id]} firmware` : 'has no firmware API'}`, () => {
+    // a work-in-progress board has its firmware in board-firmware/boards/ but no release yet: no firmware block, and
+    // the api.json that `make api-<BOARD>` writes (make check-api compares the two)
+    const wip = board.manifest.status === 'wip' && !board.manifest.firmware
+    const own = (board.manifest.firmware?.apiVersion !== undefined || wip) && !SHARED_FIRMWARE[board.id]
+    test(`${board.id}: ${byHand ? 'has an api.json written by hand' : wip ? 'is a work in progress with an api.json' : own ? 'has an api.json' : SHARED_FIRMWARE[board.id] ? `runs the ${SHARED_FIRMWARE[board.id]} firmware` : 'has no firmware API'}`, () => {
       expect(fs.existsSync(apiFile)).toBe(own || byHand)
       expect(board.api === null).toBe(!own && !byHand)
-      if (own) expect(board.api.apiVersion).toBe(board.manifest.firmware.apiVersion)
+      if (own && !wip) expect(board.api.apiVersion).toBe(board.manifest.firmware.apiVersion)
       // its firmware is its maker's, installed unchanged: it names no API version of ours
       if (byHand) expect(board.manifest.firmware?.apiVersion).toBeUndefined()
     })

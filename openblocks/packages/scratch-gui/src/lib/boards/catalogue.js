@@ -91,6 +91,8 @@ const catalogueEntry = (board, packs = null, vm = null) => {
         pnpidList: (manifest.connection.pnpIds || []).slice(),
         bundled: board.bundled,
         removable: !board.bundled,
+        // a draft board (`manifest.status: "wip"`): selectable, but the card says it has not been tried on the board
+        wip: manifest.status === 'wip',
         // Capability glyphs (the vocabulary subset of the manifest's features) and the connect-policy badge.
         features: capabilityFeaturesOf(manifest.features),
         capability: boardCapability(board, vm)

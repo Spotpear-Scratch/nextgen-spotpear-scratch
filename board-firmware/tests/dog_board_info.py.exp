@@ -1,0 +1,5 @@
+spotpear-s3-ai-dog ['display-128x64', 'servos-4', 'buttons-1', 'audio-out', 'battery', 'wifi', 'espnow', 'ble', 'ble-direct', 'ota', 'bootloader-cmd', 'littlefs-vfs', 'assets']
+version 275f29f5c6 unknown
+['api', 'board', 'built', 'features', 'machine', 'micropython', 'version']
+spotpear-s3-ai-dog 275f29f5c6 1.30.0 1.10.0
+True True 0

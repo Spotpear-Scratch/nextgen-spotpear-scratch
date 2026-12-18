@@ -126,7 +126,8 @@ const displayBox = function (manifest) {
 /**
  * Sprite conversion settings of a board.
  * @param {object} manifest - the board manifest.
- * @returns {{box: {width: number, height: number}, swapGB: boolean}} the sprite box and channel exchange.
+ * @returns {{box: {width: number, height: number}, swapGB: boolean, monochrome: boolean}} the sprite box, the
+ * channel exchange and whether the panel shows one colour only (`display.monochrome`: costumes are dithered).
  */
 const spriteSettings = function (manifest) {
     const display = manifest.display || {};
@@ -134,7 +135,7 @@ const spriteSettings = function (manifest) {
     const box = display.spriteBox && display.spriteBox.width > 0 && display.spriteBox.height > 0 ?
         {width: display.spriteBox.width, height: display.spriteBox.height} :
         {width: Math.floor(screen.width / 2), height: Math.floor(screen.height / 2)};
-    return {box, swapGB: display.swapGB === true};
+    return {box, swapGB: display.swapGB === true, monochrome: display.monochrome === true};
 };
 
 /**
@@ -243,9 +244,10 @@ const createManifestDeviceClass = function (boardManifest, blocks, baseUrl) {
         }
 
         /**
-         * @returns {{box: {width: number, height: number}, swapGB: boolean}} - how sprite costumes are converted:
-         * the box they are scaled into (`display.spriteBox`, default half the display) and whether the panel
-         * shows green and blue exchanged (`display.swapGB`).
+         * @returns {{box: {width: number, height: number}, swapGB: boolean, monochrome: boolean}} - how sprite
+         * costumes are converted: the box they are scaled into (`display.spriteBox`, default half the display),
+         * whether the panel shows green and blue exchanged (`display.swapGB`) and whether it shows one colour
+         * only (`display.monochrome`: the editor dithers costumes and backdrops to black and white).
          */
         static get SPRITES () {
             return spriteSettings(manifest);

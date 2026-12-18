@@ -9,6 +9,7 @@ the **1.30 preview**: MicroPython master at a pinned commit with ESP-IDF 6.1.1 a
 |---|---|---|---|---|
 | `SPOTPEARC3` | `boards/SPOTPEARC3/` | ESP32-C3, 16 MB flash | ST7735 128×128 (`st77xx.py`) | rebuild of the shipped MiniTV image with the bootloader hook and pinned deps |
 | `SPOTPEARS3AMOLED143` | `boards/SPOTPEARS3AMOLED143/` | ESP32-S3-PICO-1-N8R8 (8 MB flash, 8 MB octal PSRAM) | CO5300 466×466 AMOLED over QSPI (`cmodules/co5300` + `amoled.py`) | new port: display, touch, audio, battery, BLE direct mode, OTA — build-verified only |
+| `SPOTPEARS3AIDOG` | `boards/SPOTPEARS3AIDOG/` | ESP32-S3 (16 MB flash, 8 MB octal PSRAM assumed, to verify) | SSD1306 or SH1106 128×64 mono OLED over I2C (`oled.py`, LVGL flushed to 1 bit) | **work in progress**: written before the dog arrived, build-verified and host-tested only; `make stage-`/`release-SPOTPEARS3AIDOG` refuse it (`WIP_BOARDS`). `../README.ESP32-S3-AI-Dog.md` |
 
 Hardware facts for the AMOLED board: `docs/amoled-143c-hardware.md`. Plan context: `../docs/README.SpotPearPlan.md`
 §2.4 (4–6), §3.5, §4.4, §6 (6–8).
@@ -30,6 +31,10 @@ board-firmware/
                             sdkconfig.board (16 MB), partitions.csv, manifest.py, _boot.py (power hold, /sd),
                             modules/{spotpear.py, lcd128.py, cst820.py, es8311.py, battery.py, button.py,
                             led.py (WS2812), power.py, spotpear_board.py, ble_serial.py, ota.py, ...}
+  boards/SPOTPEARS3AIDOG/    the ESP32-S3 AI Dog, work in progress (../README.ESP32-S3-AI-Dog.md): the BOX's build
+                            files, _boot.py (no power hold, no SD), modules/{spotpear.py, oled.py (SSD1306/SH1106,
+                            LVGL RGB565 thresholded to the OLED's pages), dog.py (four leg servos, poses, gait),
+                            battery.py, power.py, button.py, spotpear_board.py, ble_serial.py, ota.py, ...}
   modules-common/           Python shared by the boards, symlinked into each modules/ and frozen by every
                             manifests: spotpear_draw.py (the canvas every drawing block paints into)
   cmodules/co5300/          user C module: esp_lcd_panel_io_spi in quad mode for the AMOLED
@@ -316,12 +321,13 @@ three builds, the bench on the boards, stage, and a release; add the new version
 ```
 make setup                        # clone + pin MicroPython and the LVGL binding, apply patches/, build mpy-cross
 make unix                         # host micropython (ports/unix, standard variant) for the tests; MicroPython only
-make test                         # tools pytest + tests/run-tests.sh (49 board tests) + upstream tests/basics
+make test                         # tools pytest + tests/run-tests.sh (53 board tests) + upstream tests/basics
 make test-board                   # the same without the tools pytest (what CI's board-firmware job runs)
 make api-SPOTPEARC3               # boards/SPOTPEARC3/{api.json, modules/spotpear_api.py} (build-* does this first)
 make check-api                    # committed api.json == fresh generation, append-only vs the committed one
 make build-SPOTPEARC3             # -> .tools/micropython/ports/esp32/build-SPOTPEARC3/
 make build-SPOTPEARS3AMOLED143
+make build-SPOTPEARS3AIDOG        # the AI Dog (work in progress): builds; stage-/release-SPOTPEARS3AIDOG refuse it
 make deploy-<BOARD> PORT=/dev/ttyACM0
 make monitor-<BOARD> PORT=/dev/ttyACM0
 make erase-<BOARD>  PORT=...
@@ -381,6 +387,15 @@ firmware description it writes next to it must equal the editor's copy in `@spot
 target fails. `stage-<BOARD>` runs it, puts the bundle next to the images (the editor fetches it from there, checked
 against the `SHA256SUMS` of the release) and names it in `firmware.json` (`headers`: file, size, sha256); it refuses
 a bundle that carries a file time.
+
+**Work-in-progress boards.** `WIP_BOARDS` (today `SPOTPEARS3AIDOG`, the AI Dog, written before it arrived) lists
+the boards whose image has never run on the hardware. `stage-<BOARD>` and `release-<BOARD>` stop with a message for
+them (the `wip-check-<BOARD>` prerequisite), so no untested image reaches the editor's board folder, a manifest's
+`firmware` block or a GitHub release; `ALLOW_WIP=1` overrides it on the day the board is being brought up. Building,
+`api-<BOARD>`, `check-api` and the host tests work as for every board, and the editor's manifest of such a board has
+`"status": "wip"` and no `firmware` block (`../openblocks/packages/spotpear-boards/README.md`, "Work-in-progress
+boards"). `site_firmware.py` skips a manifest without `firmware.release`, so the site's deploy downloads nothing for
+it. When the board has been tested: drop it from `WIP_BOARDS`, stage, release, and remove `status` from the manifest.
 
 `release-<BOARD>` (`tools/release.py`) checks every staged file against the manifest's sha256 and publishes the
 images, `firmware.json`, the header bundle, `SHA256SUMS` and the licences of MicroPython, LVGL and ESP-IDF as the GitHub release
@@ -701,7 +716,7 @@ cancelled once the new image runs.
 
 `make test` builds the host interpreter, regenerates the API tables, runs the tool tests
 (`tools/tests`, pytest from `../.tools/pyenv`; 61 tests for `gen_api.py`, `check_api_compat.py`, `stage.py`,
-`serial_ready.py`, the release tools and the function tables' append-only check) and `tests/run-tests.sh`: 49 tests,
+`serial_ready.py`, the release tools and the function tables' append-only check) and `tests/run-tests.sh`: 53 tests,
 each `tests/<name>.py` compared with
 `tests/<name>.py.exp`, with `MICROPYPATH=tests/fakes:boards/<BOARD>/modules` (the board comes from a
 `# board:` line; default S3). `tests/fakes/` provides `machine` (Pin with shared levels and IRQ
@@ -731,6 +746,7 @@ connect/mtu/write helpers), `esp32` (partition table), `vfs_fake` (injected via 
 | `ota_chunks` | block packing, padding, size/sha errors, boot slot |
 | `amoled_display` | buffers, flush, rounder, brightness, touch indev |
 | `c3_boot_recovery`, `s3_boot_recovery` | `_boot.py` recovery (buttons held → `main.py` removed), mounts, BLE autostart / `ble.off` |
+| `dog_board_info`, `dog_oled`, `dog_legs`, `dog_spotpear_api` | the AI Dog (work in progress; `# board: SPOTPEARS3AIDOG`): `info()` and features; the SSD1306 init stream, the SH1106 column offset, the 1-bit threshold of the flush (which colours light), clipping, page writes, `flush_ready` after an error; leg pulse widths, mirroring, duty, poses, walking, relax; the grid on 128x64, battery, the NS4168 I2S pins and tone levels |
 
 The same binary then runs upstream `tests/basics` (547 tests, 29 skipped by upstream's own rules on 1.29;
 `PYTHONWARNINGS=ignore` because CPython 3.14 prints SyntaxWarnings into the reference output of the

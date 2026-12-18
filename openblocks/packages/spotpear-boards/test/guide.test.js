@@ -48,6 +48,7 @@ describe.skipIf(!pages.length)('the user guide', () => {
       'spotpear-c3-minitv-144': '## C3 MiniTV',
       'spotpear-s3-lcd-128-box': '## 1.28 BOX',
       'spotpear-s3-amoled-143': '## 1.43 AMOLED',
+      'spotpear-s3-ai-dog': '## AI Dog',
       'bbc-microbit': '## BBC micro:bit',
     }
     for (const [id, heading] of Object.entries(sections)) {

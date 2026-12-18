@@ -1,0 +1,20 @@
+config ssd1306 41 42 0x3c 128 64
+ssd1306 init ['ae', 'd580', 'a83f', 'd300', '40', '8d14', '2002', 'da12', 'd9f1', 'db40', 'a4', 'a6', 'a1', 'c8'] on last af
+charge pump True page mode True blank pages 8 of 128 bytes
+sh1106 no 0x8d True no 0x20 True dc-dc True first page write b00210
+sh1106 page 3 col 10 -> b30c10 0102
+ValueError oled controller must be 'ssd1306' or 'sh1106', got 'st7735'
+display 128 64 ['set_color_format', 'set_draw_buffers', 'set_render_mode'] frame bytes 1024
+red 16x10: 255 255 0 3 3 flushes 1 ready 1
+sent ['b00010', 'b10010'] [16, 16]
+green lit
+blue lit
+white lit
+half grey lit
+dark grey off
+clear_screen's 0x003a57 off
+black off
+clipped 15 flushes 9
+interrupted flush still ready True
+brightness 50 ['817f'] 100
+sleep wake invert ['ae', 'af', 'a7']

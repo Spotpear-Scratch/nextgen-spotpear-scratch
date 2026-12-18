@@ -220,6 +220,7 @@ class DeviceLibraryComponent extends React.Component {
                             programMode={dataItem.programMode}
                             removable={dataItem.removable}
                             serialportRequired={dataItem.serialportRequired}
+                            wip={dataItem.wip}
                             onRemove={this.props.onRemoveBoard}
                             onSelect={this.handleSelect}
                         />

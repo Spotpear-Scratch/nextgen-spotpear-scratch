@@ -212,3 +212,24 @@ a.library-item-name:hover {
 .badge-missing {
     color: $error-primary;
 }
+
+/* OpenBlock / SpotPear: a draft board (manifest status "wip"): a label on the picture, a note under the description */
+.wip-label {
+    position: absolute;
+    bottom: .5rem;
+    left: .5rem;
+    padding: .2rem .6rem;
+    border-radius: 1rem;
+    background: #fff4d6;
+    color: #8a5a00;
+    border: 1px solid #e0b45c;
+    font-size: .75rem;
+    font-weight: bold;
+}
+
+.wip-note {
+    display: block;
+    margin-top: .4rem;
+    color: #8a5a00;
+    font-size: .8rem;
+}

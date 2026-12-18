@@ -207,6 +207,7 @@ export {
   type TextSegment,
 } from './template'
 export {
+  BOARD_STATUSES,
   MANIFEST_VERSION,
   PACK_FEATURES,
   PACK_VERSION,
@@ -238,6 +239,7 @@ export {
   type BoardCategoryInclude,
   type BoardCategorySource,
   type BoardConnection,
+  type BoardDisplay,
   type BoardFirmware,
   type BoardHatPython,
   type BoardI2cBus,
@@ -255,6 +257,7 @@ export {
   type BoardProbe,
   type BoardProgramMode,
   type BoardPython,
+  type BoardStatus,
   type BoardTransport,
   type BundledBoard,
   type FirmwareAlternative,

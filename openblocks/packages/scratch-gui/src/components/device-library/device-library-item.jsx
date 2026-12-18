@@ -50,7 +50,8 @@ const DeviceLibraryItem = props => {
         programLanguage,
         programMode,
         removable,
-        serialportRequired
+        serialportRequired,
+        wip
     } = props;
 
     const handleClick = useCallback(e => {
@@ -117,6 +118,18 @@ const DeviceLibraryItem = props => {
                             {BADGE_TEXT[capability.state] || '?'}
                         </span>
                     ) : null}
+                    {wip ? (
+                        <span
+                            className={styles.wipLabel}
+                            data-board-wip={deviceId}
+                        >
+                            <FormattedMessage
+                                defaultMessage="Work in progress"
+                                description="Label on a device card for a board whose support is a draft (manifest status wip)" // eslint-disable-line @stylistic/max-len
+                                id="gui.deviceLibrary.workInProgress"
+                            />
+                        </span>
+                    ) : null}
                     {removable && onRemove ? (
                         <span
                             className={styles.removeButton}
@@ -150,6 +163,18 @@ const DeviceLibraryItem = props => {
                     )}
                     <br />
                     <span className={styles.featuredDescription}>{description}</span>
+                    {wip ? (
+                        <span
+                            className={styles.wipNote}
+                            data-board-wip-note={deviceId}
+                        >
+                            <FormattedMessage
+                                defaultMessage="Draft: not yet tested on the real board. There is no firmware to install for it yet." // eslint-disable-line @stylistic/max-len
+                                description="Note on a device card for a board whose support is a draft (manifest status wip)" // eslint-disable-line @stylistic/max-len
+                                id="gui.deviceLibrary.workInProgressNote"
+                            />
+                        </span>
+                    ) : null}
                 </div>
                 {features && features.length ? (
                     <div className={styles.featuredExtensionMetadata}>
@@ -340,13 +365,15 @@ DeviceLibraryItem.propTypes = {
     programLanguage: PropTypes.arrayOf(PropTypes.string),
     programMode: PropTypes.arrayOf(PropTypes.string),
     removable: PropTypes.bool,
-    serialportRequired: PropTypes.bool
+    serialportRequired: PropTypes.bool,
+    wip: PropTypes.bool // OpenBlock / SpotPear: a draft board (manifest status "wip")
 };
 
 DeviceLibraryItem.defaultProps = {
     disabled: false,
     hidden: false,
-    removable: false
+    removable: false,
+    wip: false
 };
 
 export default DeviceLibraryItem;

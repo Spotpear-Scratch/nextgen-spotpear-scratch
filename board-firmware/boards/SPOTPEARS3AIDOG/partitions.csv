@@ -1,0 +1,13 @@
+# SpotPear ESP32-S3 AI Dog (WORK IN PROGRESS; 16 MB flash assumed, TO VERIFY on the real dog): the S3 BOX's layout,
+# two 4 MB OTA app slots for ota.py, a 2 MB "assets" LittleFS for sounds and images and the user's "vfs" LittleFS
+# with the rest (README.ESP32-S3-AI-Dog.md). Both data partitions carry subtype "fat" (0x81) like upstream
+# MicroPython; the label is what flashbdev.py / _boot.py look up and both are LittleFS v2.
+#
+# Name,     Type, SubType, Offset,   Size,     Flags
+nvs,        data, nvs,     0x9000,   0x4000,
+otadata,    data, ota,     0xd000,   0x2000,
+phy_init,   data, phy,     0xf000,   0x1000,
+ota_0,      app,  ota_0,   0x10000,  0x400000,
+ota_1,      app,  ota_1,   0x410000, 0x400000,
+assets,     data, fat,     0x810000, 0x200000,
+vfs,        data, fat,     0xa10000, 0x5f0000,

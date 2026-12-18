@@ -1,0 +1,85 @@
+{
+  "manifestVersion": 1,
+  "id": "spotpear-s3-ai-dog",
+  "deviceId": "spotpears3aidog",
+  "name": "SpotPear S3 AI Dog",
+  "vendor": "spotpear.com",
+  "description": "ESP32-S3 robot dog with four leg servos, a 128x64 OLED face, a speaker and a battery.",
+  "mcu": "ESP32-S3",
+  "icon": "icon.svg",
+  "connectionIcon": "connection.svg",
+  "status": "wip",
+  "tags": ["microPython"],
+  "helpUrl": "https://github.com/Spotpear-Scratch/spotpear-scratch.github.io/wiki",
+  "learnMoreUrl": "https://spotpear.com/shop/ESP32-S3-AI-DeepSeek-XiaoZhi-Dog/ESP32-S3-Ai-Dog-A-Case.html",
+  "programMode": ["upload"],
+  "connection": {
+    "transport": "serial",
+    "baudRate": 115200,
+    "pnpIds": ["USB\\VID_303A&PID_1001"],
+    "probe": {
+      "bannerPrefix": "Spot"
+    },
+    "recovery": ["reset-pulse", "reacquire"]
+  },
+  "blocks": "blocks.json",
+  "python": {
+    "module": "spotpear",
+    "imports": ["from spotpear import *"],
+    "setup": "import random\nimport math\nimport machine\nimport lvgl as lv\n\ninit_display()\n\n"
+  },
+  "features": [
+    "display-128x64",
+    "servos-4",
+    "buttons-1",
+    "audio-out",
+    "battery",
+    "wifi",
+    "espnow",
+    "ble",
+    "ble-direct",
+    "ota",
+    "bootloader-cmd",
+    "littlefs-vfs",
+    "assets",
+    "i2c",
+    "i2s"
+  ],
+  "buses": {
+    "i2c": [
+      {
+        "bus": 0,
+        "sda": 41,
+        "scl": 42,
+        "freq": 400000,
+        "internal": true,
+        "name": "internal (display)",
+        "devices": [
+          {
+            "addr": "0x3C",
+            "name": "SSD1306 / SH1106 OLED"
+          }
+        ]
+      }
+    ]
+  },
+  "engines": {
+    "speaker": {
+      "count": 1,
+      "audio": true,
+      "sampled": true,
+      "builtin": true,
+      "implicit": [1]
+    }
+  },
+  "display": {
+    "width": 128,
+    "height": 64,
+    "spriteBox": {
+      "width": 40,
+      "height": 40
+    },
+    "swapGB": false,
+    "monochrome": true
+  }
+}

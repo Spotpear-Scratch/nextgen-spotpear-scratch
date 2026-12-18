@@ -149,14 +149,18 @@ const classifyBoard = (found, expected, link = null) => {
             uploadBlocked: true
         });
     }
+    // A board the editor has no firmware for (a work-in-progress board, manifest `status: "wip"`, has no
+    // firmware block) cannot be reflashed from here: say so instead of offering a Reflash that has no image.
+    const reflash = expected ?
+        {tail: 'Reflash it to use it with this editor?', action: 'reflash', actionLabel: 'Reflash'} :
+        {tail: 'This editor has no firmware for this board yet.', action: null, actionLabel: null};
     if (!info) {
         return Object.assign(base, {
             state: 'no-firmware',
             reason: 'This board does not answer like a board with MicroPython installed' +
-                `${found.error ? ` (${found.error})` : ''}. ` +
-                'Reflash it to use it with this editor?',
-            action: 'reflash',
-            actionLabel: 'Reflash',
+                `${found.error ? ` (${found.error})` : ''}. ${reflash.tail}`,
+            action: reflash.action,
+            actionLabel: reflash.actionLabel,
             uploadBlocked: true
         });
     }
@@ -185,9 +189,10 @@ const classifyBoard = (found, expected, link = null) => {
     if (!api || !api.apiVersion) {
         return Object.assign(base, {
             state: 'unknown-build',
-            reason: 'Python found but not a compatible API: this MicroPython has no spotpear_board.api().',
-            action: 'reflash',
-            actionLabel: 'Reflash',
+            reason: 'Python found but not a compatible API: this MicroPython has no spotpear_board.api().' +
+                `${expected ? '' : ` ${reflash.tail}`}`,
+            action: reflash.action,
+            actionLabel: reflash.actionLabel,
             uploadBlocked: true
         });
     }

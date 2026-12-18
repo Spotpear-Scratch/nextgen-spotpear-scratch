@@ -1,0 +1,20 @@
+{
+    "deploy": [
+        "../deploy_s3.md"
+    ],
+    "docs": "https://spotpear.com/shop/ESP32-S3-AI-DeepSeek-XiaoZhi-Dog/ESP32-S3-Ai-Dog-A-Case.html",
+    "features": [
+        "BLE",
+        "WiFi",
+        "USB",
+        "Display",
+        "Audio",
+        "Battery"
+    ],
+    "images": [],
+    "mcu": "esp32s3",
+    "product": "SpotPear ESP32-S3 AI Dog (work in progress)",
+    "thumbnail": "",
+    "url": "https://www.spotpear.com",
+    "vendor": "SpotPear"
+}
