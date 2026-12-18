@@ -5,6 +5,8 @@
  */
 import {
   PACK_VERSION,
+  getBundledBoard,
+  makeCodeSettingValues,
   validateBlocks,
   validatePack,
   type BlockPack,
@@ -27,6 +29,7 @@ import type {
 } from './types'
 
 const LOCALE_FILE = /^_locales\/([^/]+)\/[^/]+-strings\.json$/
+const MICROBIT = 'bbc-microbit'
 
 /**
  * Load the TypeScript compiler. A dynamic import, so a bundler puts the compiler (about 9 MB) in a chunk of its
@@ -269,6 +272,13 @@ export async function importExtension(files: ExtensionFiles, options: ImportOpti
     },
   ]
 
+  // The micro:bit's settings the extension's C++ build asks for (its Bluetooth security), as the board names them.
+  const microbitSettings = makeCodeSettingValues(getBundledBoard(MICROBIT).manifest.settings ?? [], pxt.yotta?.config)
+  const settings = Object.keys(microbitSettings.values).length
+    ? [{ board: MICROBIT, values: microbitSettings.values }]
+    : []
+  for (const entry of settings) pack.targets[entry.board] = { settings: entry.values }
+
   // Translations: MakeCode's _locales/<lang>/<name>-strings.json -> the pack's texts by their English text, as
   // the editor's language packs give them (pack.translations, @spotpear/boards makeTranslator).
   const english = new Map<string, string>()
@@ -316,7 +326,7 @@ export async function importExtension(files: ExtensionFiles, options: ImportOpti
       (d.kind === 'github' ? 'not fetched' : 'not on GitHub: a file or workspace path')
     return { ...d, status: 'not imported', note }
   })
-  const warnings = [...t.warnings]
+  const warnings = [...t.warnings, ...microbitSettings.warnings]
   const missingDeps = dependencies.filter((d) => d.status === 'not imported')
   if (missingDeps.length) {
     warnings.push(
@@ -364,6 +374,7 @@ export async function importExtension(files: ExtensionFiles, options: ImportOpti
     menuCount: Object.keys(blocksJson.categories[0].menus ?? {}).length,
     languages,
     targets,
+    settings,
     checks: { pack: check(validatePack(pack)), blocks: check(validateBlocks(blocksJson)) },
   }
   return { pack, blocks: blocksJson, driver, translations, targetDrivers: { [esp32File]: esp32.driver }, report }

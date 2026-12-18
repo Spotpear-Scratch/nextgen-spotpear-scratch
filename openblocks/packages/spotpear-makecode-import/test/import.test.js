@@ -439,3 +439,48 @@ namespace calc {
     expect(result.report.blockCount).toBe(26)
   })
 })
+
+describe("the micro:bit's board settings from pxt.json yotta.config", () => {
+  const CODE = {
+    'main.ts': `
+namespace demo {
+    //% block="ping"
+    export function ping(): number { return 1 }
+}`,
+  }
+  const bluetooth = (values) => ({ yotta: { config: { 'microbit-dal': { bluetooth: values } } } })
+
+  test('No Pairing Required becomes the open option of the micro:bit, in its target', async () => {
+    const result = await importExtension(
+      extension(CODE, bluetooth({ open: 1, whitelist: 0, security_level: null })),
+      {
+        typescript: ts,
+      },
+    )
+    expect(result.pack.targets['bbc-microbit']).toEqual({ settings: { 'ble-security': 'open' } })
+    expect(result.report.settings).toEqual([{ board: 'bbc-microbit', values: { 'ble-security': 'open' } }])
+    expect(validatePack(result.pack).ok).toBe(true)
+    expect(formatReport(result.report)).toContain('- bbc-microbit: ble-security = open')
+  })
+
+  test('passkey pairing', async () => {
+    const result = await importExtension(
+      extension(CODE, bluetooth({ open: 0, whitelist: 1, security_level: 'SECURITY_MODE_ENCRYPTION_WITH_MITM' })),
+      { typescript: ts },
+    )
+    expect(result.pack.targets['bbc-microbit'].settings).toEqual({ 'ble-security': 'passkey' })
+  })
+
+  test('a combination that is none of the options is a warning, and the pack asks for nothing', async () => {
+    const result = await importExtension(extension(CODE, bluetooth({ open: 1, whitelist: 1 })), { typescript: ts })
+    expect(result.pack.targets['bbc-microbit']).toBeUndefined()
+    expect(result.report.settings).toEqual([])
+    expect(result.report.warnings).toContainEqual(expect.stringMatching(/none of the Bluetooth security choices/))
+  })
+
+  test('an extension without yotta.config asks for nothing', async () => {
+    const result = await importExtension(extension(CODE), { typescript: ts })
+    expect(result.pack.targets['bbc-microbit']).toBeUndefined()
+    expect(result.report.settings).toEqual([])
+  })
+})

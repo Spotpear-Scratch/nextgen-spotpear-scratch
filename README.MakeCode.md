@@ -429,6 +429,13 @@ functions:
   five packs at most), before the pack that needs them; its driver calls theirs
   (`import mc_clock`), and the upload sends every driver a driver imports. The report lists what
   became of each, and the number of GitHub requests.
+- **Board settings.** An extension's `pxt.json` `yotta.config` sets CODAL's build options; the
+  micro:bit's Bluetooth security (`microbit-dal.bluetooth.open`, `whitelist`, `security_level`)
+  becomes the pack's request for the board setting `ble-security` (`targets.bbc-microbit.settings`),
+  matched against MakeCode's names in the board manifest's options. A combination that is none of
+  MakeCode's three choices is a note in the report. In the editor the person's choice in Board
+  settings wins; two extensions that ask for different options get the strictest, and the dialog
+  names both (`@spotpear/boards` README, "Settings"). It needs the `spotpear-ble` test firmware.
 
 ### 5.9 Targets: the micro:bit and the SpotPear ESP32 boards
 
