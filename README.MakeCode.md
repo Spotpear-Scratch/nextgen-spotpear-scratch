@@ -1485,6 +1485,50 @@ on both** ([`board-firmware/compat/`](board-firmware/compat)):
   C3 and BOX images. Not tested: the C3 as a Bluetooth peripheral with a central (only on its own),
   and MakeCode's own Bluetooth blocks against ours.
 
+2026-12-19, **MakeCode's SPI and CODAL's display animation on the micro:bit** (the shared layer's
+micro:bit side):
+
+- **SPI:** `pins::allocSPI`, `spiPins`, `spiFrequency`, `spiFormat`, `spiWrite` and `spiTransfer`
+  (pxt-microbit's, MIT notice kept) are firmware entries in `compat/backends/microbit/spotpear_spi.cpp`,
+  and `CODAL_SPI` is `NRF52SPI`. As on the ESP32 boards, MakeCode's default pins are P15 (MOSI),
+  P14 (MISO) and P13 (SCK), `spiPins` takes a pin id or a pin number, and `spiTransfer` with buffers
+  of different lengths raises ValueError. They use **SPIM2, the peripheral `microbit.spi` uses**
+  (SPIM0 and SPIM1 share their hardware with the I2C buses): MakeCode and Python each have their own
+  `NRF52SPI`, and **whichever transfers last owns the peripheral**: before a transfer, a user that
+  isn't the owner sets its own pins, frequency and mode again. `spi.init()` and `spiPins` replace only
+  their own user's object. `microbit.spi` is otherwise unchanged (`microbithal.cpp`).
+- **Display:** `AnimatedDisplay`'s `scrollAsync(ManagedString)`, `print` and `printAsync` of an
+  image, `animate` and `animateAsync`, and `stopAnimation` are entries; their code was already in
+  the firmware. CODAL and MicroPython drive the same LEDs, so **the animation started last keeps the
+  display**: Python's `display.show` and `scroll` stop a CODAL animation as they stop Python's own
+  (`display.clear` stops neither; `spotpear_display.cpp`), and a CODAL animation stops Python's
+  background one at Python's next display tick (`drv_display.c`). Left out for flash (bytes of
+  code, each plus a 4-byte entry): `scroll(ManagedString)` 72, `print(ManagedString)` 104,
+  `printAsync(ManagedString)` 92, `printChar` 64, `printCharAsync` 60, `scroll(Image)` 80,
+  `scrollAsync(Image)` 96. With `print(ManagedString)` adamish/pxt-billy would build, leaving about
+  1,344 bytes free. CODAL's blocking `scroll` is among those left out, so it was not tried.
+- **Tables:** micro:bit 375 → 387 entries, ABI 1; the ESP32 table is unchanged. Flash: `spotpear-ble`
+  2,048 → 1,452 bytes free below the filesystem (SPI about 490 with its strings and entries,
+  `microbit.spi`'s init 76 smaller; the display about 104); `spotpear` 6,352 → 5,760.
+- **Coverage:** micro:bit 119 → **122** (linked 122 → 125): bobyuhit/LU-Bit and
+  brightwearables/pxt-microbit-brightboard (SPI), jp-rad/pxt-s3link-udk (`stopAnimation`, `print`
+  of an image). C3 and S3 unchanged (120). Still not linking: ElectronicCats/pxt-lora, written for
+  boards whose pin names (`LOOKUP_PIN`, `A8`, `D15`) pxt-microbit does not define;
+  microbit-apps/display-shield (`pxt::redirectSamples`); ferenc-hechler/pxt-neural-network (MakeCode
+  arrays and `scroll(ManagedString)`).
+- **On hardware:** micro:bit V2 in the Pybit, SPI on P0 (MOSI), P1 (MISO) and P2 (SCK) with nothing
+  attached, so no data was checked: `spiWrite`, `allocSPI()->write`, `spiTransfer` (4, 64 and
+  write-only) return; buffers of different lengths raise ValueError; `microbit.spi`'s
+  write, read and write_readinto work before and after the extension's SPI, after a second
+  `spi.init()`, and the extension's after Python re-initialised it. Display: the extension's
+  `scrollAsync` takes over from Python's `display.scroll(..., wait=False)`, which does not come back;
+  `stopAnimation` mid-scroll leaves the display clear; blocking `print` of an image waits its delay
+  (499 ms for 500) and leaves it; blocking `animate` waits (404 ms for 2 frames of 200); `printAsync`
+  returns at once and a scroll started while it waits answers -1006 (`DEVICE_BUSY`), as in CODAL;
+  Python's `display.show` and `display.scroll(wait=False)` stop the extension's scroll and keep the
+  display; Python's blocking scroll works after them. Not tested: data through the bus (needs a
+  loopback wire or a device), and MakeCode's default SPI pins (the Pybit uses P13-P15).
+
 ### 6.4 Files and how to run them
 
 | File | What it is |
