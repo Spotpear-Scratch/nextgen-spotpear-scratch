@@ -64,14 +64,15 @@ test('recordedBoardSettings: the saved values, nothing for an old project or a m
     t.end();
 });
 
-test('a board without settings has none; the micro:bit has its Bluetooth security at the default', async t => {
+test('settings start at their defaults and a project saves none; the micro:bit has its Bluetooth security', async t => {
     const vm = new VirtualMachine();
     vm.attachStorage(makeTestStorage());
     await vm.loadProject(readFileToBuffer(defaultProject));
     t.same(vm.boardSettings(), {board: null, settings: [], notices: []});
     await vm.extensionManager.loadDeviceURL('spotpear');
-    t.same(vm.boardSettings().settings, []);
-    t.equal(JSON.parse(vm.toJSON()).spotpear.settings, void 0, 'a project without settings saves none');
+    t.same(vm.boardSettings().settings.map(setting => [setting.id, setting.value]),
+        [['matrix-size', 'full'], ['matrix-color', 'red']], 'the C3 has its LED matrix settings at the defaults');
+    t.equal(JSON.parse(vm.toJSON()).spotpear.settings, void 0, 'a project at the defaults saves no settings');
 
     const microbit = await microbitVm();
     t.equal(microbit.boardSettings().board.id, 'bbc-microbit');
@@ -187,7 +188,10 @@ test('settingsForUpload: every setting with the statements of the option in forc
         python: 'import spotpear_ble\nspotpear_ble.set_security(3)',
         isDefault: false
     }]);
-    t.same(settingsForUpload(vm.runtime, 'spotpear-c3-minitv-144'), []);
+    t.same(settingsForUpload(vm.runtime, 'spotpear-c3-minitv-144').map(setting => [setting.id, setting.isDefault]),
+        [['matrix-size', true], ['matrix-color', true]]);
+    const [size] = settingsForUpload(vm.runtime, 'spotpear-c3-minitv-144');
+    t.match(size.python, /spotpear_settings\.reset\("matrix-size"\)/);
     t.end();
 });
 
