@@ -30,5 +30,6 @@
 #include "MicroBit.h"
 #include "spotpear_compat_port.h"
 #include "spotpear_compat_mbed.h"
+#include "spotpear_compat_radio.h"
 
 #endif // SPOTPEAR_COMPAT_H

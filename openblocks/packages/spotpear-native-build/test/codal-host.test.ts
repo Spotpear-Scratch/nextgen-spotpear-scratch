@@ -45,6 +45,8 @@ function run(name: string, soc = 'esp32c3'): string[] {
     `-I${COMPAT}/backends/esp32/include`,
     `-I${COMPAT}/include`,
     `${FIXTURES}/${name}.cpp`,
+    // The firmware's radio objects (uBit.radio's constructor, PacketBuffer::EmptyPacket).
+    `${COMPAT}/backends/esp32/spotpear_radio_objects.cpp`,
     '-o',
     exe,
   ])
@@ -218,6 +220,29 @@ describe.skipIf(!hasGxx)('the CODAL headers on the host', () => {
       'timer_cancel(84, V)',
       'ignore(84, V, the listener)',
       'removed',
+    ])
+  })
+
+  test("gives CODAL's radio API with CODAL's checks over the firmware's six radio functions", () => {
+    expect(run('radio')).toEqual([
+      'enable',
+      'enable=0',
+      'config(7, -1, -1)',
+      'group=0',
+      'config(-1, 9, -1)',
+      'power=0 -1001 -1001',
+      'config(-1, -1, 83)',
+      'band=0 -1001',
+      'send(2: 01 02)',
+      'send=0 -1001',
+      'send(2: 6f 6b)',
+      'string=0',
+      'recv=3 [68 69 ff] rssi=-42 -42',
+      'empty=1',
+      'recv(buf)=-1001',
+      'event=-1002',
+      'disable',
+      'disable=0',
     ])
   })
 })

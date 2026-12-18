@@ -1,0 +1,7 @@
+take while off -> None
+events 2
+take -> (b'text', -55)
+take -> (b'\xff\xfe binary', -55)
+take -> None
+receive -> 'after' dropped 1
+dropped + 1 take -> None

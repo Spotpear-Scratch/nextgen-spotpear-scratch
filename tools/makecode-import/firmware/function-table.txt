@@ -283,3 +283,64 @@ sprintf                                                       # MicroPython's fo
 spotpear_pxt_to_mp                                            # the glue: MakeCode value -> Python object
 spotpear_pxt_from_mp                                          # the glue: Python object -> MakeCode value
 spotpear_pxt_buffer_back                                      # the glue: a Buffer's changes back into a bytearray
+# The compatibility layer shared with the ESP32 boards (board-firmware/compat): CODAL functions and data the firmware
+# already has, for its header-only code and the extensions it lets compile.
+_ZN5codal11ble_runningEv                                      # codal::ble_running()
+_ZTVN5codal8NRF52I2CE                                         # vtable for codal::NRF52I2C (a copied MicroBitI2C)
+_ZN5codal8NRF52Pin14getAnalogValueEv                          # codal::NRF52Pin::getAnalogValue() (AnalogIn)
+_ZN5codal8NRF52Pin17setAnalogPeriodUsEm                       # codal::NRF52Pin::setAnalogPeriodUs(unsigned long) (PwmOut::period)
+# CODAL's radio API, shared with the ESP32 boards (board-firmware/compat/include/spotpear_compat_radio.h; the micro:bit
+# side is board-firmware/compat/backends/microbit/spotpear_radio.c).
+spcompat_radio_enable
+spcompat_radio_disable
+spcompat_radio_config
+spcompat_radio_send
+spcompat_radio_recv
+spcompat_radio_rssi
+# More for the compatibility layer: a derived pin's base constructor (DigitalInOut), the I2C bus's own virtual methods
+# (the vtable of a MicroBitI2C an extension copies), and C library functions the firmware's newlib leaves out
+# (board-firmware/compat/backends/microbit/spotpear_libc.c).
+_ZN5codal8NRF52PinC2EihNS_13PinCapabilityE                    # codal::NRF52Pin::NRF52Pin(int, unsigned char, codal::PinCapability) (base object)
+_ZN5codal3I2C5startEv                                         # codal::I2C::start()
+_ZN5codal3I2C4stopEv                                          # codal::I2C::stop()
+_ZN5codal3I2C5writeEh                                         # codal::I2C::write(unsigned char)
+_ZN5codal3I2C4readENS_15AcknowledgeTypeE                      # codal::I2C::read(codal::AcknowledgeType)
+_ZN5codal3I2C5writeEth                                        # codal::I2C::write(unsigned short, unsigned char)
+_ZN5codal3I2C13writeRegisterEthh                              # codal::I2C::writeRegister(unsigned short, unsigned char, unsigned char)
+_ZN5codal3I2C12readRegisterEhh                                # codal::I2C::readRegister(unsigned char, unsigned char)
+log
+exp2f
+round
+time
+fputs
+_ZN5codal8NRF52Pin15getDigitalValueENS_8PullModeE             # codal::NRF52Pin::getDigitalValue(codal::PullMode)
+exp
+srand
+rand
+vfprintf
+fprintf
+abort = spotpear_abort                                        # a RuntimeError, not the C library's halt
+# The pin's virtual methods: CODAL's mbed DigitalOut and DigitalIn (and any class an extension derives from NRF52Pin)
+# carry their own vtable in the module, which points to every one of them.
+_ZN5codal3Pin6setIRQEPFviE
+_ZN5codal3Pin8drainPinEv
+_ZN5codal8NRF52Pin10disconnectEv
+_ZN5codal8NRF52Pin10getPulseUsEi
+_ZN5codal8NRF52Pin13setServoValueEiii
+_ZN5codal8NRF52Pin15getAnalogPeriodEv
+_ZN5codal8NRF52Pin15setServoPulseUsEm
+_ZN5codal8NRF52Pin17getAnalogPeriodUsEv
+_ZN5codal8NRF52Pin21getAndSetDigitalValueEi
+_ZN5codal8NRF52Pin7eventOnEi
+_ZN5codal8NRF52Pin7isInputEv
+_ZN5codal8NRF52Pin8isAnalogEv
+_ZN5codal8NRF52Pin8isOutputEv
+_ZN5codal8NRF52Pin9isDigitalEv
+_ZN5codal8NRF52Pin9isTouchedEv
+_ZN5codal8NRF52PinD0Ev
+_ZN5codal8NRF52PinD2Ev
+floorf
+fabsf
+tanhf
+fputc
+_ZdaPv = _ZdlPv                                               # operator delete[](void*): operator delete

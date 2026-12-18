@@ -9,7 +9,8 @@
 #             function-table.txt, the relocation ops that use it (spotpear/spotpear_abi.h,
 #             micropython-1.18-spotpear.patch, microbit-v2.1.2-spotpear.patch) and
 #             MakeCode's runtime helpers (spotpear/spotpear_pxt.cpp, compiled against MakeCode's
-#             own pxt.h, and spotpear/spotpear_pxtmp.c)
+#             own pxt.h, and spotpear/spotpear_pxtmp.c), and the micro:bit back end of
+#             board-firmware/compat (CODAL's radio API on MicroPython's radio)
 #   spotpear-ble  a test firmware: spotpear + CODAL's Bluetooth started on demand by the
 #             spotpear_ble module (microbit-v2.1.2-ble.patch, spotpear/spotpear_ble.*,
 #             spotpear/spotpear_modble.c); file writes go through the SoftDevice while it runs.
@@ -29,6 +30,7 @@ set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 WORK=${1:?usage: build.sh <work dir> [official|mpyload]}
 LABEL=${2:-mpyload}
+COMPAT=$(cd "$HERE/../../../board-firmware/compat" && pwd)
 GCC_DIR=$HOME/.local/arm-gnu/gcc-arm-none-eabi-10.3-2021.10
 GCC_URL=https://developer.arm.com/-/media/Files/downloads/gnu-rm/10.3-2021.10/gcc-arm-none-eabi-10.3-2021.10-x86_64-linux.tar.bz2
 GCC_SHA256=97dbb4f019ad1650b732faffcc881689cedc14e2b7ee863d390e0a41ef16c9a3
@@ -101,6 +103,11 @@ case "$LABEL" in
     mkdir -p src/codal_app/spotpear_pxt
     cp ../pxt-headers/*.h src/codal_app/spotpear_pxt/
     python3 -I "$HERE/function-table.py" gen "$HERE/function-table.txt" src/codal_port
+    # The micro:bit back end of the compatibility layer shared with the ESP32 boards (board-firmware/compat): CODAL's
+    # radio API over MicroPython's radio (the header bundle's MicroBitRadio.h is the layer's, so it must declare what
+    # CODAL declares) and the C library functions the firmware's newlib leaves out.
+    cp "$COMPAT/backends/microbit/spotpear_radio.c" "$COMPAT/backends/microbit/spotpear_libc.c" src/codal_port/
+    cp "$COMPAT/backends/microbit/spotpear_radio_event.cpp" src/codal_app/
     if [ "$LABEL" = spotpear-ble ]; then
       git apply "$HERE/microbit-v2.1.2-ble.patch"
       cp "$HERE/spotpear/spotpear_ble.h" "$HERE/spotpear/spotpear_modble.c" src/codal_port/
@@ -117,8 +124,9 @@ if [ ! -f lib/micropython/tools/mpy_ld_externs.py ]; then
 fi
 
 # CMake lists the application's files and reads codal.json when it configures src/build:
-# configure again when this firmware is not the one last built here.
-if [ "$(cat src/build/spotpear-label 2>/dev/null)" != "$LABEL" ]; then
+# configure again when this firmware, or its list of application files, is not the one last built here.
+STAMP="$LABEL $(ls src/codal_app | tr '\n' ' ')"
+if [ "$(cat src/build/spotpear-label 2>/dev/null)" != "$STAMP" ]; then
   rm -rf src/build
 fi
 
@@ -136,8 +144,12 @@ git -C "$CODAL_MB" checkout -q -- source
 if [ "$LABEL" = spotpear-ble ]; then
   git -C "$CODAL_MB" apply "$HERE/codal-microbit-v2-0.2.43-ble-security.patch"
 fi
+case "$LABEL" in
+  spotpear|spotpear-ble)
+    python3 -I "$COMPAT/backends/microbit/check-radio-decls.py" "$CODAL_MB/inc" "$COMPAT/include/MicroBitRadio.h" ;;
+esac
 make -C src -j8
-echo "$LABEL" > src/build/spotpear-label
+echo "$STAMP" > src/build/spotpear-label
 cp src/MICROBIT.hex "$WORK/MICROBIT-$LABEL.hex"
 cp lib/codal/build/MICROBIT "$WORK/MICROBIT-$LABEL.elf"
 cp lib/codal/build/MICROBIT.map "$WORK/MICROBIT-$LABEL.map"

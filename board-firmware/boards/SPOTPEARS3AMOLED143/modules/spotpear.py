@@ -864,6 +864,9 @@ def board_info():
 # messages queue up to RADIO_QUEUE_LEN entries (oldest dropped, counted by radio_dropped()).
 # The channel can only be changed while the station interface is not joined to an access point:
 # ESP-NOW peers must share the channel and a joined station follows its AP.
+# MakeCode extensions reach the same radio and queue through CODAL's uBit.radio (board-firmware/compat,
+# spotpear_compat_radio.h): while one has it enabled, _radio_hook raises its datagram event for each message
+# queued, messages that are not text stay queued for it (_radio_take), and radio_receive() skips them.
 #
 
 RADIO_MAX_LEN = 250  # ESP-NOW payload limit (espnow.MAX_DATA_LEN)
@@ -877,21 +880,33 @@ _radio_queue = []
 _radio_group = 0
 _radio_channel = None
 _radio_dropped = 0
+_radio_hook = None  # set by the firmware while an extension has uBit.radio enabled
 
 
-def _radio_push(msg):
+def _radio_push(msg, rssi=0):
     global _radio_dropped
     if len(msg) < 1 or msg[0] != _radio_group:
         return
     try:
         text = str(msg[1:], "utf-8")
     except UnicodeError:
-        _radio_dropped += 1
-        return
+        if _radio_hook is None:
+            _radio_dropped += 1
+            return
+        text = bytes(msg[1:])
     if len(_radio_queue) >= RADIO_QUEUE_LEN:
         _radio_queue.pop(0)
         _radio_dropped += 1
-    _radio_queue.append(text)
+    _radio_queue.append((text, rssi))
+    if _radio_hook is not None:
+        _radio_hook()
+
+
+def _radio_rssi(e, mac):
+    try:
+        return e.peers_table[mac][0]
+    except (AttributeError, KeyError, IndexError, TypeError):
+        return 0
 
 
 def _radio_drain(e):
@@ -900,7 +915,7 @@ def _radio_drain(e):
         mac, msg = e.recv(0)
         if mac is None:
             break
-        _radio_push(msg)
+        _radio_push(msg, _radio_rssi(e, mac))
 
 
 def _radio_sta_get():
@@ -973,9 +988,23 @@ def radio_receive():
     """The oldest queued message as a str, or "" when nothing arrived."""
     if _radio is not None:
         _radio_drain(_radio)
-    if _radio_queue:
-        return _radio_queue.pop(0)
+    global _radio_dropped
+    while _radio_queue:
+        text = _radio_queue.pop(0)[0]
+        if isinstance(text, str):
+            return text
+        _radio_dropped += 1  # not text: an extension's
     return ""
+
+
+def _radio_take():
+    """The oldest queued message as (bytes, rssi), or None: uBit.radio.datagram.recv() of an extension."""
+    if _radio is not None:
+        _radio_drain(_radio)
+    if not _radio_queue:
+        return None
+    text, rssi = _radio_queue.pop(0)
+    return (text.encode("utf-8") if isinstance(text, str) else text, rssi)
 
 
 def radio_set_channel(n):

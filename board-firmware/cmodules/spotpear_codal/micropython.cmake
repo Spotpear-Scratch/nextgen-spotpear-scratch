@@ -5,7 +5,7 @@
 # USER_C_MODULES; the board's mpconfigboard.h sets SPOTPEAR_ESP_ABI and the relocation and soft-reset hooks.
 set(SPOTPEAR_CODAL_DIR ${CMAKE_CURRENT_LIST_DIR})
 # The compatibility layer shared with the micro:bit (board-firmware/compat): headers both families compile, and the
-# ESP32 back end's.
+# ESP32 back end's headers and firmware sources (CODAL's radio API).
 get_filename_component(SPOTPEAR_COMPAT_DIR ${CMAKE_CURRENT_LIST_DIR}/../../compat ABSOLUTE)
 # MakeCode's pxt.h and the headers it includes, downloaded at pinned commits by `make pxt-headers`.
 get_filename_component(SPOTPEAR_PXT_HEADERS ${CMAKE_CURRENT_LIST_DIR}/../../../.tools/pxt-headers ABSOLUTE)
@@ -39,6 +39,8 @@ target_sources(usermod_spotpear_codal INTERFACE
     ${SPOTPEAR_CODAL_DIR}/spotpear_pxtmp.c
     ${SPOTPEAR_CODAL_DIR}/pxt_esp.cpp
     ${SPOTPEAR_TABLE_DIR}/spotpear_table.c
+    ${SPOTPEAR_COMPAT_DIR}/backends/esp32/spotpear_radio.c
+    ${SPOTPEAR_COMPAT_DIR}/backends/esp32/spotpear_radio_objects.cpp
 )
 target_include_directories(usermod_spotpear_codal INTERFACE
     ${SPOTPEAR_CODAL_DIR}

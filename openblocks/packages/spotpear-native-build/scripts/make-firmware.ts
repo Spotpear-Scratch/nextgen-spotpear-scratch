@@ -10,7 +10,9 @@
 // table in the ELF must be function-table.txt's: same ABI, same entries, each the address of its
 // symbol. Without --table the description lists every symbol of the ELF with its address
 // (externs), as for the proof-of-concept firmware.
-import { readFileSync, writeFileSync } from 'node:fs'
+// --compat board-firmware/compat puts the shared compatibility layer's folders, as make-headers.ts --compat bundles
+// them, before CODAL's in the search order (its MicroBit.h and mbed.h wrap CODAL's).
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { posix, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import type { FirmwareInfo } from '../src/build.ts'
@@ -22,15 +24,23 @@ const { values } = parseArgs({
     elf: { type: 'string' },
     table: { type: 'string' },
     tree: { type: 'string' },
+    compat: { type: 'string' },
     out: { type: 'string' },
   },
 })
 if (!values.name || !values.elf || !values.tree || !values.out) {
   throw new Error(
-    'usage: make-firmware.ts --name NAME --elf FIRMWARE.elf [--table function-table.txt] --tree MICROBIT_TREE --out FILE.json',
+    'usage: make-firmware.ts --name NAME --elf FIRMWARE.elf [--table function-table.txt] --tree MICROBIT_TREE [--compat DIR] --out FILE.json',
   )
 }
 const tree = resolve(values.tree)
+if (values.compat && !existsSync(`${values.compat}/backends/microbit/include/MicroBit.h`)) {
+  throw new Error(`--compat: ${values.compat} is not board-firmware/compat`)
+}
+// The shared compatibility layer's folders in the header bundle (make-headers.ts --compat).
+const COMPAT = values.compat
+  ? ['-isystem', '/compat/backends/microbit/include', '-isystem', '/compat/include']
+  : []
 
 /**
  * Every global function and object the firmware defines. Function addresses keep bit 0 set: a
@@ -211,11 +221,14 @@ const info: FirmwareInfo = {
       '-I/pxt',
       '-DMICROBIT_CODAL=1',
       '-DMICROBIT_DAL_FIBER_USER_DATA=1',
+      ...COMPAT,
       ...mapPaths(codalFlags()),
       '-fno-use-cxa-atexit',
       '-Wno-unused-variable',
       // MakeCode's pxtbase.h turns off GCC-only warnings by name.
       '-Wno-unknown-warning-option',
+      // GCC, which MakeCode builds extensions with, only warns about narrowing in an initializer list.
+      '-Wno-c++11-narrowing',
       ...CXX_SYSTEM,
     ],
     cflags: [

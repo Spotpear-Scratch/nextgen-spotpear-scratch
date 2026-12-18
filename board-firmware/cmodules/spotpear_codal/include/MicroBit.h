@@ -553,15 +553,6 @@ class MicroBitThermometer {
     int getTemperature() { return Missing{"the thermometer"}.fail(); }
 };
 
-class MicroBitRadio {
-  public:
-    int enable() { return Missing{"the micro:bit radio"}.fail(); }
-    int disable() { return Missing{"the micro:bit radio"}.fail(); }
-    int setGroup(uint8_t group) { (void)group; return Missing{"the micro:bit radio"}.fail(); }
-    int setTransmitPower(int power) { (void)power; return Missing{"the micro:bit radio"}.fail(); }
-    int setFrequencyBand(int band) { (void)band; return Missing{"the micro:bit radio"}.fail(); }
-};
-
 // CODAL's data logger (codal-microbit-v2 MicroBitLog), on two files of the board's filesystem: MicroBitLog.h.
 enum DataFormat { HTMLHeader, HTML, CSV };
 enum class TimeStampFormat { None = 0, Milliseconds = 1, Seconds = 10, Minutes = 600, Hours = 36000, Days = 864000 };
@@ -609,106 +600,6 @@ class MicroBitStorage {
     int remove(ManagedString key);
     int size();
 };
-
-class MicroBit {
-  public:
-    MessageBus messageBus;
-    MicroBitIO io;
-    MicroBitI2C i2c;
-    MicroBitSerial serial;
-    MicroBitDisplay display;
-    MicroBitButton buttonA;
-    MicroBitButton buttonB;
-    MicroBitButton buttonAB;
-    MicroBitAccelerometer accelerometer;
-    MicroBitCompass compass;
-    MicroBitThermometer thermometer;
-    MicroBitRadio radio;
-    // Last: no state of their own, so the firmware's uBit keeps its layout for the members above.
-    MicroBitLog log;
-    MicroBitStorage storage;
-
-    void sleep(uint32_t milliseconds) { spcodal_sleep_ms(milliseconds); }
-    CODAL_TIMESTAMP systemTime() { return system_timer_current_time(); }
-    int random(int max) { return spcodal_random(max); }
-    void seedRandom() {}
-    void seedRandom(uint32_t seed) { (void)seed; }
-    void reset() { target_reset(); }
-    void panic(int statusCode = 0) { target_panic(statusCode); }
-    int init() { return DEVICE_OK; }
-};
-
-} // namespace codal
-
-using namespace codal;
-
-// The board as a micro:bit: the firmware's (pxt_esp.cpp), which pxt.h declares too; for the files that include
-// MicroBit.h without pxt.h.
-namespace pxt {
-extern codal::MicroBit uBit;
-}
-using namespace pxt;
-
-typedef codal::Event MicroBitEvent;
-
-typedef codal::SerialMode MicroBitSerialMode;
-typedef codal::EventLaunchMode MicroBitEventLaunchMode;
-typedef codal::Image MicroBitImage;
-
-// mbed's and the nRF's pin names: on these boards the micro:bit pin number (MICROBIT_PIN_Pn is n).
-typedef int PinName;
-#define I2C_SDA0 MICROBIT_PIN_P20
-#define I2C_SCL0 MICROBIT_PIN_P19
-#define MICROBIT_PIN_SDA MICROBIT_PIN_P20
-#define MICROBIT_PIN_SCL MICROBIT_PIN_P19
-#define MICROBIT_PIN_BUTTON_A MICROBIT_PIN_P5
-#define MICROBIT_PIN_BUTTON_B MICROBIT_PIN_P11
-// The console (uBit.serial's pins on the micro:bit, the USB serial here).
-#define USBTX (-1)
-#define USBRX (-1)
-#define MICROBIT_PIN_UART_TX USBTX
-#define MICROBIT_PIN_UART_RX USBRX
-
-static inline int microbit_random(int max) { return spcodal_random(max); }
-static inline void wait_us(uint32_t us) { spcodal_wait_us(us); }
-static inline void wait_ms(uint32_t ms) { spcodal_sleep_ms(ms); }
-static inline void wait(float s) { spcodal_sleep_ms((uint32_t)(s * 1000)); }
-
-#include "ManagedString.h"
-
-namespace codal {
-inline int Serial::send(ManagedString s, SerialMode mode) { return send((const uint8_t *)s.toCharArray(), s.length(), mode); }
-inline ManagedString Serial::read(int size, SerialMode mode) {
-    char *buf = (char *)malloc(size + 1);
-    int n = buf ? read((uint8_t *)buf, size, mode) : 0;
-    ManagedString s(buf ? buf : "", n > 0 ? n : 0);
-    free(buf);
-    return s;
-}
-inline ManagedString Serial::readUntil(ManagedString delimeters, SerialMode mode) {
-    ManagedString s;
-    for (;;) {
-        int c = read(mode);
-        if (c < 0)
-            break;
-        bool stop = false;
-        for (int i = 0; i < delimeters.length(); i++)
-            stop |= delimeters.charAt(i) == c;
-        if (stop)
-            break;
-        s = s + ManagedString((char)c);
-    }
-    return s;
-}
-inline int Serial::eventOn(ManagedString delimeters, SerialMode mode) {
-    (void)delimeters; (void)mode;
-    spcodal_unsupported("serial events");
-    return DEVICE_NOT_SUPPORTED;
-}
-inline int MicroBitDisplay::scroll(ManagedString s, int delay) { (void)s; (void)delay; return missing.fail(); }
-inline int MicroBitDisplay::scrollAsync(ManagedString s, int delay) { (void)s; (void)delay; return missing.fail(); }
-inline int MicroBitDisplay::print(ManagedString s, int delay) { (void)s; (void)delay; return missing.fail(); }
-inline int MicroBitDisplay::printAsync(ManagedString s, int delay) { (void)s; (void)delay; return missing.fail(); }
 
 // CODAL's CodalComponent and the DAL's MicroBitComponent: an object the scheduler calls back. Here every component
 // a module adds is called from one timer event of that module, every SYSTEM_TICK_PERIOD_US (CODAL's 6 ms system
@@ -823,6 +714,116 @@ inline int fiber_add_idle_component(CodalComponent *c) {
 inline int fiber_remove_idle_component(CodalComponent *c) {
     return SpcodalComponents::get().remove(c, DEVICE_COMPONENT_STATUS_IDLE_TICK);
 }
+
+} // namespace codal
+
+// CODAL's radio API (board-firmware/compat: the declaration both board families share, and its methods over the
+// firmware's spotpear.radio_*).
+#include "PacketBuffer.h"
+#include "MicroBitRadio.h"
+
+namespace codal {
+
+class MicroBit {
+  public:
+    MessageBus messageBus;
+    MicroBitIO io;
+    MicroBitI2C i2c;
+    MicroBitSerial serial;
+    MicroBitDisplay display;
+    MicroBitButton buttonA;
+    MicroBitButton buttonB;
+    MicroBitButton buttonAB;
+    MicroBitAccelerometer accelerometer;
+    MicroBitCompass compass;
+    MicroBitThermometer thermometer;
+    MicroBitRadio radio;
+    // Last: no state of their own, so the firmware's uBit keeps its layout for the members above.
+    MicroBitLog log;
+    MicroBitStorage storage;
+
+    void sleep(uint32_t milliseconds) { spcodal_sleep_ms(milliseconds); }
+    CODAL_TIMESTAMP systemTime() { return system_timer_current_time(); }
+    int random(int max) { return spcodal_random(max); }
+    void seedRandom() {}
+    void seedRandom(uint32_t seed) { (void)seed; }
+    void reset() { target_reset(); }
+    void panic(int statusCode = 0) { target_panic(statusCode); }
+    int init() { return DEVICE_OK; }
+};
+
+} // namespace codal
+
+using namespace codal;
+
+// The board as a micro:bit: the firmware's (pxt_esp.cpp), which pxt.h declares too; for the files that include
+// MicroBit.h without pxt.h.
+namespace pxt {
+extern codal::MicroBit uBit;
+}
+using namespace pxt;
+
+typedef codal::Event MicroBitEvent;
+
+typedef codal::SerialMode MicroBitSerialMode;
+typedef codal::EventLaunchMode MicroBitEventLaunchMode;
+typedef codal::Image MicroBitImage;
+
+// mbed's and the nRF's pin names: on these boards the micro:bit pin number (MICROBIT_PIN_Pn is n).
+typedef int PinName;
+#define I2C_SDA0 MICROBIT_PIN_P20
+#define I2C_SCL0 MICROBIT_PIN_P19
+#define MICROBIT_PIN_SDA MICROBIT_PIN_P20
+#define MICROBIT_PIN_SCL MICROBIT_PIN_P19
+#define MICROBIT_PIN_BUTTON_A MICROBIT_PIN_P5
+#define MICROBIT_PIN_BUTTON_B MICROBIT_PIN_P11
+// The console (uBit.serial's pins on the micro:bit, the USB serial here).
+#define USBTX (-1)
+#define USBRX (-1)
+#define MICROBIT_PIN_UART_TX USBTX
+#define MICROBIT_PIN_UART_RX USBRX
+
+static inline int microbit_random(int max) { return spcodal_random(max); }
+static inline void wait_us(uint32_t us) { spcodal_wait_us(us); }
+static inline void wait_ms(uint32_t ms) { spcodal_sleep_ms(ms); }
+static inline void wait(float s) { spcodal_sleep_ms((uint32_t)(s * 1000)); }
+
+#include "ManagedString.h"
+
+namespace codal {
+inline int Serial::send(ManagedString s, SerialMode mode) { return send((const uint8_t *)s.toCharArray(), s.length(), mode); }
+inline ManagedString Serial::read(int size, SerialMode mode) {
+    char *buf = (char *)malloc(size + 1);
+    int n = buf ? read((uint8_t *)buf, size, mode) : 0;
+    ManagedString s(buf ? buf : "", n > 0 ? n : 0);
+    free(buf);
+    return s;
+}
+inline ManagedString Serial::readUntil(ManagedString delimeters, SerialMode mode) {
+    ManagedString s;
+    for (;;) {
+        int c = read(mode);
+        if (c < 0)
+            break;
+        bool stop = false;
+        for (int i = 0; i < delimeters.length(); i++)
+            stop |= delimeters.charAt(i) == c;
+        if (stop)
+            break;
+        s = s + ManagedString((char)c);
+    }
+    return s;
+}
+inline int Serial::eventOn(ManagedString delimeters, SerialMode mode) {
+    (void)delimeters; (void)mode;
+    spcodal_unsupported("serial events");
+    return DEVICE_NOT_SUPPORTED;
+}
+inline int MicroBitDisplay::scroll(ManagedString s, int delay) { (void)s; (void)delay; return missing.fail(); }
+inline int MicroBitDisplay::scrollAsync(ManagedString s, int delay) { (void)s; (void)delay; return missing.fail(); }
+inline int MicroBitDisplay::print(ManagedString s, int delay) { (void)s; (void)delay; return missing.fail(); }
+inline int MicroBitDisplay::printAsync(ManagedString s, int delay) { (void)s; (void)delay; return missing.fail(); }
+
 } // namespace codal
 
 // mbed's classes, as the DAL's MicroBit.h reached them (V1 extensions use DigitalOut or AnalogIn with pxt.h alone).

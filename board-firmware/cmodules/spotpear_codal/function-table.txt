@@ -242,3 +242,12 @@ _ZN4pins12spiFrequencyEi                                      # pins::spiFrequen
 _ZN4pins9spiFormatEii                                         # pins::spiFormat(int, int)
 _ZN4pins8spiWriteEi                                           # pins::spiWrite(int)
 _ZN4pins11spiTransferEPN3pxt11BoxedBufferES2_                 # pins::spiTransfer(pxt::BoxedBuffer*, pxt::BoxedBuffer*)
+# CODAL's radio API, shared with the micro:bit (board-firmware/compat/include/spotpear_compat_radio.h; the ESP32 side
+# is board-firmware/compat/backends/esp32/spotpear_radio.c), and the radio's empty packet.
+spcompat_radio_enable
+spcompat_radio_disable
+spcompat_radio_config
+spcompat_radio_send
+spcompat_radio_recv
+spcompat_radio_rssi
+_ZN5codal12PacketBuffer11EmptyPacketE                         # codal::PacketBuffer::EmptyPacket
