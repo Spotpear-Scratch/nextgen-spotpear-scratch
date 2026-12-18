@@ -429,6 +429,13 @@ functions:
   five packs at most), before the pack that needs them; its driver calls theirs
   (`import mc_clock`), and the upload sends every driver a driver imports. The report lists what
   became of each, and the number of GitHub requests.
+- **Board settings.** An extension's `pxt.json` `yotta.config` sets CODAL's build options; the
+  micro:bit's Bluetooth security (`microbit-dal.bluetooth.open`, `whitelist`, `security_level`)
+  becomes the pack's request for the board setting `ble-security` (`targets.bbc-microbit.settings`),
+  matched against MakeCode's names in the board manifest's options. A combination that is none of
+  MakeCode's three choices is a note in the report. In the editor the person's choice in Board
+  settings wins; two extensions that ask for different options get the strictest, and the dialog
+  names both (`@spotpear/boards` README, "Settings"). It needs the `spotpear-ble` test firmware.
 
 ### 5.9 Targets: the micro:bit and the SpotPear ESP32 boards
 
@@ -528,7 +535,7 @@ firmware"). Modules are built per board, so the layouts need not match the real 
     map raises "the micro:bit's pin Pn: not on this board". The GPIO is looked up once per pin
     and kept until a soft reset, so a change to `PIN_MAP` after that pin is first used takes
     effect only after a soft reset.
-- **The table:** `cmodules/spotpear_codal/function-table.txt` has 229 entries in ABI 1:
+- **The table:** `cmodules/spotpear_codal/function-table.txt` has 243 entries in ABI 1:
   - the runtime's functions and objects;
   - the libc, libm and libstdc++ functions the surveyed extensions call (`strtok`, `sinf`,
     `operator new`...).
@@ -591,8 +598,14 @@ firmware"). Modules are built per board, so the layouts need not match the real 
   `forever_stubs`): it is left out, the build log says so, and coverage does not count it as
   missing. A function returning `StringData *` is left out and counted.
 - **Not covered:**
-  - BLE, the radio, audio, the power manager and Jacdac.
-  - The nRF SoftDevice (`nrf_soc.h`), `PacketBuffer` and `FiberLock`.
+  - Audio, the power manager and Jacdac. (`uBit.radio` is ESP-NOW, and CODAL's Bluetooth UART
+    service, manager and `ble_running()` run on MicroPython's `bluetooth`: see the log entries on
+    the shared compatibility layer in 6.3.)
+  - CODAL's standard Bluetooth services (LED, temperature, buttons, IO pins, accelerometer,
+    magnetometer, events) compile, and raise "... not on this board" when constructed. An
+    extension's own `MicroBitBLEService` (nRF SoftDevice calls) does not compile. The central
+    role, Eddystone and pairing mode.
+  - The nRF SoftDevice (`nrf_soc.h`) and `FiberLock`.
   - ARM assembly, and the nRF52 peripherals other than GPIO, the timers and the clocks.
   - 1-wire timing is not measured: the extensions' delays run on the ESP32 clock, and
     `system_timer_wait_cycles` waits as long as CODAL's loop on the micro:bit V2.
@@ -1395,6 +1408,83 @@ now and on later builds):
   from the pin's internal pull, nothing driven) work. Not tested: 1-wire timing (no DS18B20)
   and SPI with a device attached.
 
+2026-12-18, **one compatibility layer for the micro:bit and the ESP32 boards, and CODAL's radio API
+on both** ([`board-firmware/compat/`](board-firmware/compat)):
+
+- **The layout:** `compat/include/` is header-only code written against CODAL's API that both
+  families compile (mbed's `DigitalInOut`, `AnalogIn`, `Stream` and `error()`, the DAL's pin, I2C
+  and serial members, `MicroBitRadio`). `compat/backends/microbit/` and `compat/backends/esp32/`
+  hold what needs each firmware: a `spotpear_compat_port.h` per family, and the radio. Both header
+  bundles carry the folder (`make-headers.ts`/`make-firmware.ts` and `make-esp.ts` take
+  `--compat`) ahead of CODAL's. On the micro:bit the DAL members are added to CODAL's own classes
+  (`backends/microbit/codal-hooks.txt`: inline, non-virtual members only, so the layout stays
+  CODAL's); the ESP32 shim's behaviour is unchanged.
+- **The radio:** one `MicroBitRadio` declaration (CODAL v0.2.43's, MIT notice kept); its members
+  are written once in `spotpear_compat_radio.h` over six firmware functions
+  (`spcompat_radio_enable/disable/config/send/recv/rssi`). On the micro:bit they use MicroPython's
+  `radio` (the same queue, CODAL's frame format, Bluetooth and the radio exclusive until reset,
+  `MICROBIT_RADIO_EVT_DATAGRAM` raised per frame); on the ESP32 they use `spotpear.radio_*`
+  (ESP-NOW: the same group, channel and queue as Python; band n is Wi-Fi channel (n - 5) / 5,
+  power n is 2 + 2n dBm, 2..20, for the whole Wi-Fi radio).
+- **Tables:** micro:bit 277 → 329 entries (the radio, the NRF52Pin and NRF52I2C vtables, libc and
+  libm functions the extensions call); ESP32 229 → 236 (the radio and `PacketBuffer::EmptyPacket`).
+  ABI 1 stays on both. The `spotpear-ble` micro:bit build has 4,488 bytes free below the
+  filesystem (5,748 before; the radio is about 400 bytes of it); `spotpear` 8,212.
+- **Coverage** (every `//%` function exposed): micro:bit 85 → **116** (compiled 126 → 149, linked
+  88 → 119); C3 and S3 unchanged at 120.
+- **On hardware:** micro:bit V2: `uBit.radio` from an extension sends and receives with Python's
+  `radio`, refuses Bluetooth afterwards, and returns -1002 when Bluetooth came first. C3-1.44
+  MiniTV and S3-1.28 LCD BOX (app slot flashed, then restored and verified): the hardware suite
+  40/40 on each, and an extension's `uBit.radio` against the other board's `spotpear.radio_*`
+  in both directions, with groups, events, RSSI and band 50 (channel 9). Not tested: two
+  micro:bits, and MakeCode's own radio blocks against ours.
+
+2026-12-18, **CODAL's Bluetooth API in the shared compatibility layer** (`MicroBitBLEManager`,
+`BLEDevice`, `ble_running()`, `MicroBitUARTService`, the standard services):
+
+- **The layout:** `compat/include/MicroBitUARTService.h` (CODAL v0.2.43's public API, MIT notice
+  kept) and `spotpear_compat_ble.h` (its members, written once) over seven firmware functions per
+  family (`spcompat_ble_start/status/uart_send/uart_read/uart_event/advertise/wait`). A
+  `spotpear_compat_ble_port.h` per family gives what they need.
+- **micro:bit** (CODAL's own Bluetooth in `spotpear-ble`): the functions use the UART service
+  `spotpear_ble` starts (the one Python's `spotpear_ble.uart_*` use). `MicroBitBLEManager::init`,
+  `advertise` and `stopAdvertising`, `MicroBitBLEService`'s constructor and the LED and temperature
+  services' constructors are table entries to wrappers that start Bluetooth first, through the
+  on-demand start: the stored security mode applies, and after the radio they raise "Bluetooth
+  unavailable: the radio was turned on since reset". CODAL's `MicroBitBLEService`, `MicroBitBLEChar`
+  and manager members, and `pm_peer_id_list`/`pm_peer_count`, are plain entries. The `spotpear`
+  firmware raises "Bluetooth is not in this firmware". The accelerometer, button, magnetometer and
+  IO pin services were left out: each would cost 778 to 1,152 bytes and only one surveyed extension
+  (jquepi/pxt-bluetooth-unsecure) uses them; the four together (about 3,900 bytes) do not fit.
+- **ESP32** (MicroPython's `bluetooth`, peripheral only): `modules-common/spotpear_gatt.py` is the
+  board's one GATT server, shared by `ble_serial` (BOX and AMOLED) and the UART service (Nordic's
+  UUIDs, 20-byte indications, the micro:bit's buffer sizes, CODAL's events). Security modes 1-3 as on
+  the micro:bit (`spotpear_gatt.set_security`). `uBit.bleManager` and `uBit.ble` are appended to the
+  `MicroBit` class, so ABI 1's layout stays. The standard services compile and raise "... not on this
+  board"; `MicroBitBLEService` (an extension's own service, nRF SoftDevice calls) is not declared.
+- **Tables:** micro:bit 329 → 375 entries; ESP32 236 → 243. ABI 1 on both. Flash: `spotpear-ble`
+  4,488 → 2,048 bytes free below the filesystem (roughly: the API 448, CODAL members 294, wrappers
+  78, LED service 536, temperature service 714, entries 184); `spotpear` 8,212 → 6,352 (the
+  services' code is left out of it). C3-1.44 app 2,873,072 → 2,878,368 bytes, S3-1.28 LCD BOX 2,735,392 →
+  2,740,704.
+- **Coverage:** micro:bit 116 → **119** (linked 119 → 122): jp-rad/amq-pxt-accelmagiq-service,
+  jp-rad/pxt-ubit-bladv and mdrosiadis/pxt-MicroLab-Stick. Of the 14 Bluetooth link errors at the
+  start, 4 remain: blehid (`pm_register`), aspara (`pm_init`), linebeacon (its own SoftDevice
+  start) and bluetooth-unsecure (the services left out). Still not compiling: the 9 using the V1
+  mbed BLE API, virtualride (peer manager headers), magnetics and mbit-more-v2. C3 and S3 stay at
+  120 with every function; jquepi/pxt-bluetooth-unsecure now builds there (linked 123 → 124).
+- **On hardware:** micro:bit V2 with an extension (`MicroBitUARTService`, `uBit.bleManager`,
+  `ble_running()`, the BLE and UART events, the temperature service) and a C3 central, in each
+  security mode: open, Just Works (no bond: not let in; bonded in pairing mode: encrypted) and
+  passkey (printed on serial, typed by the central: authenticated): writes, `readUntil`, `read`,
+  `send`, and Python's `spotpear_ble.uart_*` on the same service; the radio and Bluetooth stay one
+  until reset in both orders, from Python and from extensions. S3-1.28 LCD BOX on the new firmware
+  as the peripheral, `ble_serial` from boot and the extension's UART in one table, a C3 central:
+  the same in modes 1-3 (unpaired writes refused with ATT error 5; the passkey from
+  `spotpear_gatt.passkey()`), `ble_serial`'s INFO read beside it. The hardware suite 40/40 on the
+  C3 and BOX images. Not tested: the C3 as a Bluetooth peripheral with a central (only on its own),
+  and MakeCode's own Bluetooth blocks against ours.
+
 ### 6.4 Files and how to run them
 
 | File | What it is |
@@ -1539,8 +1629,8 @@ node --experimental-strip-types scripts/make-esp.ts --arch rv32imc --tree ../../
     --clang-headers $WORK/clang-wasm-riscv/out/clang-resource-headers \
     --lib $WORK/libclang_rt.builtins-rv32imc.a --name "SpotPear ESP32-C3 firmware (SpotPear ESP ABI 1)" \
     --table ../../../board-firmware/cmodules/spotpear_codal/function-table.txt \
-    --codal ../../../board-firmware/cmodules/spotpear_codal --pxt ../../../.tools/pxt-headers \
-    --spotpear ../../../tools/makecode-import/cpp \
+    --codal ../../../board-firmware/cmodules/spotpear_codal --compat ../../../board-firmware/compat \
+    --pxt ../../../.tools/pxt-headers --spotpear ../../../tools/makecode-import/cpp \
     --headers $WORK/spotpear-esp32c3-abi1.headers.tar.gz --firmware firmware/spotpear-esp32c3-abi1.json
     # the S3: --arch xtensawin, xtensa-esp-elf, clang-wasm-xtensa, esp32s3
 node --experimental-strip-types scripts/build-module.ts --clang-wasm $WORK/clang-wasm-riscv/out/clang.wasm \

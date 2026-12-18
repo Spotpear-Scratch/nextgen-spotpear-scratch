@@ -1,0 +1,165 @@
+diff --git a/source/bluetooth/MicroBitBLEManager.cpp b/source/bluetooth/MicroBitBLEManager.cpp
+index aee7497..0c46d34 100644
+--- a/source/bluetooth/MicroBitBLEManager.cpp
++++ b/source/bluetooth/MicroBitBLEManager.cpp
+@@ -130,6 +130,14 @@ MicroBitBLEManager *MicroBitBLEManager::manager = NULL; // Singleton reference t
+ 
+ 
+ static int                  m_power         = MICROBIT_BLE_DEFAULT_TX_POWER;
++
++// SpotPear: the security mode (1 open, 2 Just Works, 3 passkey) chosen at run time by the
++// KeyValueStorage key "BLESecurity", read by init(); the build-time setting when the key is absent.
++// Open means no whitelist, the other two a whitelist of bonded devices, as MakeCode's choices.
++int                         microbit_ble_security_mode = MICROBIT_BLE_SECURITY_MODE;
++static bool                 m_whitelist     = CONFIG_ENABLED(MICROBIT_BLE_WHITELIST);
++// SpotPear: called with the 6 digits of a passkey pairing, as the LEDs show them.
++extern "C" __attribute__((weak)) void microbit_ble_passkey_hook(const char *passkey) { (void)passkey; }
+ static uint8_t              m_adv_handle    = BLE_GAP_ADV_SET_HANDLE_NOT_SET;
+ static uint8_t              m_enc_advdata[ BLE_GAP_ADV_SET_DATA_SIZE_MAX];
+ 
+@@ -243,6 +251,17 @@ void MicroBitBLEManager::init( ManagedString deviceName, ManagedString serialNum
+     shutdownTime = 0;
+     storage = &keyValueStorage;
+ 
++    KeyValuePair *security = keyValueStorage.get("BLESecurity");
++    if (security != NULL)
++    {
++        if (security->value[0] >= 1 && security->value[0] <= 3)
++        {
++            microbit_ble_security_mode = security->value[0];
++            m_whitelist = microbit_ble_security_mode != 1;
++        }
++        delete security;
++    }
++
+ #if NRF_LOG_ENABLED
+     MICROBIT_BLE_ECHK( NRF_LOG_INIT(NULL));
+ #if ( defined(NRF_LOG_BACKEND_RTT_ENABLED) && NRF_LOG_BACKEND_RTT_ENABLED) || ( defined(NRF_LOG_BACKEND_UART_ENABLED) && NRF_LOG_BACKEND_UART_ENABLED)
+@@ -265,7 +284,7 @@ void MicroBitBLEManager::init( ManagedString deviceName, ManagedString serialNum
+     
+     // set fixed gap name
+     gapName = MICROBIT_BLE_MODEL;
+-    if ( enableBonding || !CONFIG_ENABLED(MICROBIT_BLE_WHITELIST))
++    if ( enableBonding || !m_whitelist)
+     {
+         ManagedString namePrefix(" [");
+         ManagedString namePostfix("]");
+@@ -324,7 +343,8 @@ void MicroBitBLEManager::init( ManagedString deviceName, ManagedString serialNum
+ #error "Unknown MICROBIT_BLE_SECURITY_MODE"
+ #endif
+ 
+-#if (MICROBIT_BLE_SECURITY_MODE == 2)
++    if (microbit_ble_security_mode == 2)
++    {
+     MICROBIT_DEBUG_DMESG( "Just Works security");
+     sec_param.bond = true;
+     sec_param.mitm = false;
+@@ -338,7 +358,9 @@ void MicroBitBLEManager::init( ManagedString deviceName, ManagedString serialNum
+     sec_param.kdist_own.id = 1;
+     sec_param.kdist_peer.enc = 1;
+     sec_param.kdist_peer.id = 1;
+-#elif (MICROBIT_BLE_SECURITY_MODE == 1)
++    }
++    else if (microbit_ble_security_mode == 1)
++    {
+     MICROBIT_DEBUG_DMESG( "No security");
+     sec_param.bond = false;
+     sec_param.mitm = false;
+@@ -352,7 +374,9 @@ void MicroBitBLEManager::init( ManagedString deviceName, ManagedString serialNum
+     sec_param.kdist_own.id = 0;
+     sec_param.kdist_peer.enc = 0;
+     sec_param.kdist_peer.id = 0;
+-#elif (MICROBIT_BLE_SECURITY_MODE == 3)
++    }
++    else
++    {
+     MICROBIT_DEBUG_DMESG( "Passkey security");
+     sec_param.bond = true;
+     sec_param.mitm = true;
+@@ -366,9 +390,7 @@ void MicroBitBLEManager::init( ManagedString deviceName, ManagedString serialNum
+     sec_param.kdist_own.id = 1;
+     sec_param.kdist_peer.enc = 1;
+     sec_param.kdist_peer.id = 1;
+-#else
+-#error "Unknown MICROBIT_BLE_SECURITY_MODE"
+-#endif
++    }
+ 
+     MICROBIT_BLE_ECHK( pm_init());
+     MICROBIT_BLE_ECHK( pm_sec_params_set( &sec_param));
+@@ -408,7 +430,8 @@ void MicroBitBLEManager::init( ManagedString deviceName, ManagedString serialNum
+     bool discoverable = true;
+     bool whitelist = false;
+     
+-#if CONFIG_ENABLED(MICROBIT_BLE_WHITELIST)
++    if (m_whitelist)
++    {
+     // Configure a whitelist to filter all connection requetss from unbonded devices.
+     // Most BLE stacks only permit one connection at a time, so this prevents denial of service attacks.
+ //    ble->gap().setScanningPolicyMode(Gap::SCAN_POLICY_IGNORE_WHITELIST);
+@@ -421,7 +444,7 @@ void MicroBitBLEManager::init( ManagedString deviceName, ManagedString serialNum
+     MICROBIT_BLE_ECHK( pm_device_identities_list_set( list_size ? peer_list : NULL, list_size));
+     connectable = discoverable = whitelist = list_size > 0;
+     MICROBIT_DEBUG_DMESG( "whitelist size = %d", list_size);
+-#endif
++    }
+     
+     // Bring up core BLE services.
+ #if CONFIG_ENABLED(MICROBIT_BLE_DFU_SERVICE)
+@@ -497,9 +520,7 @@ void MicroBitBLEManager::init( ManagedString deviceName, ManagedString serialNum
+ // If we have whitelisting enabled, then prevent only enable advertising of we have any binded devices...
+ // This is to further protect kids' privacy. If no-one initiates BLE, then the device is unreachable.
+ // If whiltelisting is disabled, then we always advertise.
+-#if CONFIG_ENABLED(MICROBIT_BLE_WHITELIST)
+-    if ( getBondCount() > 0)
+-#endif
++    if ( !m_whitelist || getBondCount() > 0)
+         advertise();
+ 
+     this->status |= DEVICE_COMPONENT_RUNNING;
+@@ -560,6 +581,8 @@ void MicroBitBLEManager::pairingRequested(ManagedString passKey)
+ {
+     MICROBIT_DEBUG_DMESG( "pairingRequested %s", passKey.toCharArray());
+     
++    microbit_ble_passkey_hook(passKey.toCharArray());
++
+     // Update our mode to display the passkey.
+     this->passKey = passKey;
+     this->pairingStatus = MICROBIT_BLE_PAIR_REQUEST;
+@@ -825,11 +848,12 @@ void MicroBitBLEManager::pairingMode(MicroBitDisplay &display, Button &authorisa
+ 
+     stopAdvertising();
+ 
+-#if CONFIG_ENABLED(MICROBIT_BLE_WHITELIST)
++    if (m_whitelist)
++    {
+     // Clear the whitelist (if we have one), so that we're discoverable by all BLE devices.
+     MICROBIT_BLE_ECHK( pm_whitelist_set( NULL, 0));
+     MICROBIT_BLE_ECHK( pm_device_identities_list_set( NULL, 0));
+-#endif
++    }
+     
+     microbit_ble_configureAdvertising( true /*connectable*/, true /*discoverable*/, false /*whitelist*/, 200, 0);
+ 
+diff --git a/source/bluetooth/MicroBitBLEService.cpp b/source/bluetooth/MicroBitBLEService.cpp
+index cb314dc..c8cf993 100644
+--- a/source/bluetooth/MicroBitBLEService.cpp
++++ b/source/bluetooth/MicroBitBLEService.cpp
+@@ -119,11 +119,13 @@ void MicroBitBLEService::CreateCharacteristic(
+     if ( props & microbit_propREADAUTH)        params.is_defered_read  = true;
+     if ( props & microbit_propWRITEAUTH)       params.is_defered_write = true;
+ 
+-    MICROBIT_DEBUG_DMESG( "MICROBIT_BLE_SECURITY_MODE %d", (int) MICROBIT_BLE_SECURITY_MODE);
++    // SpotPear: the mode MicroBitBLEManager::init chose (MicroBitBLEManager.cpp).
++    extern int microbit_ble_security_mode;
++    MICROBIT_DEBUG_DMESG( "MICROBIT_BLE_SECURITY_MODE %d", (int) microbit_ble_security_mode);
+           
+-    params.read_access          = ( security_req_t) MICROBIT_BLE_SECURITY_MODE;
+-    params.write_access         = ( security_req_t) MICROBIT_BLE_SECURITY_MODE;
+-    params.cccd_write_access    = ( security_req_t) MICROBIT_BLE_SECURITY_MODE;
++    params.read_access          = ( security_req_t) microbit_ble_security_mode;
++    params.write_access         = ( security_req_t) microbit_ble_security_mode;
++    params.cccd_write_access    = ( security_req_t) microbit_ble_security_mode;
+     
+     params.is_value_user        = true; // All values content stored in the application
+     

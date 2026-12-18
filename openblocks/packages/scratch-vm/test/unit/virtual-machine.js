@@ -1302,3 +1302,13 @@ test('clearFlyoutBlocks removes all of the flyout blocks', t => {
 
     t.end();
 });
+
+test('an upload\'s warning reaches the editor, as its other upload events do', t => {
+    const vm = new VirtualMachine();
+    const told = [];
+    vm.on(Runtime.PERIPHERAL_UPLOAD_WARNING, info => told.push(info));
+    const warning = {message: 'Bluetooth security was not set on the board: ...', setting: 'ble-security'};
+    vm.runtime.emit(Runtime.PERIPHERAL_UPLOAD_WARNING, warning);
+    t.same(told, [warning]);
+    t.end();
+});

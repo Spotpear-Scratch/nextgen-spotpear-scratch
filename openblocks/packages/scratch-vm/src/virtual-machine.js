@@ -218,6 +218,9 @@ class VirtualMachine extends EventEmitter {
         this.runtime.on(Runtime.PERIPHERAL_UPLOAD_SUCCESS, aborted =>
             this.emit(Runtime.PERIPHERAL_UPLOAD_SUCCESS, aborted)
         );
+        // OpenBlock / SpotPear: what the upload dialog shows until it is closed (a driver sent as Python, a board
+        // setting not stored)
+        this.runtime.on(Runtime.PERIPHERAL_UPLOAD_WARNING, info => this.emit(Runtime.PERIPHERAL_UPLOAD_WARNING, info));
 
         this.extensionManager = new ExtensionManager(this.runtime);
 
@@ -636,6 +639,9 @@ class VirtualMachine extends EventEmitter {
         // OpenBlock / SpotPear: and so does the kit it was made from
         this.runtime.kit = require('./devices/kit').recordedKit(projectJSON);
         this.emit('KIT_CHANGED', this.runtime.kit);
+        // OpenBlock / SpotPear: and the values it chose for its board's settings
+        this.runtime.boardSettings = require('./devices/board-settings').recordedBoardSettings(projectJSON);
+        this.emit('BOARD_SETTINGS_CHANGED');
 
         if (typeof performance !== 'undefined') {
             performance.mark('scratch-vm-deserialize-start');
@@ -899,6 +905,14 @@ class VirtualMachine extends EventEmitter {
     removeBlockPack (id) {
         const entry = this.runtime.packs.remove(id);
         if (!entry) return false;
+        // A value the project saved for the pack's sake leaves with it.
+        const settings = this.runtime.boardSettings;
+        const source = `extension:${id}`;
+        if (Object.keys(settings).some(key => settings[key].source === source)) {
+            this.runtime.boardSettings = Object.fromEntries(Object.entries(settings)
+                .filter(([, saved]) => saved.source !== source));
+            this.emit('BOARD_SETTINGS_CHANGED');
+        }
         const device = this.runtime.getDevice();
         if (device.deviceId) {
             const board = this.runtime.boards.get(this.runtime.analysisRealDeviceId(device.deviceId));
@@ -986,6 +1000,43 @@ class VirtualMachine extends EventEmitter {
         this.runtime.wiring = diagram;
         this.runtime.emit(Runtime.WIRING_LOADED, diagram);
         this.runtime.emit(Runtime.WIRING_CHANGED, diagram);
+        this.runtime.emitProjectChanged();
+    }
+
+    /**
+     * OpenBlock / SpotPear: the settings of the loaded board (`manifest.settings`) with the value in force of each:
+     * the person's choice, else what the project's extensions ask for, else the default.
+     * @returns {{board: ?object, settings: Array.<object>, notices: Array.<object>}} the board registry entry, its
+     * settings (`resolveBoardSettings` of @spotpear/boards: `id`, `setting`, `value`, `source`, `isDefault`,
+     * `requests`) and what the editor should say about them (`conflict`, `overridden`, `unknown-value`)
+     */
+    boardSettings () {
+        return require('./devices/board-settings').boardSettingsState(this.runtime);
+    }
+
+    /**
+     * OpenBlock / SpotPear: the person chose a value for a setting of the board.
+     * @param {string} id - the setting id
+     * @param {string} value - one of its options
+     */
+    setBoardSetting (id, value) {
+        this.runtime.boardSettings = Object.assign({}, this.runtime.boardSettings, {[id]: {value, source: 'user'}});
+        this.emit('BOARD_SETTINGS_CHANGED');
+        this.runtime.emitProjectChanged();
+    }
+
+    /**
+     * OpenBlock / SpotPear: a setting of the board goes back to its default. While an extension of the project asks
+     * for another value, the default is kept as the person's choice so that it stays in force.
+     * @param {string} id - the setting id
+     */
+    resetBoardSetting (id) {
+        const current = this.boardSettings().settings.find(setting => setting.id === id);
+        const settings = Object.assign({}, this.runtime.boardSettings);
+        delete settings[id];
+        if (current && current.requests.length) settings[id] = {value: current.setting.default, source: 'user'};
+        this.runtime.boardSettings = settings;
+        this.emit('BOARD_SETTINGS_CHANGED');
         this.runtime.emitProjectChanged();
     }
 

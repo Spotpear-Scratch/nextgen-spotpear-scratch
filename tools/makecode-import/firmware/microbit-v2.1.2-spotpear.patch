@@ -21,10 +21,17 @@ index 00e91a9..9184eb0 100644
      return 0;
  }
 diff --git a/src/codal_port/Makefile b/src/codal_port/Makefile
-index 5f07b38..da481e1 100644
+index 5f07b38..6543182 100644
 --- a/src/codal_port/Makefile
 +++ b/src/codal_port/Makefile
-@@ -93,6 +93,9 @@ SRC_C += \
+@@ -89,10 +89,16 @@ SRC_C += \
+ 	modos.c \
+ 	modpower.c \
+ 	modradio.c \
++	spotpear_ble_start.c \
++	spotpear_libc.c \
++	spotpear_radio.c \
+ 	modspeech.c \
  	modthis.c \
  	modutime.c \
  	mphalport.c \
@@ -34,6 +41,28 @@ index 5f07b38..da481e1 100644
  
  SRC_C += \
  	shared/readline/readline.c \
+diff --git a/src/codal_port/drv_radio.c b/src/codal_port/drv_radio.c
+index 1452ae1..6fae99a 100644
+--- a/src/codal_port/drv_radio.c
++++ b/src/codal_port/drv_radio.c
+@@ -36,6 +36,9 @@
+ static uint8_t *rx_buf_end = NULL; // pointer to the end of the allocated RX queue
+ static uint8_t *rx_buf = NULL; // pointer to last packet on the RX queue
+ 
++// SpotPear: CODAL's datagram event for the shared radio API (spotpear_radio_event.cpp), for each queued frame.
++void spotpear_radio_received(const uint8_t *frame);
++
+ void microbit_radio_irq_handler(void) {
+     if (NRF_RADIO->EVENTS_READY) {
+         NRF_RADIO->EVENTS_READY = 0;
+@@ -70,6 +73,7 @@ void microbit_radio_irq_handler(void) {
+ 
+             // move the RX queue pointer to end of this new packet
+             rx_buf += RADIO_PACKET_OVERHEAD + len;
++            spotpear_radio_received(rx_buf - RADIO_PACKET_OVERHEAD - len);
+         }
+ 
+         NRF_RADIO->TASKS_START = 1;
 diff --git a/src/codal_port/main.c b/src/codal_port/main.c
 index 500b9ad..fd71fda 100644
 --- a/src/codal_port/main.c

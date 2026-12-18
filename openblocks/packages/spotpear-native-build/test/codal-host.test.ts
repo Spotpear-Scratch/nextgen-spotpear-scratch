@@ -1,4 +1,5 @@
-// The CODAL-shaped headers of the ESP32 firmware (board-firmware/cmodules/spotpear_codal/include), compiled by the
+// The CODAL-shaped headers of the ESP32 firmware (board-firmware/cmodules/spotpear_codal/include, with the shared
+// compatibility layer's board-firmware/compat/include and its ESP32 back end's headers), compiled by the
 // host's C++ compiler into small programs whose firmware calls are recording stubs (fixtures/codal-host/stubs.h):
 // what the inline code of the headers asks of the firmware, and of the ESP32's GPIO registers. Skipped without g++.
 import { execFileSync } from 'node:child_process'
@@ -9,6 +10,7 @@ import { fileURLToPath } from 'node:url'
 import { afterAll, describe, expect, test } from 'vitest'
 
 const INCLUDE = fileURLToPath(new URL('../../../../board-firmware/cmodules/spotpear_codal/include', import.meta.url))
+const COMPAT = fileURLToPath(new URL('../../../../board-firmware/compat', import.meta.url))
 const FIXTURES = fileURLToPath(new URL('fixtures/codal-host', import.meta.url))
 const hasGxx = (() => {
   try {
@@ -40,7 +42,11 @@ function run(name: string, soc = 'esp32c3'): string[] {
     '-Werror',
     `-I${dir}`,
     `-I${INCLUDE}`,
+    `-I${COMPAT}/backends/esp32/include`,
+    `-I${COMPAT}/include`,
     `${FIXTURES}/${name}.cpp`,
+    // The firmware's radio objects (uBit.radio's constructor, PacketBuffer::EmptyPacket).
+    `${COMPAT}/backends/esp32/spotpear_radio_objects.cpp`,
     '-o',
     exe,
   ])
@@ -214,6 +220,60 @@ describe.skipIf(!hasGxx)('the CODAL headers on the host', () => {
       'timer_cancel(84, V)',
       'ignore(84, V, the listener)',
       'removed',
+    ])
+  })
+
+  test("gives CODAL's radio API with CODAL's checks over the firmware's six radio functions", () => {
+    expect(run('radio')).toEqual([
+      'enable',
+      'enable=0',
+      'config(7, -1, -1)',
+      'group=0',
+      'config(-1, 9, -1)',
+      'power=0 -1001 -1001',
+      'config(-1, -1, 83)',
+      'band=0 -1001',
+      'send(2: 01 02)',
+      'send=0 -1001',
+      'send(2: 6f 6b)',
+      'string=0',
+      'recv=3 [68 69 ff] rssi=-42 -42',
+      'empty=1',
+      'recv(buf)=-1001',
+      'event=-1002',
+      'disable',
+      'disable=0',
+    ])
+  })
+
+  test("gives CODAL's Bluetooth UART service and manager over the firmware's seven Bluetooth functions", () => {
+    expect(run('ble')).toEqual([
+      'running=1 connected=1',
+      'start',
+      'advertise(0)',
+      'advertise(1)',
+      'power=-1001 -1002 bonds=0',
+      'start',
+      'readable=1 rx=11 tx=0',
+      'read until(,)',
+      'until=[hello]',
+      'getc=w',
+      'read=[orl]',
+      'until(async)=[]',
+      'read until(!)',
+      'until(sleep)=[d] waits=2',
+      'left=1 getc=120',
+      'spin=-1001 -1001',
+      'send(abcd)',
+      'send=4',
+      'send(abcd)',
+      'send(ef)',
+      'send(sleep)=6',
+      'event(;, 0)',
+      'event(NULL, 5)',
+      'eventOn=0 eventAfter=0',
+      'not connected: send=-1002 connected=0',
+      'raise: the Bluetooth IO pin service: not on this board',
     ])
   })
 })

@@ -83,6 +83,11 @@ export interface FakeBoardOptions {
   romDownload?: 'until-reset' | 'stuck'
   /** Banner printed on `reset()`, as a real board prints its boot log. Default the MicroPython banner. */
   bootBanner?: string
+  /**
+   * Modules of the firmware's own beyond the usual ones (`spotpear_ble`): they import, and a call of one of their
+   * functions as a statement (`spotpear_ble.set_security(3)`) does nothing but is recorded in `calls`.
+   */
+  modules?: string[]
 }
 
 export interface FakeProbeTable {
@@ -191,6 +196,10 @@ export class FakeBoard {
   /** Bytes the next closed file loses at its end (a short write the host's size check must catch); then 0. */
   loseBytesOnClose = 0
   readonly stats = { acks: 0, execs: 0, softReboots: 0, rawPasteEntries: 0 }
+  /** The firmware's own modules (FakeBoardOptions.modules). */
+  readonly modules: ReadonlySet<string>
+  /** Every call of a function of `modules`, in order, with its arguments. */
+  readonly calls: { module: string; name: string; args: unknown[] }[] = []
   // Where output goes; the fake port sets this.
   output: (bytes: Uint8Array) => void = () => undefined
 
@@ -226,6 +235,7 @@ export class FakeBoard {
     this.romDownload = options.romDownload ?? null
     if (this.romDownload) this.mode = 'bootloader'
     this.bootBanner = options.bootBanner ?? `\r\nMicroPython ${this.version}; ${this.machine}\r\n>>> `
+    this.modules = new Set(options.modules ?? [])
     for (const [path, data] of Object.entries(options.files ?? {})) this.writeFile(path, data)
   }
 
@@ -513,7 +523,8 @@ export class FakeBoard {
       for (const name of match[1].split(',').map((n) => n.trim())) {
         const known =
           (KNOWN_MODULES.has(name) && !(this.flat && FLAT_MISSING_MODULES.has(name))) ||
-          (name === 'spotpear_board' && this.boardInfo !== null)
+          (name === 'spotpear_board' && this.boardInfo !== null) ||
+          this.modules.has(name)
         if (!known) throw new PyError('ImportError', `no module named '${name}'`)
       }
       return
@@ -544,6 +555,12 @@ export class FakeBoard {
     if ((match = /^raise\s+(\w+)(?:\((.*)\))?$/.exec(line)) !== null) {
       const args = match[2] ? parsePyArgs(match[2]) : []
       throw new PyError(match[1], args.length > 0 ? String(args[0]) : '')
+    }
+    if ((match = /^([A-Za-z_]\w*)\.([A-Za-z_]\w*)\((.*)\)$/.exec(line)) !== null && this.modules.has(match[1])) {
+      const text = match[3].trim()
+      const args = text === 'None' ? [null] : text ? parsePyArgs(text) : []
+      this.calls.push({ module: match[1], name: match[2], args })
+      return
     }
     if (line === 'machine.bootloader()') {
       this.bootloaderEntered = true

@@ -10,6 +10,8 @@ import MenuBarMenu from './menu-bar-menu.jsx';
 import {MenuSection} from '../menu/menu.jsx';
 import PreferenceMenu from './preference-menu.jsx';
 import {SpotpearAboutMenuItem} from '../spotpear-about/spotpear-about.jsx'; // OpenBlock / SpotPear
+import {BoardSettingsMenuItem} from '../board-settings/board-settings.jsx'; // OpenBlock / SpotPear
+import {hasBoardSettings} from '../../lib/board-settings'; // OpenBlock / SpotPear
 import WiringMenu from './wiring-menu.jsx'; // OpenBlock / SpotPear
 import BluetoothMenu from './bluetooth-menu.jsx'; // OpenBlock / SpotPear
 import UploadMenu from './upload-menu.jsx'; // OpenBlock / SpotPear
@@ -45,7 +47,8 @@ const SettingsMenu = ({
     onChangeColorMode,
     activeTheme,
     onChangeTheme,
-    depth
+    depth,
+    showBoardSettings
 }) => {
     const intl = useIntl();
 
@@ -133,6 +136,8 @@ const SettingsMenu = ({
                 <WiringMenu depth={depth + 1} />{/* OpenBlock / SpotPear: how wires are drawn */}
                 <BluetoothMenu depth={depth + 1} />{/* OpenBlock / SpotPear: boards through a Bluetooth bridge */}
                 <UploadMenu depth={depth + 1} />{/* OpenBlock / SpotPear: pack drivers compiled (.mpy) or as .py */}
+                {/* OpenBlock / SpotPear: the selected board's settings, for a board that declares some */}
+                {showBoardSettings && <BoardSettingsMenuItem onClose={handleOnClose} />}
                 <SpotpearAboutMenuItem />{/* OpenBlock / SpotPear: About SpotPear Blocks */}
             </MenuSection>
         </MenuBarMenu>
@@ -149,13 +154,16 @@ SettingsMenu.propTypes = {
     onChangeColorMode: PropTypes.func,
     activeTheme: PropTypes.string,
     onChangeTheme: PropTypes.func,
-    depth: PropTypes.number
+    depth: PropTypes.number,
+    showBoardSettings: PropTypes.bool
 };
 
 const mapStateToProps = state => ({
     activeColorMode: state.scratchGui.settings.colorMode,
     activeTheme: state.scratchGui.settings.theme,
-    isRtl: state.locales.isRtl
+    isRtl: state.locales.isRtl,
+    showBoardSettings: hasBoardSettings(state.scratchGui.vm,
+        state.scratchGui.device && state.scratchGui.device.deviceId)
 });
 
 const mapDispatchToProps = dispatch => ({

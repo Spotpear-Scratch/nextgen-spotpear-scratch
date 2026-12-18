@@ -245,9 +245,8 @@ class Pin {
         pullMode = pull;
         return spcodal_pin_set_pull(number(), pull == PullMode::Up ? 2 : pull == PullMode::Down ? 1 : 0);
     }
-    int setPull(PinMode pull) {
-        return setPull(pull == PullNone ? PullMode::None : pull == PullDown ? PullMode::Down : PullMode::Up);
-    }
+    // mbed's PinMode (setPull(PullUp)): the shared compatibility layer's members.
+#include "spotpear_compat_pin.inc"
     int eventOn(int eventType) { return spcodal_pin_event_on(number(), eventType, id); }
     int isDigital() { return 1; }
     int isAnalog() { return 0; }
@@ -321,30 +320,6 @@ class MicroBitIO {
     Pin P20{DEVICE_ID_IO_P0 + 20, 20, PIN_CAPABILITY_ALL};
 };
 
-// The DAL's and mbed's byte-level I2C (start(), write(byte), read(ack), stop()) on the firmware's whole-transaction
-// I2C: the bytes written after start() are kept here and sent as one write at stop(), or at a repeated start(). One
-// such transaction is open at a time in a module, whatever I2C object it goes through. (A module's state lives here,
-// not in the I2C object: uBit.i2c is the firmware's, and its layout is fixed by ABI 1.)
-struct SpcodalI2CBytes {
-    int address = -1; // the first byte after start(): the 8-bit address with the read bit
-    int len = 0;
-    uint8_t data[64];
-
-    static SpcodalI2CBytes &get() {
-        static SpcodalI2CBytes t;
-        return t;
-    }
-    // Sends the bytes written so far; repeated keeps the bus for a repeated start.
-    int flush(bool repeated) {
-        int r = DEVICE_OK;
-        if (address >= 0 && !(address & 1))
-            r = spcodal_i2c_write(address, data, len, repeated);
-        address = -1;
-        len = 0;
-        return r;
-    }
-};
-
 class I2C {
   public:
     I2C() {}
@@ -356,48 +331,12 @@ class I2C {
     int write(uint16_t address, const uint8_t *data, int len, bool repeated = false) {
         return spcodal_i2c_write(address, data, len, repeated);
     }
-    int write(uint16_t address, const char *data, int len, bool repeated = false) {
-        return spcodal_i2c_write(address, (const uint8_t *)data, len, repeated);
-    }
-    int write(int address, char value) { return spcodal_i2c_write(address, (const uint8_t *)&value, 1, false); }
     int read(uint16_t address, uint8_t *data, int len, bool repeated = false) {
         return spcodal_i2c_read(address, data, len, repeated);
     }
-    int read(uint16_t address, char *data, int len, bool repeated = false) {
-        return spcodal_i2c_read(address, (uint8_t *)data, len, repeated);
-    }
-    // DAL and mbed: a transaction byte by byte. write() returns 1 (acknowledged), read() the byte; a read() is a
-    // transaction of its own, one byte long.
-    void start() { SpcodalI2CBytes::get().flush(true); }
-    void stop() { SpcodalI2CBytes::get().flush(false); }
-    int write(int data) {
-        SpcodalI2CBytes &t = SpcodalI2CBytes::get();
-        if (t.address < 0) {
-            t.address = data & 0xff;
-        } else {
-            if (t.len == (int)sizeof(t.data)) {
-                int address = t.address;
-                if (t.flush(true) != DEVICE_OK)
-                    return 0;
-                t.address = address;
-            }
-            t.data[t.len++] = (uint8_t)data;
-        }
-        return 1;
-    }
-    int read(int ack) {
-        SpcodalI2CBytes &t = SpcodalI2CBytes::get();
-        uint8_t value = 0;
-        if (t.address >= 0 && (t.address & 1) && spcodal_i2c_read(t.address & ~1, &value, 1, ack != 0) != DEVICE_OK)
-            return 0xff;
-        return value;
-    }
-    // The DAL's one-byte readRegister: the byte, or an error code (negative).
-    int readRegister(uint16_t address, uint8_t reg) {
-        uint8_t value;
-        int r = readRegister(address, reg, &value, 1);
-        return r != DEVICE_OK ? r : value;
-    }
+    // The DAL's and mbed's char buffers, one-byte readRegister and byte-level transactions: the shared compatibility
+    // layer's members, over write() and read() above.
+#include "spotpear_compat_i2c.inc"
     int writeRegister(uint16_t address, uint8_t reg, uint8_t value) {
         uint8_t data[2] = {reg, value};
         return write(address, data, 2);
@@ -462,7 +401,8 @@ class Serial {
     int clearRxBuffer() { uint8_t c; while (spcodal_serial_read(&c, 1, ASYNC) == 1) {} return DEVICE_OK; }
     int clearTxBuffer() { return DEVICE_OK; }
     int setBaud(int baudrate) { return spcodal_serial_baud(baudrate); }
-    void baud(int baudrate) { spcodal_serial_baud(baudrate); }
+    // The DAL's and mbed's baud(): the shared compatibility layer's members.
+#include "spotpear_compat_serial.inc"
     int redirect(Pin &tx, Pin &rx) { return spcodal_serial_redirect(tx.number(), rx.number()); }
     // USBTX and USBRX: back to the console.
     int redirect(int tx, int rx) { return spcodal_serial_redirect(tx, rx); }
@@ -613,15 +553,6 @@ class MicroBitThermometer {
     int getTemperature() { return Missing{"the thermometer"}.fail(); }
 };
 
-class MicroBitRadio {
-  public:
-    int enable() { return Missing{"the micro:bit radio"}.fail(); }
-    int disable() { return Missing{"the micro:bit radio"}.fail(); }
-    int setGroup(uint8_t group) { (void)group; return Missing{"the micro:bit radio"}.fail(); }
-    int setTransmitPower(int power) { (void)power; return Missing{"the micro:bit radio"}.fail(); }
-    int setFrequencyBand(int band) { (void)band; return Missing{"the micro:bit radio"}.fail(); }
-};
-
 // CODAL's data logger (codal-microbit-v2 MicroBitLog), on two files of the board's filesystem: MicroBitLog.h.
 enum DataFormat { HTMLHeader, HTML, CSV };
 enum class TimeStampFormat { None = 0, Milliseconds = 1, Seconds = 10, Minutes = 600, Hours = 36000, Days = 864000 };
@@ -669,132 +600,6 @@ class MicroBitStorage {
     int remove(ManagedString key);
     int size();
 };
-
-class MicroBit {
-  public:
-    MessageBus messageBus;
-    MicroBitIO io;
-    MicroBitI2C i2c;
-    MicroBitSerial serial;
-    MicroBitDisplay display;
-    MicroBitButton buttonA;
-    MicroBitButton buttonB;
-    MicroBitButton buttonAB;
-    MicroBitAccelerometer accelerometer;
-    MicroBitCompass compass;
-    MicroBitThermometer thermometer;
-    MicroBitRadio radio;
-    // Last: no state of their own, so the firmware's uBit keeps its layout for the members above.
-    MicroBitLog log;
-    MicroBitStorage storage;
-
-    void sleep(uint32_t milliseconds) { spcodal_sleep_ms(milliseconds); }
-    CODAL_TIMESTAMP systemTime() { return system_timer_current_time(); }
-    int random(int max) { return spcodal_random(max); }
-    void seedRandom() {}
-    void seedRandom(uint32_t seed) { (void)seed; }
-    void reset() { target_reset(); }
-    void panic(int statusCode = 0) { target_panic(statusCode); }
-    int init() { return DEVICE_OK; }
-};
-
-} // namespace codal
-
-using namespace codal;
-
-// The board as a micro:bit: the firmware's (pxt_esp.cpp), which pxt.h declares too; for the files that include
-// MicroBit.h without pxt.h.
-namespace pxt {
-extern codal::MicroBit uBit;
-}
-using namespace pxt;
-
-typedef codal::Event MicroBitEvent;
-
-// mbed's Stream (Adafruit's GFX library derives from it): putc/getc/printf over _putc/_getc.
-class Stream {
-  public:
-    virtual ~Stream() {}
-    int putc(int c) { return _putc(c); }
-    int getc() { return _getc(); }
-    int puts(const char *s) {
-        while (*s)
-            _putc(*s++);
-        return 0;
-    }
-    int printf(const char *format, ...) {
-        char buf[128];
-        va_list args;
-        va_start(args, format);
-        int n = vsnprintf(buf, sizeof(buf), format, args);
-        va_end(args);
-        for (int i = 0; i < n && i < (int)sizeof(buf) - 1; i++)
-            _putc(buf[i]);
-        return n;
-    }
-
-  protected:
-    virtual int _putc(int c) = 0;
-    virtual int _getc() = 0;
-};
-typedef codal::SerialMode MicroBitSerialMode;
-typedef codal::EventLaunchMode MicroBitEventLaunchMode;
-typedef codal::Image MicroBitImage;
-
-// mbed's and the nRF's pin names: on these boards the micro:bit pin number (MICROBIT_PIN_Pn is n).
-typedef int PinName;
-#define I2C_SDA0 MICROBIT_PIN_P20
-#define I2C_SCL0 MICROBIT_PIN_P19
-#define MICROBIT_PIN_SDA MICROBIT_PIN_P20
-#define MICROBIT_PIN_SCL MICROBIT_PIN_P19
-#define MICROBIT_PIN_BUTTON_A MICROBIT_PIN_P5
-#define MICROBIT_PIN_BUTTON_B MICROBIT_PIN_P11
-// The console (uBit.serial's pins on the micro:bit, the USB serial here).
-#define USBTX (-1)
-#define USBRX (-1)
-#define MICROBIT_PIN_UART_TX USBTX
-#define MICROBIT_PIN_UART_RX USBRX
-
-static inline int microbit_random(int max) { return spcodal_random(max); }
-static inline void wait_us(uint32_t us) { spcodal_wait_us(us); }
-static inline void wait_ms(uint32_t ms) { spcodal_sleep_ms(ms); }
-static inline void wait(float s) { spcodal_sleep_ms((uint32_t)(s * 1000)); }
-
-#include "ManagedString.h"
-
-namespace codal {
-inline int Serial::send(ManagedString s, SerialMode mode) { return send((const uint8_t *)s.toCharArray(), s.length(), mode); }
-inline ManagedString Serial::read(int size, SerialMode mode) {
-    char *buf = (char *)malloc(size + 1);
-    int n = buf ? read((uint8_t *)buf, size, mode) : 0;
-    ManagedString s(buf ? buf : "", n > 0 ? n : 0);
-    free(buf);
-    return s;
-}
-inline ManagedString Serial::readUntil(ManagedString delimeters, SerialMode mode) {
-    ManagedString s;
-    for (;;) {
-        int c = read(mode);
-        if (c < 0)
-            break;
-        bool stop = false;
-        for (int i = 0; i < delimeters.length(); i++)
-            stop |= delimeters.charAt(i) == c;
-        if (stop)
-            break;
-        s = s + ManagedString((char)c);
-    }
-    return s;
-}
-inline int Serial::eventOn(ManagedString delimeters, SerialMode mode) {
-    (void)delimeters; (void)mode;
-    spcodal_unsupported("serial events");
-    return DEVICE_NOT_SUPPORTED;
-}
-inline int MicroBitDisplay::scroll(ManagedString s, int delay) { (void)s; (void)delay; return missing.fail(); }
-inline int MicroBitDisplay::scrollAsync(ManagedString s, int delay) { (void)s; (void)delay; return missing.fail(); }
-inline int MicroBitDisplay::print(ManagedString s, int delay) { (void)s; (void)delay; return missing.fail(); }
-inline int MicroBitDisplay::printAsync(ManagedString s, int delay) { (void)s; (void)delay; return missing.fail(); }
 
 // CODAL's CodalComponent and the DAL's MicroBitComponent: an object the scheduler calls back. Here every component
 // a module adds is called from one timer event of that module, every SYSTEM_TICK_PERIOD_US (CODAL's 6 ms system
@@ -909,6 +714,134 @@ inline int fiber_add_idle_component(CodalComponent *c) {
 inline int fiber_remove_idle_component(CodalComponent *c) {
     return SpcodalComponents::get().remove(c, DEVICE_COMPONENT_STATUS_IDLE_TICK);
 }
+
+} // namespace codal
+
+// CODAL's radio API (board-firmware/compat: the declaration both board families share, and its methods over the
+// firmware's spotpear.radio_*).
+#include "PacketBuffer.h"
+#include "MicroBitRadio.h"
+// CODAL's Bluetooth manager (board-firmware/compat: on MicroPython's bluetooth, spotpear_compat_ble.h).
+#include "MicroBitBLEManager.h"
+
+namespace codal {
+
+class MicroBit {
+  public:
+    MessageBus messageBus;
+    MicroBitIO io;
+    MicroBitI2C i2c;
+    MicroBitSerial serial;
+    MicroBitDisplay display;
+    MicroBitButton buttonA;
+    MicroBitButton buttonB;
+    MicroBitButton buttonAB;
+    MicroBitAccelerometer accelerometer;
+    MicroBitCompass compass;
+    MicroBitThermometer thermometer;
+    MicroBitRadio radio;
+    // Last: no state of their own, so the firmware's uBit keeps its layout for the members above.
+    MicroBitLog log;
+    MicroBitStorage storage;
+    MicroBitBLEManager bleManager;
+    SpcompatBLEDevicePointer ble;
+
+    void sleep(uint32_t milliseconds) { spcodal_sleep_ms(milliseconds); }
+    CODAL_TIMESTAMP systemTime() { return system_timer_current_time(); }
+    int random(int max) { return spcodal_random(max); }
+    void seedRandom() {}
+    void seedRandom(uint32_t seed) { (void)seed; }
+    void reset() { target_reset(); }
+    void panic(int statusCode = 0) { target_panic(statusCode); }
+    int init() { return DEVICE_OK; }
+};
+
+} // namespace codal
+
+using namespace codal;
+
+// The board as a micro:bit: the firmware's (pxt_esp.cpp), which pxt.h declares too; for the files that include
+// MicroBit.h without pxt.h.
+namespace pxt {
+extern codal::MicroBit uBit;
+}
+using namespace pxt;
+
+typedef codal::Event MicroBitEvent;
+
+typedef codal::SerialMode MicroBitSerialMode;
+typedef codal::EventLaunchMode MicroBitEventLaunchMode;
+typedef codal::Image MicroBitImage;
+
+// mbed's and the nRF's pin names: on these boards the micro:bit pin number (MICROBIT_PIN_Pn is n).
+typedef int PinName;
+#define I2C_SDA0 MICROBIT_PIN_P20
+#define I2C_SCL0 MICROBIT_PIN_P19
+#define MICROBIT_PIN_SDA MICROBIT_PIN_P20
+#define MICROBIT_PIN_SCL MICROBIT_PIN_P19
+#define MICROBIT_PIN_BUTTON_A MICROBIT_PIN_P5
+#define MICROBIT_PIN_BUTTON_B MICROBIT_PIN_P11
+// The console (uBit.serial's pins on the micro:bit, the USB serial here).
+#define USBTX (-1)
+#define USBRX (-1)
+#define MICROBIT_PIN_UART_TX USBTX
+#define MICROBIT_PIN_UART_RX USBRX
+
+static inline int microbit_random(int max) { return spcodal_random(max); }
+static inline void wait_us(uint32_t us) { spcodal_wait_us(us); }
+static inline void wait_ms(uint32_t ms) { spcodal_sleep_ms(ms); }
+static inline void wait(float s) { spcodal_sleep_ms((uint32_t)(s * 1000)); }
+
+#include "ManagedString.h"
+
+inline void MicroBitBLEManager::init(ManagedString deviceName, ManagedString serialNumber, EventModel &messageBus,
+    MicroBitStorage &keyValuestorage, bool enableBonding, uint16_t board) {
+    (void)deviceName, (void)serialNumber, (void)messageBus, (void)keyValuestorage, (void)enableBonding, (void)board;
+    spcompat_ble_start();
+}
+inline int MicroBitBLEManager::advertiseEddystoneUrl(ManagedString url, int8_t calibratedPower, bool connectable,
+    uint16_t interval) {
+    (void)url, (void)calibratedPower, (void)connectable, (void)interval;
+    return Missing{"Eddystone beacons"}.fail();
+}
+// CODAL's Bluetooth services: the UART service (the shared layer's, spotpear_compat_ble.h), the others raise.
+#include "MicroBitUARTService.h"
+#include "spotpear_ble_services.h"
+
+namespace codal {
+inline int Serial::send(ManagedString s, SerialMode mode) { return send((const uint8_t *)s.toCharArray(), s.length(), mode); }
+inline ManagedString Serial::read(int size, SerialMode mode) {
+    char *buf = (char *)malloc(size + 1);
+    int n = buf ? read((uint8_t *)buf, size, mode) : 0;
+    ManagedString s(buf ? buf : "", n > 0 ? n : 0);
+    free(buf);
+    return s;
+}
+inline ManagedString Serial::readUntil(ManagedString delimeters, SerialMode mode) {
+    ManagedString s;
+    for (;;) {
+        int c = read(mode);
+        if (c < 0)
+            break;
+        bool stop = false;
+        for (int i = 0; i < delimeters.length(); i++)
+            stop |= delimeters.charAt(i) == c;
+        if (stop)
+            break;
+        s = s + ManagedString((char)c);
+    }
+    return s;
+}
+inline int Serial::eventOn(ManagedString delimeters, SerialMode mode) {
+    (void)delimeters; (void)mode;
+    spcodal_unsupported("serial events");
+    return DEVICE_NOT_SUPPORTED;
+}
+inline int MicroBitDisplay::scroll(ManagedString s, int delay) { (void)s; (void)delay; return missing.fail(); }
+inline int MicroBitDisplay::scrollAsync(ManagedString s, int delay) { (void)s; (void)delay; return missing.fail(); }
+inline int MicroBitDisplay::print(ManagedString s, int delay) { (void)s; (void)delay; return missing.fail(); }
+inline int MicroBitDisplay::printAsync(ManagedString s, int delay) { (void)s; (void)delay; return missing.fail(); }
+
 } // namespace codal
 
 // mbed's classes, as the DAL's MicroBit.h reached them (V1 extensions use DigitalOut or AnalogIn with pxt.h alone).
@@ -927,5 +860,8 @@ inline void digitalWritePin(int name, int value) {
 } // namespace pins
 // CODAL's 5x5 font, which pxt.h reaches on the micro:bit.
 #include "BitmapFont.h"
+// What both board families give an extension beyond CODAL (board-firmware/compat): mbed's DigitalInOut, AnalogIn,
+// Stream and error(), and the members included above.
+#include "spotpear_compat.h"
 
 #endif // SPOTPEAR_MICROBIT_H

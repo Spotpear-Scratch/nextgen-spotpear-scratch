@@ -395,5 +395,133 @@
         }
       ]
     }
+  ],
+  "settings": [
+    {
+      "id": "ble-security",
+      "type": "choice",
+      "label": "Bluetooth security",
+      "description": "How phones and tablets may connect to the micro:bit over Bluetooth. The micro:bit keeps it from one upload to the next, and its pairing mode uses it too.",
+      "default": "just-works",
+      "requires": {
+        "module": "spotpear_ble"
+      },
+      "options": [
+        {
+          "value": "open",
+          "label": "No pairing required",
+          "description": "Anyone nearby can connect without pairing. Nothing is encrypted.",
+          "python": "import spotpear_ble\nspotpear_ble.set_security(1)",
+          "raw": [
+            {
+              "system": "CODAL",
+              "name": "MICROBIT_BLE_OPEN",
+              "value": 1
+            },
+            {
+              "system": "CODAL",
+              "name": "MICROBIT_BLE_WHITELIST",
+              "value": 0
+            },
+            {
+              "system": "CODAL",
+              "name": "MICROBIT_BLE_SECURITY_MODE",
+              "value": 1
+            },
+            {
+              "system": "MakeCode",
+              "name": "microbit-dal.bluetooth.open",
+              "value": 1
+            },
+            {
+              "system": "MakeCode",
+              "name": "microbit-dal.bluetooth.whitelist",
+              "value": 0
+            },
+            {
+              "system": "MakeCode",
+              "name": "microbit-dal.bluetooth.security_level",
+              "value": null
+            }
+          ]
+        },
+        {
+          "value": "just-works",
+          "label": "Just Works pairing",
+          "description": "Pair once while the micro:bit is in pairing mode (hold A and B, then press and release reset). After that, only paired devices can connect.",
+          "python": "import spotpear_ble\nspotpear_ble.set_security(None)",
+          "raw": [
+            {
+              "system": "CODAL",
+              "name": "MICROBIT_BLE_OPEN",
+              "value": 0
+            },
+            {
+              "system": "CODAL",
+              "name": "MICROBIT_BLE_WHITELIST",
+              "value": 1
+            },
+            {
+              "system": "CODAL",
+              "name": "MICROBIT_BLE_SECURITY_MODE",
+              "value": 2
+            },
+            {
+              "system": "MakeCode",
+              "name": "microbit-dal.bluetooth.open",
+              "value": 0
+            },
+            {
+              "system": "MakeCode",
+              "name": "microbit-dal.bluetooth.whitelist",
+              "value": 1
+            },
+            {
+              "system": "MakeCode",
+              "name": "microbit-dal.bluetooth.security_level",
+              "value": "SECURITY_MODE_ENCRYPTION_NO_MITM"
+            }
+          ]
+        },
+        {
+          "value": "passkey",
+          "label": "Passkey pairing",
+          "description": "Like Just Works, but the micro:bit shows a 6-digit key that you type on the phone or tablet to pair.",
+          "python": "import spotpear_ble\nspotpear_ble.set_security(3)",
+          "raw": [
+            {
+              "system": "CODAL",
+              "name": "MICROBIT_BLE_OPEN",
+              "value": 0
+            },
+            {
+              "system": "CODAL",
+              "name": "MICROBIT_BLE_WHITELIST",
+              "value": 1
+            },
+            {
+              "system": "CODAL",
+              "name": "MICROBIT_BLE_SECURITY_MODE",
+              "value": 3
+            },
+            {
+              "system": "MakeCode",
+              "name": "microbit-dal.bluetooth.open",
+              "value": 0
+            },
+            {
+              "system": "MakeCode",
+              "name": "microbit-dal.bluetooth.whitelist",
+              "value": 1
+            },
+            {
+              "system": "MakeCode",
+              "name": "microbit-dal.bluetooth.security_level",
+              "value": "SECURITY_MODE_ENCRYPTION_WITH_MITM"
+            }
+          ]
+        }
+      ]
+    }
   ]
 }
