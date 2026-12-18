@@ -277,3 +277,86 @@ describe.skipIf(!hasGxx)('the CODAL headers on the host', () => {
     ])
   })
 })
+
+/**
+ * Compiles a micro:bit back-end firmware file of the compatibility layer with a fixture program, against host
+ * stand-ins for the CODAL and MakeCode headers it includes (fixtures/codal-host/microbit), and runs it.
+ * @param name the fixture, without .cpp
+ * @param source the firmware file in board-firmware/compat/backends/microbit
+ * @returns the lines the program printed
+ */
+function runMicrobit(name: string, source: string): string[] {
+  const dir = join(work, 'microbit')
+  const exe = join(dir, name)
+  execFileSync('mkdir', ['-p', dir])
+  execFileSync('g++', [
+    '-std=gnu++11',
+    '-Wall',
+    '-Werror',
+    `-I${FIXTURES}/microbit`,
+    `${FIXTURES}/${name}.cpp`,
+    `${COMPAT}/backends/microbit/${source}`,
+    '-o',
+    exe,
+  ])
+  return execFileSync(exe, { encoding: 'utf8' }).trim().split('\n')
+}
+
+describe.skipIf(!hasGxx)("the micro:bit's firmware side on the host", () => {
+  test("gives MakeCode's SPI and microbit.spi each their own NRF52SPI on SPIM2, set up again by whoever transfers", () => {
+    expect(runMicrobit('spi-microbit', 'spotpear_spi.cpp')).toEqual([
+      "-- MakeCode's default SPI",
+      'free SPIM2',
+      'new #1(15, 14, 13) on SPIM2',
+      '#1 write(12)',
+      'got ed',
+      "-- Python's",
+      'free SPIM2',
+      'new #2(0, 1, 2) on SPIM2',
+      '#2 setFrequency(2000000)',
+      '#2 setMode(1, 8)',
+      'init 0',
+      'python #2',
+      '-- each takes SPIM2 back',
+      '#1 setMode(0, 8)',
+      '#1 write(34)',
+      '#1 write(56)',
+      '#2 setMode(1, 8)',
+      'python #2',
+      '#1 setMode(0, 8)',
+      '#1 setMode(3, 8)',
+      '#1 setFrequency(4000000)',
+      '#2 setMode(1, 8)',
+      '#1 setMode(3, 8)',
+      '#1 write(78)',
+      '-- spiPins, by pin number and by id',
+      'delete #1',
+      'free SPIM2',
+      'new #3(8, 1, 2) on SPIM2',
+      'raise: not a micro:bit pin',
+      '#3 write(9a)',
+      '-- spiTransfer',
+      'raise: SPI buffers differ in length',
+      '#3 transfer(tx, 3, rx, 3)',
+      '#3 transfer(tx, 3, NULL, 0)',
+      '#3 transfer(NULL, 0, rx, 3)',
+      'allocSPI #3',
+      "-- Python's init again, 16 bits",
+      'delete #2',
+      'free SPIM2',
+      'new #4(0, 1, 2) on SPIM2',
+      '#4 setFrequency(1000000)',
+      '#4 setMode(0, 16)',
+      'init -1001',
+    ])
+  })
+
+  test("stops CODAL's animation only when one runs, for MicroPython's display driver", () => {
+    expect(runMicrobit('display-microbit', 'spotpear_display.cpp')).toEqual([
+      'idle busy=0',
+      'scrolling busy=1',
+      'stopAnimation',
+      'stopped busy=0',
+    ])
+  })
+})

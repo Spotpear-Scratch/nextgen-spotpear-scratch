@@ -134,3 +134,82 @@ index 618da89..e9cbb38 100644
  
  // These functions allow nested calls.
  extern void target_disable_irq(void);
+diff --git a/src/codal_app/microbithal.cpp b/src/codal_app/microbithal.cpp
+index d032ba3..5c21731 100644
+--- a/src/codal_app/microbithal.cpp
++++ b/src/codal_app/microbithal.cpp
+@@ -252,18 +252,13 @@ int microbit_hal_uart_init(int tx, int rx, int baudrate, int bits, int parity, i
+     return 0;
+ }
+ 
+-static NRF52SPI *spi = NULL;
++// SpotPear: SPIM2 is shared with MakeCode's pins::spi* (spotpear_spi.cpp): each has its own NRF52SPI, and the
++// one that transfers last configures the peripheral.
++int spotpear_spi_python_init(Pin &mosi, Pin &miso, Pin &sck, int frequency, int bits, int mode);
++NRF52SPI *spotpear_spi_python();
+ 
+ int microbit_hal_spi_init(int sclk, int mosi, int miso, int frequency, int bits, int mode) {
+-    if (spi != NULL) {
+-        delete spi;
+-    }
+-    spi = new NRF52SPI(*pin_obj[mosi], *pin_obj[miso], *pin_obj[sclk], NRF_SPIM2);
+-    int ret = spi->setFrequency(frequency);
+-    if (ret != DEVICE_OK) {
+-        return ret;
+-    }
+-    ret = spi->setMode(mode, bits);
++    int ret = spotpear_spi_python_init(*pin_obj[mosi], *pin_obj[miso], *pin_obj[sclk], frequency, bits, mode);
+     if (ret != DEVICE_OK) {
+         return ret;
+     }
+@@ -271,6 +266,7 @@ int microbit_hal_spi_init(int sclk, int mosi, int miso, int frequency, int bits,
+ }
+ 
+ int microbit_hal_spi_transfer(size_t len, const uint8_t *src, uint8_t *dest) {
++    NRF52SPI *spi = spotpear_spi_python();
+     int ret;
+     if (dest == NULL) {
+         ret = spi->transfer(src, len, NULL, 0);
+diff --git a/src/codal_port/drv_display.c b/src/codal_port/drv_display.c
+index db700d8..d38aa2f 100644
+--- a/src/codal_port/drv_display.c
++++ b/src/codal_port/drv_display.c
+@@ -54,12 +54,19 @@ STATIC void async_stop(void) {
+     wakeup_event = true;
+ }
+ 
++// SpotPear: an extension's CODAL animation (uBit.display.scroll, print, animate) and MicroPython's share the
++// display; the one started last keeps it (spotpear_display.cpp).
++int spotpear_codal_display_busy(void);
++void spotpear_codal_display_stop(void);
++
+ void microbit_display_init(void) {
+     async_stop();
++    spotpear_codal_display_stop();
+ }
+ 
+ void microbit_display_stop(void) {
+     MP_STATE_PORT(display_data) = NULL;
++    spotpear_codal_display_stop();
+ }
+ 
+ STATIC void wait_for_event() {
+@@ -101,6 +108,10 @@ static void draw_object(mp_obj_t obj) {
+ 
+ // TODO: pass in current timestamp as arg
+ void microbit_display_update(void) {
++    if (async_mode == ASYNC_MODE_ANIMATION && spotpear_codal_display_busy()) {
++        async_stop();
++        return;
++    }
+     async_tick += MILLISECONDS_PER_MACRO_TICK;
+     if (async_tick < async_delay) {
+         return;
+@@ -177,6 +188,7 @@ void microbit_display_scroll(const char *str) {
+ void microbit_display_animate(mp_obj_t iterable, mp_int_t delay, bool clear, bool wait) {
+     // Reset the repeat state.
+     MP_STATE_PORT(display_data) = NULL;
++    spotpear_codal_display_stop();
+     async_iterator = mp_getiter(iterable, NULL);
+     async_delay = delay;
+     async_clear = clear;
