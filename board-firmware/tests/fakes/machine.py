@@ -221,10 +221,22 @@ class SPI:
 
 
 class SoftSPI(SPI):
-    """Bit-banged SPI on any pins; id "soft"."""
+    """Bit-banged SPI on any pins; id "soft". As MicroPython's, it needs three pins (None is no pin), and each init()
+    makes SCK and MOSI outputs and MISO an input."""
 
     def __init__(self, baudrate=500000, polarity=0, phase=0, bits=8, firstbit=0, sck=None, mosi=None, miso=None):
+        if not all(isinstance(p, Pin) for p in (sck, mosi, miso)):
+            raise ValueError("invalid pin")
         SPI.__init__(self, "soft", baudrate, polarity, phase, bits, firstbit, sck, mosi, miso)
+        self._pins()
+
+    def init(self, **kw):
+        self._pins()
+
+    def _pins(self):
+        self.sck.init(Pin.OUT)
+        self.mosi.init(Pin.OUT)
+        self.miso.init(Pin.IN)
 
 
 class PWM:

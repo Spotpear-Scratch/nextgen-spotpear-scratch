@@ -3,6 +3,7 @@ export {
   BuildError,
   isV6Arch,
   linkTarget,
+  tableEntries,
   type BuildOptions,
   type BuildResult,
   type FirmwareInfo,

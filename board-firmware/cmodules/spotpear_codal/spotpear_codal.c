@@ -20,6 +20,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "py/builtin.h"
 #include "py/mphal.h"
 #include "py/runtime.h"
 #include "py/stream.h"
@@ -50,10 +51,11 @@
 #define MICROBIT_ID_IO_P0 (100)
 #define MICROBIT_I2C_ERROR (-1010)
 #define DEVICE_OK (0)
-#define DEVICE_NO_DATA (-1011)
+#define DEVICE_NO_DATA (-1012)
+#define DEVICE_SPI_ERROR (-1014)
 #define PIN_EVENT_NONE (0)
-#define PIN_EVENT_ON_EDGE (1)
-#define PIN_EVENT_ON_PULSE (2)
+#define PIN_EVENT_ON_EDGE (2)
+#define PIN_EVENT_ON_PULSE (3)
 #define PIN_EVT_RISE (2)
 #define PIN_EVT_FALL (3)
 #define PIN_EVT_PULSE_HI (4)
@@ -99,6 +101,7 @@ typedef struct _spcodal_state_t {
     mp_obj_t pwm[PINS];
     mp_obj_t i2c;
     mp_obj_t uart;
+    mp_obj_t spi;
 } spcodal_state_t;
 
 MP_REGISTER_ROOT_POINTER(struct _spcodal_state_t *spcodal_state);
@@ -114,6 +117,7 @@ static int irq_depth;
 static int fibers;
 static int i2c_sda = -1, i2c_scl = -1, i2c_hz = 100000;
 static int uart_tx = -1, uart_rx = -1, uart_baud = 115200;
+static int spi_config[5]; // mosi, miso, sck, hz, mode of state()->spi
 static bool started;
 
 // ---- helpers ------------------------------------------------------------------------------------------------------
@@ -361,8 +365,9 @@ static mp_obj_t i2c(void) {
     spcodal_state_t *s = state();
     if (s->i2c == MP_OBJ_NULL) {
         if (i2c_sda >= 0) {
-            mp_obj_t args[4] = {MP_OBJ_NEW_SMALL_INT(1), MP_OBJ_NEW_SMALL_INT(spcodal_pin_gpio(i2c_sda)),
-                                MP_OBJ_NEW_SMALL_INT(spcodal_pin_gpio(i2c_scl)), MP_OBJ_NEW_SMALL_INT(i2c_hz)};
+            // spotpear_engines takes the board's pin ids (spotpear.PIN_MAP's keys), as the pins here are
+            mp_obj_t args[4] = {MP_OBJ_NEW_SMALL_INT(1), MP_OBJ_NEW_SMALL_INT(i2c_sda), MP_OBJ_NEW_SMALL_INT(i2c_scl),
+                                MP_OBJ_NEW_SMALL_INT(i2c_hz)};
             call(MP_QSTR_spotpear_engines, MP_QSTR_enable_i2c, 4, 0, args);
         }
         // the board's I2C #1 (spotpear_engines: its default pins when never enabled); raises on a board without one
@@ -412,13 +417,151 @@ int spcodal_i2c_redirect(int sda, int scl) {
     return DEVICE_OK;
 }
 
+// ---- SPI ----------------------------------------------------------------------------------------------------------
+
+int spcodal_spi_configure(int mosi, int miso, int sck, int hz, int mode) {
+    int config[5] = {pin_index(mosi), miso < 0 ? -1 : pin_index(miso), pin_index(sck), hz, mode & 3};
+    spcodal_state_t *s = state();
+    if (s->spi != MP_OBJ_NULL && memcmp(config, spi_config, sizeof(config)) == 0) {
+        return DEVICE_OK;
+    }
+    s->spi = MP_OBJ_NULL;
+    mp_obj_t args[5] = {MP_OBJ_NEW_SMALL_INT(1), MP_OBJ_NEW_SMALL_INT(config[2]), MP_OBJ_NEW_SMALL_INT(config[0]),
+                        config[1] < 0 ? mp_const_none : MP_OBJ_NEW_SMALL_INT(config[1]), MP_OBJ_NEW_SMALL_INT(hz)};
+    mp_obj_t spi = call(MP_QSTR_spotpear_engines, MP_QSTR_enable_spi, 5, 0, args);
+    // spi.init(polarity=, phase=): the mode's clock polarity and phase
+    mp_obj_t dest[2 + 4];
+    mp_load_method(spi, MP_QSTR_init, dest);
+    dest[2] = MP_OBJ_NEW_QSTR(MP_QSTR_polarity);
+    dest[3] = MP_OBJ_NEW_SMALL_INT(config[4] >> 1);
+    dest[4] = MP_OBJ_NEW_QSTR(MP_QSTR_phase);
+    dest[5] = MP_OBJ_NEW_SMALL_INT(config[4] & 1);
+    mp_call_method_n_kw(0, 2, dest);
+    memcpy(spi_config, config, sizeof(config));
+    s->spi = spi;
+    return DEVICE_OK;
+}
+
+int spcodal_spi_transfer(const uint8_t *tx, int txlen, uint8_t *rx, int rxlen) {
+    mp_obj_t spi = state()->spi;
+    if (spi == MP_OBJ_NULL) {
+        return DEVICE_SPI_ERROR;
+    }
+    txlen = txlen < 0 || !tx ? 0 : txlen;
+    rxlen = rxlen < 0 || !rx ? 0 : rxlen;
+    int n = txlen > rxlen ? txlen : rxlen;
+    if (n == 0) {
+        return DEVICE_OK;
+    }
+    uint8_t *buf = m_new(uint8_t, 2 * n);
+    memset(buf, 0, n);
+    memcpy(buf, tx, txlen);
+    mp_obj_t args[2] = {mp_obj_new_bytearray_by_ref(n, buf), mp_obj_new_bytearray_by_ref(n, buf + n)};
+    method(spi, MP_QSTR_write_readinto, 2, args);
+    memcpy(rx, buf + n, rxlen);
+    m_del(uint8_t, buf, 2 * n);
+    return DEVICE_OK;
+}
+
+// ---- files --------------------------------------------------------------------------------------------------------
+
+// An OSError raised by the filesystem as -errno; anything else is raised again.
+static int os_error(nlr_buf_t *nlr) {
+    mp_obj_t exc = MP_OBJ_FROM_PTR(nlr->ret_val);
+    if (!mp_obj_is_subclass_fast(MP_OBJ_FROM_PTR(((mp_obj_base_t *)nlr->ret_val)->type), MP_OBJ_FROM_PTR(&mp_type_OSError))) {
+        nlr_jump(nlr->ret_val);
+    }
+    mp_obj_t value = mp_obj_exception_get_value(exc);
+    return mp_obj_is_small_int(value) ? -MP_OBJ_SMALL_INT_VALUE(value) : -MP_EIO;
+}
+
+static mp_obj_t file_open(const char *path, const char *mode) {
+    mp_obj_t args[2] = {mp_obj_new_str(path, strlen(path)), mp_obj_new_str(mode, strlen(mode))};
+    return mp_call_function_n_kw(MP_OBJ_FROM_PTR(&mp_builtin_open_obj), 2, 0, args);
+}
+
+static void file_close(mp_obj_t f) {
+    if (f != MP_OBJ_NULL) {
+        nlr_buf_t nlr;
+        if (nlr_push(&nlr) == 0) {
+            method(f, MP_QSTR_close, 0, NULL);
+            nlr_pop();
+        }
+    }
+}
+
+int spcodal_file_size(const char *path) {
+    nlr_buf_t nlr;
+    if (nlr_push(&nlr) == 0) {
+        mp_obj_t arg = mp_obj_new_str(path, strlen(path));
+        mp_obj_t st = call(MP_QSTR_os, MP_QSTR_stat, 1, 0, &arg);
+        int size = mp_obj_get_int(mp_obj_subscr(st, MP_OBJ_NEW_SMALL_INT(6), MP_OBJ_SENTINEL));
+        nlr_pop();
+        return size;
+    }
+    os_error(&nlr);
+    return -1;
+}
+
+int spcodal_file_read(const char *path, int offset, uint8_t *data, int len) {
+    mp_obj_t f = MP_OBJ_NULL;
+    nlr_buf_t nlr;
+    if (nlr_push(&nlr) == 0) {
+        f = file_open(path, "rb");
+        if (offset > 0) {
+            mp_obj_t arg = MP_OBJ_NEW_SMALL_INT(offset);
+            method(f, MP_QSTR_seek, 1, &arg);
+        }
+        int got = 0;
+        if (len > 0) {
+            mp_obj_t arg = mp_obj_new_bytearray_by_ref(len, data);
+            mp_obj_t r = method(f, MP_QSTR_readinto, 1, &arg);
+            got = r == mp_const_none ? 0 : mp_obj_get_int(r);
+        }
+        nlr_pop();
+        file_close(f);
+        return got;
+    }
+    file_close(f);
+    os_error(&nlr);
+    return -1;
+}
+
+int spcodal_file_write(const char *path, const uint8_t *data, int len, int append) {
+    mp_obj_t f = MP_OBJ_NULL;
+    nlr_buf_t nlr;
+    if (nlr_push(&nlr) == 0) {
+        f = file_open(path, append ? "ab" : "wb");
+        if (len > 0) {
+            mp_obj_t arg = mp_obj_new_bytearray_by_ref(len, (void *)data);
+            method(f, MP_QSTR_write, 1, &arg);
+        }
+        method(f, MP_QSTR_close, 0, NULL);
+        nlr_pop();
+        return len;
+    }
+    file_close(f);
+    return os_error(&nlr);
+}
+
+int spcodal_file_remove(const char *path) {
+    nlr_buf_t nlr;
+    if (nlr_push(&nlr) == 0) {
+        mp_obj_t arg = mp_obj_new_str(path, strlen(path));
+        call(MP_QSTR_os, MP_QSTR_remove, 1, 0, &arg);
+        nlr_pop();
+        return 0;
+    }
+    return os_error(&nlr);
+}
+
 // ---- serial -------------------------------------------------------------------------------------------------------
 
 static mp_obj_t uart(void) {
     spcodal_state_t *s = state();
     if (s->uart == MP_OBJ_NULL) {
-        mp_obj_t args[4] = {MP_OBJ_NEW_SMALL_INT(1), MP_OBJ_NEW_SMALL_INT(spcodal_pin_gpio(uart_tx)),
-                            MP_OBJ_NEW_SMALL_INT(spcodal_pin_gpio(uart_rx)), MP_OBJ_NEW_SMALL_INT(uart_baud)};
+        mp_obj_t args[4] = {MP_OBJ_NEW_SMALL_INT(1), MP_OBJ_NEW_SMALL_INT(uart_tx), MP_OBJ_NEW_SMALL_INT(uart_rx),
+                            MP_OBJ_NEW_SMALL_INT(uart_baud)};
         call(MP_QSTR_spotpear_engines, MP_QSTR_enable_uart, 4, 0, args);
         mp_obj_t arg = MP_OBJ_NEW_SMALL_INT(1);
         s->uart = call(MP_QSTR_spotpear_engines, MP_QSTR_uart, 1, 0, &arg);
@@ -519,6 +662,44 @@ int spcodal_putchar(int c) {
     uint8_t b = c;
     spcodal_serial_write(&b, 1);
     return c;
+}
+
+// stdio's streams (stdout, stderr: the C library's FILE *) all write to uBit.serial, as printf does.
+int spcodal_fputs(const char *s, void *stream) {
+    (void)stream;
+    spcodal_serial_write((const uint8_t *)s, strlen(s));
+    return 0;
+}
+
+int spcodal_fputc(int c, void *stream) {
+    (void)stream;
+    return spcodal_putchar(c);
+}
+
+size_t spcodal_fwrite(const void *data, size_t size, size_t n, void *stream) {
+    (void)stream;
+    spcodal_serial_write(data, size * n);
+    return n;
+}
+
+int spcodal_vfprintf(void *stream, const char *format, va_list args) {
+    (void)stream;
+    return spcodal_serial_vprintf(format, args);
+}
+
+int spcodal_fprintf(void *stream, const char *format, ...) {
+    va_list args;
+    va_start(args, format);
+    int n = spcodal_vfprintf(stream, format, args);
+    va_end(args);
+    return n;
+}
+
+// newlib's struct _reent as a module sees it (`stderr` is __getreent()->_stderr): zeros, so its streams are NULL,
+// which the functions above take as uBit.serial. The firmware's own C library may differ (picolibc).
+void *spcodal_getreent(void) {
+    static uint32_t reent[64];
+    return reent;
 }
 
 // ---- time ---------------------------------------------------------------------------------------------------------
@@ -867,6 +1048,8 @@ void spotpear_codal_soft_reset(void) {
     i2c_hz = 100000;
     uart_tx = uart_rx = -1;
     uart_baud = 115200;
+    memset(spi_config, 0, sizeof(spi_config));
     MP_STATE_PORT(spcodal_state) = NULL;
     spotpear_pxt_deinit();
+    spotpear_pxt_soft_reset();
 }

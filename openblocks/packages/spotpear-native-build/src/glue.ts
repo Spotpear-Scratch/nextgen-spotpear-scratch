@@ -13,12 +13,15 @@
 //       function table; tools/makecode-import/firmware/spotpear/spotpear_pxtrt.h)
 //   StringData * (MakeCode's string type before 2018), as a parameter  str: the bridge makes a
 //       CODAL ManagedString of the String and passes its StringData, which lives until the call returns
+//   RefCollection * or & (a TypeScript array), when the firmware has MakeCode's arrays  list (a tuple too; a list
+//       argument gets the changes back, as a bytearray does): spotpear_pxt_array_from_mp and
+//       spotpear_pxt_array_back, entries the ESP32 firmwares' table has from its 223rd on
 // Parameters with a default value may be left out in Python; C++ then supplies the default.
 // A function with a `void *` parameter is an internal helper (MakeCode's TypeScript has no such
 // type, so no block or shim can call it; the Obloq extensions' forever_stubs, a fiber's entry): it
 // is left out, and not counted as a function the module lacks.
 
-type Kind = 'int' | 'bool' | 'float' | 'void' | 'value'
+type Kind = 'int' | 'bool' | 'float' | 'void' | 'value' | 'array'
 
 const INT_TYPES = new Set([
   'int',
@@ -52,6 +55,8 @@ const VALUE_TYPES: Record<string, number> = {
 const BUFFER_KIND = 2
 /** CODAL's StringData *: a parameter only (who owns a returned one differs between CODAL and our runtime). */
 const STRING_DATA = 'StringData*'
+/** MakeCode's arrays: a parameter by pointer or reference, a pointer returned. */
+const ARRAY_TYPES = new Set(['RefCollection*', 'RefCollection&'])
 
 const FUNC_RE =
   /\/\/%[^\n]*\n(?:\s*\/\/%[^\n]*\n)*\s*(?<ret>[A-Za-z_][\w:]*(?:\s*\*+\s*|\s+))(?<name>[A-Za-z_]\w*)\s*\((?<args>[^)]*)\)\s*\{/g
@@ -116,6 +121,7 @@ function baseType(type: string): string {
   return normType(type)
     .replace(/^const\s+/, '')
     .replace(/^(?:pxt|codal)::/, '')
+    .replace(/\s*&$/, '&')
     .trim()
 }
 
@@ -129,8 +135,9 @@ function isEnum(type: string, enums: Set<string>): boolean {
   return enums.has(baseType(type).replace(/^(?:::)?(?:[A-Za-z_]\w*::)*/, ''))
 }
 
-function kindOf(type: string, enums: Set<string>, isReturn: boolean): Kind | null {
+function kindOf(type: string, enums: Set<string>, isReturn: boolean, arrays = true): Kind | null {
   const t = baseType(type)
+  if (ARRAY_TYPES.has(t)) return arrays && !(isReturn && t.endsWith('&')) ? 'array' : null
   if (t === 'void') return isReturn ? 'void' : null
   if (t === 'bool') return 'bool'
   if (INT_TYPES.has(t) || isEnum(t, enums)) return 'int'
@@ -153,7 +160,14 @@ function knownKind(type: string, enums: Set<string>, isReturn: boolean): Kind {
   return kind
 }
 
-const C_TYPES: Record<Kind, string> = { int: 'int', bool: 'bool', float: 'float', void: 'void', value: 'void *' }
+const C_TYPES: Record<Kind, string> = {
+  int: 'int',
+  bool: 'bool',
+  float: 'float',
+  void: 'void',
+  value: 'void *',
+  array: 'void *',
+}
 
 function cType(type: string, enums: Set<string>, isReturn = false): string {
   return C_TYPES[knownKind(type, enums, isReturn)]
@@ -179,13 +193,17 @@ function parseArgs(raw: string): CppArg[] {
  * @param file the file's name, for messages
  * @param text the C++ source
  * @param enums the extension's enums (findEnums), taken as ints
+ * @param options what the firmware converts
+ * @param options.arrays MakeCode's arrays (its table has spotpear_pxt_array_from_mp)
  * @returns the functions with supported types, and the others
  */
 export function findFunctions(
   file: string,
   text: string,
   enums = new Set<string>(),
+  options: { arrays?: boolean } = {},
 ): { found: CppFunction[]; skipped: SkippedFunction[] } {
+  const arrays = options.arrays ?? false
   const namespaces = [...text.matchAll(NAMESPACE_RE)].map((m) => ({ start: m.index, ns: m.groups?.ns ?? '' }))
   const found: CppFunction[] = []
   const skipped: SkippedFunction[] = []
@@ -199,8 +217,8 @@ export function findFunctions(
     const returns = normType(groups.ret)
     const types = [returns, ...args.map((a) => a.type)]
     const supported =
-      kindOf(returns, enums, true) !== null &&
-      args.every((a) => kindOf(a.type, enums, false) !== null) &&
+      kindOf(returns, enums, true, arrays) !== null &&
+      args.every((a) => kindOf(a.type, enums, false, arrays) !== null) &&
       // a parameter with a default is followed by others with one
       args.every((a, i) => a.default === undefined || args.slice(i).every((b) => b.default !== undefined))
     if (supported) {
@@ -264,13 +282,15 @@ export function genBridge(files: string[], module: string, funcs: CppFunction[],
       const kind = kindOf(a.type, enums, false)
       if (baseType(a.type) === STRING_DATA) return `*reinterpret_cast<${a.type} *>(&m${i})`
       if (kind === 'value') return `(${a.type})${pname(a, i)}`
+      if (kind === 'array')
+        return `${baseType(a.type).endsWith('&') ? '*' : ''}(::pxt::RefCollection *)${pname(a, i)}`
       if (isEnum(a.type, enums)) return `static_cast<${a.type}>(${pname(a, i)})`
       return pname(a, i)
     }
     const call = (n: number) => `${fn.name}(${fn.args.slice(0, n).map(argExpr).join(', ')})`
     const ret = (n: number) => {
       if (retKind === 'void') return `${call(n)}; return;`
-      if (retKind === 'value') return `return (void *)${call(n)};`
+      if (retKind === 'value' || retKind === 'array') return `return (void *)${call(n)};`
       if (retKind === 'int') return `return (int)${call(n)};`
       return `return ${call(n)};`
     }
@@ -311,14 +331,24 @@ export function genGlue(module: string, funcs: CppFunction[], enums = new Set<st
     (fn) =>
       kindOf(fn.returns, enums, true) === 'value' || fn.args.some((a) => kindOf(a.type, enums, false) === 'value'),
   )
-  if (usesValues) {
+  const usesArrays = funcs.some(
+    (fn) =>
+      kindOf(fn.returns, enums, true) === 'array' || fn.args.some((a) => kindOf(a.type, enums, false) === 'array'),
+  )
+  if (usesValues || usesArrays) {
     out.push(
       "// The SpotPear firmware's MakeCode runtime helpers (spotpear_pxtrt.h).",
       'extern void *spotpear_pxt_to_mp(void *v);',
       'extern void *spotpear_pxt_from_mp(void *obj, int kind);',
       'extern void spotpear_pxt_buffer_back(void *obj, void *buffer);',
-      '',
     )
+    if (usesArrays) {
+      out.push(
+        'extern void *spotpear_pxt_array_from_mp(void *obj);',
+        'extern void spotpear_pxt_array_back(void *obj, void *array);',
+      )
+    }
+    out.push('')
   }
   const regs: string[] = []
   for (const fn of funcs) {
@@ -332,7 +362,8 @@ export function genGlue(module: string, funcs: CppFunction[], enums = new Set<st
     const params = kinds.map((k) => C_TYPES[k])
     if (optional) params.push('int')
     out.push(`extern ${C_TYPES[retKind]} ${cfn}(${params.join(', ') || 'void'});`)
-    const simple = n <= 3 && !optional && !kinds.includes('value') && retKind !== 'value'
+    const pointers = (k: Kind) => k === 'value' || k === 'array'
+    const simple = n <= 3 && !optional && !kinds.some(pointers) && !pointers(retKind)
     if (simple) {
       // The same glue as build_module.py for int and bool functions.
       const pyargs = Array.from({ length: n }, (_, i) => `mp_obj_t a${i}`).join(', ') || 'void'
@@ -351,8 +382,11 @@ export function genGlue(module: string, funcs: CppFunction[], enums = new Set<st
       kinds.forEach((k, i) => {
         const a = fn.args[i]
         const present = i < required ? '' : `n_args > ${i} ? `
-        const absent = i < required ? '' : ` : ${k === 'value' ? 'NULL' : '0'}`
-        if (k === 'value') {
+        const absent = i < required ? '' : ` : ${pointers(k) ? 'NULL' : '0'}`
+        if (k === 'array') {
+          lines.push(`    void *p${i} = ${present}spotpear_pxt_array_from_mp(args[${i}])${absent};`)
+          argExprs.push(`p${i}`)
+        } else if (k === 'value') {
           lines.push(
             `    void *p${i} = ${present}spotpear_pxt_from_mp(args[${i}], ${VALUE_TYPES[baseType(a.type)]})${absent};`,
           )
@@ -366,8 +400,11 @@ export function genGlue(module: string, funcs: CppFunction[], enums = new Set<st
       const call = `${cfn}(${argExprs.join(', ')})`
       lines.push(retKind === 'void' ? `    ${call};` : `    ${C_TYPES[retKind]} r = ${call};`)
       kinds.forEach((k, i) => {
+        const when = i < required ? '' : `if (n_args > ${i}) `
         if (k === 'value' && VALUE_TYPES[baseType(fn.args[i].type)] === BUFFER_KIND) {
-          lines.push(`    ${i < required ? '' : `if (n_args > ${i}) `}spotpear_pxt_buffer_back(args[${i}], p${i});`)
+          lines.push(`    ${when}spotpear_pxt_buffer_back(args[${i}], p${i});`)
+        } else if (k === 'array') {
+          lines.push(`    ${when}spotpear_pxt_array_back(args[${i}], p${i});`)
         }
       })
       const result = {
@@ -376,6 +413,7 @@ export function genGlue(module: string, funcs: CppFunction[], enums = new Set<st
         int: 'mp_obj_new_int(r)',
         float: 'mp_obj_new_float(r)',
         value: 'spotpear_pxt_to_mp(r)',
+        array: 'spotpear_pxt_to_mp(r)',
       }[retKind]
       lines.push(`    return ${result};`, '}')
       out.push(...lines)

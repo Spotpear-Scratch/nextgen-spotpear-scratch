@@ -50,6 +50,21 @@ int spcodal_i2c_read(int address, uint8_t *data, int len, int repeated);
 int spcodal_i2c_set_frequency(int hz);
 int spcodal_i2c_redirect(int sda, int scl);
 
+// SPI on the board's SPI engine #1 (spotpear_engines.enable_spi: software SPI on these boards, whose hardware SPI
+// drives the display). configure() gives the pins (miso < 0: none), the clock in Hz and the SPI mode (0..3); the
+// engine is made again only when they change. A transfer clocks max(txlen, rxlen) bytes: tx then zeros out, the
+// first rxlen bytes in. 0, or DEVICE_SPI_ERROR (-1014) before configure().
+int spcodal_spi_configure(int mosi, int miso, int sck, int hz, int mode);
+int spcodal_spi_transfer(const uint8_t *tx, int txlen, uint8_t *rx, int rxlen);
+
+// Files on the board's filesystem (MicroPython's), for CODAL's data logger and key-value storage. size and read
+// return -1 for a missing file; write (append or replace) and remove return a negative errno when the
+// filesystem refuses (-28: full).
+int spcodal_file_size(const char *path);
+int spcodal_file_read(const char *path, int offset, uint8_t *data, int len);
+int spcodal_file_write(const char *path, const uint8_t *data, int len, int append);
+int spcodal_file_remove(const char *path);
+
 // uBit.serial: the board's console until redirect() puts it on two pins (a UART).
 int spcodal_serial_write(const uint8_t *data, int len);
 int spcodal_serial_read(uint8_t *data, int len, int mode); // mode: CODAL SerialMode (ASYNC 0, SYNC_SPINWAIT 1, SYNC_SLEEP 2)

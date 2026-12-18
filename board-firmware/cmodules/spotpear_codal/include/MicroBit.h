@@ -82,7 +82,13 @@ static inline CODAL_TIMESTAMP system_timer_current_time() { return spcodal_time_
 static inline CODAL_TIMESTAMP system_timer_current_time_us() { return spcodal_time_us(); }
 static inline int system_timer_wait_us(uint32_t period) { spcodal_wait_us(period); return DEVICE_OK; }
 static inline int system_timer_wait_ms(uint32_t period) { spcodal_sleep_ms(period); return DEVICE_OK; }
-static inline int system_timer_wait_cycles(uint32_t cycles) { spcodal_wait_us(cycles / 64); return DEVICE_OK; }
+// CODAL's busy loop (subs/bne) takes about 6 of the micro:bit V2's 64 MHz cycles per iteration: 10.7 per microsecond,
+// as extensions that time protocols with it calibrated (dstemp's 1-wire: 10 * 500 * us / 470). Here the same time,
+// rounded up to whole microseconds, so the shortest wait is 1 us.
+static inline int system_timer_wait_cycles(uint32_t cycles) {
+    spcodal_wait_us((uint32_t)(((uint64_t)cycles * 3 + 31) / 32));
+    return DEVICE_OK;
+}
 static inline int system_timer_calibrate_cycles() { return DEVICE_OK; }
 static inline int system_timer_event_every_us(CODAL_TIMESTAMP period, uint16_t id, uint16_t value, uint32_t flags = 0) {
     (void)flags;
@@ -315,6 +321,30 @@ class MicroBitIO {
     Pin P20{DEVICE_ID_IO_P0 + 20, 20, PIN_CAPABILITY_ALL};
 };
 
+// The DAL's and mbed's byte-level I2C (start(), write(byte), read(ack), stop()) on the firmware's whole-transaction
+// I2C: the bytes written after start() are kept here and sent as one write at stop(), or at a repeated start(). One
+// such transaction is open at a time in a module, whatever I2C object it goes through. (A module's state lives here,
+// not in the I2C object: uBit.i2c is the firmware's, and its layout is fixed by ABI 1.)
+struct SpcodalI2CBytes {
+    int address = -1; // the first byte after start(): the 8-bit address with the read bit
+    int len = 0;
+    uint8_t data[64];
+
+    static SpcodalI2CBytes &get() {
+        static SpcodalI2CBytes t;
+        return t;
+    }
+    // Sends the bytes written so far; repeated keeps the bus for a repeated start.
+    int flush(bool repeated) {
+        int r = DEVICE_OK;
+        if (address >= 0 && !(address & 1))
+            r = spcodal_i2c_write(address, data, len, repeated);
+        address = -1;
+        len = 0;
+        return r;
+    }
+};
+
 class I2C {
   public:
     I2C() {}
@@ -335,6 +365,38 @@ class I2C {
     }
     int read(uint16_t address, char *data, int len, bool repeated = false) {
         return spcodal_i2c_read(address, (uint8_t *)data, len, repeated);
+    }
+    // DAL and mbed: a transaction byte by byte. write() returns 1 (acknowledged), read() the byte; a read() is a
+    // transaction of its own, one byte long.
+    void start() { SpcodalI2CBytes::get().flush(true); }
+    void stop() { SpcodalI2CBytes::get().flush(false); }
+    int write(int data) {
+        SpcodalI2CBytes &t = SpcodalI2CBytes::get();
+        if (t.address < 0) {
+            t.address = data & 0xff;
+        } else {
+            if (t.len == (int)sizeof(t.data)) {
+                int address = t.address;
+                if (t.flush(true) != DEVICE_OK)
+                    return 0;
+                t.address = address;
+            }
+            t.data[t.len++] = (uint8_t)data;
+        }
+        return 1;
+    }
+    int read(int ack) {
+        SpcodalI2CBytes &t = SpcodalI2CBytes::get();
+        uint8_t value = 0;
+        if (t.address >= 0 && (t.address & 1) && spcodal_i2c_read(t.address & ~1, &value, 1, ack != 0) != DEVICE_OK)
+            return 0xff;
+        return value;
+    }
+    // The DAL's one-byte readRegister: the byte, or an error code (negative).
+    int readRegister(uint16_t address, uint8_t reg) {
+        uint8_t value;
+        int r = readRegister(address, reg, &value, 1);
+        return r != DEVICE_OK ? r : value;
     }
     int writeRegister(uint16_t address, uint8_t reg, uint8_t value) {
         uint8_t data[2] = {reg, value};
@@ -419,6 +481,23 @@ struct Missing {
     int fail() const { spcodal_unsupported(what); return DEVICE_NOT_SUPPORTED; }
 };
 
+// Settings of what the boards do not have that an extension may set and read back without using it (a sensor's
+// sample period, the display's rotation): kept in the module, since the objects in uBit are the firmware's and
+// their layout is fixed by ABI 1. Each is a module's own, starting at CODAL's default.
+template <int WHICH, int DEFAULT> struct KeptSetting {
+    static int &value() {
+        static int v = DEFAULT;
+        return v;
+    }
+};
+
+enum DisplayRotation {
+    MATRIX_DISPLAY_ROTATION_0,
+    MATRIX_DISPLAY_ROTATION_90,
+    MATRIX_DISPLAY_ROTATION_180,
+    MATRIX_DISPLAY_ROTATION_270
+};
+
 struct ImageData {
     uint16_t ptr;
     uint8_t width;
@@ -462,6 +541,9 @@ class MicroBitDisplay {
     void disable() { missing.fail(); }
     int readLightLevel() { return missing.fail(); }
     void stopAnimation() { missing.fail(); }
+    // Kept for getRotation(); nothing is drawn.
+    void rotateTo(DisplayRotation position) { KeptSetting<0, MATRIX_DISPLAY_ROTATION_0>::value() = position; }
+    DisplayRotation getRotation() { return (DisplayRotation)KeptSetting<0, MATRIX_DISPLAY_ROTATION_0>::value(); }
     int animate(Image image, int delay, int stride, int startingPosition = 0, int autoClear = 0) {
         (void)image; (void)delay; (void)stride; (void)startingPosition; (void)autoClear;
         return missing.fail();
@@ -504,7 +586,9 @@ class MicroBitAccelerometer {
     int getRoll() { return missing.fail(); }
     int getStrength() { return missing.fail(); }
     int getGesture() { return missing.fail(); }
-    int setPeriod(int period) { (void)period; return missing.fail(); }
+    // The sample period in ms: kept for getPeriod() (CODAL's default 20 ms).
+    int setPeriod(int period) { KeptSetting<1, 20>::value() = period; return DEVICE_OK; }
+    int getPeriod() { return KeptSetting<1, 20>::value(); }
     int setRange(int range) { (void)range; return missing.fail(); }
 };
 
@@ -519,6 +603,9 @@ class MicroBitCompass {
     int getFieldStrength() { return missing.fail(); }
     int calibrate() { return missing.fail(); }
     int isCalibrated() { return missing.fail(); }
+    // The sample period in ms: kept for getPeriod() (CODAL's default 20 ms).
+    int setPeriod(int period) { KeptSetting<2, 20>::value() = period; return DEVICE_OK; }
+    int getPeriod() { return KeptSetting<2, 20>::value(); }
 };
 
 class MicroBitThermometer {
@@ -535,6 +622,54 @@ class MicroBitRadio {
     int setFrequencyBand(int band) { (void)band; return Missing{"the micro:bit radio"}.fail(); }
 };
 
+// CODAL's data logger (codal-microbit-v2 MicroBitLog), on two files of the board's filesystem: MicroBitLog.h.
+enum DataFormat { HTMLHeader, HTML, CSV };
+enum class TimeStampFormat { None = 0, Milliseconds = 1, Seconds = 10, Minutes = 600, Hours = 36000, Days = 864000 };
+
+class MicroBitLog {
+  public:
+    int beginRow();
+    int endRow();
+    int logData(const char *key, const char *value);
+    int logData(ManagedString key, ManagedString value);
+    int logString(const char *s);
+    int logString(ManagedString s);
+    void setTimeStamp(TimeStampFormat format);
+    void setVisibility(bool visible) { (void)visible; }
+    void setSerialMirroring(bool enable);
+    int clear(bool fullErase = false);
+    bool isFull();
+    void invalidate() { clear(); }
+    int getDataLength(DataFormat format);
+    int readData(void *data, uint32_t index, uint32_t len, DataFormat format, uint32_t length);
+    int getNumberOfRows(uint32_t fromRowIndex = 0);
+    ManagedString getRow(int rowIndex);
+    ManagedString getRows(uint32_t fromRowIndex, int nRows);
+};
+
+// CODAL's key-value storage (codal-microbit-v2 MicroBitStorage), on a file of the board's filesystem:
+// MicroBitStorage.h.
+#define MICROBIT_STORAGE_KEY_SIZE 16
+#define MICROBIT_STORAGE_VALUE_SIZE 32
+#define MICROBIT_STORAGE_MAX_PAIRS 21
+
+struct KeyValuePair {
+    uint8_t key[MICROBIT_STORAGE_KEY_SIZE];
+    uint8_t value[MICROBIT_STORAGE_VALUE_SIZE];
+};
+
+class MicroBitStorage {
+  public:
+    int put(const char *key, uint8_t *data, int dataSize);
+    int put(ManagedString key, uint8_t *data, int dataSize);
+    // A copy, made with new (the caller deletes it), or NULL.
+    KeyValuePair *get(const char *key);
+    KeyValuePair *get(ManagedString key);
+    int remove(const char *key);
+    int remove(ManagedString key);
+    int size();
+};
+
 class MicroBit {
   public:
     MessageBus messageBus;
@@ -549,6 +684,9 @@ class MicroBit {
     MicroBitCompass compass;
     MicroBitThermometer thermometer;
     MicroBitRadio radio;
+    // Last: no state of their own, so the firmware's uBit keeps its layout for the members above.
+    MicroBitLog log;
+    MicroBitStorage storage;
 
     void sleep(uint32_t milliseconds) { spcodal_sleep_ms(milliseconds); }
     CODAL_TIMESTAMP systemTime() { return system_timer_current_time(); }
@@ -563,6 +701,13 @@ class MicroBit {
 } // namespace codal
 
 using namespace codal;
+
+// The board as a micro:bit: the firmware's (pxt_esp.cpp), which pxt.h declares too; for the files that include
+// MicroBit.h without pxt.h.
+namespace pxt {
+extern codal::MicroBit uBit;
+}
+using namespace pxt;
 
 typedef codal::Event MicroBitEvent;
 
@@ -650,6 +795,137 @@ inline int MicroBitDisplay::scroll(ManagedString s, int delay) { (void)s; (void)
 inline int MicroBitDisplay::scrollAsync(ManagedString s, int delay) { (void)s; (void)delay; return missing.fail(); }
 inline int MicroBitDisplay::print(ManagedString s, int delay) { (void)s; (void)delay; return missing.fail(); }
 inline int MicroBitDisplay::printAsync(ManagedString s, int delay) { (void)s; (void)delay; return missing.fail(); }
+
+// CODAL's CodalComponent and the DAL's MicroBitComponent: an object the scheduler calls back. Here every component
+// a module adds is called from one timer event of that module, every SYSTEM_TICK_PERIOD_US (CODAL's 6 ms system
+// tick), in MicroPython's thread: periodicCallback() for those added with system_timer_add_component, idleCallback()
+// for those added with fiber_add_idle_component (CODAL calls it when the fibers are idle). The default
+// periodicCallback() and idleCallback() call the DAL's systemTick() and idleTick(), so DAL components tick too.
+#ifndef SYSTEM_TICK_PERIOD_US
+#define SYSTEM_TICK_PERIOD_US 6000
+#endif
+class CodalComponent;
+struct SpcodalComponents {
+    enum { MAX = 16 };
+    CodalComponent *list[MAX];
+    int count;
+
+    static SpcodalComponents &get() {
+        static SpcodalComponents c;
+        return c;
+    }
+    // The module's own event value, so modules do not share (and cancel) each other's timer.
+    uint16_t value() const {
+        uint16_t v = (uint16_t)((uintptr_t)this >> 2);
+        return v ? v : 1;
+    }
+    static inline void tick(Event e, void *self);
+    inline int add(CodalComponent *c, uint16_t flag);
+    inline int remove(CodalComponent *c, uint16_t flag);
+};
+
+class CodalComponent {
+  public:
+    uint16_t id;
+    uint16_t status;
+
+    CodalComponent() : id(0), status(0) {}
+    CodalComponent(uint16_t id, uint16_t status) : id(id), status(status) {}
+    virtual ~CodalComponent() {
+        SpcodalComponents::get().remove(this, DEVICE_COMPONENT_STATUS_SYSTEM_TICK | DEVICE_COMPONENT_STATUS_IDLE_TICK);
+    }
+    virtual int init() { return DEVICE_OK; }
+    virtual void periodicCallback() { systemTick(); }
+    virtual void idleCallback() { idleTick(); }
+    // The DAL's names.
+    virtual void systemTick() {}
+    virtual void idleTick() {}
+    virtual int setSleep(bool doSleep) { (void)doSleep; return DEVICE_OK; }
+};
+typedef CodalComponent MicroBitComponent;
+
+inline int SpcodalComponents::add(CodalComponent *c, uint16_t flag) {
+    int free = -1;
+    for (int i = 0; i < count; i++) {
+        if (list[i] == c) {
+            c->status |= flag;
+            return DEVICE_OK;
+        }
+        if (!list[i])
+            free = i;
+    }
+    if (free < 0) {
+        if (count == MAX)
+            return DEVICE_NO_RESOURCES;
+        free = count++;
+    }
+    if (free == 0 && count == 1) {
+        EventModel().listen(SPCODAL_ID_COMPONENT_TICK, value(), &SpcodalComponents::tick, this);
+        spcodal_timer_event(SPCODAL_ID_COMPONENT_TICK, value(), SYSTEM_TICK_PERIOD_US, 1);
+    }
+    list[free] = c;
+    c->status |= flag;
+    return DEVICE_OK;
+}
+inline int SpcodalComponents::remove(CodalComponent *c, uint16_t flag) {
+    int live = 0;
+    for (int i = 0; i < count; i++) {
+        if (list[i] == c) {
+            c->status &= ~flag;
+            if (!(c->status & (DEVICE_COMPONENT_STATUS_SYSTEM_TICK | DEVICE_COMPONENT_STATUS_IDLE_TICK)))
+                list[i] = NULL;
+        }
+        live += list[i] != NULL;
+    }
+    if (count && !live) {
+        count = 0;
+        spcodal_timer_cancel(SPCODAL_ID_COMPONENT_TICK, value());
+        EventModel().ignore(SPCODAL_ID_COMPONENT_TICK, value(), &SpcodalComponents::tick);
+    }
+    return DEVICE_OK;
+}
+inline void SpcodalComponents::tick(Event e, void *self) {
+    (void)e;
+    SpcodalComponents *s = (SpcodalComponents *)self;
+    for (int i = 0; i < s->count; i++) {
+        CodalComponent *c = s->list[i];
+        if (c && (c->status & DEVICE_COMPONENT_STATUS_SYSTEM_TICK))
+            c->periodicCallback();
+        c = s->list[i];
+        if (c && (c->status & DEVICE_COMPONENT_STATUS_IDLE_TICK))
+            c->idleCallback();
+    }
+}
+
+inline int system_timer_add_component(CodalComponent *c) {
+    return SpcodalComponents::get().add(c, DEVICE_COMPONENT_STATUS_SYSTEM_TICK);
+}
+inline int system_timer_remove_component(CodalComponent *c) {
+    return SpcodalComponents::get().remove(c, DEVICE_COMPONENT_STATUS_SYSTEM_TICK);
+}
+inline int fiber_add_idle_component(CodalComponent *c) {
+    return SpcodalComponents::get().add(c, DEVICE_COMPONENT_STATUS_IDLE_TICK);
+}
+inline int fiber_remove_idle_component(CodalComponent *c) {
+    return SpcodalComponents::get().remove(c, DEVICE_COMPONENT_STATUS_IDLE_TICK);
+}
 } // namespace codal
+
+// mbed's classes, as the DAL's MicroBit.h reached them (V1 extensions use DigitalOut or AnalogIn with pxt.h alone).
+#include "mbed_compat.h"
+// CODAL's SPI (MakeCode's pins::allocSPI() returns one), data logger and storage.
+#include "NRF52SPI.h"
+#include "MicroBitLog.h"
+#include "MicroBitStorage.h"
+
+// MakeCode's pins::digitalWritePin as C++ extensions declare it for themselves (an int for the DigitalPin): a pin id
+// (MICROBIT_ID_IO_P0 + n) or a pin number.
+namespace pins {
+inline void digitalWritePin(int name, int value) {
+    spcodal_pin_set_digital(name, value);
+}
+} // namespace pins
+// CODAL's 5x5 font, which pxt.h reaches on the micro:bit.
+#include "BitmapFont.h"
 
 #endif // SPOTPEAR_MICROBIT_H

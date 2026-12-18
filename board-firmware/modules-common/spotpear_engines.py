@@ -296,12 +296,32 @@ def enable_spi(n, sck, mosi, miso=None, baud=SPI_BAUD):
     kw = dict(baudrate=int(baud), sck=machine.Pin(sck), mosi=machine.Pin(mosi),
               miso=machine.Pin(miso) if miso is not None else None)
     hw = _hw_id("spi", n)
-    if hw is None:
-        s = machine.SoftSPI(**kw)
-    else:
+    if hw is not None:
         s = machine.SPI(hw, **kw)
+    elif miso is None:
+        s = _SoftSPIOut(kw)
+    else:
+        s = machine.SoftSPI(**kw)
     _engines[("spi", n)] = s
     return s
+
+
+class _SoftSPIOut:
+    """machine.SoftSPI with no MISO pin. SoftSPI needs one, so it reads its MOSI pin back (what it reads is what it
+    wrote); each SoftSPI init() makes its MISO an input, so the MOSI pin is made an output again after it."""
+
+    def __init__(self, kw):
+        self.mosi = kw["mosi"]
+        kw["miso"] = self.mosi
+        self._spi = machine.SoftSPI(**kw)
+        self.mosi.init(machine.Pin.OUT)
+
+    def init(self, *args, **kw):
+        self._spi.init(*args, **kw)
+        self.mosi.init(machine.Pin.OUT)
+
+    def __getattr__(self, name):
+        return getattr(self._spi, name)
 
 
 def spi(n=1):

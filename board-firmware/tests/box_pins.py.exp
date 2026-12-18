@@ -7,7 +7,7 @@ read_analog(2) -> 2048
 read_analog(1) RuntimeError: pin 1 (GPIO41) has no ADC on this board; analog pins: [2]
 pin_touched(2) -> 1
 engines []
-enable_spi(1, P14, TX) -> [('spi', 1, {'CLK': 'P14', 'MOSI': 'TX'})] SoftSPI
+enable_spi(1, P14, TX) -> [('spi', 1, {'CLK': 'P14', 'MOSI': 'TX'})] MOSI out True
 enable_i2c(2, P14, TX) -> [('i2c', 2, {'SDA': 'P14', 'SCL': 'TX'})] SoftI2C
 after disable []
 enable_uart(1, TX, RX) -> 1 40 39 9600

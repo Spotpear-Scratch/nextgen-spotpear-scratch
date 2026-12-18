@@ -1,6 +1,8 @@
 // SpotPear ESP32 firmware: the mbed classes CODAL keeps for old micro:bit extensions (codal-microbit-v2
 // inc/compat: InterruptIn, Ticker, Timeout, MbedTimer, PwmOut, DigitalIn, DigitalOut, MbedMemberFunctionCallback;
-// MIT, Copyright (c) 2017 Lancaster University), on the CODAL-shaped runtime (MicroBit.h). As in CODAL they are
+// MIT, Copyright (c) 2017 Lancaster University), and mbed's NC, error() and AnalogIn that micro:bit V1 (DAL)
+// extensions use, on the CODAL-shaped runtime (MicroBit.h). MicroBit.h includes this header, so pxt.h reaches it
+// as the DAL's MicroBit.h reached mbed. As in CODAL they are
 // built on pin events, system timer events and the message bus. Differences: each Ticker, Timeout and InterruptIn
 // uses an event value of its own (CODAL's share one, so a second one replaced the first), and plain functions may be
 // attached as well as methods (mbed's API).
@@ -118,7 +120,8 @@ class InterruptIn {
             delete slot;
         }
         slot = f;
-        EventModel().listen(p.id, event, spcodal_mbed_fire, slot);
+        if (f)
+            EventModel().listen(p.id, event, spcodal_mbed_fire, slot);
     }
 
   public:
@@ -127,6 +130,14 @@ class InterruptIn {
         p.id = DEVICE_ID_IO_P0 + pin;
         p.eventOn(MICROBIT_PIN_EVENT_ON_EDGE);
     }
+    // Its callbacks gone and the pin's interrupt off, as mbed's.
+    ~InterruptIn() {
+        on(MICROBIT_PIN_EVT_RISE, _rise, NULL);
+        on(MICROBIT_PIN_EVT_FALL, _fall, NULL);
+        p.eventOn(MICROBIT_PIN_EVENT_NONE);
+    }
+    InterruptIn(const InterruptIn &) = delete;
+    InterruptIn &operator=(const InterruptIn &) = delete;
     void mode(int pull) {
         p.setPull(pull == PullNone ? PullMode::None : pull == PullDown ? PullMode::Down : PullMode::Up);
     }
@@ -140,6 +151,20 @@ class InterruptIn {
     }
     void fall(void (*fn)()) { on(MICROBIT_PIN_EVT_FALL, _fall, new MbedMemberFunctionCallback(fn)); }
     void rise(void (*fn)()) { on(MICROBIT_PIN_EVT_RISE, _rise, new MbedMemberFunctionCallback(fn)); }
+};
+
+// mbed's analog input: read() is 0..1, read_u16() 0..65535, from the pin's 0..1023 reading.
+class AnalogIn {
+    Pin p;
+
+  public:
+    AnalogIn(PinName pin) : p(DEVICE_ID_IO_P0 + pin, pin, PIN_CAPABILITY_ANALOG) {}
+    float read() { return p.getAnalogValue() / 1023.0f; }
+    unsigned short read_u16() {
+        int v = p.getAnalogValue();
+        return (unsigned short)((v << 6) | (v >> 4));
+    }
+    operator float() { return read(); }
 };
 
 class PwmOut {
@@ -188,6 +213,18 @@ class DigitalInOut : public Pin {
 };
 
 } // namespace codal
+
+// mbed's "not connected" pin name.
+const PinName NC = (PinName)-1;
+
+// mbed's error(): the message goes to uBit.serial, then the extension stops with a RuntimeError (abort()).
+inline void error(const char *format, ...) {
+    va_list args;
+    va_start(args, format);
+    spcodal_serial_vprintf(format, args);
+    va_end(args);
+    abort();
+}
 
 // Missing in codal-core::Pin
 #define PIN_CAPABILITY_STANDARD (codal::PinCapability)(0x4 | 0x2 | 0x1)

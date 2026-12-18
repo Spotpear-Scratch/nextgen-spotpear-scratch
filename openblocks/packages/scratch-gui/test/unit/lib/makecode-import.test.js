@@ -227,6 +227,7 @@ describe('importMakeCodeExtension with C++', () => {
                 abi: 1,
                 board: 'spotpear-c3-minitv-144',
                 arch: 'rv32imc',
+                entries: 195,
                 mpy,
                 size: 4,
                 functions: ['distance'],
@@ -241,7 +242,7 @@ describe('importMakeCodeExtension with C++', () => {
             state: 'partial', abi: 1, kind: 'esp', boardId: 'spotpear-c3-minitv-144', chip: 'esp32c3'
         });
         expect(record.natives).toEqual([
-            {module: 'sonar', abi: 1, board: 'spotpear-c3-minitv-144', arch: 'rv32imc', mpy}
+            {module: 'sonar', abi: 1, board: 'spotpear-c3-minitv-144', arch: 'rv32imc', entries: 195, mpy}
         ]);
         expect(record.unbuiltBlocks).toEqual([]);
         const unavailable = record.pack.targets['spotpear-c3-minitv-144'].unavailable;

@@ -14,6 +14,8 @@
 //   Buffer (BoxedBuffer)                 <-> bytes, bytearray or memoryview in, bytearray out
 //                                            (copied; a bytearray argument gets the changes back)
 //   Action                               <-> any Python callable (the object itself)
+//   RefCollection (a TypeScript array)    <-> list (a tuple in too; each item converted; a list argument gets the
+//                                            changes back)
 //   true/false, undefined/null           <-> True/False, None
 #ifndef SPOTPEAR_PXTRT_H
 #define SPOTPEAR_PXTRT_H
@@ -35,6 +37,7 @@ enum {
     SPOTPEAR_PXT_STRING,    // *data, *len
     SPOTPEAR_PXT_BUFFER,    // *data, *len
     SPOTPEAR_PXT_OTHER,     // not a MakeCode object: a Python object (an Action, for one)
+    SPOTPEAR_PXT_ARRAY,     // a RefCollection: *data its TValue items, *len how many
 };
 
 // What a Python argument is turned into, for spotpear_pxt_from_mp (the generated glue's types).
@@ -52,8 +55,11 @@ void *spotpear_pxt_new_string(const char *data, size_t len);
 void *spotpear_pxt_new_buffer(const void *data, size_t len);
 void *spotpear_pxt_new_number(double num);
 void *spotpear_pxt_new_bool(int b);
+void *spotpear_pxt_new_array(void);
+void spotpear_pxt_array_push(void *array, void *value);
 void spotpear_pxt_set_last_event(int source, int value, uint64_t timestamp);
 void spotpear_pxt_boot(void);
+void spotpear_pxt_soft_reset(void); // MakeCode's state in the firmware back to its start (SPI's pins)
 
 // spotpear_pxtmp.c
 void *spotpear_mp_alloc(size_t size);
@@ -69,6 +75,8 @@ void spotpear_pxt_deinit(void);
 void *spotpear_pxt_to_mp(void *v);
 void *spotpear_pxt_from_mp(void *obj, int kind);
 void spotpear_pxt_buffer_back(void *obj, void *buffer);
+void *spotpear_pxt_array_from_mp(void *obj);
+void spotpear_pxt_array_back(void *obj, void *array);
 
 #ifdef __cplusplus
 }

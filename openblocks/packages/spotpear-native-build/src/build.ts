@@ -75,6 +75,11 @@ export interface BuildResult {
   rodataSize?: number
   /** .mpy v6: the library members linked in. */
   libraryObjects?: string[]
+  /**
+   * .mpy v6: how many function table entries the module needs (its highest entry + 1). A firmware whose table is
+   * shorter refuses it at import (`spotpear_abi.COUNT` says how long the board's is).
+   */
+  tableEntries?: number
 }
 
 export class BuildError extends Error {
@@ -101,10 +106,12 @@ export async function buildNativeModule(options: BuildOptions): Promise<BuildRes
     .filter((f) => f.endsWith('.cpp'))
     .sort()
   const enums = findEnums(Object.values(cpp))
+  // MakeCode's arrays as Python lists, where the firmware converts them.
+  const arrays = firmware.table?.includes('spotpear_pxt_array_from_mp') ?? false
   const qualified = (ns: string | null, name: string) => (ns ? `${ns}::${name}` : name)
   const warnings: string[] = []
   for (const file of cppFiles) {
-    const r = findFunctions(file, cpp[file], enums)
+    const r = findFunctions(file, cpp[file], enums, { arrays })
     const own: CppFunction[] = []
     byFile.set(file, own)
     for (const fn of r.found) {
@@ -227,6 +234,7 @@ export async function buildNativeModule(options: BuildOptions): Promise<BuildRes
       ...result,
       mpy: linked.mpy,
       externsUsed: linked.tableUsed,
+      tableEntries: tableEntries(linked.tableUsed, target.table),
       textSize: linked.textSize,
       rodataSize: linked.rodataSize,
       bssSize: linked.bssSize,
@@ -246,6 +254,16 @@ export async function buildNativeModule(options: BuildOptions): Promise<BuildRes
     textSize: linked.textSize,
     bssSize: linked.bssSize,
   }
+}
+
+/**
+ * How many function table entries a module needs: its highest entry + 1 (0 when it uses none).
+ * @param used the table entries the module uses, by name
+ * @param table the firmware's function table
+ * @returns the table length the firmware must have at least
+ */
+export function tableEntries(used: string[], table: FunctionTable): number {
+  return used.reduce((most, name) => Math.max(most, (table.symbols[name] ?? -1) + 1), 0)
 }
 
 /**

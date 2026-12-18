@@ -308,6 +308,7 @@
         "gui.stageHeader.codeStageSizeSmall": "Cambiar a escenario pequeño",
         "gui.stageHeader.hideStage": "Ocultar escenario",
         "gui.uploadProgress.cause.check": "El programa que hay en la placa no tiene el tamaño que se envió, así que la placa conservó su programa anterior. Sube el programa de nuevo.",
+        "gui.uploadProgress.cause.firmware": "El C++ de este programa necesita un firmware más nuevo que el de la placa, así que no se envió nada. Actualiza el firmware de la placa y sube el programa de nuevo.",
         "gui.uploadProgress.cause.full": "El almacenamiento de la placa está lleno. Elimina archivos en «Archivos en el dispositivo» y sube el programa de nuevo.",
         "gui.uploadProgress.cause.noAnswer": "La placa dejó de responder mientras se enviaba el programa. Su programa anterior sigue ahí; desenchúfala, vuelve a enchufarla y sube el programa de nuevo.",
         "gui.uploadProgress.cause.other": "Algo salió mal. El registro de abajo dice lo que respondió la placa.",

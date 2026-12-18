@@ -1,0 +1,219 @@
+// The CODAL-shaped headers of the ESP32 firmware (board-firmware/cmodules/spotpear_codal/include), compiled by the
+// host's C++ compiler into small programs whose firmware calls are recording stubs (fixtures/codal-host/stubs.h):
+// what the inline code of the headers asks of the firmware, and of the ESP32's GPIO registers. Skipped without g++.
+import { execFileSync } from 'node:child_process'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { afterAll, describe, expect, test } from 'vitest'
+
+const INCLUDE = fileURLToPath(new URL('../../../../board-firmware/cmodules/spotpear_codal/include', import.meta.url))
+const FIXTURES = fileURLToPath(new URL('fixtures/codal-host', import.meta.url))
+const hasGxx = (() => {
+  try {
+    execFileSync('g++', ['--version'], { stdio: 'ignore' })
+    return true
+  } catch {
+    return false
+  }
+})()
+const work = hasGxx ? mkdtempSync(join(tmpdir(), 'codal-host-')) : ''
+afterAll(() => {
+  if (work) rmSync(work, { recursive: true, force: true })
+})
+
+/**
+ * Compiles a fixture program against the headers, as for one chip, and runs it.
+ * @param name the fixture, without .cpp
+ * @param soc the ESP-IDF target the header bundle is for (its spotpear_soc.h)
+ * @returns the lines the program printed
+ */
+function run(name: string, soc = 'esp32c3'): string[] {
+  const dir = join(work, soc)
+  const exe = join(dir, name)
+  execFileSync('mkdir', ['-p', dir])
+  writeFileSync(join(dir, 'spotpear_soc.h'), `#define SPOTPEAR_SOC_${soc.toUpperCase()} 1\n`)
+  execFileSync('g++', [
+    '-std=gnu++11',
+    '-Wall',
+    '-Werror',
+    `-I${dir}`,
+    `-I${INCLUDE}`,
+    `${FIXTURES}/${name}.cpp`,
+    '-o',
+    exe,
+  ])
+  return execFileSync(exe, { encoding: 'utf8' }).trim().split('\n')
+}
+
+describe.skipIf(!hasGxx)('the CODAL headers on the host', () => {
+  test('system_timer_wait_cycles waits as long as CODAL does on the micro:bit V2', () => {
+    expect(run('wait-cycles')).toEqual(['wait_us(499)', 'wait_us(15)', 'wait_us(1)', 'wait_us(1)', 'wait_us(469)'])
+  })
+
+  const gpio = [
+    // PIN_CNF |= 3: the first use makes P1 an input through the firmware, then DIR goes out
+    'gpio(1)',
+    'get_digital(1)',
+    'ENABLE_W1TS=00000008',
+    'PIN_CNF[1]=3',
+    'OUT_W1TS=00000008',
+    'OUT_W1TC=00000008',
+    'ENABLE_W1TC=00000008',
+    'IN=00000002',
+    'IN=00000000',
+    // pull-up through the firmware, open drain in GPIO_PIN3_REG
+    'set_pull(1, 2)',
+    'GPIO_PIN3=00000004',
+    'set_pull(1, 0)',
+    'GPIO_PIN3=00000000',
+    // no firmware call for indexes that are no micro:bit pin
+    'P1.IN=00000000 P1.PIN_CNF[0]=2',
+    'gpio(2)',
+    'get_digital(2)',
+    'OUT_W1TS=00000010',
+    'pin 2 out=1 OUT=00000004 DIR=00000002',
+  ]
+  test('maps NRF_P0 to the ESP32-C3 GPIO registers', () => {
+    expect(run('nrf-gpio', 'esp32c3')).toEqual([...gpio, 'gpio(17)', 'raise: no pin P17'])
+  })
+
+  test('maps NRF_P0 to the ESP32-S3 GPIO registers, GPIO 32 and up in the second ones', () => {
+    expect(run('nrf-gpio', 'esp32s3')).toEqual([
+      ...gpio,
+      'gpio(11)',
+      'get_digital(11)',
+      'ENABLE1_W1TS=00000002',
+      'OUT_W1TS=00000008',
+      'OUT1_W1TS=00000002',
+      'IN=00000802',
+      'gpio(17)',
+      'raise: no pin P17',
+    ])
+  })
+
+  test('runs the nRF timers in microseconds and the clocks as started', () => {
+    expect(run('nrf-timer')).toEqual([
+      'HFCLKSTARTED=1 HFCLKSTAT=10001',
+      'CC[3]=1000',
+      'wait_us(250)',
+      'CC[3]=1250',
+      'wait_us(20)',
+      'CC[0]=320',
+      'CC[0]=64',
+    ])
+  })
+
+  test("sends the DAL's byte-level I2C as whole transactions", () => {
+    expect(run('i2c')).toEqual([
+      'i2c_redirect(20, 19)',
+      'i2c_write(0xd0, [6b 00 01], 0)',
+      'ack=1',
+      'i2c_write(0xd0, [3b], 1)',
+      'i2c_read(0xd0, 1, 0)',
+      'byte=40',
+      'i2c_write(0xec, [d0], 1)',
+      'i2c_read(0xec, 1, 0)',
+      'reg=40',
+      `i2c_write(0xa0, [${[...Array(64).keys()].map((i) => i.toString(16).padStart(2, '0')).join(' ')}], 1)`,
+      'i2c_write(0xa0, [40 41 42 43 44 45], 0)',
+    ])
+  })
+
+  test("has CODAL's font, keeps the sensors' periods and the display's rotation, and mbed's AnalogIn", () => {
+    expect(run('font-settings')).toEqual([
+      'A=0c 92 5e d2 52',
+      'outside=1',
+      'sum=32876',
+      'periods=20 20',
+      'periods=80 50',
+      'rotation=2',
+      'get_analog(1)',
+      'get_analog(1)',
+      'analog=1.000 65535 NC=-1',
+    ])
+  })
+
+  test("gives CODAL's and mbed's SPI the object's pins, clock and mode at each transfer", () => {
+    expect(run('spi')).toEqual([
+      'spi_configure(15, 14, 13, 4000000, 3)',
+      'spi_transfer([2c], 1)',
+      'in=a0',
+      'bits=-1002',
+      'spi_configure(2, -1, 1, 1000000, 0)',
+      'spi_transfer([01 02 03], 2)',
+      'rx=a0 a1',
+      'set_digital(108, 1)',
+    ])
+  })
+
+  test("keeps CODAL's data log in two files, read back as one CSV", () => {
+    expect(run('log')).toEqual([
+      'csv(19)=x,y,z|1,2|,3,4|5,,|',
+      'rows=3 from1=2',
+      'getRows=,3,4|5,,|',
+      'piece=z|1,2',
+      'html=0',
+      'serial(,6,',
+      ')',
+      'cleared=0',
+      'serial(w',
+      ')',
+      'serial(7',
+      ')',
+      'csv(4)=w|7|',
+    ])
+  })
+
+  test("keeps CODAL's key-value pairs in a file, with CODAL's limits", () => {
+    expect(run('storage')).toEqual([
+      'put=0',
+      'put=0',
+      'put=0',
+      'size=2 file=96',
+      'get=robot 9 -3',
+      'missing=NULL',
+      'long key=-1001',
+      'big=-1001',
+      'remove=0',
+      'again=-1012',
+      'size=1',
+      ...[20, 21, 22, 23, 24].map((i) => `full at ${i}: -1005`),
+    ])
+  })
+
+  test("keeps the time of a TimedInterruptIn's last edge from the pin's events, and stops listening", () => {
+    expect(run('timed-interrupt')).toEqual([
+      'event_on(1, 2, 101)',
+      'listen(101, 2)',
+      'listen(101, 3)',
+      'timestamp=0',
+      'timestamp=123456',
+      'get_digital(1)',
+      'timestamp=42 read=0',
+      'ignore(101, 2, the listener)',
+      'ignore(101, 3, the listener)',
+      // the pin's interrupt is off again once the InterruptIn is gone
+      'event_on(1, 0, 101)',
+      'gone',
+    ])
+  })
+
+  test("ticks a module's components from one timer event", () => {
+    const out = run('component').map((l) => l.replace(/\(84, \d+/, '(84, V'))
+    expect(out).toEqual([
+      'listen(84, V)',
+      'timer_event(84, V, 6000, 1)',
+      'add=0',
+      'add=0',
+      'Dal::systemTick',
+      'Codal::idleCallback',
+      'status=2000 4000',
+      'Codal::idleCallback',
+      'timer_cancel(84, V)',
+      'ignore(84, V, the listener)',
+      'removed',
+    ])
+  })
+})

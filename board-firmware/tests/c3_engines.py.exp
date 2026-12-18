@@ -26,7 +26,9 @@ uart(2) RuntimeError: UART #2 is not enabled; enabled: [1]
 enable_uart(3) RuntimeError: UART #3: this board has 2 UARTs
 all released []
 spi #1 SoftSPI soft 6 7 1 1000000
-spi #2 no miso None 4000000 True
+spi #2 no miso 4000000 True
+spi #2 MOSI 21 out True sck 20 miso 21
+spi #2 after init: MOSI out True written 1 [b'\x07']
 spi_write 3 [b'\x01\x02\xff'] spi_read 0x00 0x00 0x00
 claims [('spi', 1, {'MISO': 'IO1', 'CLK': 'IO6', 'MOSI': 'IO7'}), ('spi', 2, {'MOSI': 'IO21', 'CLK': 'IO20'})]
 pwm #1 21 2000 0 same True

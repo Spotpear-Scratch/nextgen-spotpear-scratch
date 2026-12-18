@@ -18,8 +18,8 @@
 // board-firmware/cmodules/spotpear_codal), add --table that runtime's function-table.txt, --codal its
 // folder, --pxt the folder of MakeCode's pxt.h, pxtcore.h, pxtbase.h and configkeys.h
 // (board-firmware's `make pxt-headers`) and --spotpear tools/makecode-import/cpp (clang-compat.h).
-// The bundle then also has the runtime's CODAL-shaped headers (/codal), MakeCode's (/pxt) and the
-// toolchain's libstdc++ headers (/sys/c++), and the JSON is a FirmwareInfo (build.ts) with the ABI,
+// The bundle then also has the runtime's CODAL-shaped headers (/codal, with spotpear_soc.h naming the
+// chip), MakeCode's (/pxt) and the toolchain's libstdc++ headers (/sys/c++), and the JSON is a FirmwareInfo (build.ts) with the ABI,
 // the table's entries and the C++ flags.
 //
 // The headers are those the ESP-IDF's GCC (the firmware's compiler) reaches from py/dynruntime.h and
@@ -148,6 +148,8 @@ const STD_CXX = [
 // the runtime's own, in /codal).
 const PXT_HEADERS = ['pxt.h', 'pxtcore.h', 'pxtbase.h', 'configkeys.h']
 const PXTCONFIG = "// pxtconfig.h: MakeCode generates it from an extension's settings; none are used here.\n"
+// The chip the bundle is for, for the runtime's headers that differ per chip (nrf.h: the GPIO registers).
+const SOC_HEADER = `// spotpear_soc.h: written by make-esp.ts, the chip this header bundle is for.\n#define SPOTPEAR_SOC_${target.idf.toUpperCase()} 1\n`
 
 /**
  * py/makeqstrdata.py's static_qstr_list, which fixes the numbers of the firmware's first qstrs.
@@ -211,6 +213,7 @@ if (cxx) {
     if (!existsSync(`${pxtDir}/${h}`)) throw new Error(`--pxt: no ${h} in ${pxtDir}`)
   }
   writeFileSync(join(work, 'pxtconfig.h'), PXTCONFIG)
+  writeFileSync(join(work, 'spotpear_soc.h'), SOC_HEADER)
   const cxxFlags = [
     ...cxxArchFlags,
     `-I${pxtDir}`,
@@ -243,7 +246,10 @@ for (const f of found) {
 for (const h of readdirSync(clangHeaders).filter((f) => CLANG_HEADER.test(f))) {
   files.set(`/clang/include/${h}`, readFileSync(`${clangHeaders}/${h}`))
 }
-if (cxx) files.set('/pxt/pxtconfig.h', new TextEncoder().encode(PXTCONFIG))
+if (cxx) {
+  files.set('/pxt/pxtconfig.h', new TextEncoder().encode(PXTCONFIG))
+  files.set('/codal/spotpear_soc.h', new TextEncoder().encode(SOC_HEADER))
+}
 const libraries = (values.lib ?? []).map((f) => {
   const to = `/lib/${basename(f)}`
   files.set(to, readFileSync(f))
