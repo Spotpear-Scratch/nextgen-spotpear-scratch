@@ -218,6 +218,9 @@ class VirtualMachine extends EventEmitter {
         this.runtime.on(Runtime.PERIPHERAL_UPLOAD_SUCCESS, aborted =>
             this.emit(Runtime.PERIPHERAL_UPLOAD_SUCCESS, aborted)
         );
+        // OpenBlock / SpotPear: what the upload dialog shows until it is closed (a driver sent as Python, a board
+        // setting not stored)
+        this.runtime.on(Runtime.PERIPHERAL_UPLOAD_WARNING, info => this.emit(Runtime.PERIPHERAL_UPLOAD_WARNING, info));
 
         this.extensionManager = new ExtensionManager(this.runtime);
 
@@ -907,7 +910,7 @@ class VirtualMachine extends EventEmitter {
         const source = `extension:${id}`;
         if (Object.keys(settings).some(key => settings[key].source === source)) {
             this.runtime.boardSettings = Object.fromEntries(Object.entries(settings)
-                .filter(([, entry]) => entry.source !== source));
+                .filter(([, saved]) => saved.source !== source));
             this.emit('BOARD_SETTINGS_CHANGED');
         }
         const device = this.runtime.getDevice();
