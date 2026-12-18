@@ -320,12 +320,26 @@ class TouchPad:
 
     values = {}  # pin id -> raw reading
     instances = []
+    # The S3 measured on the BOX (2026-12-19): a channel's first reads can return a stale value (60074 where the
+    # pad reads 13920) until its first measurement is done. With `warmup` set, a new channel reads `warmup` until
+    # the program sleeps (time.sleep_ms).
+    warmup = None
+    _ready = {}
 
     def __init__(self, pin):
         self.pin = pin
         TouchPad.instances.append(self)
+        if TouchPad.warmup is not None and pin.id not in TouchPad._ready:
+            TouchPad._ready[pin.id] = False
+            import time
+
+            def settle(ms, pid=pin.id):
+                TouchPad._ready[pid] = True
+            time.on_sleep.append(settle)
 
     def read(self):
+        if TouchPad.warmup is not None and not TouchPad._ready.get(self.pin.id, True):
+            return TouchPad.warmup
         return TouchPad.values.get(self.pin.id, 20000)
 
     def config(self, value):
