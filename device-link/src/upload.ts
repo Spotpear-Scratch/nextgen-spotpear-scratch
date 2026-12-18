@@ -62,6 +62,12 @@ export interface UploadOptions {
   timeoutMs?: number
   /** How long to wait for the `soft reboot` banner after the restart. Default 5000 ms. */
   restartTimeoutMs?: number
+  /**
+   * Called once the whole program is on the board and checked, before the restart, with the raw REPL entered:
+   * for what the new program must find in place when it starts (a board setting stored on the board). Not called
+   * when the upload was aborted or failed.
+   */
+  beforeRestart?: () => Promise<void>
   clock?: Clock
 }
 
@@ -120,6 +126,7 @@ export async function uploadProgram(
     }
     options.onStage?.('restart')
     await files.rename(temp, name)
+    await options.beforeRestart?.()
   }
 
   // Back to the friendly REPL and restart so the (new) main.py runs.
@@ -228,7 +235,10 @@ async function uploadInPlace(
     failure = error
   }
   const aborted = failure === null && written < bytes.length
-  if (failure === null && !aborted) options.onStage?.('restart')
+  if (failure === null && !aborted) {
+    options.onStage?.('restart')
+    await options.beforeRestart?.()
+  }
   await repl.exitRaw()
   await repl.softReset(options.restartTimeoutMs ?? 5000)
   if (failure !== null) throw failure

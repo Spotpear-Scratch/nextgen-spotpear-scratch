@@ -40,6 +40,20 @@ describe('uploadProgram', () => {
     },
   )
 
+  test('beforeRestart runs once main.py is in place, before the restart', async () => {
+    const { repl, port, clock } = await createRig({ files: { '/main.py': 'print("old")\n' } })
+    const seen: string[] = []
+    await uploadProgram(repl, 'print(2)\n', {
+      beforeRestart: () => {
+        seen.push(`${port.board.readText('/main.py') ?? 'none'} ${port.board.mode} ${port.board.mainRuns}`)
+        return Promise.resolve()
+      },
+      clock,
+    })
+    expect(seen).toEqual(['print(2)\n raw 0'])
+    expect(port.board.mainRuns).toBe(1)
+  })
+
   test('works with a plain raw REPL too (no raw-paste), just slower', async () => {
     const { repl, port, clock } = await createRig({ rttMs: 20, rawPaste: false })
     const source = makeProgram(8 * 1024)
@@ -173,6 +187,40 @@ describe('uploadProgram on a flat filesystem (the micro:bit)', () => {
     })
     expect(result).toMatchObject({ aborted: true, bytes: 1024 })
     expect(port.board.exists('/main.py')).toBe(false)
+    expect(port.board.mode).toBe('friendly')
+  })
+
+  test('beforeRestart runs in the raw REPL once the program is in place, before the board restarts', async () => {
+    const { repl, port, clock } = await createRig({ ...microbit, modules: ['spotpear_ble'] })
+    const seen: string[] = []
+    await uploadProgram(repl, 'print(1)\n', {
+      filesystem: 'flat',
+      onStage: (stage) => seen.push(stage),
+      beforeRestart: async () => {
+        seen.push(`main.py=${port.board.readText('/main.py') ?? 'none'} mode=${port.board.mode}`)
+        await repl.exec('import spotpear_ble\nspotpear_ble.set_security(3)')
+      },
+      clock,
+    })
+    expect(seen).toEqual(['send', 'check', 'restart', 'main.py=print(1)\n mode=raw'])
+    expect(port.board.calls).toEqual([{ module: 'spotpear_ble', name: 'set_security', args: [3] }])
+    expect(port.board.mode).toBe('friendly')
+    expect(port.board.mainRuns).toBe(1)
+  })
+
+  test('beforeRestart is not called when the program did not land', async () => {
+    const { repl, port, clock } = await createRig({ ...microbit, fsTotal: 4096, fsBlockSize: 128 })
+    let called = false
+    const failure = await uploadProgram(repl, makeProgram(8 * 1024), {
+      filesystem: 'flat',
+      beforeRestart: () => {
+        called = true
+        return Promise.resolve()
+      },
+      clock,
+    }).catch((e: unknown) => e)
+    expect(failure).toBeInstanceOf(ProgramTooLargeError)
+    expect(called).toBe(false)
     expect(port.board.mode).toBe('friendly')
   })
 
