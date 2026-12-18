@@ -245,9 +245,8 @@ class Pin {
         pullMode = pull;
         return spcodal_pin_set_pull(number(), pull == PullMode::Up ? 2 : pull == PullMode::Down ? 1 : 0);
     }
-    int setPull(PinMode pull) {
-        return setPull(pull == PullNone ? PullMode::None : pull == PullDown ? PullMode::Down : PullMode::Up);
-    }
+    // mbed's PinMode (setPull(PullUp)): the shared compatibility layer's members.
+#include "spotpear_compat_pin.inc"
     int eventOn(int eventType) { return spcodal_pin_event_on(number(), eventType, id); }
     int isDigital() { return 1; }
     int isAnalog() { return 0; }
@@ -321,30 +320,6 @@ class MicroBitIO {
     Pin P20{DEVICE_ID_IO_P0 + 20, 20, PIN_CAPABILITY_ALL};
 };
 
-// The DAL's and mbed's byte-level I2C (start(), write(byte), read(ack), stop()) on the firmware's whole-transaction
-// I2C: the bytes written after start() are kept here and sent as one write at stop(), or at a repeated start(). One
-// such transaction is open at a time in a module, whatever I2C object it goes through. (A module's state lives here,
-// not in the I2C object: uBit.i2c is the firmware's, and its layout is fixed by ABI 1.)
-struct SpcodalI2CBytes {
-    int address = -1; // the first byte after start(): the 8-bit address with the read bit
-    int len = 0;
-    uint8_t data[64];
-
-    static SpcodalI2CBytes &get() {
-        static SpcodalI2CBytes t;
-        return t;
-    }
-    // Sends the bytes written so far; repeated keeps the bus for a repeated start.
-    int flush(bool repeated) {
-        int r = DEVICE_OK;
-        if (address >= 0 && !(address & 1))
-            r = spcodal_i2c_write(address, data, len, repeated);
-        address = -1;
-        len = 0;
-        return r;
-    }
-};
-
 class I2C {
   public:
     I2C() {}
@@ -356,48 +331,12 @@ class I2C {
     int write(uint16_t address, const uint8_t *data, int len, bool repeated = false) {
         return spcodal_i2c_write(address, data, len, repeated);
     }
-    int write(uint16_t address, const char *data, int len, bool repeated = false) {
-        return spcodal_i2c_write(address, (const uint8_t *)data, len, repeated);
-    }
-    int write(int address, char value) { return spcodal_i2c_write(address, (const uint8_t *)&value, 1, false); }
     int read(uint16_t address, uint8_t *data, int len, bool repeated = false) {
         return spcodal_i2c_read(address, data, len, repeated);
     }
-    int read(uint16_t address, char *data, int len, bool repeated = false) {
-        return spcodal_i2c_read(address, (uint8_t *)data, len, repeated);
-    }
-    // DAL and mbed: a transaction byte by byte. write() returns 1 (acknowledged), read() the byte; a read() is a
-    // transaction of its own, one byte long.
-    void start() { SpcodalI2CBytes::get().flush(true); }
-    void stop() { SpcodalI2CBytes::get().flush(false); }
-    int write(int data) {
-        SpcodalI2CBytes &t = SpcodalI2CBytes::get();
-        if (t.address < 0) {
-            t.address = data & 0xff;
-        } else {
-            if (t.len == (int)sizeof(t.data)) {
-                int address = t.address;
-                if (t.flush(true) != DEVICE_OK)
-                    return 0;
-                t.address = address;
-            }
-            t.data[t.len++] = (uint8_t)data;
-        }
-        return 1;
-    }
-    int read(int ack) {
-        SpcodalI2CBytes &t = SpcodalI2CBytes::get();
-        uint8_t value = 0;
-        if (t.address >= 0 && (t.address & 1) && spcodal_i2c_read(t.address & ~1, &value, 1, ack != 0) != DEVICE_OK)
-            return 0xff;
-        return value;
-    }
-    // The DAL's one-byte readRegister: the byte, or an error code (negative).
-    int readRegister(uint16_t address, uint8_t reg) {
-        uint8_t value;
-        int r = readRegister(address, reg, &value, 1);
-        return r != DEVICE_OK ? r : value;
-    }
+    // The DAL's and mbed's char buffers, one-byte readRegister and byte-level transactions: the shared compatibility
+    // layer's members, over write() and read() above.
+#include "spotpear_compat_i2c.inc"
     int writeRegister(uint16_t address, uint8_t reg, uint8_t value) {
         uint8_t data[2] = {reg, value};
         return write(address, data, 2);
@@ -462,7 +401,8 @@ class Serial {
     int clearRxBuffer() { uint8_t c; while (spcodal_serial_read(&c, 1, ASYNC) == 1) {} return DEVICE_OK; }
     int clearTxBuffer() { return DEVICE_OK; }
     int setBaud(int baudrate) { return spcodal_serial_baud(baudrate); }
-    void baud(int baudrate) { spcodal_serial_baud(baudrate); }
+    // The DAL's and mbed's baud(): the shared compatibility layer's members.
+#include "spotpear_compat_serial.inc"
     int redirect(Pin &tx, Pin &rx) { return spcodal_serial_redirect(tx.number(), rx.number()); }
     // USBTX and USBRX: back to the console.
     int redirect(int tx, int rx) { return spcodal_serial_redirect(tx, rx); }
@@ -711,32 +651,6 @@ using namespace pxt;
 
 typedef codal::Event MicroBitEvent;
 
-// mbed's Stream (Adafruit's GFX library derives from it): putc/getc/printf over _putc/_getc.
-class Stream {
-  public:
-    virtual ~Stream() {}
-    int putc(int c) { return _putc(c); }
-    int getc() { return _getc(); }
-    int puts(const char *s) {
-        while (*s)
-            _putc(*s++);
-        return 0;
-    }
-    int printf(const char *format, ...) {
-        char buf[128];
-        va_list args;
-        va_start(args, format);
-        int n = vsnprintf(buf, sizeof(buf), format, args);
-        va_end(args);
-        for (int i = 0; i < n && i < (int)sizeof(buf) - 1; i++)
-            _putc(buf[i]);
-        return n;
-    }
-
-  protected:
-    virtual int _putc(int c) = 0;
-    virtual int _getc() = 0;
-};
 typedef codal::SerialMode MicroBitSerialMode;
 typedef codal::EventLaunchMode MicroBitEventLaunchMode;
 typedef codal::Image MicroBitImage;
@@ -927,5 +841,8 @@ inline void digitalWritePin(int name, int value) {
 } // namespace pins
 // CODAL's 5x5 font, which pxt.h reaches on the micro:bit.
 #include "BitmapFont.h"
+// What both board families give an extension beyond CODAL (board-firmware/compat): mbed's DigitalInOut, AnalogIn,
+// Stream and error(), and the members included above.
+#include "spotpear_compat.h"
 
 #endif // SPOTPEAR_MICROBIT_H

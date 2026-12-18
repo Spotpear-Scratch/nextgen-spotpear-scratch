@@ -351,7 +351,8 @@ api.json of that version) first; nothing is deleted and nothing old stays inside
 
 `headers-<BOARD>` makes the board's header bundle, `spotpear-esp32c3-abi1.headers.tar.gz` for the C3 and
 `spotpear-esp32s3-abi1.headers.tar.gz` for the S3 boards (README.MakeCode.md 5.10): `@spotpear/native-build`'s
-`scripts/make-esp.ts` in table mode over this tree, `cmodules/spotpear_codal` and its `function-table.txt`, MakeCode's
+`scripts/make-esp.ts` in table mode over this tree, `cmodules/spotpear_codal` and its `function-table.txt`, the
+compatibility layer shared with the micro:bit (`compat/`), MakeCode's
 `pxt.h` (`make pxt-headers`), the ESP-IDF GCC's headers (`ESP_GCC_VERSION`), clang.wasm's resource headers
 (`CLANG_HEADERS_riscv`, `CLANG_HEADERS_xtensa`) and the chip's compiler-rt builtins (`BUILTINS_DIR`), into the build
 folder. The tar entries have mtime 0 and the gzip header no time, so the same inputs give the same bytes. The

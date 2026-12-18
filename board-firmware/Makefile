@@ -240,8 +240,8 @@ check-api:
 
 # ---- header bundles (README.MakeCode.md 5.10): what the editor compiles MakeCode extension C++ for a board against --
 # `make headers-<BOARD>` runs @spotpear/native-build's make-esp.ts in table mode on this tree (the firmware's py/
-# headers, cmodules/spotpear_codal, MakeCode's pxt.h, the ESP-IDF GCC's newlib and libstdc++ headers, clang's own and
-# the chip's compiler-rt builtins) and writes build-<BOARD>/spotpear-<chip>-abi<n>.headers.tar.gz (tar entries of
+# headers, cmodules/spotpear_codal, the compat/ layer shared with the micro:bit, MakeCode's pxt.h, the ESP-IDF GCC's
+# newlib and libstdc++ headers, clang's own and the chip's compiler-rt builtins) and writes build-<BOARD>/spotpear-<chip>-abi<n>.headers.tar.gz (tar entries of
 # mtime 0, gzip header without a time: the bundle carries no clock time) and the firmware description next to it,
 # which must equal the one committed in @spotpear/native-build/firmware (the editor's copy). stage-<BOARD> puts the
 # bundle next to the images, where the editor looks for it, and release-<BOARD> publishes it with them.
@@ -274,7 +274,8 @@ headers-%: pxt-headers
 	  --gcc $(IDF_TOOLS_PATH)/tools/$$toolchain/$(ESP_GCC_VERSION)/$$toolchain --clang-headers $$clang_headers \
 	  --lib $(BUILTINS_DIR)/libclang_rt.builtins-$$arch.a \
 	  --name "SpotPear $$label firmware (SpotPear ESP ABI $(ESP_ABI))" --table $(ESP_TABLE) \
-	  --codal $(ROOT)/cmodules/spotpear_codal --pxt $(TOOLS)/pxt-headers --spotpear $(REPO)/tools/makecode-import/cpp \
+	  --codal $(ROOT)/cmodules/spotpear_codal --compat $(ROOT)/compat --pxt $(TOOLS)/pxt-headers \
+	  --spotpear $(REPO)/tools/makecode-import/cpp \
 	  --headers $$out/$$name.headers.tar.gz --firmware $$out/$$name.json
 	rm -rf $$tmp
 	cmp -s $$out/$$name.json $(NATIVE_BUILD)/firmware/$$name.json || { \

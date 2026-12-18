@@ -1546,8 +1546,8 @@ node --experimental-strip-types scripts/make-esp.ts --arch rv32imc --tree ../../
     --clang-headers $WORK/clang-wasm-riscv/out/clang-resource-headers \
     --lib $WORK/libclang_rt.builtins-rv32imc.a --name "SpotPear ESP32-C3 firmware (SpotPear ESP ABI 1)" \
     --table ../../../board-firmware/cmodules/spotpear_codal/function-table.txt \
-    --codal ../../../board-firmware/cmodules/spotpear_codal --pxt ../../../.tools/pxt-headers \
-    --spotpear ../../../tools/makecode-import/cpp \
+    --codal ../../../board-firmware/cmodules/spotpear_codal --compat ../../../board-firmware/compat \
+    --pxt ../../../.tools/pxt-headers --spotpear ../../../tools/makecode-import/cpp \
     --headers $WORK/spotpear-esp32c3-abi1.headers.tar.gz --firmware firmware/spotpear-esp32c3-abi1.json
     # the S3: --arch xtensawin, xtensa-esp-elf, clang-wasm-xtensa, esp32s3
 node --experimental-strip-types scripts/build-module.ts --clang-wasm $WORK/clang-wasm-riscv/out/clang.wasm \

@@ -1,4 +1,5 @@
-// The CODAL-shaped headers of the ESP32 firmware (board-firmware/cmodules/spotpear_codal/include), compiled by the
+// The CODAL-shaped headers of the ESP32 firmware (board-firmware/cmodules/spotpear_codal/include, with the shared
+// compatibility layer's board-firmware/compat/include and its ESP32 back end's headers), compiled by the
 // host's C++ compiler into small programs whose firmware calls are recording stubs (fixtures/codal-host/stubs.h):
 // what the inline code of the headers asks of the firmware, and of the ESP32's GPIO registers. Skipped without g++.
 import { execFileSync } from 'node:child_process'
@@ -9,6 +10,7 @@ import { fileURLToPath } from 'node:url'
 import { afterAll, describe, expect, test } from 'vitest'
 
 const INCLUDE = fileURLToPath(new URL('../../../../board-firmware/cmodules/spotpear_codal/include', import.meta.url))
+const COMPAT = fileURLToPath(new URL('../../../../board-firmware/compat', import.meta.url))
 const FIXTURES = fileURLToPath(new URL('fixtures/codal-host', import.meta.url))
 const hasGxx = (() => {
   try {
@@ -40,6 +42,8 @@ function run(name: string, soc = 'esp32c3'): string[] {
     '-Werror',
     `-I${dir}`,
     `-I${INCLUDE}`,
+    `-I${COMPAT}/backends/esp32/include`,
+    `-I${COMPAT}/include`,
     `${FIXTURES}/${name}.cpp`,
     '-o',
     exe,
