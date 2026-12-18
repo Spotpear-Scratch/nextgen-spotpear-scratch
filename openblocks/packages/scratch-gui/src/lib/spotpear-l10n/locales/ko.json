@@ -1146,6 +1146,24 @@
         "Just Works pairing": "Just Works 페어링",
         "Pair once while the micro:bit is in pairing mode (hold A and B, then press and release reset). After that, only paired devices can connect.": "micro:bit가 페어링 모드일 때 한 번 페어링하세요(A와 B를 누른 채로 리셋을 눌렀다 떼요). 그 뒤에는 페어링된 기기만 연결할 수 있어요.",
         "Passkey pairing": "패스키 페어링",
-        "Like Just Works, but the micro:bit shows a 6-digit key that you type on the phone or tablet to pair.": "Just Works와 같지만, micro:bit에 6자리 키가 표시되고 그 키를 휴대폰이나 태블릿에 입력해 페어링해요."
+        "Like Just Works, but the micro:bit shows a 6-digit key that you type on the phone or tablet to pair.": "Just Works와 같지만, micro:bit에 6자리 키가 표시되고 그 키를 휴대폰이나 태블릿에 입력해 페어링해요.",
+        "LED matrix size": "LED 매트릭스 크기",
+        "Where MakeCode extensions show the micro:bit's 5×5 LED matrix. It appears with an extension's first display call and stays until the program ends, above what the program draws, which carries on as before.": "MakeCode 확장이 micro:bit의 5×5 LED 매트릭스를 보여 주는 곳이에요. 확장이 처음 화면을 쓸 때 나타나 프로그램이 끝날 때까지 프로그램이 그린 것 위에 있어요. 프로그램은 전처럼 계속 그려요.",
+        "Large, in the middle": "크게, 가운데에",
+        "Most of the screen, centred.": "화면 대부분을 써서 가운데에 보여요.",
+        "Small, in a corner": "작게, 모서리에",
+        "A small matrix at the top right, so that more of the program's drawing stays in view.": "오른쪽 위에 작게 보여서 프로그램이 그린 것이 더 많이 보여요.",
+        "LED colour": "LED 색",
+        "The colour of the lit LEDs of the micro:bit's LED matrix. Unlit LEDs are black; the brightness an extension sets makes them dimmer.": "micro:bit LED 매트릭스에서 켜진 LED의 색이에요. 꺼진 LED는 검은색이에요. 확장이 정한 밝기에 따라 어두워져요.",
+        "Red": "빨간색",
+        "Like the micro:bit's own LEDs.": "micro:bit의 LED와 같아요.",
+        "White": "흰색",
+        "White LEDs.": "흰색 LED예요.",
+        "Button B": "버튼 B",
+        "What MakeCode extensions use as the micro:bit's button B. Button A is the board's BOOT button, and the touch logo is the touch screen.": "MakeCode 확장이 micro:bit의 버튼 B로 쓰는 것이에요. 버튼 A는 보드의 BOOT 버튼이고, 터치 로고는 터치 화면이에요.",
+        "The touch screen": "터치 화면",
+        "Touching the screen anywhere presses button B.": "화면 어디를 터치해도 버튼 B가 눌려요.",
+        "No button B": "버튼 B 없음",
+        "The touch screen is not button B. An extension that uses button B stops with a message that the board has none.": "터치 화면은 버튼 B가 아니에요. 버튼 B를 쓰는 확장은 보드에 버튼 B가 없다는 메시지와 함께 멈춰요."
     }
 }

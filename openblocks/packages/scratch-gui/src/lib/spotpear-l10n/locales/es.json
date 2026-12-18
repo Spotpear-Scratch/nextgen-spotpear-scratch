@@ -1146,6 +1146,24 @@
         "Just Works pairing": "Emparejamiento Just Works",
         "Pair once while the micro:bit is in pairing mode (hold A and B, then press and release reset). After that, only paired devices can connect.": "Empareja una vez mientras la micro:bit está en modo de emparejamiento (mantén A y B, y pulsa y suelta reset). Después, solo los dispositivos emparejados pueden conectarse.",
         "Passkey pairing": "Emparejamiento con clave",
-        "Like Just Works, but the micro:bit shows a 6-digit key that you type on the phone or tablet to pair.": "Como Just Works, pero la micro:bit muestra una clave de 6 dígitos que escribes en el teléfono o la tableta para emparejar."
+        "Like Just Works, but the micro:bit shows a 6-digit key that you type on the phone or tablet to pair.": "Como Just Works, pero la micro:bit muestra una clave de 6 dígitos que escribes en el teléfono o la tableta para emparejar.",
+        "LED matrix size": "Tamaño de la matriz de LED",
+        "Where MakeCode extensions show the micro:bit's 5×5 LED matrix. It appears with an extension's first display call and stays until the program ends, above what the program draws, which carries on as before.": "Dónde muestran las extensiones de MakeCode la matriz de LED de 5×5 de la micro:bit. Aparece con la primera llamada de una extensión a la pantalla y se queda hasta que termina el programa, encima de lo que dibuja el programa, que sigue dibujando como antes.",
+        "Large, in the middle": "Grande, en el centro",
+        "Most of the screen, centred.": "Casi toda la pantalla, centrada.",
+        "Small, in a corner": "Pequeña, en una esquina",
+        "A small matrix at the top right, so that more of the program's drawing stays in view.": "Una matriz pequeña arriba a la derecha, para que se vea más de lo que dibuja el programa.",
+        "LED colour": "Color de los LED",
+        "The colour of the lit LEDs of the micro:bit's LED matrix. Unlit LEDs are black; the brightness an extension sets makes them dimmer.": "El color de los LED encendidos de la matriz de LED de la micro:bit. Los LED apagados son negros; el brillo que fija una extensión los atenúa.",
+        "Red": "Rojo",
+        "Like the micro:bit's own LEDs.": "Como los LED de la propia micro:bit.",
+        "White": "Blanco",
+        "White LEDs.": "LED blancos.",
+        "Button B": "Botón B",
+        "What MakeCode extensions use as the micro:bit's button B. Button A is the board's BOOT button, and the touch logo is the touch screen.": "Lo que las extensiones de MakeCode usan como botón B de la micro:bit. El botón A es el botón BOOT de la placa, y el logo táctil es la pantalla táctil.",
+        "The touch screen": "La pantalla táctil",
+        "Touching the screen anywhere presses button B.": "Tocar la pantalla en cualquier sitio pulsa el botón B.",
+        "No button B": "Sin botón B",
+        "The touch screen is not button B. An extension that uses button B stops with a message that the board has none.": "La pantalla táctil no es el botón B. Una extensión que usa el botón B se detiene con un mensaje que dice que la placa no tiene."
     }
 }

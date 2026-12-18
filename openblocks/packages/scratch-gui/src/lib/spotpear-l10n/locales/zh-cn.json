@@ -1146,6 +1146,24 @@
         "Just Works pairing": "Just Works 配对",
         "Pair once while the micro:bit is in pairing mode (hold A and B, then press and release reset). After that, only paired devices can connect.": "在 micro:bit 处于配对模式时配对一次（按住 A 和 B，然后按下并松开复位键）。之后只有已配对的设备才能连接。",
         "Passkey pairing": "通行密钥配对",
-        "Like Just Works, but the micro:bit shows a 6-digit key that you type on the phone or tablet to pair.": "和 Just Works 一样，但 micro:bit 会显示一个 6 位数的密钥，你在手机或平板电脑上输入它来配对。"
+        "Like Just Works, but the micro:bit shows a 6-digit key that you type on the phone or tablet to pair.": "和 Just Works 一样，但 micro:bit 会显示一个 6 位数的密钥，你在手机或平板电脑上输入它来配对。",
+        "LED matrix size": "LED 点阵大小",
+        "Where MakeCode extensions show the micro:bit's 5×5 LED matrix. It appears with an extension's first display call and stays until the program ends, above what the program draws, which carries on as before.": "MakeCode 扩展在哪里显示 micro:bit 的 5×5 LED 点阵。扩展第一次调用显示时出现，一直留到程序结束，盖在程序画的内容上面；程序照常继续绘画。",
+        "Large, in the middle": "大，居中",
+        "Most of the screen, centred.": "占屏幕的大部分，居中。",
+        "Small, in a corner": "小，在角落",
+        "A small matrix at the top right, so that more of the program's drawing stays in view.": "右上角的小点阵，让程序画的内容露出更多。",
+        "LED colour": "LED 颜色",
+        "The colour of the lit LEDs of the micro:bit's LED matrix. Unlit LEDs are black; the brightness an extension sets makes them dimmer.": "micro:bit LED 点阵中亮着的 LED 的颜色。熄灭的 LED 是黑色；扩展设置的亮度会让它们变暗。",
+        "Red": "红色",
+        "Like the micro:bit's own LEDs.": "和 micro:bit 自己的 LED 一样。",
+        "White": "白色",
+        "White LEDs.": "白色的 LED。",
+        "Button B": "按钮 B",
+        "What MakeCode extensions use as the micro:bit's button B. Button A is the board's BOOT button, and the touch logo is the touch screen.": "MakeCode 扩展把什么当作 micro:bit 的按钮 B。按钮 A 是开发板的 BOOT 按钮，触摸标志是触摸屏。",
+        "The touch screen": "触摸屏",
+        "Touching the screen anywhere presses button B.": "触摸屏幕上任何地方都会按下按钮 B。",
+        "No button B": "没有按钮 B",
+        "The touch screen is not button B. An extension that uses button B stops with a message that the board has none.": "触摸屏不是按钮 B。使用按钮 B 的扩展会停下来，并提示开发板没有按钮 B。"
     }
 }

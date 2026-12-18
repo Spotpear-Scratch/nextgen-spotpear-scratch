@@ -36,7 +36,8 @@ const fakeVm = ({packs = [], compatibility = null, stored = {}} = {}) => {
     const microbit = getBundledBoard('bbc-microbit');
     const entries = {
         bbcmicrobit: {id: 'bbc-microbit', manifest: microbit.manifest},
-        spotpear: {id: 'spotpear-c3-minitv-144', manifest: getBundledBoard('spotpear-c3-minitv-144').manifest}
+        spotpear: {id: 'spotpear-c3-minitv-144', manifest: getBundledBoard('spotpear-c3-minitv-144').manifest},
+        exampleblink: {id: 'example-blink', manifest: getBundledBoard('example-blink').manifest}
     };
     vm.stored = stored;
     vm.runtime = {
@@ -72,7 +73,8 @@ describe('board settings: what the dialog shows', () => {
     test('the Settings menu offers the dialog only for a board that declares settings', () => {
         const vm = fakeVm();
         expect(hasBoardSettings(vm, 'bbcmicrobit')).toBe(true);
-        expect(hasBoardSettings(vm, 'spotpear')).toBe(false);
+        expect(hasBoardSettings(vm, 'spotpear')).toBe(true);
+        expect(hasBoardSettings(vm, 'exampleblink')).toBe(false);
         expect(hasBoardSettings(vm, null)).toBe(false);
         expect(hasBoardSettings(null, 'bbcmicrobit')).toBe(false);
     });
@@ -168,11 +170,18 @@ describe('the Board settings dialog', () => {
     test('the device\'s blocks being loaded brings the settings up to date while the dialog is open', () => {
         const vm = fakeVm();
         openDialog(vm);
-        vm.device = 'spotpear';
+        vm.device = 'exampleblink';
         act(() => {
             vm.emit('DEVICE_EXTENSION_REMOVED');
         });
         expect(screen.queryByTestId('board-settings')).toBeNull();
+        vm.device = 'spotpear';
+        act(() => {
+            vm.emit('DEVICE_EXTENSION_ADDED');
+        });
+        expect(screen.getByTestId('board-setting-matrix-size')).toBeTruthy();
+        expect(screen.getByTestId('board-setting-matrix-color')).toBeTruthy();
+        expect(screen.queryByTestId('board-setting-ble-security')).toBeNull();
         vm.device = 'bbcmicrobit';
         act(() => {
             vm.emit('DEVICE_EXTENSION_ADDED');
