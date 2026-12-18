@@ -21,10 +21,13 @@ def is_initialized():
 
 
 def reset_records():
+    global _top
     del anims[:]
     del created[:]
     del displays[:]
     del draw_calls[:]
+    del timers[:]
+    _top = None
 
 
 PART = _NS(MAIN=0, SCROLLBAR=0x10000)
@@ -148,7 +151,7 @@ class Widget:
 
 class obj(Widget):
     kind = "obj"
-    FLAG = _NS(SCROLLABLE=1 << 4, HIDDEN=1 << 0)
+    FLAG = _NS(SCROLLABLE=1 << 4, HIDDEN=1 << 0, CLICKABLE=1 << 1)
 
 
 class label(Widget):
@@ -461,3 +464,39 @@ def screen_active():
     if _active is None:
         _active = obj()
     return _active
+
+
+# ---- the top layer and timers (spotpear_microbit: the LED matrix and the button poll) --------------------------
+_top = None
+
+
+def layer_top():
+    """The display's top layer: one object, above every screen; it does not change with screen_load()."""
+    global _top
+    if _top is None:
+        _top = obj()
+        _top.kind = "layer_top"
+    return _top
+
+
+timers = []  # every timer created, in order
+
+
+class timer_t:
+    def __init__(self, cb, period, data):
+        self.cb, self.period, self.data = cb, period, data
+        self.deleted = False
+
+    def fire(self):
+        """What LVGL's loop does when the period is up."""
+        if not self.deleted:
+            self.cb(self)
+
+    def delete(self):
+        self.deleted = True
+
+
+def timer_create(cb, period, data):
+    t = timer_t(cb, period, data)
+    timers.append(t)
+    return t

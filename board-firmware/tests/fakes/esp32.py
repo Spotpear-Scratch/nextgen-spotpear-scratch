@@ -87,3 +87,38 @@ def idf_heap_info(caps):
 
 HEAP_DATA = 4
 HEAP_EXEC = 1
+
+
+class NVS:
+    """Fake NVS: one dict per namespace, kept for the whole run (as the board keeps it across resets). A missing
+    key raises OSError(ESP_ERR_NVS_NOT_FOUND) like the real one."""
+    store = {}
+    commits = 0
+    NOT_FOUND = -0x1102
+
+    def __init__(self, namespace):
+        if not isinstance(namespace, str) or len(namespace) > 15:
+            raise ValueError("namespace")
+        self.ns = NVS.store.setdefault(namespace, {})
+
+    def set_blob(self, key, value):
+        if len(key) > 15:
+            raise OSError(-0x1109)  # ESP_ERR_NVS_KEY_TOO_LONG
+        self.ns[key] = bytes(value)
+
+    def get_blob(self, key, buf):
+        if key not in self.ns:
+            raise OSError(NVS.NOT_FOUND)
+        v = self.ns[key]
+        if len(v) > len(buf):
+            raise OSError(-0x110C)  # ESP_ERR_NVS_INVALID_LENGTH
+        buf[: len(v)] = v
+        return len(v)
+
+    def erase_key(self, key):
+        if key not in self.ns:
+            raise OSError(NVS.NOT_FOUND)
+        del self.ns[key]
+
+    def commit(self):
+        NVS.commits += 1

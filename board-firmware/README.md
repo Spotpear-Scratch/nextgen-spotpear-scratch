@@ -274,6 +274,8 @@ The runtime's cost:
   The runtime is 13.4 KB of code and 3.7 KB of constant data, with 1.9 KB of RAM. The rest is the libc, libm and
   libstdc++ functions the table keeps.
 - **S3 LCD BOX:** 2,583,040 → 2,618,752 bytes.
+- With the LED matrix and buttons (2026-12-19): C3 2,878,368 → 2,891,008 bytes (254,720 free), S3 LCD BOX
+  2,740,704 → 2,752,352; 592 bytes more static RAM on each.
 
 Behaviour on the boards:
 - The micro:bit's pin Pn is `spotpear.PIN_MAP[n]`, looked up once per pin until a soft reset.
@@ -281,6 +283,25 @@ Behaviour on the boards:
   `spotpear_engines.enable_i2c(1, sda, scl)` runs. On the C3, I2C #1 is IO6/IO7.
 - The display path: after a soft reset, the BOX's `init_display()` resets the board by design. Test the display
   after a hard reset (`mpremote resume exec`).
+
+The micro:bit's LED matrix and buttons (`spotpear_display.cpp`, `spotpear_buttons.c`, `modules-common/
+spotpear_microbit.py`; README.MakeCode.md, log entry "the LED matrix on the ESP32 boards' screens"):
+- An extension's first display call (scroll, print, animate, a pixel, an image, the brightness) brings up the
+  screen if the program has not, and puts a 5x5 grid of square LEDs on LVGL's top layer: its own objects,
+  above the canvas, the sprites and the shapes, never drawn into them. Unlit LEDs are black, lit ones red or
+  white at the brightness. It stays until the program ends; `disable()` hides it, `clear()` turns the LEDs
+  off. Large and centred, or small at the top right; inside the circle on the BOX and the AMOLED. An LVGL
+  timer in the 25 Hz loop (`LOOP_MS`) steps CODAL's animations; blocking calls run the scheduler while they
+  wait.
+- Buttons: A and B are the C3's K1 and K2 (`spotpear._CODAL_BUTTONS`); on the BOX and the AMOLED A is BOOT, and
+  B and the touch logo are the touch screen (`_touch.last`, read in LVGL's loop). An `esp_timer` polls them
+  every 6 ms, with CODAL's debounce and events. `MicroBitButton` on a pin uses the same poll.
+- Board settings live in NVS (namespace `spotpear`) through `spotpear_settings.set/get/reset`: `matrix-size`
+  (`full`, `corner`), `matrix-color` (`red`, `white`), `button-b` (`touch`, `none`). The editor stores them
+  at every upload (the manifests' `settings`); the firmware reads them when the grid or the buttons start.
+- Tests: `tests/c3_microbit_matrix.py`, `box_microbit_matrix.py`, `amoled_microbit_matrix.py` (the fake
+  `lvgl` has `layer_top()` and timers, the fake `esp32` has `NVS`); the C++ runs on the host in
+  `@spotpear/native-build`'s `codal-host.test.ts` (`display-esp.cpp`).
 
 If a cmake reconfigure leaves `build-<BOARD>/lv_mp.c` empty, delete it (and its `.pp`/`.json`) and build again.
 After a qstr change in a user C module, also delete `frozen_content.c`.

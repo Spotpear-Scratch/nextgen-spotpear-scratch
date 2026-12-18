@@ -527,6 +527,11 @@ firmware"). Modules are built per board, so the layouts need not match the real 
     mbed's `InterruptIn`, `Ticker` and `Timeout`, and the DAL's `TimedInterruptIn`.
   - The pxt helpers of the micro:bit (section 6.3): `Action`, `String`, `Buffer`, numbers, and
     MakeCode's arrays (`RefCollection`, `Array_`).
+  - The micro:bit's display, buttons, thermometer and touch (log entry of 2026-12-19, "the LED matrix on
+    the ESP32 boards' screens"): CODAL's `AnimatedDisplay` and `Image` on a 5x5 LED matrix drawn on LVGL's
+    top layer, above the program's drawing and never into it; CODAL's buttons on the board's buttons and
+    touch screen, and `MicroBitButton` on pins; `uBit.thermometer` on the chip's sensor; `isTouched()` on the
+    S3's touch pins. The matrix's size and colour and the BOX's and AMOLED's button B are board settings.
   - In the headers only: the nRF52 GPIO registers and `nrf_gpio_*` on the ESP32's GPIO
     registers, the nRF timers and clocks in microseconds, mbed's `NC`, `error()` and
     `AnalogIn`, CODAL's `BitmapFont`, the DAL's components, and `long double` (quad precision
@@ -535,7 +540,7 @@ firmware"). Modules are built per board, so the layouts need not match the real 
     map raises "the micro:bit's pin Pn: not on this board". The GPIO is looked up once per pin
     and kept until a soft reset, so a change to `PIN_MAP` after that pin is first used takes
     effect only after a soft reset.
-- **The table:** `cmodules/spotpear_codal/function-table.txt` has 243 entries in ABI 1:
+- **The table:** `cmodules/spotpear_codal/function-table.txt` has 255 entries in ABI 1:
   - the runtime's functions and objects;
   - the libc, libm and libstdc++ functions the surveyed extensions call (`strtok`, `sinf`,
     `operator new`...).
@@ -598,13 +603,14 @@ firmware"). Modules are built per board, so the layouts need not match the real 
   `forever_stubs`): it is left out, the build log says so, and coverage does not count it as
   missing. A function returning `StringData *` is left out and counted.
 - **Not covered:**
-  - Audio, the power manager and Jacdac. (`uBit.radio` is ESP-NOW, and CODAL's Bluetooth UART
+  - Audio, the microphone, the power manager, the light level, motion and compass, and Jacdac. (`uBit.radio` is ESP-NOW, and CODAL's Bluetooth UART
     service, manager and `ble_running()` run on MicroPython's `bluetooth`: see the log entries on
     the shared compatibility layer in 6.3.)
   - CODAL's standard Bluetooth services (LED, temperature, buttons, IO pins, accelerometer,
     magnetometer, events) compile, and raise "... not on this board" when constructed. An
     extension's own `MicroBitBLEService` (nRF SoftDevice calls) does not compile. The central
     role, Eddystone and pairing mode.
+  - Serial events (`uBit.serial.eventOn`, `eventAfter`) and `fiber_wait_for_event`.
   - The nRF SoftDevice (`nrf_soc.h`) and `FiberLock`.
   - ARM assembly, and the nRF52 peripherals other than GPIO, the timers and the clocks.
   - 1-wire timing is not measured: the extensions' delays run on the ESP32 clock, and
@@ -1581,6 +1587,100 @@ members** (micro:bit):
   `microbit.panic(42)` stopped the board until reset. Not checked here: the LEDs by eye (pairing
   pattern, panic face), the Bluetooth side of pairing mode (no adapter on this PC), the compass
   calibration screen and the LED service.
+
+2026-12-19, **the LED matrix on the ESP32 boards' screens, with CODAL's buttons, thermometer and touch**
+(C3, S3 LCD BOX, S3 AMOLED):
+
+- **A new coverage column, "runs, not only links":** an extension whose linked module reaches one of the
+  firmware's refusals (`Missing{"..."}.fail()`, `spcodal_unsupported("...")`) builds, but stops with "...
+  not on this board" when that code runs. `coverage.ts` reads the refusal texts out of the header bundle
+  (`src/refusals.ts`), looks for them in each linked module, and reports `runs`, `reachesRefusal` and a
+  tally per refusal. Before this step, on the C3 and the S3 alike: 15 extensions reached a refusal, buttons
+  on pins (`MicroBitButton`) 9, serial events 4, the micro:bit's buttons 1, the LED matrix 1, and each of the
+  six Bluetooth services 1 (jquepi/pxt-bluetooth-unsecure).
+- **The display** (`cmodules/spotpear_codal/spotpear_display.cpp`, `include/spotpear_image.h`): codal-core's
+  `AnimatedDisplay` and `Image` ported (MIT notices kept), with the same members, return values and timing
+  rules: blocking calls wait for a running animation and then for their own, async calls return at once
+  (`DEVICE_BUSY` while an animation runs), `DISPLAY_EVT_ANIMATION_COMPLETE` when one ends, CODAL's 5x5 font,
+  black-and-white and greyscale modes, brightness 0..255, rotation, `enable`/`disable`, `stopAnimation`,
+  `screenShot`; `readLightLevel` refuses. Images are copied, so a module's image may go away. An LVGL timer
+  in the 25 Hz loop that draws the screen steps the animations (nothing threaded); blocking waits run
+  MicroPython's scheduler, so the screen keeps updating.
+- **The matrix** (`modules-common/spotpear_microbit.py`): 25 square LEDs in a square grid, objects of their
+  own on LVGL's top layer, above the canvas, the sprites and the shapes. It never writes the canvas or the
+  sprites, LVGL redraws what is under it, and the program keeps drawing. Unlit LEDs are black on a dark grey
+  grid (0x202020); lit LEDs are red (0xFF0000) or white, scaled by the level from an eighth up so that the
+  dimmest still shows lit. Nothing shows before an extension's first display call; it stays until the
+  program ends; `disable()` hides it, `enable()` shows it, `clear()` turns every LED off and leaves the grid.
+  Touches pass through it. Sizes: C3 113 px centred or 51 px at the top right; BOX 160 or 72 px; AMOLED 315
+  or 139 px; on the round screens every corner of the grid stays inside the circle (94-96% of the radius).
+- **Buttons** (`spotpear_buttons.c`): codal-core's `Button` and `MultiButton` (sigma debounce, click, long
+  click after 1 s, hold after 1.5 s, A+B with A and B switched to simple events when A+B is listened to),
+  polled every 6 ms by an `esp_timer`. The C3's A and B are K1 and K2 (GPIO 8 and 10); on the BOX and the
+  AMOLED A is the BOOT button and B the touch screen (or nothing, a setting), and the touch logo is the touch
+  screen; the C3 has no logo. `MicroBitButton` on pins takes the pin, the pull and the polarity. `uBit`'s
+  buttons keep their 4-byte layout (ABI 1): the old `Missing` texts now name them to the firmware.
+- **Thermometer and touch:** `uBit.thermometer` reads the chip's sensor (`esp32.mcu_temperature()`), with
+  CODAL's calibration offset; `isTouched()` reads the S3's touch pins (GPIO 1-14, `spotpear.pin_touched`);
+  the C3 has no touch pins and keeps refusing. The first touch read of a program said "touched" on the BOX
+  (a new channel answered 60074 before its first measurement, then 13920): the board now waits 20 ms the
+  first time it reads a pin as a touch pad, for the blocks too.
+- **Board settings** (the step-2 mechanism, `spotpear_settings.py` in NVS namespace `spotpear`): "LED
+  matrix size" (large and centred, the default, or small in a corner), "LED colour" (red, the default, or
+  white), and on the BOX and the AMOLED "Button B" (the touch screen, the default, or none: an extension
+  that uses B then stops with a message). Texts in the seven languages. A setting takes effect at the
+  program's next start.
+- **Table:** 12 entries appended on the ESP32 (243 → 255, ABI 1): `spcodal_display_data`, `_changed`,
+  `_text`, `_char`, `_image`, `_stop`, `_set`, `spcodal_button_add`, `spcodal_button_remove`,
+  `spcodal_button`, `spcodal_temperature`, `spcodal_pin_touched`. The micro:bit's table and firmware are
+  unchanged. `Image(const char *)` is `explicit`, as in CODAL: without it `scroll("text")` was ambiguous and
+  two extensions stopped compiling (caught by the coverage comparison).
+- **Cost:** C3 application 2,878,368 → **2,891,008** bytes (+12,640; 254,720 left in the 3 MB slot), static
+  RAM +592 bytes; S3 LCD BOX 2,740,704 → **2,752,352** (+11,648), static RAM +592. Of that, about 6.6 KB for
+  the display engine, 2.3 KB for the buttons, 2.3 KB of frozen Python (`spotpear_microbit` 1,948 bytes,
+  `spotpear_settings` 351) and 48 bytes of table. The grid costs 26 LVGL objects while it shows.
+- **Coverage** (C3 and S3 identical; micro:bit unchanged):
+
+  | | micro:bit | C3 / S3 before | C3 / S3 after |
+  |---|---|---|---|
+  | linked | 126 | 124 | 124 |
+  | builds fully (every function) | 123 | 120 | 120 |
+  | **runs, not only links** | 123 | 106 | **116** |
+  | reaches a refusal | 0 | 15 | 5 |
+  | functions linked | 693 | 709 | 709 |
+
+  Now running: 4tronix/bitcommander, jimd80/pxt-coderdojo-controller, DFRobot/pxt-Micro-Diorama,
+  kitronikltd/pxt-kitronik-game-controller, kitronikltd/pxt-kitronik-zip-64, MKleinSB/pxt-kitronik-zip64-old,
+  sparkfun/pxt-gamer-bit, DFRobot/pxt-gamePad, DFRobot/pxt-joystick and Falkon353/pxt-exampel. Still
+  refusing: serial events (4) and the Bluetooth services (1).
+- **On hardware** (C3 MiniTV and S3 LCD BOX, the new images in their app slots; a test extension built with
+  `build-module.ts`): with the pen drawing and a sprite moving while the extension scrolled and printed, the
+  canvas's sha256 was the same as without the matrix (C3 `b400bdc74961acb6`, BOX `3e10c9e07a15de3a`), before
+  and after every display call; the top layer had nothing before the first call. The first async call
+  builds the grid (C3 213-240 ms, BOX 16-73 ms); the next returns at once, with -1006 while a scroll runs.
+  `print("AB", 200)` waited for the running scroll, then took its time; `scroll("Hi", 40)` 916 ms on the C3,
+  804 ms on the BOX; `animate` 126-162 ms; five `ANIMATION_COMPLETE` events for five animations. LVGL
+  snapshots of single LEDs: lit `f800` (red), unlit `0000`; brightness 64 gave 0x570000; `disable()` hid the
+  grid and `enable()` showed it; `clear()` left no LED lit and the grid shown. With "corner" and "white"
+  stored, the next program's grid was at (75, 2) 51 px on the C3 and (128, 40) 72 px on the BOX (94% of the
+  radius), lit white. Idle buttons read not pressed (A, B, and the BOX's logo); thermometer C3 40, BOX 55;
+  the BOX's P2 touch pin read not touched after the fix. Hardware suite 40/40 on each new image; both boards
+  back on their release images afterwards.
+- **Not checked by us:** the grid by eye, and presses (buttons, A+B, long click, the touch screen as B and as
+  the logo); the logic is tested on the host (`codal-host.test.ts`, `display-esp.cpp`) and with fakes. The
+  AMOLED was not attached: its image was not built or run.
+- **Left refusing, with estimates:** serial events (the 4 Obloq/MQTT extensions listen from TypeScript with
+  `control.onEvent(32, 1)`, which the importer turns into a Python-only handler list: they need a receive
+  buffer with delimiter events in the firmware, about 1.5 KB and 2 entries, and a bridge from the firmware's
+  events to Python handlers in the importer; about 2 days); Eddystone over NimBLE (about 1 day, 1 KB; no
+  surveyed extension reaches it); the Bluetooth button, LED, temperature and IO pin services over
+  `spotpear_gatt` (about 3 days, 4-6 KB); sound and the microphone (CODAL's synthesiser and mixer 1-2 weeks
+  and 20-40 KB; the BOX's microphone level about 2 days); the power manager and deep sleep (about 1 day, 1.5
+  KB; USB serial drops while asleep); Bluetooth pairing mode (2-3 days over NimBLE bonding);
+  `fiber_wait_for_event` (half a day, about 200 bytes, as a wait that runs the scheduler, with a deadlock
+  risk inside a handler); motion and compass (no sensor on the C3 or the BOX; the AMOLED's hardware was not
+  checked: nothing in this repository names a motion sensor on it); `readLightLevel` (no light sensor);
+  the nRF registers; the accelerometer and magnetometer services (no sensors).
 
 ### 6.4 Files and how to run them
 

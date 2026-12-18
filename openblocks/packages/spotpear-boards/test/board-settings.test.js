@@ -74,8 +74,9 @@ describe('the micro:bit declares its Bluetooth security', () => {
     expect(settingModules(microbit())).toEqual(['spotpear_ble'])
     expect(toLinkDescriptor(microbit()).modules).toEqual(['spotpear_ble'])
     const c3 = readBoardFile('spotpear-c3-minitv-144', 'manifest.json')
-    expect(settingModules(c3)).toEqual([])
-    expect(toLinkDescriptor(c3)).toBeNull()
+    expect(settingModules(c3)).toEqual(['spotpear_settings'])
+    expect(toLinkDescriptor(c3).modules).toEqual(['spotpear_settings'])
+    expect(toLinkDescriptor(c3).identity).toBeNull()
   })
 
   test('its texts are listed for the language packs', () => {
@@ -84,6 +85,55 @@ describe('the micro:bit declares its Bluetooth security', () => {
     expect(texts).toContain('No pairing required')
     expect(texts).toContain(security().options[2].description)
     expect(texts).not.toContain('just-works')
+  })
+})
+
+const ESP32_BOARDS = ['spotpear-c3-minitv-144', 'spotpear-s3-lcd-128-box', 'spotpear-s3-amoled-143']
+
+describe("the ESP32 boards' settings for the micro:bit's LED matrix and buttons", () => {
+  const settingsOf = (board) => readBoardFile(board, 'manifest.json').settings
+
+  test.each(ESP32_BOARDS)('%s: matrix size and LED colour, stored by spotpear_settings', (board) => {
+    const settings = settingsOf(board)
+    const round = board !== 'spotpear-c3-minitv-144'
+    expect(settings.map((s) => s.id)).toEqual(
+      round ? ['matrix-size', 'matrix-color', 'button-b'] : ['matrix-size', 'matrix-color'],
+    )
+    expect(settings.map((s) => [s.id, s.default, s.options.map((o) => o.value)])).toEqual([
+      ['matrix-size', 'full', ['full', 'corner']],
+      ['matrix-color', 'red', ['red', 'white']],
+      ...(round ? [['button-b', 'touch', ['touch', 'none']]] : []),
+    ])
+    expect(validateManifest(readBoardFile(board, 'manifest.json')).errors).toEqual([])
+    expect(settingModules({ settings })).toEqual(['spotpear_settings'])
+  })
+
+  test.each(ESP32_BOARDS)('%s: the default forgets the stored value, any other option stores it', (board) => {
+    for (const setting of settingsOf(board)) {
+      for (const option of setting.options) {
+        const call =
+          option.value === setting.default
+            ? `spotpear_settings.reset("${setting.id}")`
+            : `spotpear_settings.set("${setting.id}", "${option.value}")`
+        expect(option.python).toBe(`import spotpear_settings\n${call}`)
+      }
+    }
+  })
+
+  test('an upload stores every setting, the default included', () => {
+    const settings = settingsOf('spotpear-s3-lcd-128-box')
+    const { settings: resolved } = resolveBoardSettings(
+      settings,
+      { 'matrix-color': { value: 'white', source: 'user' } },
+      [],
+    )
+    expect(settingsToApply(resolved).map((s) => [s.id, s.value, s.isDefault, s.module])).toEqual([
+      ['matrix-size', 'full', true, 'spotpear_settings'],
+      ['matrix-color', 'white', false, 'spotpear_settings'],
+      ['button-b', 'touch', true, 'spotpear_settings'],
+    ])
+    expect(settingsToStore(resolved)).toEqual({ 'matrix-color': { value: 'white', source: 'user' } })
+    expect(settingTexts({ settings })).toContain('LED matrix size')
   })
 })
 

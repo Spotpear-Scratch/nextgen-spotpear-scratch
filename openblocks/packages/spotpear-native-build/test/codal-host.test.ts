@@ -12,6 +12,7 @@ import { afterAll, describe, expect, test } from 'vitest'
 const INCLUDE = fileURLToPath(new URL('../../../../board-firmware/cmodules/spotpear_codal/include', import.meta.url))
 const COMPAT = fileURLToPath(new URL('../../../../board-firmware/compat', import.meta.url))
 const FIXTURES = fileURLToPath(new URL('fixtures/codal-host', import.meta.url))
+const CODAL = fileURLToPath(new URL('../../../../board-firmware/cmodules/spotpear_codal', import.meta.url))
 const hasGxx = (() => {
   try {
     execFileSync('g++', ['--version'], { stdio: 'ignore' })
@@ -29,9 +30,10 @@ afterAll(() => {
  * Compiles a fixture program against the headers, as for one chip, and runs it.
  * @param name the fixture, without .cpp
  * @param soc the ESP-IDF target the header bundle is for (its spotpear_soc.h)
+ * @param firmware the firmware's own files to link in (cmodules/spotpear_codal), compiled as C++
  * @returns the lines the program printed
  */
-function run(name: string, soc = 'esp32c3'): string[] {
+function run(name: string, soc = 'esp32c3', firmware: string[] = []): string[] {
   const dir = join(work, soc)
   const exe = join(dir, name)
   execFileSync('mkdir', ['-p', dir])
@@ -47,6 +49,7 @@ function run(name: string, soc = 'esp32c3'): string[] {
     `${FIXTURES}/${name}.cpp`,
     // The firmware's radio objects (uBit.radio's constructor, PacketBuffer::EmptyPacket).
     `${COMPAT}/backends/esp32/spotpear_radio_objects.cpp`,
+    ...(firmware.length ? [`-I${CODAL}`, '-x', 'c++', ...firmware.map((f) => `${CODAL}/${f}`)] : []),
     '-o',
     exe,
   ])
@@ -518,6 +521,107 @@ describe.skipIf(!hasGxx)("the micro:bit's firmware side on the host", () => {
       'python: animate every 10 ms',
       '  scroll frame 0',
       'd.scrollAsync("D", 10) = 0',
+    ])
+  })
+
+  test("runs CODAL's display on the LED matrix and CODAL's buttons, in the firmware's files", () => {
+    expect(run('display-esp', 'esp32c3', ['spotpear_display.cpp', 'spotpear_buttons.c'])).toEqual([
+      '-- nothing on the screen before the first call',
+      '-- scrollAsync',
+      'matrix start shown=1',
+      'r=0',
+      'busy=-1006',
+      'busy=-1006',
+      '120 ms: .....|.....|.....|.....|.....',
+      '160 ms: ....#|.....|.....|.....|....#',
+      '200 ms: ...##|....#|....#|....#|...##',
+      '240 ms: ..###|...#.|...#.|...#.|..###',
+      '280 ms: .###.|..#..|..#..|..#..|.###.',
+      '320 ms: ###..|.#...|.#...|.#...|###..',
+      '360 ms: ##...|#....|#....|#....|##...',
+      '400 ms: #....|.....|.....|.....|#....',
+      '440 ms: .....|.....|.....|.....|.....',
+      'event_fire(7, 1)',
+      '-- print a string, blocking: a character per delay, then blank',
+      '760 ms: .##..|#..#.|####.|#..#.|#..#.',
+      '840 ms: ###..|#..#.|###..|#..#.|###..',
+      '920 ms: .....|.....|.....|.....|.....',
+      'event_fire(7, 1)',
+      'r=0',
+      '-- printChar, a single character and print(char): shown at once and kept',
+      'r=0',
+      'r=0',
+      '1040 ms: ###..|...#.|.##..|#....|####.',
+      '-- an image with alpha over what is shown, then the bad delays',
+      'r=0',
+      '1080 ms: ###..|.#.#.|.##..|##.#.|####.',
+      'bad=-1001 -1001 -1001 -1001',
+      '-- the image, brightness, greyscale, rotation',
+      '1120 ms: #...#|.....|.....|.....|.....',
+      '1160 ms: 8...8|.....|.....|.....|.....',
+      '1200 ms: #...4|.....|.....|.....|.....',
+      '1240 ms: ....#|.....|.....|.....|....4',
+      'brightness=255 mode=1 rotation=1 pixel=64',
+      '-- disable, enable',
+      'matrix shown=0',
+      'enabled=0',
+      'matrix shown=1',
+      '-- scroll an image, blocking',
+      '1280 ms: .....|.....|.....|.....|.....',
+      '1320 ms: ...#.|...#.|...#.|...#.|...#.',
+      '1360 ms: .#...|.#...|.#...|.#...|.#...',
+      'event_fire(7, 1)',
+      '1400 ms: .....|.....|.....|.....|.....',
+      'r=0',
+      '-- animate 2 frames, then cleared',
+      '1440 ms: #....|.....|.....|.....|.....',
+      '1480 ms: ....#|.....|.....|.....|.....',
+      'event_fire(7, 1)',
+      '1520 ms: .....|.....|.....|.....|.....',
+      'r=0',
+      '-- stopAnimation mid-scroll',
+      '1560 ms: ....#|....#|....#|....#|....#',
+      '1600 ms: ...#.|...#.|...##|...#.|...#.',
+      '1640 ms: ..#..|..#..|..###|..#..|..#..',
+      'event_fire(7, 1)',
+      '1680 ms: .....|.....|.....|.....|.....',
+      'free=0',
+      '1720 ms: #.#..|.#...|#.#..|.....|.....',
+      "-- buttons: the board's, polled from the first use",
+      'board buttons',
+      'gpio 8 in, pull 2',
+      'poll timer 1',
+      'gpio 10 in, pull 2',
+      'A=0 B=0',
+      '-- a click with a bounce',
+      'event_fire(1, 1)',
+      'A=1',
+      'event_fire(1, 2)',
+      'event_fire(1, 3)',
+      'A=0 was=1 was=0',
+      '-- held: hold, then a long click',
+      'event_fire(2, 1)',
+      'event_fire(2, 5)',
+      'event_fire(2, 2)',
+      'event_fire(2, 4)',
+      '-- A+B once something listens to it',
+      'event_fire(1, 1)',
+      'event_fire(2, 1)',
+      'event_fire(3, 1)',
+      'AB=1',
+      'event_fire(1, 2)',
+      'event_fire(3, 2)',
+      'event_fire(3, 3)',
+      'event_fire(2, 2)',
+      'AB was=1',
+      '-- a button on a pin, active low',
+      'gpio(2)',
+      'gpio 4 in, pull 2',
+      'event_fire(102, 1)',
+      'event_fire(102, 2)',
+      'event_fire(102, 3)',
+      '-- no logo on this board',
+      'raise: the touch logo: not on this board',
     ])
   })
 })

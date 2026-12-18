@@ -1146,6 +1146,24 @@
         "Just Works pairing": "Just Works 配對",
         "Pair once while the micro:bit is in pairing mode (hold A and B, then press and release reset). After that, only paired devices can connect.": "在 micro:bit 處於配對模式時配對一次（按住 A 和 B，然後按下並放開重設鍵）。之後只有已配對的裝置才能連接。",
         "Passkey pairing": "通行金鑰配對",
-        "Like Just Works, but the micro:bit shows a 6-digit key that you type on the phone or tablet to pair.": "和 Just Works 一樣，但 micro:bit 會顯示一個 6 位數的金鑰，你在手機或平板電腦上輸入它來配對。"
+        "Like Just Works, but the micro:bit shows a 6-digit key that you type on the phone or tablet to pair.": "和 Just Works 一樣，但 micro:bit 會顯示一個 6 位數的金鑰，你在手機或平板電腦上輸入它來配對。",
+        "LED matrix size": "LED 矩陣大小",
+        "Where MakeCode extensions show the micro:bit's 5×5 LED matrix. It appears with an extension's first display call and stays until the program ends, above what the program draws, which carries on as before.": "MakeCode 擴充功能在哪裡顯示 micro:bit 的 5×5 LED 矩陣。擴充功能第一次呼叫顯示時出現，一直留到程式結束，蓋在程式畫的內容上面；程式照常繼續繪圖。",
+        "Large, in the middle": "大，置中",
+        "Most of the screen, centred.": "佔螢幕的大部分，置中。",
+        "Small, in a corner": "小，在角落",
+        "A small matrix at the top right, so that more of the program's drawing stays in view.": "右上角的小矩陣，讓程式畫的內容露出更多。",
+        "LED colour": "LED 顏色",
+        "The colour of the lit LEDs of the micro:bit's LED matrix. Unlit LEDs are black; the brightness an extension sets makes them dimmer.": "micro:bit LED 矩陣中亮著的 LED 的顏色。熄滅的 LED 是黑色；擴充功能設定的亮度會讓它們變暗。",
+        "Red": "紅色",
+        "Like the micro:bit's own LEDs.": "和 micro:bit 本身的 LED 一樣。",
+        "White": "白色",
+        "White LEDs.": "白色的 LED。",
+        "Button B": "按鈕 B",
+        "What MakeCode extensions use as the micro:bit's button B. Button A is the board's BOOT button, and the touch logo is the touch screen.": "MakeCode 擴充功能把什麼當作 micro:bit 的按鈕 B。按鈕 A 是開發板的 BOOT 按鈕，觸控標誌是觸控螢幕。",
+        "The touch screen": "觸控螢幕",
+        "Touching the screen anywhere presses button B.": "觸碰螢幕上任何地方都會按下按鈕 B。",
+        "No button B": "沒有按鈕 B",
+        "The touch screen is not button B. An extension that uses button B stops with a message that the board has none.": "觸控螢幕不是按鈕 B。使用按鈕 B 的擴充功能會停下來，並提示開發板沒有按鈕 B。"
     }
 }

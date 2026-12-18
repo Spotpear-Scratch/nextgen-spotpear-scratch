@@ -37,6 +37,10 @@ import spotpear_sound
 BOARD = "spotpear-s3-lcd-128-box"
 SCREEN_WIDTH = 240
 SCREEN_HEIGHT = 240
+# MakeCode extensions (spotpear_microbit.py): the micro:bit's button A on this GPIO (active low), the BOOT button;
+# B and the logo are the touch screen. The screen is round: the LED grid stays inside the circle.
+_CODAL_BUTTONS = (0,)
+_SCREEN_ROUND = True
 
 # The legacy generator always passes 128x128 to draw_grid (the C3 panel size). When True, a grid
 # requested at exactly that size is scaled to the whole 240x240 canvas instead of a small corner.
@@ -494,7 +498,16 @@ def pin_touched(pin_number):
     if gpio is None or gpio not in TOUCH_GPIOS:
         raise RuntimeError("no touch pads on this board")
     _pwm_release(gpio)
-    return 1 if machine.TouchPad(machine.Pin(gpio)).read() > TOUCH_THRESHOLD else 0
+    pad = machine.TouchPad(machine.Pin(gpio))
+    if gpio not in _touch_ready:
+        # A new touch channel can answer a stale value before its first measurement (60074 where the pad reads
+        # 13920, BOX GPIO 3, for two back-to-back reads): the first read said "touched". 20 ms is a wide margin.
+        time.sleep_ms(20)
+        _touch_ready.add(gpio)
+    return 1 if pad.read() > TOUCH_THRESHOLD else 0
+
+
+_touch_ready = set()  # GPIOs whose touch channel has measured once
 
 
 ##############################################################################

@@ -1146,6 +1146,24 @@
         "Just Works pairing": "Just Works ペアリング",
         "Pair once while the micro:bit is in pairing mode (hold A and B, then press and release reset). After that, only paired devices can connect.": "micro:bit がペアリングモードの間に一度ペアリングします（A と B を押したまま、リセットを押して離します）。その後は、ペアリングしたデバイスだけが接続できます。",
         "Passkey pairing": "パスキーでペアリング",
-        "Like Just Works, but the micro:bit shows a 6-digit key that you type on the phone or tablet to pair.": "Just Works と同じですが、micro:bit に 6 桁のキーが表示され、それをスマートフォンやタブレットに入力してペアリングします。"
+        "Like Just Works, but the micro:bit shows a 6-digit key that you type on the phone or tablet to pair.": "Just Works と同じですが、micro:bit に 6 桁のキーが表示され、それをスマートフォンやタブレットに入力してペアリングします。",
+        "LED matrix size": "LED マトリクスの大きさ",
+        "Where MakeCode extensions show the micro:bit's 5×5 LED matrix. It appears with an extension's first display call and stays until the program ends, above what the program draws, which carries on as before.": "MakeCode の拡張機能が micro:bit の 5×5 LED マトリクスを表示する場所です。拡張機能が初めて表示を使ったときに現れ、プログラムが終わるまで、プログラムが描いたものの上に表示されます。プログラムはこれまでどおり描き続けます。",
+        "Large, in the middle": "大きく、中央に",
+        "Most of the screen, centred.": "画面のほとんどを使って、中央に表示します。",
+        "Small, in a corner": "小さく、隅に",
+        "A small matrix at the top right, so that more of the program's drawing stays in view.": "右上に小さく表示して、プログラムが描いたものがより多く見えるようにします。",
+        "LED colour": "LED の色",
+        "The colour of the lit LEDs of the micro:bit's LED matrix. Unlit LEDs are black; the brightness an extension sets makes them dimmer.": "micro:bit の LED マトリクスで、点灯している LED の色です。消えている LED は黒です。拡張機能が設定する明るさで暗くなります。",
+        "Red": "赤",
+        "Like the micro:bit's own LEDs.": "micro:bit 本体の LED と同じです。",
+        "White": "白",
+        "White LEDs.": "白い LED です。",
+        "Button B": "ボタン B",
+        "What MakeCode extensions use as the micro:bit's button B. Button A is the board's BOOT button, and the touch logo is the touch screen.": "MakeCode の拡張機能が micro:bit のボタン B として使うものです。ボタン A はボードの BOOT ボタン、タッチロゴはタッチスクリーンです。",
+        "The touch screen": "タッチスクリーン",
+        "Touching the screen anywhere presses button B.": "画面のどこに触れても、ボタン B が押されます。",
+        "No button B": "ボタン B なし",
+        "The touch screen is not button B. An extension that uses button B stops with a message that the board has none.": "タッチスクリーンはボタン B になりません。ボタン B を使う拡張機能は、ボードにボタン B がないというメッセージを出して止まります。"
     }
 }

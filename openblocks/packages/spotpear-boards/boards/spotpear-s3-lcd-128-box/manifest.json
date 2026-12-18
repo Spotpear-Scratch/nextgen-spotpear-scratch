@@ -196,5 +196,79 @@
       }
     ],
     "release": "fw-spotpear-s3-lcd-128-box-1.9.0-3c7260c556"
-  }
+  },
+  "settings": [
+    {
+      "id": "matrix-size",
+      "type": "choice",
+      "label": "LED matrix size",
+      "description": "Where MakeCode extensions show the micro:bit's 5×5 LED matrix. It appears with an extension's first display call and stays until the program ends, above what the program draws, which carries on as before.",
+      "default": "full",
+      "requires": {
+        "module": "spotpear_settings"
+      },
+      "options": [
+        {
+          "value": "full",
+          "label": "Large, in the middle",
+          "description": "Most of the screen, centred.",
+          "python": "import spotpear_settings\nspotpear_settings.reset(\"matrix-size\")"
+        },
+        {
+          "value": "corner",
+          "label": "Small, in a corner",
+          "description": "A small matrix at the top right, so that more of the program's drawing stays in view.",
+          "python": "import spotpear_settings\nspotpear_settings.set(\"matrix-size\", \"corner\")"
+        }
+      ]
+    },
+    {
+      "id": "matrix-color",
+      "type": "choice",
+      "label": "LED colour",
+      "description": "The colour of the lit LEDs of the micro:bit's LED matrix. Unlit LEDs are black; the brightness an extension sets makes them dimmer.",
+      "default": "red",
+      "requires": {
+        "module": "spotpear_settings"
+      },
+      "options": [
+        {
+          "value": "red",
+          "label": "Red",
+          "description": "Like the micro:bit's own LEDs.",
+          "python": "import spotpear_settings\nspotpear_settings.reset(\"matrix-color\")"
+        },
+        {
+          "value": "white",
+          "label": "White",
+          "description": "White LEDs.",
+          "python": "import spotpear_settings\nspotpear_settings.set(\"matrix-color\", \"white\")"
+        }
+      ]
+    },
+    {
+      "id": "button-b",
+      "type": "choice",
+      "label": "Button B",
+      "description": "What MakeCode extensions use as the micro:bit's button B. Button A is the board's BOOT button, and the touch logo is the touch screen.",
+      "default": "touch",
+      "requires": {
+        "module": "spotpear_settings"
+      },
+      "options": [
+        {
+          "value": "touch",
+          "label": "The touch screen",
+          "description": "Touching the screen anywhere presses button B.",
+          "python": "import spotpear_settings\nspotpear_settings.reset(\"button-b\")"
+        },
+        {
+          "value": "none",
+          "label": "No button B",
+          "description": "The touch screen is not button B. An extension that uses button B stops with a message that the board has none.",
+          "python": "import spotpear_settings\nspotpear_settings.set(\"button-b\", \"none\")"
+        }
+      ]
+    }
+  ]
 }

@@ -1,0 +1,10 @@
+round True screen 240 240
+full (40, 40, 160, 26, 5) square cells True farthest corner 94.3% of the radius inside the circle True
+corner (128, 40, 72, 12, 2) square cells True farthest corner 94.3% of the radius inside the circle True
+full grid 40 40 160 cells 25
+canvas bytes untouched True on the screen False
+corner grid 128 40 72
+buttons (0, -2, -2) timers 1 period 40
+touch input [False, True, False]
+button-b none (0, -1, -2) timers 1
+no touch screen yet: not pressed False

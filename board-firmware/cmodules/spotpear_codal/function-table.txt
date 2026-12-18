@@ -260,3 +260,17 @@ spcompat_ble_uart_read
 spcompat_ble_uart_event
 spcompat_ble_advertise
 spcompat_ble_wait
+# The micro:bit's LED matrix, buttons, thermometer and touch pins on the screen and the board (include/spotpear_codal.h;
+# spotpear_display.cpp, spotpear_buttons.c and modules-common/spotpear_microbit.py).
+spcodal_display_data
+spcodal_display_changed
+spcodal_display_text
+spcodal_display_char
+spcodal_display_image
+spcodal_display_stop
+spcodal_display_set
+spcodal_button_add
+spcodal_button_remove
+spcodal_button
+spcodal_temperature
+spcodal_pin_touched

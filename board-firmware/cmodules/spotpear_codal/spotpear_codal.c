@@ -38,6 +38,7 @@
 
 #include "spotpear_codal.h"
 #include "spotpear_abi.h"
+#include "spotpear_display.h"
 #include "spotpear_pxtrt.h"
 
 #define PINS (21)
@@ -46,6 +47,7 @@
 #define TIMERS (8)
 #define FIBERS (8)
 #define FIBER_STACK (8 * 1024)
+#define SYSTEM_TICK_US (6000) // CODAL's system tick: the buttons' poll
 
 // CODAL's numbers (codal_constants.h is C++ only through MicroBit.h).
 #define MICROBIT_ID_IO_P0 (100)
@@ -889,6 +891,7 @@ int spcodal_listen(int source, int value, spcodal_call_t fn, void *handler, void
         mp_raise_msg_varg(&mp_type_RuntimeError, MP_ERROR_TEXT("more than %d event listeners"), LISTENERS);
     }
     listeners[free_slot] = (spcodal_listener_t) {source, value, fn, handler, arg};
+    spotpear_buttons_listened(source);
     return DEVICE_OK;
 }
 
@@ -900,6 +903,99 @@ int spcodal_ignore(int source, int value, void *handler) {
         }
     }
     return DEVICE_OK;
+}
+
+// ---- the micro:bit's display, buttons, thermometer and touch pins on the board (spotpear_display.cpp,
+// spotpear_buttons.c, modules-common/spotpear_microbit.py) ------------------------------------------------------------
+
+static mp_obj_t display_tick(size_t n_args, const mp_obj_t *args) {
+    (void)n_args;
+    (void)args;
+    spotpear_display_tick();
+    return mp_const_none;
+}
+static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(display_tick_obj, 0, 1, display_tick);
+
+static mp_obj_t touch_input(mp_obj_t pressed) {
+    spotpear_buttons_touch(mp_obj_is_true(pressed));
+    return mp_const_none;
+}
+static MP_DEFINE_CONST_FUN_OBJ_1(touch_input_obj, touch_input);
+
+void spotpear_matrix_start(int shown) {
+    mp_obj_t args[2] = {MP_OBJ_FROM_PTR(&display_tick_obj), mp_obj_new_bool(shown)};
+    call(MP_QSTR_spotpear_microbit, MP_QSTR_start_matrix, 2, 0, args);
+}
+
+void spotpear_matrix_draw(const uint8_t *levels) {
+    mp_obj_t arg = mp_obj_new_bytes(levels, 25);
+    call(MP_QSTR_spotpear_microbit, MP_QSTR_draw_matrix, 1, 0, &arg);
+}
+
+void spotpear_matrix_enable(int shown) {
+    mp_obj_t arg = mp_obj_new_bool(shown);
+    call(MP_QSTR_spotpear_microbit, MP_QSTR_show_matrix, 1, 0, &arg);
+}
+
+// spotpear_microbit.buttons(touch_input): (A, B, logo), each a GPIO, -1 (none) or -2 (the touch screen).
+void spotpear_board_buttons(spotpear_board_buttons_t *b) {
+    mp_obj_t arg = MP_OBJ_FROM_PTR(&touch_input_obj);
+    mp_obj_t *items;
+    mp_obj_get_array_fixed_n(call(MP_QSTR_spotpear_microbit, MP_QSTR_buttons, 1, 0, &arg), 3, &items);
+    b->a = mp_obj_get_int(items[0]);
+    b->b = mp_obj_get_int(items[1]);
+    b->logo = mp_obj_get_int(items[2]);
+}
+
+int spotpear_gpio_level(int gpio) {
+    return gpio_get_level(gpio);
+}
+
+void spotpear_gpio_input(int gpio, int pull) {
+    gpio_set_direction(gpio, GPIO_MODE_INPUT);
+    gpio_set_pull_mode(gpio, pull == 2 ? GPIO_PULLUP_ONLY : pull == 1 ? GPIO_PULLDOWN_ONLY : GPIO_FLOATING);
+}
+
+static esp_timer_handle_t buttons_timer;
+
+static void buttons_poll(void *arg) {
+    (void)arg;
+    spotpear_buttons_poll();
+}
+
+void spotpear_buttons_timer(int on) {
+    if (on && buttons_timer == NULL) {
+        const esp_timer_create_args_t args = {.callback = buttons_poll, .name = "spcodal_buttons"};
+        if (esp_timer_create(&args, &buttons_timer) == ESP_OK) {
+            esp_timer_start_periodic(buttons_timer, SYSTEM_TICK_US);
+        }
+    } else if (!on && buttons_timer != NULL) {
+        esp_timer_stop(buttons_timer);
+        esp_timer_delete(buttons_timer);
+        buttons_timer = NULL;
+    }
+}
+
+int spcodal_temperature(void) {
+    return mp_obj_get_int(call(MP_QSTR_esp32, MP_QSTR_mcu_temperature, 0, 0, NULL));
+}
+
+int spcodal_pin_touched(int n) {
+    int gpio = spcodal_pin_gpio(n);
+    n = pin_index(n);
+    // spotpear.TOUCH_GPIOS: the GPIOs with a touch channel (the S3's 1..14; the C3 has none).
+    mp_obj_t board = mp_import_name(MP_QSTR_spotpear, mp_const_none, MP_OBJ_NEW_SMALL_INT(0));
+    mp_obj_t dest[2];
+    mp_load_method_protected(board, MP_QSTR_TOUCH_GPIOS, dest, true);
+    if (dest[0] == MP_OBJ_NULL) {
+        spcodal_unsupported("touch pins");
+    }
+    if (mp_binary_op(MP_BINARY_OP_IN, MP_OBJ_NEW_SMALL_INT(gpio), dest[0]) == mp_const_false) {
+        mp_raise_msg_varg(&mp_type_RuntimeError, MP_ERROR_TEXT("the micro:bit's pin P%d: no touch on this board"), n);
+    }
+    release(n);
+    mp_obj_t arg = MP_OBJ_NEW_SMALL_INT(n);
+    return mp_obj_is_true(call(MP_QSTR_spotpear, MP_QSTR_pin_touched, 1, 0, &arg));
 }
 
 // ---- the rest -----------------------------------------------------------------------------------------------------
@@ -1050,6 +1146,8 @@ void spotpear_codal_soft_reset(void) {
     uart_baud = 115200;
     memset(spi_config, 0, sizeof(spi_config));
     MP_STATE_PORT(spcodal_state) = NULL;
+    spotpear_display_soft_reset();
+    spotpear_buttons_soft_reset();
     spotpear_pxt_deinit();
     spotpear_pxt_soft_reset();
 }

@@ -140,6 +140,24 @@ class BitmapFont {
 };
 typedef BitmapFont MicroBitFont;
 
+// codal-core's Image::print: character c of the system font, its top left corner at (x, y).
+inline int Image::print(char c, int16_t x, int16_t y) {
+    BitmapFont font = BitmapFont::getSystemFont();
+    if (x >= getWidth() || y >= getHeight() || c < BITMAP_FONT_ASCII_START || c > font.asciiEnd)
+        return DEVICE_INVALID_PARAMETER;
+    const uint8_t *v = font.get(c);
+    for (int row = 0; row < BITMAP_FONT_HEIGHT; row++, v++) {
+        int y1 = y + row;
+        for (int col = 0; col < BITMAP_FONT_WIDTH; col++) {
+            int x1 = x + col;
+            if (x1 >= 0 && y1 >= 0 && x1 < getWidth() && y1 < getHeight())
+                getBitmap()[y1 * getWidth() + x1] = ((*v) & (0x10 >> col)) ? 255 : 0;
+        }
+    }
+    changed();
+    return DEVICE_OK;
+}
+
 } // namespace codal
 
 #endif // SPOTPEAR_BITMAP_FONT_H

@@ -1146,6 +1146,24 @@
         "Just Works pairing": "Just-Works-Kopplung",
         "Pair once while the micro:bit is in pairing mode (hold A and B, then press and release reset). After that, only paired devices can connect.": "Einmal koppeln, während der micro:bit im Kopplungsmodus ist (A und B gedrückt halten, dann Reset drücken und loslassen). Danach können sich nur gekoppelte Geräte verbinden.",
         "Passkey pairing": "Kopplung mit Passkey",
-        "Like Just Works, but the micro:bit shows a 6-digit key that you type on the phone or tablet to pair.": "Wie Just Works, aber der micro:bit zeigt einen 6-stelligen Schlüssel, den du zum Koppeln auf dem Smartphone oder Tablet eingibst."
+        "Like Just Works, but the micro:bit shows a 6-digit key that you type on the phone or tablet to pair.": "Wie Just Works, aber der micro:bit zeigt einen 6-stelligen Schlüssel, den du zum Koppeln auf dem Smartphone oder Tablet eingibst.",
+        "LED matrix size": "Größe der LED-Matrix",
+        "Where MakeCode extensions show the micro:bit's 5×5 LED matrix. It appears with an extension's first display call and stays until the program ends, above what the program draws, which carries on as before.": "Wo MakeCode-Erweiterungen die 5×5-LED-Matrix des micro:bit zeigen. Sie erscheint mit dem ersten Anzeigeaufruf einer Erweiterung und bleibt bis zum Ende des Programms über dem, was das Programm zeichnet; das Programm zeichnet weiter wie bisher.",
+        "Large, in the middle": "Groß, in der Mitte",
+        "Most of the screen, centred.": "Der größte Teil des Bildschirms, zentriert.",
+        "Small, in a corner": "Klein, in einer Ecke",
+        "A small matrix at the top right, so that more of the program's drawing stays in view.": "Eine kleine Matrix oben rechts, damit mehr von dem, was das Programm zeichnet, sichtbar bleibt.",
+        "LED colour": "LED-Farbe",
+        "The colour of the lit LEDs of the micro:bit's LED matrix. Unlit LEDs are black; the brightness an extension sets makes them dimmer.": "Die Farbe der leuchtenden LEDs der LED-Matrix des micro:bit. Nicht leuchtende LEDs sind schwarz; die Helligkeit, die eine Erweiterung einstellt, macht sie dunkler.",
+        "Red": "Rot",
+        "Like the micro:bit's own LEDs.": "Wie die LEDs des micro:bit selbst.",
+        "White": "Weiß",
+        "White LEDs.": "Weiße LEDs.",
+        "Button B": "Knopf B",
+        "What MakeCode extensions use as the micro:bit's button B. Button A is the board's BOOT button, and the touch logo is the touch screen.": "Was MakeCode-Erweiterungen als Knopf B des micro:bit verwenden. Knopf A ist der BOOT-Knopf des Boards, und das Touch-Logo ist der Touchscreen.",
+        "The touch screen": "Der Touchscreen",
+        "Touching the screen anywhere presses button B.": "Eine Berührung irgendwo auf dem Bildschirm drückt Knopf B.",
+        "No button B": "Kein Knopf B",
+        "The touch screen is not button B. An extension that uses button B stops with a message that the board has none.": "Der Touchscreen ist nicht Knopf B. Eine Erweiterung, die Knopf B verwendet, hält mit der Meldung an, dass das Board keinen hat."
     }
 }

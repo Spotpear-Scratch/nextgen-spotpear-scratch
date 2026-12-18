@@ -137,6 +137,9 @@ def sleep( ms ):
 
 SCREEN_WIDTH = 128
 SCREEN_HEIGHT = 128
+# MakeCode extensions (spotpear_microbit.py): the micro:bit's buttons A and B on these GPIOs (active low), K1 and K2;
+# no touch logo. A square screen.
+_CODAL_BUTTONS = (8, 10)
 
 _canvas = None
 
