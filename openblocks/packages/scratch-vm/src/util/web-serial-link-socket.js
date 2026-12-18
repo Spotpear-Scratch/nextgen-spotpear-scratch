@@ -781,12 +781,37 @@ class WebSerialLinkSocket {
         } else if (info) {
             error = 'no spotpear_board module';
         }
+        const modules = info ? await this._probeModules(signal) : null;
         // Leave the board in the friendly REPL so the console shows a prompt.
         if (info) await this._repl.exitRaw();
         const name = info ? info.machine : 'Unknown device (no MicroPython)';
         this._compatibility = classifyBoard({info, api, error, diagnosis}, firmware, this._link);
+        if (modules) this._compatibility.modules = modules;
         this._mpyFormat = void 0;
         return {info, name};
+    }
+
+    /**
+     * Which of the modules the board's settings need (`link.modules`) its firmware has: each is imported in the
+     * raw REPL the probe left the board in.
+     * @param {AbortSignal} [signal] - a scan's cancellation
+     * @returns {Promise<?object>} module -> whether it imports, or null when the board's settings need none
+     */
+    async _probeModules (signal) {
+        const wanted = (this._link && this._link.modules) || [];
+        if (!wanted.length) return null;
+        const found = {};
+        for (const module of wanted) {
+            try {
+                await this._repl.exec(`import ${module}`);
+                found[module] = true;
+            } catch (e) {
+                if (!(e && e.name === 'ReplError')) throw e;
+                found[module] = false;
+            }
+            if (signal && signal.aborted) throw scanCancelled();
+        }
+        return found;
     }
 
     /**
@@ -829,14 +854,17 @@ class WebSerialLinkSocket {
         const sounds = (params.config && params.config.sounds) || [];
         // The editor's compiler for pack drivers (devices/compiled-modules.js); the VM passes it in the config.
         const compileModule = (params.config && params.config.compileModule) || null;
-        this._enqueue(() => this._uploadProgram(source, drivers, sprites, sounds, compileModule)).catch(error => {
-            this._uploadStdout(`Failed: ${error.message}\n`);
-            // The dialog names the stage and the cause (docs/design-connect-flow.md decision 32).
-            this._notify('uploadError', {
-                message: error.message,
-                kind: UPLOAD_ERROR_KINDS[error.name] || 'other'
+        // The board's settings, stored before it restarts with the program (devices/board-settings.js).
+        const settings = (params.config && params.config.settings) || [];
+        this._enqueue(() => this._uploadProgram(source, drivers, sprites, sounds, compileModule, settings))
+            .catch(error => {
+                this._uploadStdout(`Failed: ${error.message}\n`);
+                // The dialog names the stage and the cause (docs/design-connect-flow.md decision 32).
+                this._notify('uploadError', {
+                    message: error.message,
+                    kind: UPLOAD_ERROR_KINDS[error.name] || 'other'
+                });
             });
-        });
         return null;
     }
 
@@ -984,8 +1012,10 @@ class WebSerialLinkSocket {
      * @param {Array} sprites - sprite bundles (devices/sprites.js).
      * @param {Array} sounds - project sounds (devices/sounds.js).
      * @param {?function} compileModule - compiles a Python driver to a `.mpy` file (devices/compiled-modules.js).
+     * @param {Array.<object>} settings - the board's settings (`settingsToApply` of @spotpear/boards), stored once the
+     * program is on the board and before it restarts with it.
      */
-    async _uploadProgram (source, drivers = [], sprites = [], sounds = [], compileModule = null) {
+    async _uploadProgram (source, drivers = [], sprites = [], sounds = [], compileModule = null, settings = []) {
         const {uploadProgram} = deviceLink();
         const flat = this._flat();
         this._checkNativeModules(drivers);
@@ -1018,6 +1048,7 @@ class WebSerialLinkSocket {
                 this._uploadStdout(`Uploading main.py (${source.length} bytes)...\n`);
                 return uploadProgram(this._repl, source, {
                     filesystem: flat ? 'flat' : void 0,
+                    beforeRestart: settings.length ? () => this._applySettings(settings) : void 0,
                     abortSignal: this._uploadAbort.signal,
                     onStage: stage => this._uploadStage(stage),
                     onProgress: (written, total) => {
@@ -1036,6 +1067,37 @@ class WebSerialLinkSocket {
         this._uploadStdout(result.aborted ? abortedText :
             `Upload finished in ${(result.durationMs / 1000).toFixed(1)} s; the board restarted.\n`);
         this._notify('uploadSuccess', {aborted: result.aborted});
+    }
+
+    /**
+     * Store the board's settings: each option's statements, in the raw REPL. A setting the board cannot take does
+     * not fail the upload: a firmware without the module it needs, or one that raises, is said in the log and as
+     * `uploadWarning`; a default value on a firmware without the module is said in the log only, as such a board
+     * behaves that way already.
+     * @param {Array.<{id: string, label: string, value: string, python: string, module: ?string,
+     * isDefault: boolean}>} settings - `settingsToApply` of @spotpear/boards
+     */
+    async _applySettings (settings) {
+        for (const setting of settings) {
+            try {
+                await this._repl.exec(setting.python);
+                this._uploadStdout(`${setting.label}: ${setting.value}\n`);
+            } catch (e) {
+                if (!(e && e.name === 'ReplError')) throw e;
+                const missing = setting.module && /ImportError/.test(e.message);
+                if (missing && setting.isDefault) {
+                    this._uploadStdout(`${setting.label}: the firmware has no ${setting.module} module\n`);
+                    continue;
+                }
+                const message = missing ?
+                    `${setting.label} was not set on the board: it needs a newer firmware, with the ${
+                        setting.module} module.` :
+                    `${setting.label} was not set on the board: ${e.message}`;
+                log.warn(`WebSerialLinkSocket: ${message}`);
+                this._uploadStdout(`${message}\n`);
+                this._notify('uploadWarning', {message, setting: setting.id, kind: missing ? 'firmware' : 'error'});
+            }
+        }
     }
 
     /**

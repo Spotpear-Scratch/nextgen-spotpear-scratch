@@ -375,13 +375,14 @@ test('the connected micro:bit says which version it is, and that version comes i
     vm.runtime.reportBoardCompatibility(verdict('micro:bit with nRF52833'));
     t.equal(entry.variant, 'v2');
 
-    // the link is told how this board is identified and written to
+    // the link is told how this board is identified and written to, and which modules its settings need
     t.same(vm.runtime.peripheralExtensions.bbcmicrobit.link, {
         board: 'bbc-microbit',
         name: 'BBC micro:bit',
         identity: 'uname',
         bannerPrefix: 'micro:bit',
-        filesystem: 'flat'
+        filesystem: 'flat',
+        modules: ['spotpear_ble']
     });
     t.end();
 });
