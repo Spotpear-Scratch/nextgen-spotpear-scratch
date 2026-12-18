@@ -7,11 +7,12 @@
 //
 //   board-firmware/compat/include/                 header-only, compiled into the extension's module on both
 //                                                  families: this header and what it includes, the *.inc members
-//                                                  CODAL's classes get (pin, I2C, serial), MicroBitRadio.h (the one
-//                                                  declaration of CODAL's radio API) and V1 header names
+//                                                  CODAL's classes get (pin, I2C, serial), MicroBitRadio.h and
+//                                                  MicroBitUARTService.h (the one declaration of CODAL's radio API and
+//                                                  of its Bluetooth UART service) and V1 header names
 //   board-firmware/compat/backends/<family>/       what needs that family's firmware: include/spotpear_compat_port.h
 //                                                  (the few names the shared code takes from the family) and the
-//                                                  firmware side of the shared APIs (the radio now, Bluetooth next)
+//                                                  firmware side of the shared APIs (the radio, Bluetooth)
 //
 // Each family's MicroBit.h reaches this header: the ESP32 runtime's includes it at its end, and on the micro:bit
 // backends/microbit/include/MicroBit.h (and mbed.h) wrap CODAL's own. On the micro:bit the bundle's copies of CODAL's
@@ -31,5 +32,6 @@
 #include "spotpear_compat_port.h"
 #include "spotpear_compat_mbed.h"
 #include "spotpear_compat_radio.h"
+#include "spotpear_compat_ble.h"
 
 #endif // SPOTPEAR_COMPAT_H

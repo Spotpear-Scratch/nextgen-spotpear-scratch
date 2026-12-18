@@ -54,6 +54,11 @@ bool spotpear_ble_running(void) {
     return ble_running();
 }
 
+// The UART service, for the compatibility layer's MicroBitUARTService (board-firmware/compat/backends/microbit).
+MicroBitUARTService *spotpear_ble_uart_service() {
+    return uart;
+}
+
 bool spotpear_ble_connected(void) {
     return ble_running() && uBit.bleManager.getConnected();
 }

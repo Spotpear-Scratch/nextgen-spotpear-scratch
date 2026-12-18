@@ -721,6 +721,8 @@ inline int fiber_remove_idle_component(CodalComponent *c) {
 // firmware's spotpear.radio_*).
 #include "PacketBuffer.h"
 #include "MicroBitRadio.h"
+// CODAL's Bluetooth manager (board-firmware/compat: on MicroPython's bluetooth, spotpear_compat_ble.h).
+#include "MicroBitBLEManager.h"
 
 namespace codal {
 
@@ -741,6 +743,8 @@ class MicroBit {
     // Last: no state of their own, so the firmware's uBit keeps its layout for the members above.
     MicroBitLog log;
     MicroBitStorage storage;
+    MicroBitBLEManager bleManager;
+    SpcompatBLEDevicePointer ble;
 
     void sleep(uint32_t milliseconds) { spcodal_sleep_ms(milliseconds); }
     CODAL_TIMESTAMP systemTime() { return system_timer_current_time(); }
@@ -789,6 +793,20 @@ static inline void wait_ms(uint32_t ms) { spcodal_sleep_ms(ms); }
 static inline void wait(float s) { spcodal_sleep_ms((uint32_t)(s * 1000)); }
 
 #include "ManagedString.h"
+
+inline void MicroBitBLEManager::init(ManagedString deviceName, ManagedString serialNumber, EventModel &messageBus,
+    MicroBitStorage &keyValuestorage, bool enableBonding, uint16_t board) {
+    (void)deviceName, (void)serialNumber, (void)messageBus, (void)keyValuestorage, (void)enableBonding, (void)board;
+    spcompat_ble_start();
+}
+inline int MicroBitBLEManager::advertiseEddystoneUrl(ManagedString url, int8_t calibratedPower, bool connectable,
+    uint16_t interval) {
+    (void)url, (void)calibratedPower, (void)connectable, (void)interval;
+    return Missing{"Eddystone beacons"}.fail();
+}
+// CODAL's Bluetooth services: the UART service (the shared layer's, spotpear_compat_ble.h), the others raise.
+#include "MicroBitUARTService.h"
+#include "spotpear_ble_services.h"
 
 namespace codal {
 inline int Serial::send(ManagedString s, SerialMode mode) { return send((const uint8_t *)s.toCharArray(), s.length(), mode); }

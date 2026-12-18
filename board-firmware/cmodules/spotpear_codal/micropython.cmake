@@ -41,6 +41,7 @@ target_sources(usermod_spotpear_codal INTERFACE
     ${SPOTPEAR_TABLE_DIR}/spotpear_table.c
     ${SPOTPEAR_COMPAT_DIR}/backends/esp32/spotpear_radio.c
     ${SPOTPEAR_COMPAT_DIR}/backends/esp32/spotpear_radio_objects.cpp
+    ${SPOTPEAR_COMPAT_DIR}/backends/esp32/spotpear_ble.c
 )
 target_include_directories(usermod_spotpear_codal INTERFACE
     ${SPOTPEAR_CODAL_DIR}

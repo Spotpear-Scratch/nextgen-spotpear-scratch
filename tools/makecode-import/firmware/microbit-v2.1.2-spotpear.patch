@@ -24,10 +24,11 @@ diff --git a/src/codal_port/Makefile b/src/codal_port/Makefile
 index 5f07b38..6543182 100644
 --- a/src/codal_port/Makefile
 +++ b/src/codal_port/Makefile
-@@ -89,10 +89,15 @@ SRC_C += \
+@@ -89,10 +89,16 @@ SRC_C += \
  	modos.c \
  	modpower.c \
  	modradio.c \
++	spotpear_ble_start.c \
 +	spotpear_libc.c \
 +	spotpear_radio.c \
  	modspeech.c \

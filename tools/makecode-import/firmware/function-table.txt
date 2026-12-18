@@ -344,3 +344,58 @@ fabsf
 tanhf
 fputc
 _ZdaPv = _ZdlPv                                               # operator delete[](void*): operator delete
+# CODAL's Bluetooth API, shared with the ESP32 boards (board-firmware/compat/include/spotpear_compat_ble.h; the
+# micro:bit side is board-firmware/compat/backends/microbit/spotpear_ble_codal.cpp and spotpear_ble_start.c, over the
+# spotpear-ble firmware's on-demand Bluetooth). MicroBitBLEManager's calls that need the stack start it first.
+spcompat_ble_start
+spcompat_ble_status
+spcompat_ble_uart_send
+spcompat_ble_uart_read
+spcompat_ble_uart_event
+spcompat_ble_advertise
+spcompat_ble_wait
+_ZN18MicroBitBLEManager4initEN5codal13ManagedStringES1_RNS0_10EventModelERNS0_15KeyValueStorageEbt = spcompat_ble_manager_init
+_ZN18MicroBitBLEManager9advertiseEv = spcompat_ble_manager_advertise
+_ZN18MicroBitBLEManager15stopAdvertisingEv = spcompat_ble_manager_stop_advertising
+_ZN18MicroBitBLEManager12getConnectedEv                       # MicroBitBLEManager::getConnected()
+_ZN18MicroBitBLEManager16setTransmitPowerEi                   # MicroBitBLEManager::setTransmitPower(int)
+_ZN18MicroBitBLEManager12getBondCountEv                       # MicroBitBLEManager::getBondCount()
+_ZN18MicroBitBLEManager15servicesChangedEv                    # MicroBitBLEManager::servicesChanged()
+_ZN18MicroBitBLEManager18prepareForShutdownEv                 # MicroBitBLEManager::prepareForShutdown()
+_ZN18MicroBitBLEManager14getCurrentModeEv                     # MicroBitBLEManager::getCurrentMode()
+_ZN18MicroBitBLEManager8setSleepEb                            # MicroBitBLEManager::setSleep(bool)
+_ZN18MicroBitBLEManager7managerE                              # MicroBitBLEManager::manager
+# MicroBitBLEService, the base of an extension's own GATT services, and its characteristics; its constructor starts
+# Bluetooth first.
+_ZN18MicroBitBLEServiceC2Ev = spcompat_ble_service
+_ZN18MicroBitBLEServiceD2Ev                                   # MicroBitBLEService::~MicroBitBLEService() (base object)
+_ZN18MicroBitBLEService16RegisterBaseUUIDEPKh                 # MicroBitBLEService::RegisterBaseUUID(unsigned char const*)
+_ZN18MicroBitBLEService13CreateServiceEt                      # MicroBitBLEService::CreateService(unsigned short)
+_ZN18MicroBitBLEService20CreateCharacteristicEitPhttt         # MicroBitBLEService::CreateCharacteristic(...)
+_ZN18MicroBitBLEService19getConnectionHandleEv                # MicroBitBLEService::getConnectionHandle()
+_ZN18MicroBitBLEService12getConnectedEv                       # MicroBitBLEService::getConnected()
+_ZN18MicroBitBLEService15charHandleToIdxEtP19microbit_charattr_t
+_ZN18MicroBitBLEService13onDataWrittenEPK21ble_gatts_evt_write_t
+_ZN18MicroBitBLEService10onDataReadEPNS_21microbit_onDataRead_tE
+_ZN18MicroBitBLEService14onConfirmationEPK19ble_gatts_evt_hvc_t
+_ZN18MicroBitBLEService10onBleEventEPK9ble_evt_t
+_ZN18MicroBitBLEService9onConnectEPK9ble_evt_t
+_ZN18MicroBitBLEService12onDisconnectEPK9ble_evt_t
+_ZN18MicroBitBLEService7onWriteEPK9ble_evt_t
+_ZN18MicroBitBLEService18onAuthorizeRequestEPK9ble_evt_t
+_ZN18MicroBitBLEService15onAuthorizeReadEPK9ble_evt_t
+_ZN18MicroBitBLEService16onAuthorizeWriteEPK9ble_evt_t
+_ZN18MicroBitBLEService5onHVCEPK9ble_evt_t
+_ZN15MicroBitBLECharC1Ev                                      # MicroBitBLEChar::MicroBitBLEChar()
+_ZN15MicroBitBLEChar11setChrValueEtPKht                       # MicroBitBLEChar::setChrValue(...)
+_ZN15MicroBitBLEChar14notifyChrValueEtPKht                    # MicroBitBLEChar::notifyChrValue(...)
+_ZN15MicroBitBLEChar16indicateChrValueEtPKht                  # MicroBitBLEChar::indicateChrValue(...)
+_ZN15MicroBitBLEChar13writeChrValueEtPKht                     # MicroBitBLEChar::writeChrValue(...)
+# CODAL's standard services (MakeCode's bluetooth.start*Service()) that fit the flash: the LED and temperature
+# services (the accelerometer, button, IO pin and magnetometer services would take 778 to 1,152 bytes each); each
+# constructor starts Bluetooth first.
+_ZN18MicroBitLEDServiceC1ER18MicroBitBLEManagerRN5codal15MicroBitDisplayE = spcompat_ble_led_service
+_ZN26MicroBitTemperatureServiceC1ER18MicroBitBLEManagerRN5codal19MicroBitThermometerE = spcompat_ble_temperature_service
+# The Nordic peer manager's read-only queries (the bonds), which extensions with their own services ask.
+pm_peer_id_list
+pm_peer_count

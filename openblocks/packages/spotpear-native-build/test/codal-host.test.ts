@@ -245,4 +245,35 @@ describe.skipIf(!hasGxx)('the CODAL headers on the host', () => {
       'disable=0',
     ])
   })
+
+  test("gives CODAL's Bluetooth UART service and manager over the firmware's seven Bluetooth functions", () => {
+    expect(run('ble')).toEqual([
+      'running=1 connected=1',
+      'start',
+      'advertise(0)',
+      'advertise(1)',
+      'power=-1001 -1002 bonds=0',
+      'start',
+      'readable=1 rx=11 tx=0',
+      'read until(,)',
+      'until=[hello]',
+      'getc=w',
+      'read=[orl]',
+      'until(async)=[]',
+      'read until(!)',
+      'until(sleep)=[d] waits=2',
+      'left=1 getc=120',
+      'spin=-1001 -1001',
+      'send(abcd)',
+      'send=4',
+      'send(abcd)',
+      'send(ef)',
+      'send(sleep)=6',
+      'event(;, 0)',
+      'event(NULL, 5)',
+      'eventOn=0 eventAfter=0',
+      'not connected: send=-1002 connected=0',
+      'raise: the Bluetooth IO pin service: not on this board',
+    ])
+  })
 })

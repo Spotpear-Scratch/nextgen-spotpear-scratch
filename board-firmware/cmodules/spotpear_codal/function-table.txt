@@ -251,3 +251,12 @@ spcompat_radio_send
 spcompat_radio_recv
 spcompat_radio_rssi
 _ZN5codal12PacketBuffer11EmptyPacketE                         # codal::PacketBuffer::EmptyPacket
+# CODAL's Bluetooth API, shared with the micro:bit (board-firmware/compat/include/spotpear_compat_ble.h; the ESP32 side
+# is board-firmware/compat/backends/esp32/spotpear_ble.c over modules-common/spotpear_gatt.py).
+spcompat_ble_start
+spcompat_ble_status
+spcompat_ble_uart_send
+spcompat_ble_uart_read
+spcompat_ble_uart_event
+spcompat_ble_advertise
+spcompat_ble_wait
