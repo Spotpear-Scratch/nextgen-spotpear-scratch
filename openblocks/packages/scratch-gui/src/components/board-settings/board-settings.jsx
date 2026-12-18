@@ -380,7 +380,7 @@ const BoardSettings = ({vm}) => {
     const intl = useIntl();
     const [open, setOpen] = useState(false);
     useEffect(() => onOpenBoardSettings(() => setOpen(true)), []);
-    const view = useBoardSettings(vm);
+    const view = useBoardSettings(vm, open);
     const handleClose = useCallback(() => setOpen(false), []);
     const handleChoose = useCallback((id, value) => vm.setBoardSetting(id, value), [vm]);
     const handleReset = useCallback(id => vm.resetBoardSetting(id), [vm]);
@@ -411,18 +411,32 @@ BoardSettings.propTypes = {
     })
 };
 
-/** The Settings menu's "Board settings…" item. */
-const BoardSettingsMenuItem = () => (
-    <MenuItem
-        data-testid="board-settings-item"
-        onClick={openBoardSettings}
-    >
-        <FormattedMessage
-            defaultMessage="Board settings…"
-            description="Settings menu item opening the settings of the selected board (the micro:bit's Bluetooth security)" // eslint-disable-line @stylistic/max-len
-            id="gui.boardSettings.menuItem"
-        />
-    </MenuItem>
-);
+/**
+ * The Settings menu's "Board settings…" item.
+ * @param {object} props - `onClose`: closes the menu once the dialog opens
+ * @returns {React.ReactElement} the item
+ */
+const BoardSettingsMenuItem = ({onClose}) => {
+    const handleClick = useCallback(() => {
+        openBoardSettings();
+        if (onClose) onClose();
+    }, [onClose]);
+    return (
+        <MenuItem
+            data-testid="board-settings-item"
+            onClick={handleClick}
+        >
+            <FormattedMessage
+                defaultMessage="Board settings…"
+                description="Settings menu item opening the settings of the selected board (the micro:bit's Bluetooth security)" // eslint-disable-line @stylistic/max-len
+                id="gui.boardSettings.menuItem"
+            />
+        </MenuItem>
+    );
+};
+
+BoardSettingsMenuItem.propTypes = {
+    onClose: PropTypes.func
+};
 
 export {BoardSettings as default, BoardSettingsMenuItem, BoardSettingsPanel};

@@ -137,7 +137,7 @@ const SettingsMenu = ({
                 <BluetoothMenu depth={depth + 1} />{/* OpenBlock / SpotPear: boards through a Bluetooth bridge */}
                 <UploadMenu depth={depth + 1} />{/* OpenBlock / SpotPear: pack drivers compiled (.mpy) or as .py */}
                 {/* OpenBlock / SpotPear: the selected board's settings, for a board that declares some */}
-                {showBoardSettings && <BoardSettingsMenuItem />}
+                {showBoardSettings && <BoardSettingsMenuItem onClose={handleOnClose} />}
                 <SpotpearAboutMenuItem />{/* OpenBlock / SpotPear: About SpotPear Blocks */}
             </MenuSection>
         </MenuBarMenu>

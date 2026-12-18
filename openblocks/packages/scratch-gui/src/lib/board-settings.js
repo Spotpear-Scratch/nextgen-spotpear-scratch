@@ -8,9 +8,9 @@ import {useEffect, useState} from 'react';
 
 const OPEN_EVENT = 'spotpear-open-board-settings';
 
-// What changes the settings in force or what the connected board can apply.
+// What changes the board, the settings in force or what the connected board can apply.
 const EVENTS = ['BOARD_SETTINGS_CHANGED', 'PACK_ADDED', 'PACK_REMOVED', 'BOARD_COMPATIBILITY',
-    'PERIPHERAL_CONNECTED', 'PERIPHERAL_DISCONNECTED'];
+    'PERIPHERAL_CONNECTED', 'PERIPHERAL_DISCONNECTED', 'DEVICE_EXTENSION_ADDED', 'DEVICE_EXTENSION_REMOVED'];
 
 /**
  * Whether a board of the registry declares settings.
@@ -89,11 +89,12 @@ const boardSettingsView = vm => {
 };
 
 /**
- * React hook: the dialog's view, again on every change.
+ * React hook: the dialog's view, again on every change and whenever `open` changes.
  * @param {object} vm - the VM
+ * @param {boolean} open - whether the dialog is open
  * @returns {?object} `boardSettingsView`
  */
-const useBoardSettings = vm => {
+const useBoardSettings = (vm, open) => {
     const [view, setView] = useState(() => boardSettingsView(vm));
     useEffect(() => {
         if (!vm || typeof vm.on !== 'function') return;
@@ -101,7 +102,7 @@ const useBoardSettings = vm => {
         update();
         EVENTS.forEach(event => vm.on(event, update));
         return () => EVENTS.forEach(event => vm.removeListener(event, update));
-    }, [vm]);
+    }, [vm, open]);
     return view;
 };
 

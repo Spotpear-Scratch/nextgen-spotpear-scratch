@@ -45,13 +45,15 @@ const fakeVm = ({packs = [], compatibility = null, stored = {}} = {}) => {
         packs: {get: id => packs.find(entry => entry.id === id) || null},
         capabilities: {compatibility}
     };
+    vm.device = 'bbcmicrobit';
     vm.boardSettings = () => {
-        const board = entries.bbcmicrobit;
+        const board = entries[vm.device];
+        if (!board) return {board: null, settings: [], notices: []};
         const requests = packs.map(entry => ({
             source: `extension:${entry.id}`,
             values: entry.pack.targets['bbc-microbit'].settings
         }));
-        return {board, ...resolveBoardSettings(board.manifest.settings, vm.stored, requests)};
+        return {board, ...resolveBoardSettings(board.manifest.settings || [], vm.stored, requests)};
     };
     vm.setBoardSetting = jest.fn((id, value) => {
         vm.stored = {...vm.stored, [id]: {value, source: 'user'}};
@@ -139,10 +141,12 @@ describe('the Board settings dialog', () => {
     test('the menu item opens it; it shows the setting, its source, and reset is off at the default', () => {
         const vm = fakeVm();
         renderWithIntl(<BoardSettings vm={vm} />);
-        renderWithIntl(<ul><BoardSettingsMenuItem /></ul>);
+        const closeMenu = jest.fn();
+        renderWithIntl(<ul><BoardSettingsMenuItem onClose={closeMenu} /></ul>);
         act(() => {
             fireEvent.click(screen.getByTestId('board-settings-item'));
         });
+        expect(closeMenu).toHaveBeenCalledWith();
         expect(screen.getByText('Board settings')).toBeTruthy();
         expect(screen.getByText('Bluetooth security')).toBeTruthy();
         expect(screen.getByTestId('board-setting-source').textContent).toBe('Default');
@@ -150,6 +154,30 @@ describe('the Board settings dialog', () => {
         expect(screen.getByTestId('board-setting-reset').disabled).toBe(true);
         expect(screen.queryByTestId('board-setting-firmware')).toBeNull();
         expect(screen.getByText(/each time you upload/)).toBeTruthy();
+    });
+
+    test('a micro:bit selected after the editor started: the dialog has its settings', () => {
+        const vm = fakeVm();
+        vm.device = null;
+        renderWithIntl(<BoardSettings vm={vm} />);
+        vm.device = 'bbcmicrobit';
+        act(() => openBoardSettings());
+        expect(screen.getByText('Bluetooth security')).toBeTruthy();
+    });
+
+    test('the device\'s blocks being loaded brings the settings up to date while the dialog is open', () => {
+        const vm = fakeVm();
+        openDialog(vm);
+        vm.device = 'spotpear';
+        act(() => {
+            vm.emit('DEVICE_EXTENSION_REMOVED');
+        });
+        expect(screen.queryByTestId('board-settings')).toBeNull();
+        vm.device = 'bbcmicrobit';
+        act(() => {
+            vm.emit('DEVICE_EXTENSION_ADDED');
+        });
+        expect(screen.getByTestId('board-settings')).toBeTruthy();
     });
 
     test('choosing an option is the person\'s choice; reset puts the default back', () => {
