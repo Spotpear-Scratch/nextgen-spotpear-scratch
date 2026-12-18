@@ -535,7 +535,7 @@ firmware"). Modules are built per board, so the layouts need not match the real 
     map raises "the micro:bit's pin Pn: not on this board". The GPIO is looked up once per pin
     and kept until a soft reset, so a change to `PIN_MAP` after that pin is first used takes
     effect only after a soft reset.
-- **The table:** `cmodules/spotpear_codal/function-table.txt` has 229 entries in ABI 1:
+- **The table:** `cmodules/spotpear_codal/function-table.txt` has 236 entries in ABI 1:
   - the runtime's functions and objects;
   - the libc, libm and libstdc++ functions the surveyed extensions call (`strtok`, `sinf`,
     `operator new`...).
@@ -598,8 +598,9 @@ firmware"). Modules are built per board, so the layouts need not match the real 
   `forever_stubs`): it is left out, the build log says so, and coverage does not count it as
   missing. A function returning `StringData *` is left out and counted.
 - **Not covered:**
-  - BLE, the radio, audio, the power manager and Jacdac.
-  - The nRF SoftDevice (`nrf_soc.h`), `PacketBuffer` and `FiberLock`.
+  - BLE, audio, the power manager and Jacdac. (`uBit.radio` is ESP-NOW: see the log entry on
+    the shared compatibility layer in 6.3.)
+  - The nRF SoftDevice (`nrf_soc.h`) and `FiberLock`.
   - ARM assembly, and the nRF52 peripherals other than GPIO, the timers and the clocks.
   - 1-wire timing is not measured: the extensions' delays run on the ESP32 clock, and
     `system_timer_wait_cycles` waits as long as CODAL's loop on the micro:bit V2.
@@ -1401,6 +1402,37 @@ now and on later builds):
   redirect, arrays, SPI without MISO, the log, storage, stdio and `TimedInterruptIn` (edges
   from the pin's internal pull, nothing driven) work. Not tested: 1-wire timing (no DS18B20)
   and SPI with a device attached.
+
+2026-12-18, **one compatibility layer for the micro:bit and the ESP32 boards, and CODAL's radio API
+on both** ([`board-firmware/compat/`](board-firmware/compat)):
+
+- **The layout:** `compat/include/` is header-only code written against CODAL's API that both
+  families compile (mbed's `DigitalInOut`, `AnalogIn`, `Stream` and `error()`, the DAL's pin, I2C
+  and serial members, `MicroBitRadio`). `compat/backends/microbit/` and `compat/backends/esp32/`
+  hold what needs each firmware: a `spotpear_compat_port.h` per family, and the radio. Both header
+  bundles carry the folder (`make-headers.ts`/`make-firmware.ts` and `make-esp.ts` take
+  `--compat`) ahead of CODAL's. On the micro:bit the DAL members are added to CODAL's own classes
+  (`backends/microbit/codal-hooks.txt`: inline, non-virtual members only, so the layout stays
+  CODAL's); the ESP32 shim's behaviour is unchanged.
+- **The radio:** one `MicroBitRadio` declaration (CODAL v0.2.43's, MIT notice kept); its members
+  are written once in `spotpear_compat_radio.h` over six firmware functions
+  (`spcompat_radio_enable/disable/config/send/recv/rssi`). On the micro:bit they use MicroPython's
+  `radio` (the same queue, CODAL's frame format, Bluetooth and the radio exclusive until reset,
+  `MICROBIT_RADIO_EVT_DATAGRAM` raised per frame); on the ESP32 they use `spotpear.radio_*`
+  (ESP-NOW: the same group, channel and queue as Python; band n is Wi-Fi channel (n - 5) / 5,
+  power n is 2 + 2n dBm, 2..20, for the whole Wi-Fi radio).
+- **Tables:** micro:bit 277 → 329 entries (the radio, the NRF52Pin and NRF52I2C vtables, libc and
+  libm functions the extensions call); ESP32 229 → 236 (the radio and `PacketBuffer::EmptyPacket`).
+  ABI 1 stays on both. The `spotpear-ble` micro:bit build has 4,488 bytes free below the
+  filesystem (5,748 before; the radio is about 400 bytes of it); `spotpear` 8,212.
+- **Coverage** (every `//%` function exposed): micro:bit 85 → **116** (compiled 126 → 149, linked
+  88 → 119); C3 and S3 unchanged at 120.
+- **On hardware:** micro:bit V2: `uBit.radio` from an extension sends and receives with Python's
+  `radio`, refuses Bluetooth afterwards, and returns -1002 when Bluetooth came first. C3-1.44
+  MiniTV and S3-1.28 LCD BOX (app slot flashed, then restored and verified): the hardware suite
+  40/40 on each, and an extension's `uBit.radio` against the other board's `spotpear.radio_*`
+  in both directions, with groups, events, RSSI and band 50 (channel 9). Not tested: two
+  micro:bits, and MakeCode's own radio blocks against ours.
 
 ### 6.4 Files and how to run them
 
