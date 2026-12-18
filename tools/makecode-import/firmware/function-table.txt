@@ -399,3 +399,27 @@ _ZN26MicroBitTemperatureServiceC1ER18MicroBitBLEManagerRN5codal19MicroBitThermom
 # The Nordic peer manager's read-only queries (the bonds), which extensions with their own services ask.
 pm_peer_id_list
 pm_peer_count
+# MakeCode's SPI (pxt-microbit libs/core/pins.cpp) on the SPIM2 MicroPython's microbit.spi uses
+# (board-firmware/compat/backends/microbit/spotpear_spi.cpp).
+_ZN4pins8allocSPIEv                                           # pins::allocSPI()
+_ZN4pins7spiPinsEiii                                          # pins::spiPins(int, int, int)
+_ZN4pins12spiFrequencyEi                                      # pins::spiFrequency(int)
+_ZN4pins9spiFormatEii                                         # pins::spiFormat(int, int)
+_ZN4pins8spiWriteEi                                           # pins::spiWrite(int)
+_ZN4pins11spiTransferEPN3pxt11BoxedBufferES2_                 # pins::spiTransfer(pxt::BoxedBuffer*, pxt::BoxedBuffer*)
+# CODAL's display animations (uBit.display.scroll, print, animate, stopAnimation): AnimatedDisplay is a shim over
+# MicroPython's display code, and the animation started last keeps the display
+# (board-firmware/compat/backends/microbit/spotpear_display.cpp).
+_ZN5codal15AnimatedDisplay11scrollAsyncENS_13ManagedStringEi  # codal::AnimatedDisplay::scrollAsync(codal::ManagedString, int)
+_ZN5codal15AnimatedDisplay5printENS_5ImageEiiii               # codal::AnimatedDisplay::print(codal::Image, int, int, int, int)
+_ZN5codal15AnimatedDisplay10printAsyncENS_5ImageEiiii         # codal::AnimatedDisplay::printAsync(codal::Image, int, int, int, int)
+_ZN5codal15AnimatedDisplay7animateENS_5ImageEiiii             # codal::AnimatedDisplay::animate(codal::Image, int, int, int, int)
+_ZN5codal15AnimatedDisplay12animateAsyncENS_5ImageEiiii       # codal::AnimatedDisplay::animateAsync(codal::Image, int, int, int, int)
+_ZN5codal15AnimatedDisplay13stopAnimationEv                   # codal::AnimatedDisplay::stopAnimation()
+_ZN5codal15AnimatedDisplay6scrollENS_13ManagedStringEi       # codal::AnimatedDisplay::scroll(codal::ManagedString, int)
+_ZN5codal15AnimatedDisplay5printENS_13ManagedStringEi        # codal::AnimatedDisplay::print(codal::ManagedString, int)
+_ZN5codal15AnimatedDisplay10printAsyncENS_13ManagedStringEi  # codal::AnimatedDisplay::printAsync(codal::ManagedString, int)
+_ZN5codal15AnimatedDisplay9printCharEci                      # codal::AnimatedDisplay::printChar(char, int)
+_ZN5codal15AnimatedDisplay14printCharAsyncEci                # codal::AnimatedDisplay::printCharAsync(char, int)
+_ZN5codal15AnimatedDisplay6scrollENS_5ImageEii               # codal::AnimatedDisplay::scroll(codal::Image, int, int)
+_ZN5codal15AnimatedDisplay11scrollAsyncENS_5ImageEii         # codal::AnimatedDisplay::scrollAsync(codal::Image, int, int)

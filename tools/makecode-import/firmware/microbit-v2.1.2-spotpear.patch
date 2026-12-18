@@ -134,3 +134,157 @@ index 618da89..e9cbb38 100644
  
  // These functions allow nested calls.
  extern void target_disable_irq(void);
+diff --git a/src/codal_app/microbithal.cpp b/src/codal_app/microbithal.cpp
+index d032ba3..5c21731 100644
+--- a/src/codal_app/microbithal.cpp
++++ b/src/codal_app/microbithal.cpp
+@@ -252,18 +252,13 @@ int microbit_hal_uart_init(int tx, int rx, int baudrate, int bits, int parity, i
+     return 0;
+ }
+ 
+-static NRF52SPI *spi = NULL;
++// SpotPear: SPIM2 is shared with MakeCode's pins::spi* (spotpear_spi.cpp): each has its own NRF52SPI, and the
++// one that transfers last configures the peripheral.
++int spotpear_spi_python_init(Pin &mosi, Pin &miso, Pin &sck, int frequency, int bits, int mode);
++NRF52SPI *spotpear_spi_python();
+ 
+ int microbit_hal_spi_init(int sclk, int mosi, int miso, int frequency, int bits, int mode) {
+-    if (spi != NULL) {
+-        delete spi;
+-    }
+-    spi = new NRF52SPI(*pin_obj[mosi], *pin_obj[miso], *pin_obj[sclk], NRF_SPIM2);
+-    int ret = spi->setFrequency(frequency);
+-    if (ret != DEVICE_OK) {
+-        return ret;
+-    }
+-    ret = spi->setMode(mode, bits);
++    int ret = spotpear_spi_python_init(*pin_obj[mosi], *pin_obj[miso], *pin_obj[sclk], frequency, bits, mode);
+     if (ret != DEVICE_OK) {
+         return ret;
+     }
+@@ -271,6 +266,7 @@ int microbit_hal_spi_init(int sclk, int mosi, int miso, int frequency, int bits,
+ }
+ 
+ int microbit_hal_spi_transfer(size_t len, const uint8_t *src, uint8_t *dest) {
++    NRF52SPI *spi = spotpear_spi_python();
+     int ret;
+     if (dest == NULL) {
+         ret = spi->transfer(src, len, NULL, 0);
+diff --git a/src/codal_port/drv_display.c b/src/codal_port/drv_display.c
+--- a/src/codal_port/drv_display.c
++++ b/src/codal_port/drv_display.c
+@@ -44,7 +44,17 @@
+ static mp_uint_t async_tick = 0;
+ static bool async_clear = false;
+ 
++// SpotPear: CODAL's AnimatedDisplay is a shim over this driver (board-firmware/compat/backends/microbit/
++// spotpear_display.cpp). An extension's async animation runs in this tick like Python's, with the shim's iterator
++// (microbit_image.c), so the one started last keeps the display: CODAL's ends (spotpear_codal_display_done) when its
++// iterator stops here, and when Python stops or replaces the animation.
++extern struct _scrolling_string_iterator_t spotpear_display_shim;
++void spotpear_codal_display_done(void);
++
+ STATIC void async_stop(void) {
++    if (async_iterator == MP_OBJ_FROM_PTR(&spotpear_display_shim)) {
++        spotpear_codal_display_done();
++    }
+     async_iterator = NULL;
+     async_mode = ASYNC_MODE_STOPPED;
+     async_tick = 0;
+@@ -60,6 +70,9 @@
+ 
+ void microbit_display_stop(void) {
+     MP_STATE_PORT(display_data) = NULL;
++    // The tick stops it later: a CODAL animation started before then must not end with it.
++    async_iterator = NULL;
++    spotpear_codal_display_done();
+ }
+ 
+ STATIC void wait_for_event() {
+@@ -83,6 +96,8 @@
+         } else {
+             async_stop();
+         }
++    } else if (obj == MP_OBJ_FROM_PTR(&spotpear_display_shim)) {
++        // SpotPear: the shim's iterator has drawn the frame itself
+     } else if (mp_obj_get_type(obj) == &microbit_image_type) {
+         microbit_display_show((microbit_image_obj_t *)obj);
+     } else if (MP_OBJ_IS_STR(obj)) {
+@@ -177,6 +192,7 @@
+ void microbit_display_animate(mp_obj_t iterable, mp_int_t delay, bool clear, bool wait) {
+     // Reset the repeat state.
+     MP_STATE_PORT(display_data) = NULL;
++    spotpear_codal_display_done();
+     async_iterator = mp_getiter(iterable, NULL);
+     async_delay = delay;
+     async_clear = clear;
+@@ -190,3 +206,14 @@
+         wait_for_event();
+     }
+ }
++
++// SpotPear: one frame of the shim's animation (spotpear_display_iter), drawn now; false at its end. Its blocking
++// calls run their frames in the caller's fiber with this; its async ones run in the tick (microbit_display_animate).
++bool spotpear_display_step(mp_obj_t iter) {
++    mp_obj_t obj = mp_iternext_allow_raise(iter);
++    if (obj == MP_OBJ_STOP_ITERATION) {
++        return false;
++    }
++    draw_object(obj);
++    return true;
++}
+diff --git a/src/codal_port/microbit_image.c b/src/codal_port/microbit_image.c
+--- a/src/codal_port/microbit_image.c
++++ b/src/codal_port/microbit_image.c
+@@ -609,8 +609,20 @@
+     return result;
+ }
+ 
++int spotpear_codal_display_frame(void);
++
+ STATIC mp_obj_t microbit_scrolling_string_iter_next(mp_obj_t o_in) {
+     scrolling_string_iterator_t *iter = (scrolling_string_iterator_t *)o_in;
++    if (iter->start == NULL) {
++        // SpotPear: CODAL's own frames (spotpear_display_iter): drawn by the shim (the iterator returns itself), or a
++        // character to show
++        int c = spotpear_codal_display_frame();
++        if (c <= 0) {
++            return c ? MP_OBJ_STOP_ITERATION : o_in;
++        }
++        microbit_image_set_from_char(iter->img, c);
++        return iter->img;
++    }
+     if (iter->next_char == iter->end && iter->offset == 5) {
+         if (iter->repeat) {
+             restart(iter);
+@@ -762,3 +774,30 @@
+     result->index = 0;
+     return result;
+ }
++
++///////////////////////////////////////////////////////////////////////////////////
++
++// SpotPear: CODAL's AnimatedDisplay is a shim over this display code (board-firmware/compat/backends/microbit/
++// spotpear_display.cpp), and its animations use one static iterator: its text in MicroPython's scroller, or with no text
++// its own frames (microbit_scrolling_string_iter_next). Nothing allocates, so they also run before MicroPython starts
++// (Bluetooth pairing mode) and in the display tick.
++scrolling_string_iterator_t spotpear_display_shim;
++STATIC struct {
++    greyscale_t img;
++    uint8_t data[(MICROBIT_DISPLAY_WIDTH * MICROBIT_DISPLAY_HEIGHT + 1) / 2];
++} spotpear_display_frame;
++
++mp_obj_t spotpear_display_iter(const char *str, size_t len) {
++    scrolling_string_iterator_t *iter = &spotpear_display_shim;
++    greyscale_t *img = &spotpear_display_frame.img;
++    img->base.type = &microbit_image_type;
++    img->height = MICROBIT_DISPLAY_HEIGHT;
++    img->width = MICROBIT_DISPLAY_WIDTH;
++    greyscale_clear(img);
++    iter->base.type = &microbit_scrolling_string_iterator_type;
++    iter->img = img;
++    iter->start = str;
++    iter->end = str + len;
++    restart(iter);
++    return iter;
++}

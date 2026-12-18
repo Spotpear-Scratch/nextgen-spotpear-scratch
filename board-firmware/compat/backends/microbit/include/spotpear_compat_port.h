@@ -33,9 +33,10 @@ static inline void spcompat_vprint(const char *format, va_list args) {
     printf("%s", buf);
 }
 
-// MakeCode's pins::digitalWritePin and pins::spiFormat, as C++ extensions declare them for themselves (the
-// micro:bit's MicroPython has none of MakeCode's pins.cpp): a pin id (MICROBIT_ID_IO_P0 + n, MakeCode's DigitalPin)
-// or a pin number n.
+// MakeCode's pins::digitalWritePin, as C++ extensions declare it for themselves (the micro:bit's MicroPython has none
+// of MakeCode's pins.cpp): a pin id (MICROBIT_ID_IO_P0 + n, MakeCode's DigitalPin) or a pin number n. MakeCode's SPI
+// functions (pins::allocSPI, spiWrite, spiTransfer, spiFrequency, spiFormat, spiPins) are firmware entries
+// (../spotpear_spi.cpp).
 namespace pxt {
 MicroBitPin *getPin(int id); // MakeCode's (pxt.h), a firmware entry
 }
@@ -46,6 +47,13 @@ inline void digitalWritePin(int name, int value) {
         p->setDigitalValue(value);
 }
 } // namespace pins
+
+// The SPI class of the nRF52 targets, by the name pxt-common-packages' boards use (an extension that defines it too
+// gives the same definition).
+#ifndef CODAL_SPI
+#define CODAL_SPI NRF52SPI
+#endif
+#include "NRF52SPI.h"
 
 namespace codal {
 

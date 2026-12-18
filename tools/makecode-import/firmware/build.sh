@@ -106,11 +106,12 @@ case "$LABEL" in
     # The micro:bit back end of the compatibility layer shared with the ESP32 boards (board-firmware/compat): CODAL's
     # radio API over MicroPython's radio (the header bundle's MicroBitRadio.h is the layer's, so it must declare what
     # CODAL declares), its Bluetooth API over CODAL's Bluetooth (started on demand in spotpear-ble; the spotpear
-    # firmware raises "not in this firmware") and the C library functions the firmware's newlib leaves out.
+    # firmware raises "not in this firmware"), MakeCode's SPI on the SPIM2 microbit.spi uses, one animation at a time
+    # on the display, and the C library functions the firmware's newlib leaves out.
     cp "$COMPAT/backends/microbit/spotpear_radio.c" "$COMPAT/backends/microbit/spotpear_libc.c" \
       "$COMPAT/backends/microbit/spotpear_ble_start.c" src/codal_port/
     cp "$COMPAT/backends/microbit/spotpear_radio_event.cpp" "$COMPAT/backends/microbit/spotpear_ble_codal.cpp" \
-      src/codal_app/
+      "$COMPAT/backends/microbit/spotpear_spi.cpp" "$COMPAT/backends/microbit/spotpear_display.cpp" src/codal_app/
     if [ "$LABEL" = spotpear-ble ]; then
       git apply "$HERE/microbit-v2.1.2-ble.patch"
       cp "$HERE/spotpear/spotpear_ble.h" "$HERE/spotpear/spotpear_modble.c" src/codal_port/
