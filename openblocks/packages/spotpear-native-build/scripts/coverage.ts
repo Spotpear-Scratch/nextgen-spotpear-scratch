@@ -14,11 +14,16 @@
 // not found, other compile errors, and symbols neither the module nor the firmware's function table
 // defines. Each linked extension that leaves functions out lists why (`skippedWhy`); internal helpers (a
 // `void *` parameter, which MakeCode's TypeScript cannot pass) are listed there but do not count as missing.
+// "Runs, not only links": a linked module whose code holds one of the header bundle's refusals (on the ESP32
+// boards, `Missing{"the LED matrix"}.fail()` and the like: src/refusals.ts) lists them (`refusals`); `runs` counts
+// those that link with every function and hold none, and `refusals` how many linked extensions reach each one.
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { parseArgs } from 'node:util'
 import { buildNativeModule, type FirmwareInfo } from '../src/build.ts'
 import { createWasiClang } from '../src/clang.ts'
+import { refusalNames, refusalsIn } from '../src/refusals.ts'
+import { gunzip, untar } from '../src/tar.ts'
 
 const { values } = parseArgs({
   options: {
@@ -56,12 +61,15 @@ interface Result {
   missingHeaders?: string[]
   errors?: string[]
   undefined?: string[]
+  /** Linked: the refusals its code holds (what it would raise as "...: not on this board" when used). */
+  refusals?: string[]
 }
 
 const NATIVE = /\.(cpp|h|hpp|c)$/
 /** The files the importer takes from pxt.json (spotpear-makecode-import, github.ts CPP_FILE). */
 const LISTED = /\.(cpp|c|h)$/i
 const fw = JSON.parse(readFileSync(firmware, 'utf8')) as FirmwareInfo
+const refusals = refusalNames(untar(await gunzip(readFileSync(headers))))
 const clang = createWasiClang({
   wasm: () => Promise.resolve(readFileSync(clangWasm)),
   headers: () => Promise.resolve(readFileSync(headers)),
@@ -119,6 +127,7 @@ for (const e of entries) {
   try {
     const r = await buildNativeModule({ cpp, module, firmware: fw, clang })
     const why = skippedWhy(r.warnings)
+    const refused = refusalsIn(r.mpy, refusals)
     results.push({
       repo: e.repo,
       status: 'linked',
@@ -127,6 +136,7 @@ for (const e of entries) {
       skipped: r.skipped.filter((s) => s.reason !== 'internal').length,
       ...(why.length ? { skippedWhy: why } : {}),
       size: r.mpy.length,
+      ...(refused.length ? { refusals: refused } : {}),
     })
   } catch (err) {
     const text = err instanceof Error ? err.message : String(err)
@@ -168,6 +178,8 @@ const summary = {
   compiled: results.length - count('compile-error') - count('no-sources'),
   linked: linked.length,
   linkedEveryFunction: linked.filter((r) => !r.skipped).length,
+  runs: linked.filter((r) => !r.skipped && !r.refusals).length,
+  reachesRefusal: linked.filter((r) => r.refusals).length,
   functions: linked.reduce((n, r) => n + (r.functions ?? 0), 0),
   noFunctions: count('no-functions'),
   compileErrors: count('compile-error'),
@@ -176,10 +188,12 @@ const summary = {
   missingHeaders: tally((r) => r.missingHeaders),
   undefinedSymbols: tally((r) => r.undefined),
   compileErrorKinds: tally((r) => (r.missingHeaders?.length ? [] : r.errors?.slice(0, 1))),
+  refusals: tally((r) => r.refusals),
 }
 writeFileSync(out, JSON.stringify({ summary, results }, null, 1))
-const { missingHeaders, undefinedSymbols, compileErrorKinds, ...counts } = summary
+const { missingHeaders, undefinedSymbols, compileErrorKinds, refusals: refused, ...counts } = summary
 console.log(counts)
 console.log('missing headers:', missingHeaders.slice(0, 15))
 console.log('undefined symbols:', undefinedSymbols.slice(0, 25))
 console.log('other compile errors:', compileErrorKinds.slice(0, 10))
+console.log('refusals reached:', refused)
