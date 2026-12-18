@@ -28,9 +28,8 @@
 //   - micro:bit: the radio or Bluetooth, whichever runs first, until reset (enable() is DEVICE_NOT_SUPPORTED while
 //     Bluetooth runs). Settings go through Python's radio.config(), which imports `radio` (and so turns the radio on)
 //     the first time: group = radio.config(group=), band = channel (2400 + band MHz), power level = the nearest of
-//     MicroPython's steps (-30..+4 dBm; CODAL's levels 0 and 1, -40 dBm, are -30). enable() raises the frame length
-//     to CODAL's 35 bytes when Python's is shorter; send() fails with DEVICE_INVALID_PARAMETER when Python has set
-//     it shorter since.
+//     MicroPython's steps (-30..+4 dBm; CODAL's levels 0 and 1, -40 dBm, are -30). enable() and send() raise the
+//     frame length to CODAL's 35 bytes (32 payload bytes) when Python's radio.config(length=) is shorter.
 //   - ESP32 boards: group = the group byte of spotpear's frames; band picks the nearest Wi-Fi channel (2407 + 5n MHz,
 //     1..13, the default band 7 being channel 1) and fails while the board is joined to an access point; power level
 //     n is 2 + 2n dBm (2..20) for the whole Wi-Fi radio.
