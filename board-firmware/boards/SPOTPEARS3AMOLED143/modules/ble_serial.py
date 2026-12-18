@@ -23,6 +23,8 @@ try:
     import bluetooth
 except ImportError:  # host tests inject a fake through start(ble=...)
     bluetooth = None
+# The board's one GATT server, shared with MakeCode extensions' Bluetooth UART service.
+import spotpear_gatt
 
 # ---- profile constants -----------------------------------------------------------------------
 PROTOCOL_VERSION = const(1)
@@ -276,7 +278,6 @@ class BLESerial(io.IOBase):
             ble.config(gap_name=self._name)
         except (OSError, ValueError):
             pass
-        ble.irq(self._irq)
         U = bluetooth.UUID if bluetooth else _StrUUID
         chars = (
             (U(LINE_STATUS_UUID), _FLAG_READ | _FLAG_NOTIFY),
@@ -288,8 +289,20 @@ class BLESerial(io.IOBase):
             (U(INFO_UUID), _FLAG_READ),
             (U(CREDITS_UUID), _FLAG_WRITE | _FLAG_WRITE_NO_RESPONSE | _FLAG_NOTIFY),
         )
+        spotpear_gatt.use(ble)
+        self._gatt_irq = self._irq  # one bound method, so spotpear_gatt.remove() knows it again
+        spotpear_gatt.add(((U(SERVICE_UUID), chars),), self._registered, self._gatt_irq)
+        self._advertise()
+        self.started = True
+        if dupterm:
+            self.attach()
+        return self
+
+    def _registered(self, handles):
+        # The service's handles, now and whenever spotpear_gatt registers the board's table again.
+        ble = self._ble
         ((self.h_line_status, self.h_ctrl, self.h_status, self.h_line_coding, self.h_txd, self.h_rxd,
-          self.h_info, self.h_credits),) = ble.gatts_register_services(((U(SERVICE_UUID), chars),))
+          self.h_info, self.h_credits),) = handles
         self.handles = {
             "LINE_STATUS": self.h_line_status, "CTRL_LINES": self.h_ctrl, "STATUS": self.h_status,
             "LINE_CODING": self.h_line_coding, "TXD": self.h_txd, "RXD": self.h_rxd,
@@ -299,23 +312,15 @@ class BLESerial(io.IOBase):
         ble.gatts_set_buffer(self.h_line_coding, LINE_CODING_MAX_LENGTH, False)
         ble.gatts_set_buffer(self.h_credits, 2, False)
         ble.gatts_write(self.h_line_status, bytes([LS_TARGET_POWERED | LS_TARGET_LINK_UP]))
-        ble.gatts_write(self.h_ctrl, bytes([0]))
+        ble.gatts_write(self.h_ctrl, bytes([self.ctrl]))
         ble.gatts_write(self.h_status, bytes([0]))
-        ble.gatts_write(self.h_line_coding, encode_line_coding(*DEFAULT_LINE_CODING))
+        ble.gatts_write(self.h_line_coding, encode_line_coding(*self.line_coding[:4]))
         self._update_info()
-        self._advertise()
-        self.started = True
-        if dupterm:
-            self.attach()
-        return self
 
     def stop(self):
         self.detach()
-        try:
-            self._ble.gap_advertise(None)
-        except OSError:
-            pass
-        self._ble.active(False)
+        # Bluetooth stops unless a MakeCode extension's UART service still uses it
+        spotpear_gatt.remove(self._gatt_irq)
         self.started = False
 
     def attach(self):
@@ -340,7 +345,7 @@ class BLESerial(io.IOBase):
 
     def _advertise(self):
         adv, resp = adv_payloads(self._name)
-        self._ble.gap_advertise(100000, adv_data=adv, resp_data=resp, connectable=True)
+        spotpear_gatt.advertise(adv, resp)
 
     def info_bytes(self):
         return encode_info(MODE_DIRECT, self.max_payload, DIRECT_FEATURES, self.rx_ring, self.tx_ring,
@@ -365,12 +370,14 @@ class BLESerial(io.IOBase):
             self.conn = None
             self.ctrl = 0
             self._ble.gatts_write(self.h_ctrl, bytes([0]))
-            self._advertise()
+            # spotpear_gatt advertises again once no central is connected
         elif event == _IRQ_MTU_EXCHANGED:
             self.max_payload = max_payload_for_mtu(data[1])
             self._update_info()
         elif event == _IRQ_GATTS_WRITE:
             handle = data[1]
+            if handle not in (self.h_txd, self.h_ctrl, self.h_line_coding, self.h_credits):
+                return  # another service's (spotpear_gatt shares the table): reading would take its data
             value = self._ble.gatts_read(handle)
             if handle == self.h_txd:
                 self._on_txd(value)

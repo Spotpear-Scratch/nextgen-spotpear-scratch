@@ -1,0 +1,30 @@
+serial 24 adverts 1 running True 1
+before start 0 -1 b'' None
+registrations 2 services ['0000fff0', '6e400001']
+uart chars [('6e400003', 32), ('6e400002', 12)]
+serial moved 40 uart handles 48 50 rx append True
+advert kept 3 SpotPear-LCD128BOX-1A2B
+security 1 rx flags by mode ['0xc', '0x100c', '0x200c']
+RuntimeError the UART service runs with another security: reset first
+connected True 1 [(1000, 1)]
+rx 9 [(1200, 1)]
+until b'hello' left 3 none None
+events [(1200, 1), (1200, 2)]
+until b'world' read b'' empty b''
+full 61 [(1200, 3)] first b'xxx' rest 58
+send 50 queued 50 indicated [20]
+more 10 queued 60
+after 2 done [20, 20, 20] queued 20
+all True queued 0
+serial got b'1+1\r\n'
+busy 16 registrations 2 owners 2
+disconnected False [(1000, 2)] adverts 1 send -1
+uart_write 107
+after serial stop True owners 1 services ['6e400001']
+advert SpotPear-LCD128BOX-1A2B 11079ecadc240ee5a9e093f3a3b50100406e
+still serves b'ok'
+security 3
+ValueError security: 1 open, 2 Just Works, 3 passkey
+set secret True b'secret' b'secret' None
+passkey 953668
+passkey 6 6 3 True

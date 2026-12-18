@@ -658,6 +658,17 @@ the ESP32 port does not deliver read requests, so sticky STATUS bits are cleared
 notified once; an invalid LINE_CODING cannot be refused with ATT 0x80, so the previous value is
 restored and ERROR is raised in STATUS.
 
+`ble_serial` registers its service through `modules-common/spotpear_gatt.py`, the board's one GATT
+server (all three ESP32 boards): MicroPython registers a board's services all at once, so each owner
+`add()`s its services there, gets its handles again whenever the table is registered anew, and gets
+every Bluetooth event; advertising goes through `spotpear_gatt.advertise()`. The other owner is CODAL's
+Bluetooth UART service for MakeCode extensions (`compat/backends/esp32/spotpear_ble.c`, Nordic's UUIDs,
+20-byte indications, 61/60-byte buffers as on the micro:bit), which Python shares through
+`spotpear_gatt.uart_read()` / `uart_write()`. `set_security(1|2|3)` (open, Just Works, passkey printed
+on the console; bonds kept in RAM until reset) applies to the UART service started after it. With a
+central connected the table cannot change (`add()` raises `OSError` 16); `ble_serial.stop()` leaves
+Bluetooth on while an extension's UART service still runs.
+
 ### OTA (S3)
 
 `ota.begin(size, sha256)` / `write(chunk)` / `write_b64(text)` / `finish()` writes 4 KB blocks into
@@ -695,6 +706,7 @@ connect/mtu/write helpers), `esp32` (partition table), `vfs_fake` (injected via 
 | `c3_probe`, `s3_probe` | `probe()` with fake buses: scan, id reads, missing device, bus error, OneWire ROMs and error, SD absent/present/unsupported, soft I2C, malformed request |
 | `c3_board_info`, `s3_board_info` | `spotpear_board.info()` JSON and version parsing |
 | `ble_serial_codec`, `ble_serial_server`, `ble_profile` | INFO/LINE_CODING/CREDITS codecs, adv payloads; GATT flow, credits, DTR/RTS edges, overflow, disconnect; constants vs `profile.json` |
+| `gatt_uart` | `spotpear_gatt`: BLE serial and the UART service in one table, handles moved on re-registration, delimiter / head-match / rx-full events, 20-byte indications, busy while connected, stopping BLE serial, security flags, secrets, passkey |
 | `ota_chunks` | block packing, padding, size/sha errors, boot slot |
 | `amoled_display` | buffers, flush, rounder, brightness, touch indev |
 | `c3_boot_recovery`, `s3_boot_recovery` | `_boot.py` recovery (buttons held → `main.py` removed), mounts, BLE autostart / `ble.off` |
