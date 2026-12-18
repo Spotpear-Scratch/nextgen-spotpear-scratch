@@ -202,3 +202,75 @@ strspn
 strcspn
 strpbrk
 strtok
+# Appended in ABI 1 (MakeCode's arrays, SPI, files for CODAL's data logger and storage, more of stdio and libm)
+_ZN3pxt13RefCollectionC1Ev                                    # pxt::RefCollection::RefCollection()
+_ZN3pxt7Segment3setEjPNS_12TValueStructE                      # pxt::Segment::set(unsigned int, pxt::TValueStruct*)
+_ZN3pxt7Segment9setLengthEj                                   # pxt::Segment::setLength(unsigned int)
+_ZN3pxt7Segment3popEv                                         # pxt::Segment::pop()
+_ZN3pxt7Segment6removeEj                                      # pxt::Segment::remove(unsigned int)
+_ZN3pxt7Segment6insertEjPNS_12TValueStructE                   # pxt::Segment::insert(unsigned int, pxt::TValueStruct*)
+_ZN6Array_2mkEv                                               # Array_::mk()
+_ZN6Array_6lengthEPN3pxt13RefCollectionE                      # Array_::length(pxt::RefCollection*)
+_ZN6Array_9setLengthEPN3pxt13RefCollectionEi                  # Array_::setLength(pxt::RefCollection*, int)
+_ZN6Array_4pushEPN3pxt13RefCollectionEPNS0_12TValueStructE    # Array_::push(pxt::RefCollection*, pxt::TValueStruct*)
+_ZN6Array_3popEPN3pxt13RefCollectionE                         # Array_::pop(pxt::RefCollection*)
+_ZN6Array_5getAtEPN3pxt13RefCollectionEi                      # Array_::getAt(pxt::RefCollection*, int)
+_ZN6Array_5setAtEPN3pxt13RefCollectionEiPNS0_12TValueStructE  # Array_::setAt(pxt::RefCollection*, int, pxt::TValueStruct*)
+_ZN6Array_8removeAtEPN3pxt13RefCollectionEi                   # Array_::removeAt(pxt::RefCollection*, int)
+_ZN6Array_8insertAtEPN3pxt13RefCollectionEiPNS0_12TValueStructE  # Array_::insertAt(pxt::RefCollection*, int, pxt::TValueStruct*)
+_ZN6Array_7indexOfEPN3pxt13RefCollectionEPNS0_12TValueStructEi  # Array_::indexOf(pxt::RefCollection*, pxt::TValueStruct*, int)
+spotpear_pxt_array_from_mp                                    # the glue: list -> MakeCode array
+spotpear_pxt_array_back                                       # the glue: an array's changes back into a list
+spcodal_spi_configure
+spcodal_spi_transfer
+spcodal_file_size
+spcodal_file_read
+spcodal_file_write
+spcodal_file_remove
+fputs = spcodal_fputs
+fputc = spcodal_fputc
+fwrite = spcodal_fwrite
+fprintf = spcodal_fprintf
+vfprintf = spcodal_vfprintf
+__getreent = spcodal_getreent
+time
+tanh
+tanhf
+_ZN4pins8allocSPIEv                                           # pins::allocSPI()
+_ZN4pins7spiPinsEiii                                          # pins::spiPins(int, int, int)
+_ZN4pins12spiFrequencyEi                                      # pins::spiFrequency(int)
+_ZN4pins9spiFormatEii                                         # pins::spiFormat(int, int)
+_ZN4pins8spiWriteEi                                           # pins::spiWrite(int)
+_ZN4pins11spiTransferEPN3pxt11BoxedBufferES2_                 # pins::spiTransfer(pxt::BoxedBuffer*, pxt::BoxedBuffer*)
+# CODAL's radio API, shared with the micro:bit (board-firmware/compat/include/spotpear_compat_radio.h; the ESP32 side
+# is board-firmware/compat/backends/esp32/spotpear_radio.c), and the radio's empty packet.
+spcompat_radio_enable
+spcompat_radio_disable
+spcompat_radio_config
+spcompat_radio_send
+spcompat_radio_recv
+spcompat_radio_rssi
+_ZN5codal12PacketBuffer11EmptyPacketE                         # codal::PacketBuffer::EmptyPacket
+# CODAL's Bluetooth API, shared with the micro:bit (board-firmware/compat/include/spotpear_compat_ble.h; the ESP32 side
+# is board-firmware/compat/backends/esp32/spotpear_ble.c over modules-common/spotpear_gatt.py).
+spcompat_ble_start
+spcompat_ble_status
+spcompat_ble_uart_send
+spcompat_ble_uart_read
+spcompat_ble_uart_event
+spcompat_ble_advertise
+spcompat_ble_wait
+# The micro:bit's LED matrix, buttons, thermometer and touch pins on the screen and the board (include/spotpear_codal.h;
+# spotpear_display.cpp, spotpear_buttons.c and modules-common/spotpear_microbit.py).
+spcodal_display_data
+spcodal_display_changed
+spcodal_display_text
+spcodal_display_char
+spcodal_display_image
+spcodal_display_stop
+spcodal_display_set
+spcodal_button_add
+spcodal_button_remove
+spcodal_button
+spcodal_temperature
+spcodal_pin_touched

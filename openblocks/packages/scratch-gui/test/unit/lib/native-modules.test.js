@@ -74,7 +74,13 @@ test('a module that does not compile carries the compiler\'s message', async () 
 
 test('for an ESP32 board: its chip\'s clang.wasm, headers and firmware; the modules name the board', async () => {
     const run = jest.fn(() => Promise.resolve([
-        {module: 'pybit_infrared', mpy: new Uint8Array(5), functions: ['ir_code', 'read_bits'], warnings: []}
+        {
+            module: 'pybit_infrared',
+            mpy: new Uint8Array(5),
+            functions: ['ir_code', 'read_bits'],
+            warnings: [],
+            tableEntries: 196
+        }
     ]));
     const d = deps(run);
     const target = {
@@ -96,6 +102,7 @@ test('for an ESP32 board: its chip\'s clang.wasm, headers and firmware; the modu
         abi: 1,
         board: 'spotpear-c3-minitv-144',
         arch: 'rv32imc',
+        entries: 196,
         mpy: new Uint8Array(5),
         size: 5,
         functions: ['ir_code', 'read_bits'],

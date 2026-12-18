@@ -79,6 +79,7 @@ import debugIcon from '../debug-modal/icons/icon--debug.svg';
 
 import {spotpearLogo as scratchLogo, spotpearLogoAndroid as scratchLogoAndroid} from '../spotpear-branding'; // SpotPear
 import SpotpearAbout from '../spotpear-about/spotpear-about.jsx'; // OpenBlock / SpotPear: the About box
+import BoardSettings from '../board-settings/board-settings.jsx'; // OpenBlock / SpotPear: the board's settings
 import BoardSwitchSummary from '../spotpear-board-switch/board-switch-summary.jsx'; // OpenBlock / SpotPear
 import KitVariantQuestion from '../../containers/kit-variant-question.jsx'; // OpenBlock / SpotPear: kits
 import ConnectedToast from '../spotpear-toast/connected-toast.jsx'; // OpenBlock / SpotPear: the Connected toast
@@ -377,6 +378,7 @@ class MenuBar extends React.Component {
                             />
                         </button>
                         <SpotpearAbout vm={this.props.vm} />{/* OpenBlock / SpotPear: opened from Settings */}
+                        <BoardSettings vm={this.props.vm} />{/* OpenBlock / SpotPear: opened from Settings */}
                         {/* OpenBlock / SpotPear: what a change of board did to the project */}
                         <BoardSwitchSummary vm={this.props.vm} />
                         <KitVariantQuestion vm={this.props.vm} />

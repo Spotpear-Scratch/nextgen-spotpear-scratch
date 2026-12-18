@@ -13,11 +13,10 @@
 import lvgl as lv
 import framebuf
 
-# Colour order (TODO 49, verified by eye on the MiniTV 2026-09-09). Block colours arrive as
-# 0xRRGGBB; this panel shows the green and blue components exchanged, on the framebuf path and on
-# LVGL's draw path alike (red/green/blue, white/yellow/cyan/magenta swatches, coloured text and an
-# arc all checked with the switch off and on). So the low two bytes are swapped before any pixel or
-# LVGL colour is made -- what the inherited rbg_to_rgb() always did. False = pass 0xRRGGBB through.
+# Colour order (TODO 49). Block colours arrive as 0xRRGGBB. True swaps the low two bytes (green and
+# blue) before any pixel or LVGL colour is made, on the framebuf path and LVGL's draw path alike;
+# False passes 0xRRGGBB through. A board module that has checked its panel sets it: the C3 and the
+# BOX set False. The default True is what the AMOLED runs with, not yet checked on its panel.
 SWAP_GB = True
 
 DEFAULT_BACKGROUND = 0x003a57  # the colour clear_screen() used since OpenBlock

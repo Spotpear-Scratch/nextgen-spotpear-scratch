@@ -283,3 +283,143 @@ sprintf                                                       # MicroPython's fo
 spotpear_pxt_to_mp                                            # the glue: MakeCode value -> Python object
 spotpear_pxt_from_mp                                          # the glue: Python object -> MakeCode value
 spotpear_pxt_buffer_back                                      # the glue: a Buffer's changes back into a bytearray
+# The compatibility layer shared with the ESP32 boards (board-firmware/compat): CODAL functions and data the firmware
+# already has, for its header-only code and the extensions it lets compile.
+_ZN5codal11ble_runningEv                                      # codal::ble_running()
+_ZTVN5codal8NRF52I2CE                                         # vtable for codal::NRF52I2C (a copied MicroBitI2C)
+_ZN5codal8NRF52Pin14getAnalogValueEv                          # codal::NRF52Pin::getAnalogValue() (AnalogIn)
+_ZN5codal8NRF52Pin17setAnalogPeriodUsEm                       # codal::NRF52Pin::setAnalogPeriodUs(unsigned long) (PwmOut::period)
+# CODAL's radio API, shared with the ESP32 boards (board-firmware/compat/include/spotpear_compat_radio.h; the micro:bit
+# side is board-firmware/compat/backends/microbit/spotpear_radio.c).
+spcompat_radio_enable
+spcompat_radio_disable
+spcompat_radio_config
+spcompat_radio_send
+spcompat_radio_recv
+spcompat_radio_rssi
+# More for the compatibility layer: a derived pin's base constructor (DigitalInOut), the I2C bus's own virtual methods
+# (the vtable of a MicroBitI2C an extension copies), and C library functions the firmware's newlib leaves out
+# (board-firmware/compat/backends/microbit/spotpear_libc.c).
+_ZN5codal8NRF52PinC2EihNS_13PinCapabilityE                    # codal::NRF52Pin::NRF52Pin(int, unsigned char, codal::PinCapability) (base object)
+_ZN5codal3I2C5startEv                                         # codal::I2C::start()
+_ZN5codal3I2C4stopEv                                          # codal::I2C::stop()
+_ZN5codal3I2C5writeEh                                         # codal::I2C::write(unsigned char)
+_ZN5codal3I2C4readENS_15AcknowledgeTypeE                      # codal::I2C::read(codal::AcknowledgeType)
+_ZN5codal3I2C5writeEth                                        # codal::I2C::write(unsigned short, unsigned char)
+_ZN5codal3I2C13writeRegisterEthh                              # codal::I2C::writeRegister(unsigned short, unsigned char, unsigned char)
+_ZN5codal3I2C12readRegisterEhh                                # codal::I2C::readRegister(unsigned char, unsigned char)
+log
+exp2f
+round
+time
+fputs
+_ZN5codal8NRF52Pin15getDigitalValueENS_8PullModeE             # codal::NRF52Pin::getDigitalValue(codal::PullMode)
+exp
+srand
+rand
+vfprintf
+fprintf
+abort = spotpear_abort                                        # a RuntimeError, not the C library's halt
+# The pin's virtual methods: CODAL's mbed DigitalOut and DigitalIn (and any class an extension derives from NRF52Pin)
+# carry their own vtable in the module, which points to every one of them.
+_ZN5codal3Pin6setIRQEPFviE
+_ZN5codal3Pin8drainPinEv
+_ZN5codal8NRF52Pin10disconnectEv
+_ZN5codal8NRF52Pin10getPulseUsEi
+_ZN5codal8NRF52Pin13setServoValueEiii
+_ZN5codal8NRF52Pin15getAnalogPeriodEv
+_ZN5codal8NRF52Pin15setServoPulseUsEm
+_ZN5codal8NRF52Pin17getAnalogPeriodUsEv
+_ZN5codal8NRF52Pin21getAndSetDigitalValueEi
+_ZN5codal8NRF52Pin7eventOnEi
+_ZN5codal8NRF52Pin7isInputEv
+_ZN5codal8NRF52Pin8isAnalogEv
+_ZN5codal8NRF52Pin8isOutputEv
+_ZN5codal8NRF52Pin9isDigitalEv
+_ZN5codal8NRF52Pin9isTouchedEv
+_ZN5codal8NRF52PinD0Ev
+_ZN5codal8NRF52PinD2Ev
+floorf
+fabsf
+tanhf
+fputc
+_ZdaPv = _ZdlPv                                               # operator delete[](void*): operator delete
+# CODAL's Bluetooth API, shared with the ESP32 boards (board-firmware/compat/include/spotpear_compat_ble.h; the
+# micro:bit side is board-firmware/compat/backends/microbit/spotpear_ble_codal.cpp and spotpear_ble_start.c, over the
+# spotpear-ble firmware's on-demand Bluetooth). MicroBitBLEManager's calls that need the stack start it first.
+spcompat_ble_start
+spcompat_ble_status
+spcompat_ble_uart_send
+spcompat_ble_uart_read
+spcompat_ble_uart_event
+spcompat_ble_advertise
+spcompat_ble_wait
+_ZN18MicroBitBLEManager4initEN5codal13ManagedStringES1_RNS0_10EventModelERNS0_15KeyValueStorageEbt = spcompat_ble_manager_init
+_ZN18MicroBitBLEManager9advertiseEv = spcompat_ble_manager_advertise
+_ZN18MicroBitBLEManager15stopAdvertisingEv = spcompat_ble_manager_stop_advertising
+_ZN18MicroBitBLEManager12getConnectedEv                       # MicroBitBLEManager::getConnected()
+_ZN18MicroBitBLEManager16setTransmitPowerEi                   # MicroBitBLEManager::setTransmitPower(int)
+_ZN18MicroBitBLEManager12getBondCountEv                       # MicroBitBLEManager::getBondCount()
+_ZN18MicroBitBLEManager15servicesChangedEv                    # MicroBitBLEManager::servicesChanged()
+_ZN18MicroBitBLEManager18prepareForShutdownEv                 # MicroBitBLEManager::prepareForShutdown()
+_ZN18MicroBitBLEManager14getCurrentModeEv                     # MicroBitBLEManager::getCurrentMode()
+_ZN18MicroBitBLEManager8setSleepEb                            # MicroBitBLEManager::setSleep(bool)
+_ZN18MicroBitBLEManager7managerE                              # MicroBitBLEManager::manager
+# MicroBitBLEService, the base of an extension's own GATT services, and its characteristics; its constructor starts
+# Bluetooth first.
+_ZN18MicroBitBLEServiceC2Ev = spcompat_ble_service
+_ZN18MicroBitBLEServiceD2Ev                                   # MicroBitBLEService::~MicroBitBLEService() (base object)
+_ZN18MicroBitBLEService16RegisterBaseUUIDEPKh                 # MicroBitBLEService::RegisterBaseUUID(unsigned char const*)
+_ZN18MicroBitBLEService13CreateServiceEt                      # MicroBitBLEService::CreateService(unsigned short)
+_ZN18MicroBitBLEService20CreateCharacteristicEitPhttt         # MicroBitBLEService::CreateCharacteristic(...)
+_ZN18MicroBitBLEService19getConnectionHandleEv                # MicroBitBLEService::getConnectionHandle()
+_ZN18MicroBitBLEService12getConnectedEv                       # MicroBitBLEService::getConnected()
+_ZN18MicroBitBLEService15charHandleToIdxEtP19microbit_charattr_t
+_ZN18MicroBitBLEService13onDataWrittenEPK21ble_gatts_evt_write_t
+_ZN18MicroBitBLEService10onDataReadEPNS_21microbit_onDataRead_tE
+_ZN18MicroBitBLEService14onConfirmationEPK19ble_gatts_evt_hvc_t
+_ZN18MicroBitBLEService10onBleEventEPK9ble_evt_t
+_ZN18MicroBitBLEService9onConnectEPK9ble_evt_t
+_ZN18MicroBitBLEService12onDisconnectEPK9ble_evt_t
+_ZN18MicroBitBLEService7onWriteEPK9ble_evt_t
+_ZN18MicroBitBLEService18onAuthorizeRequestEPK9ble_evt_t
+_ZN18MicroBitBLEService15onAuthorizeReadEPK9ble_evt_t
+_ZN18MicroBitBLEService16onAuthorizeWriteEPK9ble_evt_t
+_ZN18MicroBitBLEService5onHVCEPK9ble_evt_t
+_ZN15MicroBitBLECharC1Ev                                      # MicroBitBLEChar::MicroBitBLEChar()
+_ZN15MicroBitBLEChar11setChrValueEtPKht                       # MicroBitBLEChar::setChrValue(...)
+_ZN15MicroBitBLEChar14notifyChrValueEtPKht                    # MicroBitBLEChar::notifyChrValue(...)
+_ZN15MicroBitBLEChar16indicateChrValueEtPKht                  # MicroBitBLEChar::indicateChrValue(...)
+_ZN15MicroBitBLEChar13writeChrValueEtPKht                     # MicroBitBLEChar::writeChrValue(...)
+# CODAL's standard services (MakeCode's bluetooth.start*Service()) that fit the flash: the LED and temperature
+# services (the accelerometer, button, IO pin and magnetometer services would take 778 to 1,152 bytes each); each
+# constructor starts Bluetooth first.
+_ZN18MicroBitLEDServiceC1ER18MicroBitBLEManagerRN5codal15MicroBitDisplayE = spcompat_ble_led_service
+_ZN26MicroBitTemperatureServiceC1ER18MicroBitBLEManagerRN5codal19MicroBitThermometerE = spcompat_ble_temperature_service
+# The Nordic peer manager's read-only queries (the bonds), which extensions with their own services ask.
+pm_peer_id_list
+pm_peer_count
+# MakeCode's SPI (pxt-microbit libs/core/pins.cpp) on the SPIM2 MicroPython's microbit.spi uses
+# (board-firmware/compat/backends/microbit/spotpear_spi.cpp).
+_ZN4pins8allocSPIEv                                           # pins::allocSPI()
+_ZN4pins7spiPinsEiii                                          # pins::spiPins(int, int, int)
+_ZN4pins12spiFrequencyEi                                      # pins::spiFrequency(int)
+_ZN4pins9spiFormatEii                                         # pins::spiFormat(int, int)
+_ZN4pins8spiWriteEi                                           # pins::spiWrite(int)
+_ZN4pins11spiTransferEPN3pxt11BoxedBufferES2_                 # pins::spiTransfer(pxt::BoxedBuffer*, pxt::BoxedBuffer*)
+# CODAL's display animations (uBit.display.scroll, print, animate, stopAnimation): AnimatedDisplay is a shim over
+# MicroPython's display code, and the animation started last keeps the display
+# (board-firmware/compat/backends/microbit/spotpear_display.cpp).
+_ZN5codal15AnimatedDisplay11scrollAsyncENS_13ManagedStringEi  # codal::AnimatedDisplay::scrollAsync(codal::ManagedString, int)
+_ZN5codal15AnimatedDisplay5printENS_5ImageEiiii               # codal::AnimatedDisplay::print(codal::Image, int, int, int, int)
+_ZN5codal15AnimatedDisplay10printAsyncENS_5ImageEiiii         # codal::AnimatedDisplay::printAsync(codal::Image, int, int, int, int)
+_ZN5codal15AnimatedDisplay7animateENS_5ImageEiiii             # codal::AnimatedDisplay::animate(codal::Image, int, int, int, int)
+_ZN5codal15AnimatedDisplay12animateAsyncENS_5ImageEiiii       # codal::AnimatedDisplay::animateAsync(codal::Image, int, int, int, int)
+_ZN5codal15AnimatedDisplay13stopAnimationEv                   # codal::AnimatedDisplay::stopAnimation()
+_ZN5codal15AnimatedDisplay6scrollENS_13ManagedStringEi       # codal::AnimatedDisplay::scroll(codal::ManagedString, int)
+_ZN5codal15AnimatedDisplay5printENS_13ManagedStringEi        # codal::AnimatedDisplay::print(codal::ManagedString, int)
+_ZN5codal15AnimatedDisplay10printAsyncENS_13ManagedStringEi  # codal::AnimatedDisplay::printAsync(codal::ManagedString, int)
+_ZN5codal15AnimatedDisplay9printCharEci                      # codal::AnimatedDisplay::printChar(char, int)
+_ZN5codal15AnimatedDisplay14printCharAsyncEci                # codal::AnimatedDisplay::printCharAsync(char, int)
+_ZN5codal15AnimatedDisplay6scrollENS_5ImageEii               # codal::AnimatedDisplay::scroll(codal::Image, int, int)
+_ZN5codal15AnimatedDisplay11scrollAsyncENS_5ImageEii         # codal::AnimatedDisplay::scrollAsync(codal::Image, int, int)

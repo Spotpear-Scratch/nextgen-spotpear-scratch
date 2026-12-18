@@ -342,6 +342,50 @@ export interface BoardManifest {
   variants?: BoardVariant[]
   /** The display's size and how images are converted for it. */
   display?: BoardDisplay
+  /** Settings a project chooses for the board and the editor stores on it at every upload (`board-settings.ts`). */
+  settings?: BoardSetting[]
+}
+
+/** A name and value behind an option of a board setting, in another system's terms (the advanced view). */
+export interface BoardSettingRaw {
+  /** The system that uses the name: `CODAL`, `MakeCode` (the MakeCode importer reads extensions by these names). */
+  system: string
+  /** `MICROBIT_BLE_OPEN`, `microbit-dal.bluetooth.open` (a path into pxt.json's `yotta.config` for MakeCode). */
+  name: string
+  value: string | number | boolean | null
+}
+
+/** One choice of a board setting. */
+export interface BoardSettingOption {
+  /** kebab-case, saved in projects. */
+  value: string
+  label: string
+  description?: string
+  /** MicroPython statements that put the option in force on the board, run after the program is written. */
+  python: string
+  raw?: BoardSettingRaw[]
+}
+
+/**
+ * A setting of the board (`manifest.settings`): chosen per project, saved in it, stored on the board at every
+ * upload. Its texts are English, translated by the editor's language packs like the board's other texts.
+ */
+export interface BoardSetting {
+  /** kebab-case, unique among the board's settings, saved in projects. */
+  id: string
+  /** `choice`: one of `options`. */
+  type: 'choice'
+  label: string
+  description?: string
+  /** The option in force when the project chooses none: what the board does by itself. */
+  default: string
+  /**
+   * The options, from the most permissive to the strictest: when extensions ask for different options, the one
+   * listed last is used.
+   */
+  options: BoardSettingOption[]
+  /** What the board's firmware needs to apply the setting: a MicroPython module (`spotpear_ble`). */
+  requires?: { module: string }
 }
 
 /** Argument (input or field) types a block can declare. */
@@ -693,6 +737,8 @@ export interface PackTarget {
   driver?: string
   /** Blocks (opcodes) that do not work on this board, with why; the editor shows them as unavailable. */
   unavailable?: Record<string, string>
+  /** The board's settings the pack needs (`manifest.settings`): setting id -> option value. */
+  settings?: Record<string, string>
 }
 
 /** `index.json`: a list of packs at URLs, added all at once. */

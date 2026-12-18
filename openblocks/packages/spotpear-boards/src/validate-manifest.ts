@@ -37,7 +37,13 @@ const MANIFEST_KEYS = [
   'engines',
   'display',
   'variants',
+  'settings',
 ]
+const SETTING_KEYS = ['id', 'type', 'label', 'description', 'default', 'options', 'requires']
+const SETTING_OPTION_KEYS = ['value', 'label', 'description', 'python', 'raw']
+const SETTING_RAW_KEYS = ['system', 'name', 'value']
+const SETTING_TYPES = ['choice'] as const
+const PYTHON_MODULE = /^[A-Za-z_][A-Za-z0-9_]*$/
 const VARIANT_KEYS = [
   'id',
   'name',
@@ -490,6 +496,60 @@ export function validateManifest(input: unknown): ValidationResult<BoardManifest
       pins?.forEach((pin, i) => c.number(`manifest.buses.onewire.pins[${i}]`, pin, true, { integer: true, min: 0 }))
     }
   }
+
+  const settings = c.array('manifest.settings', m.settings, false)
+  const settingIds = new Set<string>()
+  settings?.forEach((setting, i) => {
+    const path = `manifest.settings[${i}]`
+    const s = c.object(path, setting)
+    if (!s) return
+    c.onlyKeys(path, s, SETTING_KEYS)
+    const id = c.string(`${path}.id`, s.id, true, KEBAB_ID, 'must be kebab-case (a-z, 0-9 and single hyphens)')
+    if (id !== null) {
+      if (settingIds.has(id)) c.fail(`${path}.id`, `duplicate setting "${id}"`)
+      settingIds.add(id)
+    }
+    c.oneOf(`${path}.type`, s.type, SETTING_TYPES)
+    c.string(`${path}.label`, s.label)
+    c.string(`${path}.description`, s.description, false)
+    const values = new Set<string>()
+    const options = c.array(`${path}.options`, s.options)
+    if (options && options.length < 2) c.fail(`${path}.options`, 'a choice needs at least two options')
+    options?.forEach((option, j) => {
+      const at = `${path}.options[${j}]`
+      const o = c.object(at, option)
+      if (!o) return
+      c.onlyKeys(at, o, SETTING_OPTION_KEYS)
+      const value = c.string(`${at}.value`, o.value, true, KEBAB_ID, 'must be kebab-case')
+      if (value !== null) {
+        if (values.has(value)) c.fail(`${at}.value`, `duplicate option "${value}"`)
+        values.add(value)
+      }
+      c.string(`${at}.label`, o.label)
+      c.string(`${at}.description`, o.description, false)
+      c.string(`${at}.python`, o.python)
+      c.array(`${at}.raw`, o.raw, false)?.forEach((raw, k) => {
+        const r = c.object(`${at}.raw[${k}]`, raw)
+        if (!r) return
+        c.onlyKeys(`${at}.raw[${k}]`, r, SETTING_RAW_KEYS)
+        c.string(`${at}.raw[${k}].system`, r.system)
+        c.string(`${at}.raw[${k}].name`, r.name)
+        if (r.value === undefined) c.fail(`${at}.raw[${k}].value`, 'required')
+        else if (r.value !== null && !['string', 'number', 'boolean'].includes(typeof r.value)) {
+          c.fail(`${at}.raw[${k}].value`, 'expected a string, number, boolean or null')
+        }
+      })
+    })
+    const fallback = c.string(`${path}.default`, s.default)
+    if (fallback !== null && options && !values.has(fallback)) {
+      c.fail(`${path}.default`, `"${fallback}" is not one of the options`)
+    }
+    const requires = c.object(`${path}.requires`, s.requires, false)
+    if (requires) {
+      c.onlyKeys(`${path}.requires`, requires, ['module'])
+      c.string(`${path}.requires.module`, requires.module, true, PYTHON_MODULE, 'expected a Python module name')
+    }
+  })
 
   return c.result(m as unknown as BoardManifest)
 }

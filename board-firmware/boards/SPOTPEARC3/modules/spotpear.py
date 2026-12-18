@@ -18,6 +18,12 @@ import math
 import lvgl as lv
 import st77xx
 import spotpear_draw
+
+# The ST7735 shows 0xRRGGBB block colours as sent: LVGL byte-swaps every flush (LV_COLOR_16_SWAP) and
+# the MADCTL BGR bit (bgr=True in init_display) does the rest. The shared module's green/blue exchange
+# made green blue and blue green here (labelled R G B Y C M bars drawn through draw_rectangle). The
+# manifest's display.swapGB is false to match, so the editor's costumes need no exchange either.
+spotpear_draw.SWAP_GB = False
 import spotpear_engines
 import spotpear_sound
 import spotpear_sprites
@@ -131,6 +137,9 @@ def sleep( ms ):
 
 SCREEN_WIDTH = 128
 SCREEN_HEIGHT = 128
+# MakeCode extensions (spotpear_microbit.py): the micro:bit's buttons A and B on these GPIOs (active low), K1 and K2;
+# no touch logo. A square screen.
+_CODAL_BUTTONS = (8, 10)
 
 _canvas = None
 
@@ -148,7 +157,11 @@ def init_display():
     # input, the panel is never selected and the screen stays blank until the board is unplugged.
     spi = machine.SPI( 1, baudrate=40_000_000, polarity=0, phase=0, sck=machine.Pin(3, machine.Pin.OUT), mosi=machine.Pin(4, machine.Pin.OUT), miso=None, )
     # One quarter-frame draw buffer (8 KB) instead of two: RAM over throughput (design decision 5).
-    disp = st77xx.St7735(rot=st77xx.ST77XX_MIRROR_PORTRAIT,res=(SCREEN_WIDTH,SCREEN_HEIGHT), model='redtab', spi=spi, cs=2, dc=0, rst=5, rp2_dma=None, doublebuffer=False, )
+    # bgr=True: LVGL already byte-swaps every flush (LV_COLOR_16_SWAP=1 in mpconfigboard.cmake), and this
+    # panel then wants BGR order. With bgr=False the driver swapped the bytes a second time in Python on
+    # each flush to get the same colours. Checked on the MiniTV with red/green/blue/yellow/cyan/magenta
+    # bars: bgr=True shows all six right; dropping only the driver's swap exchanges red and blue.
+    disp = st77xx.St7735(rot=st77xx.ST77XX_MIRROR_PORTRAIT,res=(SCREEN_WIDTH,SCREEN_HEIGHT), model='redtab', spi=spi, cs=2, dc=0, rst=5, rp2_dma=None, doublebuffer=False, bgr=True, )
     spotpear_draw.guard_event_loop()  # Ctrl-C never unwinds LVGL (docs/design-sprites-and-sound.md)
     _new_screen()
 
@@ -570,6 +583,9 @@ def button_setup_event_handler():
 # messages queue up to RADIO_QUEUE_LEN entries (oldest dropped, counted by radio_dropped()).
 # The channel can only be changed while the station interface is not joined to an access point:
 # ESP-NOW peers must share the channel and a joined station follows its AP.
+# MakeCode extensions reach the same radio and queue through CODAL's uBit.radio (board-firmware/compat,
+# spotpear_compat_radio.h): while one has it enabled, _radio_hook raises its datagram event for each message
+# queued, messages that are not text stay queued for it (_radio_take), and radio_receive() skips them.
 #
 
 RADIO_MAX_LEN = 250  # ESP-NOW payload limit (espnow.MAX_DATA_LEN)
@@ -583,21 +599,33 @@ _radio_queue = []
 _radio_group = 0
 _radio_channel = None
 _radio_dropped = 0
+_radio_hook = None  # set by the firmware while an extension has uBit.radio enabled
 
 
-def _radio_push(msg):
+def _radio_push(msg, rssi=0):
     global _radio_dropped
     if len(msg) < 1 or msg[0] != _radio_group:
         return
     try:
         text = str(msg[1:], "utf-8")
     except UnicodeError:
-        _radio_dropped += 1
-        return
+        if _radio_hook is None:
+            _radio_dropped += 1
+            return
+        text = bytes(msg[1:])
     if len(_radio_queue) >= RADIO_QUEUE_LEN:
         _radio_queue.pop(0)
         _radio_dropped += 1
-    _radio_queue.append(text)
+    _radio_queue.append((text, rssi))
+    if _radio_hook is not None:
+        _radio_hook()
+
+
+def _radio_rssi(e, mac):
+    try:
+        return e.peers_table[mac][0]
+    except (AttributeError, KeyError, IndexError, TypeError):
+        return 0
 
 
 def _radio_drain(e):
@@ -606,7 +634,7 @@ def _radio_drain(e):
         mac, msg = e.recv(0)
         if mac is None:
             break
-        _radio_push(msg)
+        _radio_push(msg, _radio_rssi(e, mac))
 
 
 def _radio_sta_get():
@@ -679,9 +707,23 @@ def radio_receive():
     """The oldest queued message as a str, or "" when nothing arrived."""
     if _radio is not None:
         _radio_drain(_radio)
-    if _radio_queue:
-        return _radio_queue.pop(0)
+    global _radio_dropped
+    while _radio_queue:
+        text = _radio_queue.pop(0)[0]
+        if isinstance(text, str):
+            return text
+        _radio_dropped += 1  # not text: an extension's
     return ""
+
+
+def _radio_take():
+    """The oldest queued message as (bytes, rssi), or None: uBit.radio.datagram.recv() of an extension."""
+    if _radio is not None:
+        _radio_drain(_radio)
+    if not _radio_queue:
+        return None
+    text, rssi = _radio_queue.pop(0)
+    return (text.encode("utf-8") if isinstance(text, str) else text, rssi)
 
 
 def radio_set_channel(n):

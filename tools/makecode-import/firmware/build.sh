@@ -1,7 +1,7 @@
 #!/bin/bash
-# Build MicroPython for the micro:bit V2 (v2.1.2) in one of three forms:
+# Build MicroPython for the micro:bit V2 (v2.1.2) in one of these forms:
 #
-# Usage: tools/makecode-import/firmware/build.sh <work dir> [official|mpyload|spotpear]
+# Usage: tools/makecode-import/firmware/build.sh <work dir> [official|mpyload|spotpear|spotpear-ble]
 #   official  the unchanged v2.1.2 firmware, to check the toolchain
 #   mpyload   v2.1.2 + microbit-v2.1.2-mpy-load.patch: loads .mpy files (bytecode, viper and
 #             native modules) from its filesystem; the proof of concept (the default)
@@ -9,7 +9,13 @@
 #             function-table.txt, the relocation ops that use it (spotpear/spotpear_abi.h,
 #             micropython-1.18-spotpear.patch, microbit-v2.1.2-spotpear.patch) and
 #             MakeCode's runtime helpers (spotpear/spotpear_pxt.cpp, compiled against MakeCode's
-#             own pxt.h, and spotpear/spotpear_pxtmp.c)
+#             own pxt.h, and spotpear/spotpear_pxtmp.c), and the micro:bit back end of
+#             board-firmware/compat (CODAL's radio API on MicroPython's radio)
+#   spotpear-ble  a test firmware: spotpear + CODAL's Bluetooth started on demand by the
+#             spotpear_ble module (microbit-v2.1.2-ble.patch, spotpear/spotpear_ble.*,
+#             spotpear/spotpear_modble.c); file writes go through the SoftDevice while it runs.
+#             codal-microbit-v2-0.2.43-ble-security.patch makes CODAL take its security mode
+#             (open, Just Works, passkey) from KeyValueStorage at run time
 #
 # It needs git, curl, python3 and make. ARM GCC 10.3-2021.10
 # goes to ~/.local/arm-gnu, CMake 3.28.3 and pyelftools to a venv in the work dir (the versions
@@ -24,6 +30,7 @@ set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 WORK=${1:?usage: build.sh <work dir> [official|mpyload]}
 LABEL=${2:-mpyload}
+COMPAT=$(cd "$HERE/../../../board-firmware/compat" && pwd)
 GCC_DIR=$HOME/.local/arm-gnu/gcc-arm-none-eabi-10.3-2021.10
 GCC_URL=https://developer.arm.com/-/media/Files/downloads/gnu-rm/10.3-2021.10/gcc-arm-none-eabi-10.3-2021.10-x86_64-linux.tar.bz2
 GCC_SHA256=97dbb4f019ad1650b732faffcc881689cedc14e2b7ee863d390e0a41ef16c9a3
@@ -85,7 +92,7 @@ rm -rf src/codal_port/spotpear_* src/codal_app/spotpear_*
 case "$LABEL" in
   official) ;;
   mpyload) git apply "$HERE/microbit-v2.1.2-mpy-load.patch" ;;
-  spotpear)
+  spotpear|spotpear-ble)
     git apply "$HERE/microbit-v2.1.2-mpy-load.patch"
     git apply "$HERE/microbit-v2.1.2-spotpear.patch"
     git -C lib/micropython apply "$HERE/micropython-1.18-spotpear.patch"
@@ -96,6 +103,20 @@ case "$LABEL" in
     mkdir -p src/codal_app/spotpear_pxt
     cp ../pxt-headers/*.h src/codal_app/spotpear_pxt/
     python3 -I "$HERE/function-table.py" gen "$HERE/function-table.txt" src/codal_port
+    # The micro:bit back end of the compatibility layer shared with the ESP32 boards (board-firmware/compat): CODAL's
+    # radio API over MicroPython's radio (the header bundle's MicroBitRadio.h is the layer's, so it must declare what
+    # CODAL declares), its Bluetooth API over CODAL's Bluetooth (started on demand in spotpear-ble; the spotpear
+    # firmware raises "not in this firmware"), MakeCode's SPI on the SPIM2 microbit.spi uses, one animation at a time
+    # on the display, and the C library functions the firmware's newlib leaves out.
+    cp "$COMPAT/backends/microbit/spotpear_radio.c" "$COMPAT/backends/microbit/spotpear_libc.c" \
+      "$COMPAT/backends/microbit/spotpear_ble_start.c" src/codal_port/
+    cp "$COMPAT/backends/microbit/spotpear_radio_event.cpp" "$COMPAT/backends/microbit/spotpear_ble_codal.cpp" \
+      "$COMPAT/backends/microbit/spotpear_spi.cpp" "$COMPAT/backends/microbit/spotpear_display.cpp" src/codal_app/
+    if [ "$LABEL" = spotpear-ble ]; then
+      git apply "$HERE/microbit-v2.1.2-ble.patch"
+      cp "$HERE/spotpear/spotpear_ble.h" "$HERE/spotpear/spotpear_modble.c" src/codal_port/
+      cp "$HERE/spotpear/spotpear_ble.h" "$HERE/spotpear/spotpear_ble.cpp" src/codal_app/
+    fi
     ;;
   *) echo "unknown firmware: $LABEL" >&2; exit 2 ;;
 esac
@@ -106,12 +127,33 @@ if [ ! -f lib/micropython/tools/mpy_ld_externs.py ]; then
   (cd lib/micropython/tools && patch -s -p2 mpy_ld_externs.py < "$HERE/../cpp/mpy_ld-1.18-externs.patch")
 fi
 
+# CMake lists the application's files and reads codal.json when it configures src/build:
+# configure again when this firmware, or its list of application files, is not the one last built here.
+STAMP="$LABEL $(ls src/codal_app | tr '\n' ' ')"
+if [ "$(cat src/build/spotpear-label 2>/dev/null)" != "$STAMP" ]; then
+  rm -rf src/build
+fi
+
 export PATH=$GCC_DIR/bin:$WORK/venv/bin:$PATH
 # The banner holds the build date; the v2.1.2 release hex was built on 2023-10-30.
 export SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH:-$(date -u -d 2023-10-30 +%s)}
 # Host GCC 14+ treats this warning in emitinlinethumb.c as an error; it only affects mpy-cross.
 make -C lib/micropython/mpy-cross -j8 CWARN="-Wall -Wno-unterminated-string-initialization" >/dev/null
+# CODAL's libraries are cloned when CMake first configures src/build: patch them after that.
+CODAL_MB=lib/codal/libraries/codal-microbit-v2
+if [ ! -d src/build ] || [ ! -d "$CODAL_MB" ]; then
+  make -C src codal_cmake
+fi
+git -C "$CODAL_MB" checkout -q -- source
+if [ "$LABEL" = spotpear-ble ]; then
+  git -C "$CODAL_MB" apply "$HERE/codal-microbit-v2-0.2.43-ble-security.patch"
+fi
+case "$LABEL" in
+  spotpear|spotpear-ble)
+    python3 -I "$COMPAT/backends/microbit/check-radio-decls.py" "$CODAL_MB/inc" "$COMPAT/include/MicroBitRadio.h" ;;
+esac
 make -C src -j8
+echo "$STAMP" > src/build/spotpear-label
 cp src/MICROBIT.hex "$WORK/MICROBIT-$LABEL.hex"
 cp lib/codal/build/MICROBIT "$WORK/MICROBIT-$LABEL.elf"
 cp lib/codal/build/MICROBIT.map "$WORK/MICROBIT-$LABEL.map"

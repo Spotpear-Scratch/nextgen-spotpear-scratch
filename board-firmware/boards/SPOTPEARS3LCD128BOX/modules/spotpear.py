@@ -26,7 +26,7 @@ import lvgl as lv
 import spotpear_draw
 
 # The GC9A01 (MADCTL BGR, lcd128.py) shows 0xRRGGBB block colours as sent: the shared module's
-# green/blue exchange, right for the MiniTV, made green blue and blue green here (the R G B W Y C M
+# green/blue exchange made green blue and blue green here (the R G B W Y C M
 # strip test, session 16). The manifest's display.swapGB is false to match, so costumes and
 # backdrops converted by the editor need no exchange either.
 spotpear_draw.SWAP_GB = False
@@ -37,6 +37,10 @@ import spotpear_sound
 BOARD = "spotpear-s3-lcd-128-box"
 SCREEN_WIDTH = 240
 SCREEN_HEIGHT = 240
+# MakeCode extensions (spotpear_microbit.py): the micro:bit's button A on this GPIO (active low), the BOOT button;
+# B and the logo are the touch screen. The screen is round: the LED grid stays inside the circle.
+_CODAL_BUTTONS = (0,)
+_SCREEN_ROUND = True
 
 # The legacy generator always passes 128x128 to draw_grid (the C3 panel size). When True, a grid
 # requested at exactly that size is scaled to the whole 240x240 canvas instead of a small corner.
@@ -494,7 +498,16 @@ def pin_touched(pin_number):
     if gpio is None or gpio not in TOUCH_GPIOS:
         raise RuntimeError("no touch pads on this board")
     _pwm_release(gpio)
-    return 1 if machine.TouchPad(machine.Pin(gpio)).read() > TOUCH_THRESHOLD else 0
+    pad = machine.TouchPad(machine.Pin(gpio))
+    if gpio not in _touch_ready:
+        # A new touch channel can answer a stale value before its first measurement (60074 where the pad reads
+        # 13920, BOX GPIO 3, for two back-to-back reads): the first read said "touched". 20 ms is a wide margin.
+        time.sleep_ms(20)
+        _touch_ready.add(gpio)
+    return 1 if pad.read() > TOUCH_THRESHOLD else 0
+
+
+_touch_ready = set()  # GPIOs whose touch channel has measured once
 
 
 ##############################################################################
@@ -891,6 +904,9 @@ def board_info():
 # messages queue up to RADIO_QUEUE_LEN entries (oldest dropped, counted by radio_dropped()).
 # The channel can only be changed while the station interface is not joined to an access point:
 # ESP-NOW peers must share the channel and a joined station follows its AP.
+# MakeCode extensions reach the same radio and queue through CODAL's uBit.radio (board-firmware/compat,
+# spotpear_compat_radio.h): while one has it enabled, _radio_hook raises its datagram event for each message
+# queued, messages that are not text stay queued for it (_radio_take), and radio_receive() skips them.
 #
 
 RADIO_MAX_LEN = 250  # ESP-NOW payload limit (espnow.MAX_DATA_LEN)
@@ -904,21 +920,33 @@ _radio_queue = []
 _radio_group = 0
 _radio_channel = None
 _radio_dropped = 0
+_radio_hook = None  # set by the firmware while an extension has uBit.radio enabled
 
 
-def _radio_push(msg):
+def _radio_push(msg, rssi=0):
     global _radio_dropped
     if len(msg) < 1 or msg[0] != _radio_group:
         return
     try:
         text = str(msg[1:], "utf-8")
     except UnicodeError:
-        _radio_dropped += 1
-        return
+        if _radio_hook is None:
+            _radio_dropped += 1
+            return
+        text = bytes(msg[1:])
     if len(_radio_queue) >= RADIO_QUEUE_LEN:
         _radio_queue.pop(0)
         _radio_dropped += 1
-    _radio_queue.append(text)
+    _radio_queue.append((text, rssi))
+    if _radio_hook is not None:
+        _radio_hook()
+
+
+def _radio_rssi(e, mac):
+    try:
+        return e.peers_table[mac][0]
+    except (AttributeError, KeyError, IndexError, TypeError):
+        return 0
 
 
 def _radio_drain(e):
@@ -927,7 +955,7 @@ def _radio_drain(e):
         mac, msg = e.recv(0)
         if mac is None:
             break
-        _radio_push(msg)
+        _radio_push(msg, _radio_rssi(e, mac))
 
 
 def _radio_sta_get():
@@ -1000,9 +1028,23 @@ def radio_receive():
     """The oldest queued message as a str, or "" when nothing arrived."""
     if _radio is not None:
         _radio_drain(_radio)
-    if _radio_queue:
-        return _radio_queue.pop(0)
+    global _radio_dropped
+    while _radio_queue:
+        text = _radio_queue.pop(0)[0]
+        if isinstance(text, str):
+            return text
+        _radio_dropped += 1  # not text: an extension's
     return ""
+
+
+def _radio_take():
+    """The oldest queued message as (bytes, rssi), or None: uBit.radio.datagram.recv() of an extension."""
+    if _radio is not None:
+        _radio_drain(_radio)
+    if not _radio_queue:
+        return None
+    text, rssi = _radio_queue.pop(0)
+    return (text.encode("utf-8") if isinstance(text, str) else text, rssi)
 
 
 def radio_set_channel(n):

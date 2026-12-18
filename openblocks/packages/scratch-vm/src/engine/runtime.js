@@ -425,6 +425,13 @@ class Runtime extends EventEmitter {
         this.wiring = null;
 
         /**
+         * OpenBlock / SpotPear: the values the project saved for its board's settings (devices/board-settings):
+         * setting id -> `{value, source}`.
+         * @type {object}
+         */
+        this.boardSettings = {};
+
+        /**
          * OpenBlock / SpotPear: how a project's recorded pack is found (the GUI's pack store). Called with the
          * record `{id, url, hash, ...}`; resolves with `{pack, blocks, baseUrl, url, hash, icon, driver, source}`
          * or null when the pack is not available (a placeholder is registered then).

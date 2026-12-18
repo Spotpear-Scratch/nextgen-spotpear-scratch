@@ -1,0 +1,3 @@
+first pin_touched(2), untouched -> 0
+again -> 0
+touched -> 1

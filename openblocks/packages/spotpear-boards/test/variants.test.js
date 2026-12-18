@@ -296,16 +296,27 @@ describe('board variants', () => {
 })
 
 describe('a board on stock MicroPython with a flat filesystem', () => {
-  test('the micro:bit says how it is identified and written to', () => {
+  test('the micro:bit says how it is identified and written to, and which module its settings need', () => {
     expect(toLinkDescriptor(microbit.manifest)).toEqual({
       board: 'bbc-microbit',
       name: 'BBC micro:bit',
       identity: 'uname',
       bannerPrefix: 'micro:bit',
       filesystem: 'flat',
+      modules: ['spotpear_ble'],
     })
-    // a SpotPear board needs no descriptor: it answers spotpear_board.info() and has folders
-    expect(toLinkDescriptor(c3Manifest())).toBe(null)
+    // a SpotPear board answers spotpear_board.info() and has folders: its descriptor only names its settings' module
+    expect(toLinkDescriptor(c3Manifest())).toEqual({
+      board: 'spotpear-c3-minitv-144',
+      name: 'SpotPear C3-1.44',
+      identity: null,
+      bannerPrefix: 'Spot',
+      filesystem: null,
+      modules: ['spotpear_settings'],
+    })
+    const { settings, ...noSettings } = c3Manifest()
+    expect(settings).toHaveLength(2)
+    expect(toLinkDescriptor(noSettings)).toBe(null)
   })
 
   test('the validator knows both properties', () => {

@@ -70,6 +70,14 @@ export function formatReport(report: ImportReport): string {
     }
     md.push('')
   }
+  if (report.settings.length) {
+    md.push('## Board settings', '', 'What the extension asks of the board, from its pxt.json yotta.config:', '')
+    for (const entry of report.settings) {
+      const values = Object.entries(entry.values).map(([id, value]) => `${id} = ${value}`)
+      md.push(`- ${entry.board}: ${values.join(', ')}`)
+    }
+    md.push('')
+  }
   if (report.warnings.length) md.push('## Notes', '', ...report.warnings.map((n) => `- ${n}`), '')
   return md.join('\n')
 }

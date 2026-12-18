@@ -35,5 +35,7 @@
 #define MICROBIT_ID_MBED_PWM 81
 #define MICROBIT_ID_MBED_TIMEOUT 82
 #define MICROBIT_ID_MBED_TICKER 83
+// The event source of a module's component ticks (CodalComponent, MicroBit.h).
+#define SPCODAL_ID_COMPONENT_TICK 84
 
 #endif // CODAL_CONFIG_H

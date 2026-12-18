@@ -6,8 +6,14 @@
 // which would stop with an assertion on these inputs, it also accepts what clang and C++ code
 // produce: R_ARM_GOT_PREL (clang's form of a GOT load), R_ARM_ABS32 in the text (clang's
 // -mlong-calls loads a callee's address from a literal pool, where GCC goes through the GOT),
-// weak symbols (C++ inline functions), data relocations to symbols of another object or of the
-// firmware, and any .rodata*/.data.rel.ro* section name in a data relocation.
+// weak symbols, data relocations to symbols of another object or of the firmware, and any
+// .rodata*/.data.rel.ro* section name in a data relocation.
+//
+// C++ is compiled one translation unit per file, so the inline functions and templates every unit
+// uses come in COMDAT groups in each object: the first object's group is kept, the others' sections
+// are left out, and their symbols are bound to the kept ones. Every reference to a symbol defined
+// more than once goes to the one definition the link chose (a strong one over weak ones, else the
+// first).
 //
 // Writable data (.data, .data.rel*: initialised globals, which C++ extensions have and mpy_ld.py
 // refuses) is placed in the text, which the loader copies to RAM. So is the .bss when the code
@@ -19,12 +25,15 @@
 // symbols __init_array_start and __init_array_end, and the module's mpy_init calls each entry
 // (the generated glue does, see glue.ts) before it registers the module's functions.
 import {
+  comdatDiscards,
   EM_ARM,
   readElf,
   SHN_UNDEF,
   SHT_NOBITS,
   SHT_PROGBITS,
   STB_GLOBAL,
+  STB_GNU_UNIQUE,
+  STB_LOCAL,
   STB_WEAK,
   STT_FUNC,
   STT_NOTYPE,
@@ -137,6 +146,12 @@ class Env {
   bssInText = false
   knownSyms = new Map<string, Sym>()
   unresolvedSyms: Sym[] = []
+  /** Every global symbol an object defines, also those the link did not choose (see bindDuplicates). */
+  definedSyms: Sym[] = []
+  /** The signatures of the COMDAT groups kept so far. */
+  comdats = new Set<string>()
+  /** The sections left out, as `object:section`. */
+  discarded: string[] = []
   mpyRelocs: [string, number, MpyRelocKind][] = []
   gotEntries = new Map<string, GotEntry>()
   gotSection = new Section('GOT', new Uint8Array(0), WORD_SIZE)
@@ -197,7 +212,16 @@ function writeU32(data: number[], o: number, value: number): void {
 }
 
 function isGlobal(sym: ElfSymbol): boolean {
-  return sym.bind === STB_GLOBAL || sym.bind === STB_WEAK
+  return sym.bind === STB_GLOBAL || sym.bind === STB_WEAK || sym.bind === STB_GNU_UNIQUE
+}
+
+/**
+ * Whether a definition may come more than once (C++'s inline functions, templates and their static variables).
+ * @param sym the symbol
+ * @returns true for a weak or GNU unique symbol
+ */
+function isWeak(sym: ElfSymbol): boolean {
+  return sym.bind === STB_WEAK || sym.bind === STB_GNU_UNIQUE
 }
 
 function loadObjectFile(env: Env, filename: string, bytes: Uint8Array): void {
@@ -205,7 +229,14 @@ function loadObjectFile(env: Env, filename: string, bytes: Uint8Array): void {
   if (elf.machine !== EM_ARM) throw new LinkError('incompatible arch')
 
   const sectionsByIndex = new Map<number, Section>()
+  const discarded = comdatDiscards(elf, env.comdats)
   for (const s of elf.sections) {
+    if (discarded.has(s.index)) {
+      if (s.size && (s.type === SHT_PROGBITS || s.type === SHT_NOBITS || s.type === SHT_INIT_ARRAY)) {
+        env.discarded.push(`${filename}:${s.name}`)
+      }
+      continue
+    }
     if (s.type === SHT_INIT_ARRAY || s.name.startsWith('.init_array')) {
       if (s.size === 0) continue
       const sec = new Section(`${INIT_ARRAY}.${env.initArrays.length}`, s.data, s.addralign, filename)
@@ -230,10 +261,22 @@ function loadObjectFile(env: Env, filename: string, bytes: Uint8Array): void {
   }
 
   const symtab: Sym[] = elf.symbols.map((sym) => ({ ...sym, filename }))
-  for (const [target, { entries }] of elf.relocations) {
+  for (const sym of symtab) {
+    // A definition in a group left out: the kept group's definition stands in for it.
+    if (discarded.has(sym.shndx) && isGlobal(sym))
+      Object.assign(sym, { shndx: SHN_UNDEF, value: 0, bind: STB_GLOBAL })
+  }
+  for (const [target, { section, entries }] of elf.relocations) {
     const sec = sectionsByIndex.get(target)
     if (!sec) continue
     sec.reloc = entries.map((r) => ({ offset: r.offset, type: r.type, addend: r.addend ?? 0, sym: symtab[r.symbol] }))
+    const lost = sec.reloc.find((r) => r.sym.bind === STB_LOCAL && discarded.has(r.sym.shndx))
+    if (lost) {
+      throw new LinkError(
+        `${filename}: ${section.name} refers to ${lost.sym.name || elf.sections[lost.sym.shndx].name}, ` +
+          'in a COMDAT group another object already brought',
+      )
+    }
   }
 
   for (const sym of symtab) {
@@ -241,16 +284,30 @@ function loadObjectFile(env: Env, filename: string, bytes: Uint8Array): void {
     if (sec) {
       sym.section = sec
       if (isGlobal(sym)) {
+        env.definedSyms.push(sym)
         const known = env.knownSyms.get(sym.name)
-        if (!known || known.bind === STB_WEAK) {
+        // A weak definition (outside a COMDAT group) may come more than once: a strong one wins, else the first.
+        if (!known || (isWeak(known) && !isWeak(sym))) {
           env.knownSyms.set(sym.name, sym)
-        } else if (sym.bind === STB_GLOBAL) {
+        } else if (!isWeak(sym) && !isWeak(known)) {
           throw new LinkError(`duplicate symbol: ${sym.name}`)
         }
       }
     } else if (sym.shndx === SHN_UNDEF && isGlobal(sym)) {
       env.unresolvedSyms.push(sym)
     }
+  }
+}
+
+/**
+ * Binds every definition the link did not choose (a weak one beside a strong one, or a second weak one) to the
+ * chosen one, so that each object's references, its own included, go to that one.
+ * @param env the link
+ */
+function bindDuplicates(env: Env): void {
+  for (const sym of env.definedSyms) {
+    const chosen = env.knownSyms.get(sym.name)
+    if (chosen && chosen !== sym) sym.resolved = chosen
   }
 }
 
@@ -439,6 +496,7 @@ function doRelocationData(env: Env, textAddr: number, r: Reloc): void {
 }
 
 function linkObjects(env: Env, nQstrVals: number, nQstrObjs: number): void {
+  bindDuplicates(env)
   placeInitArrays(env)
   env.bssInText = env.sections.some((sec) =>
     sec.reloc.some((r) => {
@@ -580,6 +638,10 @@ export interface LinkResult {
   gotEntries: number
   /** The firmware symbols the module is bound to. */
   externsUsed: string[]
+  /** The sections left out because an earlier object brought the same COMDAT group, as `object:section`. */
+  discarded: string[]
+  /** Where each global symbol the module defines went: the text or the bss block, and the offset in it. */
+  symbols: Record<string, { block: 'text' | 'bss'; offset: number }>
 }
 
 /**
@@ -664,5 +726,22 @@ export function linkMpy(objects: { name: string; data: Uint8Array }[], options: 
     bssSize: env.fullBss.length,
     gotEntries: env.gotEntries.size,
     externsUsed: [...env.externsUsed].sort(),
+    discarded: env.discarded,
+    symbols: symbolPlaces(env),
   }
+}
+
+/**
+ * Where each global symbol the module defines went (LinkResult.symbols); a Thumb function's has bit 0 set.
+ * @param env the link, laid out
+ * @returns the symbols by name
+ */
+function symbolPlaces(env: Env): LinkResult['symbols'] {
+  const out: LinkResult['symbols'] = {}
+  for (const [name, sym] of env.knownSyms) {
+    const sec = sym.section
+    if (!sec || sec.name.startsWith('.external')) continue
+    out[name] = { block: inBss(env, sec) ? 'bss' : 'text', offset: sec.addr + sym.value }
+  }
+  return out
 }

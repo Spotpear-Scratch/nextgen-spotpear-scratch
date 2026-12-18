@@ -56,6 +56,11 @@ const IDENTIFY_TIMEOUT_MS = 2500;
  */
 const ASSET_ROOT = '/assets';
 const MAIN_PY = '/main.py';
+/**
+ * The `kind` of an `uploadError` notification by the error's name, for the dialog to say the cause: the size check
+ * after sending failed, or a native module needs a newer firmware. Anything else is `other`.
+ */
+const UPLOAD_ERROR_KINDS = {UploadCheckError: 'check', UploadFirmwareError: 'firmware'};
 
 /**
  * Only one peripheral can be reached through a Web Serial port, so it always gets this id.
@@ -776,12 +781,37 @@ class WebSerialLinkSocket {
         } else if (info) {
             error = 'no spotpear_board module';
         }
+        const modules = info ? await this._probeModules(signal) : null;
         // Leave the board in the friendly REPL so the console shows a prompt.
         if (info) await this._repl.exitRaw();
         const name = info ? info.machine : 'Unknown device (no MicroPython)';
         this._compatibility = classifyBoard({info, api, error, diagnosis}, firmware, this._link);
+        if (modules) this._compatibility.modules = modules;
         this._mpyFormat = void 0;
         return {info, name};
+    }
+
+    /**
+     * Which of the modules the board's settings need (`link.modules`) its firmware has: each is imported in the
+     * raw REPL the probe left the board in.
+     * @param {AbortSignal} [signal] - a scan's cancellation
+     * @returns {Promise<?object>} module -> whether it imports, or null when the board's settings need none
+     */
+    async _probeModules (signal) {
+        const wanted = (this._link && this._link.modules) || [];
+        if (!wanted.length) return null;
+        const found = {};
+        for (const module of wanted) {
+            try {
+                await this._repl.exec(`import ${module}`);
+                found[module] = true;
+            } catch (e) {
+                if (!(e && e.name === 'ReplError')) throw e;
+                found[module] = false;
+            }
+            if (signal && signal.aborted) throw scanCancelled();
+        }
+        return found;
     }
 
     /**
@@ -824,14 +854,17 @@ class WebSerialLinkSocket {
         const sounds = (params.config && params.config.sounds) || [];
         // The editor's compiler for pack drivers (devices/compiled-modules.js); the VM passes it in the config.
         const compileModule = (params.config && params.config.compileModule) || null;
-        this._enqueue(() => this._uploadProgram(source, drivers, sprites, sounds, compileModule)).catch(error => {
-            this._uploadStdout(`Failed: ${error.message}\n`);
-            // The dialog names the stage and the cause (docs/design-connect-flow.md decision 32).
-            this._notify('uploadError', {
-                message: error.message,
-                kind: error.name === 'UploadCheckError' ? 'check' : 'other'
+        // The board's settings, stored before it restarts with the program (devices/board-settings.js).
+        const settings = (params.config && params.config.settings) || [];
+        this._enqueue(() => this._uploadProgram(source, drivers, sprites, sounds, compileModule, settings))
+            .catch(error => {
+                this._uploadStdout(`Failed: ${error.message}\n`);
+                // The dialog names the stage and the cause (docs/design-connect-flow.md decision 32).
+                this._notify('uploadError', {
+                    message: error.message,
+                    kind: UPLOAD_ERROR_KINDS[error.name] || 'other'
+                });
             });
-        });
         return null;
     }
 
@@ -979,8 +1012,10 @@ class WebSerialLinkSocket {
      * @param {Array} sprites - sprite bundles (devices/sprites.js).
      * @param {Array} sounds - project sounds (devices/sounds.js).
      * @param {?function} compileModule - compiles a Python driver to a `.mpy` file (devices/compiled-modules.js).
+     * @param {Array.<object>} settings - the board's settings (`settingsToApply` of @spotpear/boards), stored once the
+     * program is on the board and before it restarts with it.
      */
-    async _uploadProgram (source, drivers = [], sprites = [], sounds = [], compileModule = null) {
+    async _uploadProgram (source, drivers = [], sprites = [], sounds = [], compileModule = null, settings = []) {
         const {uploadProgram} = deviceLink();
         const flat = this._flat();
         this._checkNativeModules(drivers);
@@ -1013,6 +1048,7 @@ class WebSerialLinkSocket {
                 this._uploadStdout(`Uploading main.py (${source.length} bytes)...\n`);
                 return uploadProgram(this._repl, source, {
                     filesystem: flat ? 'flat' : void 0,
+                    beforeRestart: settings.length ? () => this._applySettings(settings) : void 0,
                     abortSignal: this._uploadAbort.signal,
                     onStage: stage => this._uploadStage(stage),
                     onProgress: (written, total) => {
@@ -1031,6 +1067,37 @@ class WebSerialLinkSocket {
         this._uploadStdout(result.aborted ? abortedText :
             `Upload finished in ${(result.durationMs / 1000).toFixed(1)} s; the board restarted.\n`);
         this._notify('uploadSuccess', {aborted: result.aborted});
+    }
+
+    /**
+     * Store the board's settings: each option's statements, in the raw REPL. A setting the board cannot take does
+     * not fail the upload: a firmware without the module it needs, or one that raises, is said in the log and as
+     * `uploadWarning`; a default value on a firmware without the module is said in the log only, as such a board
+     * behaves that way already.
+     * @param {Array.<{id: string, label: string, value: string, python: string, module: ?string,
+     * isDefault: boolean}>} settings - `settingsToApply` of @spotpear/boards
+     */
+    async _applySettings (settings) {
+        for (const setting of settings) {
+            try {
+                await this._repl.exec(setting.python);
+                this._uploadStdout(`${setting.label}: ${setting.value}\n`);
+            } catch (e) {
+                if (!(e && e.name === 'ReplError')) throw e;
+                const missing = setting.module && /ImportError/.test(e.message);
+                if (missing && setting.isDefault) {
+                    this._uploadStdout(`${setting.label}: the firmware has no ${setting.module} module\n`);
+                    continue;
+                }
+                const message = missing ?
+                    `${setting.label} was not set on the board: it needs a newer firmware, with the ${
+                        setting.module} module.` :
+                    `${setting.label} was not set on the board: ${e.message}`;
+                log.warn(`WebSerialLinkSocket: ${message}`);
+                this._uploadStdout(`${message}\n`);
+                this._notify('uploadWarning', {message, setting: setting.id, kind: missing ? 'firmware' : 'error'});
+            }
+        }
     }
 
     /**
@@ -1064,6 +1131,38 @@ class WebSerialLinkSocket {
     }
 
     /**
+     * Refuse native modules that need more entries of the function table than the board's firmware has: an older
+     * firmware of the same SpotPear ESP ABI, whose table is shorter (it only grows). Its loader would refuse them at
+     * import; this says so before anything is written. A firmware that does not say how long its table is
+     * (`spotpear_abi.COUNT`) is not checked.
+     * @param {Array.<{path: string, bytes: ?Uint8Array, esp: ?boolean, entries: ?number}>} drivers - the modules.
+     * @throws {Error} an `UploadFirmwareError` when a module needs a newer firmware
+     */
+    async _checkTableLength (drivers) {
+        const natives = drivers.filter(driver => driver.bytes && driver.esp && driver.entries);
+        if (!natives.length) return;
+        let count = null;
+        try {
+            const {stdout} = await this._repl.exec('import spotpear_abi\nprint(spotpear_abi.COUNT)');
+            const lines = stdout.trim().split(/\r?\n/);
+            const last = lines[lines.length - 1].trim();
+            if (/^\d+$/.test(last)) count = parseInt(last, 10);
+        } catch (e) {
+            if (!(e && e.name === 'ReplError')) throw e;
+        }
+        if (count === null) return;
+        const old = natives.filter(driver => driver.entries > count);
+        if (!old.length) return;
+        const names = old.map(driver => driver.path.slice(driver.path.lastIndexOf('/') + 1)).join(', ');
+        const most = Math.max(...old.map(driver => driver.entries));
+        const error = new Error(`${names} need${old.length === 1 ? 's' : ''} a newer firmware: ${
+            most} function table entries, and this board's firmware has ${count}. Update the board's firmware, ` +
+            'or remove the blocks that use C++.');
+        error.name = 'UploadFirmwareError';
+        throw error;
+    }
+
+    /**
      * Write the pack driver modules a program imports to `/lib/`, skipping the ones the board already has with
      * the same content (one read per driver instead of a hash sidecar: drivers are a few KB). A board without
      * folders (the micro:bit) gets them next to main.py, `<module>.py`, where its MicroPython finds them too;
@@ -1079,6 +1178,7 @@ class WebSerialLinkSocket {
     async _uploadDrivers (drivers, abortSignal, flat, compileModule) {
         const {Files, readMpyFormat, writeInPlace} = deviceLink();
         await this._repl.enterRaw({softReset: true});
+        await this._checkTableLength(drivers);
         this._uploadStage('send');
         const files = new Files(this._repl, {flat});
         if (compileModule && this._mpyFormat === void 0 && drivers.some(driver => typeof driver.text === 'string')) {

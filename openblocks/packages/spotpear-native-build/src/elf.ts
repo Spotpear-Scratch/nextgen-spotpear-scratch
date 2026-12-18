@@ -9,6 +9,10 @@ export const SHT_RELA = 4
 export const SHT_NOBITS = 8
 export const SHT_INIT_ARRAY = 14
 export const SHT_REL = 9
+export const SHT_GROUP = 17
+
+/** A section group's flag: a COMDAT group, of which a link keeps one copy (the first) by its signature. */
+export const GRP_COMDAT = 1
 
 export const SHN_UNDEF = 0
 export const SHN_ABS = 0xfff1
@@ -16,6 +20,8 @@ export const SHN_ABS = 0xfff1
 export const STB_LOCAL = 0
 export const STB_GLOBAL = 1
 export const STB_WEAK = 2
+/** GNU's unique global symbol: one definition per process, like a weak one that every copy names alike. */
+export const STB_GNU_UNIQUE = 10
 
 export const STT_NOTYPE = 0
 export const STT_OBJECT = 1
@@ -57,6 +63,16 @@ export interface ElfRelocation {
   addend?: number
 }
 
+/** A section group (SHT_GROUP): sections that a link keeps or discards together. */
+export interface ElfGroup {
+  /** The group's signature: the name of the symbol its section header names (sh_info). */
+  signature: string
+  /** A COMDAT group (GRP_COMDAT): a link keeps the first group with this signature, and only that. */
+  comdat: boolean
+  /** The indices of its member sections. */
+  members: number[]
+}
+
 export interface ElfFile {
   machine: number
   type: number
@@ -66,6 +82,8 @@ export interface ElfFile {
   symbols: ElfSymbol[]
   /** Relocations by the index of the section they apply to. */
   relocations: Map<number, { section: ElfSection; entries: ElfRelocation[] }>
+  /** Its section groups (C++'s inline functions, templates and their static variables are COMDAT groups). */
+  groups: ElfGroup[]
 }
 
 const decoder = new TextDecoder()
@@ -158,5 +176,38 @@ export function readElf(bytes: Uint8Array, filename = 'object'): ElfFile {
     relocations.set(s.info, { section: s, entries })
   }
 
-  return { machine, type, flags, sections, symbols, relocations }
+  const groups: ElfGroup[] = []
+  for (const s of sections) {
+    if (s.type !== SHT_GROUP) continue
+    if (s.link !== symtab?.index) throw new Error(`${filename}: section group ${s.name} without the symbol table`)
+    const words = Array.from({ length: s.size / 4 }, (_, i) => u32(s.offset + 4 * i))
+    if (s.info >= symbols.length) throw new Error(`${filename}: section group ${s.name} names no symbol`)
+    groups.push({ signature: symbols[s.info].name, comdat: (words[0] & GRP_COMDAT) !== 0, members: words.slice(1) })
+  }
+
+  return { machine, type, flags, sections, symbols, relocations, groups }
+}
+
+/**
+ * The sections of an object that a link discards: the members of each COMDAT group whose signature an
+ * earlier object (or an earlier group of this one) already brought. The first copy is kept, as GNU ld does.
+ * On Xtensa a function's literal pool (`.literal.NAME`) is not a member of its group, yet belongs to its
+ * `.text.NAME`: it goes when that does.
+ * @param elf the object
+ * @param seen the signatures of the COMDAT groups kept so far in this link; the object's kept ones are added
+ * @returns the indices of the sections to leave out
+ */
+export function comdatDiscards(elf: ElfFile, seen: Set<string>): Set<number> {
+  const out = new Set<number>()
+  for (const g of elf.groups) {
+    if (!g.comdat) continue
+    if (seen.has(g.signature)) for (const m of g.members) out.add(m)
+    else seen.add(g.signature)
+  }
+  for (const s of elf.sections) {
+    if (!s.name.startsWith('.literal.')) continue
+    const text = elf.sections.find((t) => t.name === `.text${s.name.slice(8)}`)
+    if (text && out.has(text.index)) out.add(s.index)
+  }
+  return out
 }

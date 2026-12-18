@@ -19,7 +19,8 @@ const CPP_FILE = /\.(cpp|c|h)$/i;
  * `loadClangWasm`, `loadHeaderBundle`, `loadFirmwareInfo`, `run`)
  * @returns {Promise<Array<object>>} one entry per module: `{module, abi, mpy, size, functions, missing, warnings}`
  * when built (`missing`: functions the driver calls that the module does not have; for an ESP32 board also
- * `board` and `arch`), `{module, error, log}` when not (`log`: the compiler's messages)
+ * `board`, `arch` and `entries`, the function table entries the firmware must have), `{module, error, log}` when
+ * not (`log`: the compiler's messages)
  */
 const buildNativeModules = async options => {
     const {report, files, abi, board} = options;
@@ -72,6 +73,7 @@ const buildNativeModules = async options => {
             module: result.module,
             abi,
             ...(target ? {board: target.boardId, arch: target.arch} : {}),
+            ...(target && result.tableEntries ? {entries: result.tableEntries} : {}),
             mpy: result.mpy,
             size: result.mpy.length,
             functions: result.functions,

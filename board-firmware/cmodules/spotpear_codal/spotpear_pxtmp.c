@@ -17,6 +17,7 @@
 #include "py/bc.h"
 #include "py/mphal.h"
 #include "py/objfun.h"
+#include "py/objlist.h"
 #include "py/objstr.h"
 #include "py/runtime.h"
 #include "spotpear_pxtrt.h"
@@ -113,6 +114,18 @@ void *spotpear_pxt_to_mp(void *v) {
             return mp_obj_new_str(data, len);
         case SPOTPEAR_PXT_BUFFER:
             return mp_obj_new_bytearray(len, (void *)data);
+        case SPOTPEAR_PXT_ARRAY: {
+            // the items are read again after each conversion: converting one allocates, which may run the collector
+            mp_obj_t list = mp_obj_new_list(0, NULL);
+            for (size_t i = 0; i < len; i++) {
+                spotpear_pxt_kind(v, &data, &len, &num);
+                if (i >= len) {
+                    break;
+                }
+                mp_obj_list_append(list, spotpear_pxt_to_mp(((void *const *)data)[i]));
+            }
+            return list;
+        }
         default:
             return v;
     }
@@ -163,6 +176,43 @@ void *spotpear_pxt_from_mp(void *obj, int kind) {
                 return spotpear_pxt_from_mp(obj, SPOTPEAR_ARG_BUFFER);
             }
             return obj;
+    }
+}
+
+// A list or tuple as a MakeCode array, each item converted as a TValue; None is an empty array (a C++ function may
+// take the array by reference).
+void *spotpear_pxt_array_from_mp(void *obj) {
+    void *array = spotpear_pxt_new_array();
+    if (obj == mp_const_none) {
+        return array;
+    }
+    if (!mp_obj_is_type(obj, &mp_type_list) && !mp_obj_is_type(obj, &mp_type_tuple)) {
+        mp_raise_TypeError(MP_ERROR_TEXT("expected a list"));
+    }
+    size_t len;
+    mp_obj_t *items;
+    mp_obj_get_array(obj, &len, &items);
+    for (size_t i = 0; i < len; i++) {
+        spotpear_pxt_array_push(array, spotpear_pxt_from_mp(items[i], SPOTPEAR_ARG_ANY));
+    }
+    return array;
+}
+
+// After the call: a list passed as an array gets the array's items, as the C++ code left them.
+void spotpear_pxt_array_back(void *obj, void *array) {
+    if (!array || !mp_obj_is_type(obj, &mp_type_list)) {
+        return;
+    }
+    mp_obj_t items = spotpear_pxt_to_mp(array);
+    if (!mp_obj_is_type(items, &mp_type_list)) {
+        return;
+    }
+    size_t len;
+    mp_obj_t *values;
+    mp_obj_list_get(items, &len, &values);
+    mp_obj_list_set_len(obj, 0);
+    for (size_t i = 0; i < len; i++) {
+        mp_obj_list_append(obj, values[i]);
     }
 }
 

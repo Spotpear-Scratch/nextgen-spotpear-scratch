@@ -4,6 +4,9 @@
 # compiled against MakeCode's own pxt.h, and spotpear_pxtmp.c). Pulled in by each board's mpconfigboard.cmake via
 # USER_C_MODULES; the board's mpconfigboard.h sets SPOTPEAR_ESP_ABI and the relocation and soft-reset hooks.
 set(SPOTPEAR_CODAL_DIR ${CMAKE_CURRENT_LIST_DIR})
+# The compatibility layer shared with the micro:bit (board-firmware/compat): headers both families compile, and the
+# ESP32 back end's headers and firmware sources (CODAL's radio API).
+get_filename_component(SPOTPEAR_COMPAT_DIR ${CMAKE_CURRENT_LIST_DIR}/../../compat ABSOLUTE)
 # MakeCode's pxt.h and the headers it includes, downloaded at pinned commits by `make pxt-headers`.
 get_filename_component(SPOTPEAR_PXT_HEADERS ${CMAKE_CURRENT_LIST_DIR}/../../../.tools/pxt-headers ABSOLUTE)
 if(NOT EXISTS ${SPOTPEAR_PXT_HEADERS}/pxt.h)
@@ -33,14 +36,21 @@ add_library(usermod_spotpear_codal INTERFACE)
 target_sources(usermod_spotpear_codal INTERFACE
     ${SPOTPEAR_CODAL_DIR}/spotpear_abi.c
     ${SPOTPEAR_CODAL_DIR}/spotpear_codal.c
+    ${SPOTPEAR_CODAL_DIR}/spotpear_display.cpp
+    ${SPOTPEAR_CODAL_DIR}/spotpear_buttons.c
     ${SPOTPEAR_CODAL_DIR}/spotpear_pxtmp.c
     ${SPOTPEAR_CODAL_DIR}/pxt_esp.cpp
     ${SPOTPEAR_TABLE_DIR}/spotpear_table.c
+    ${SPOTPEAR_COMPAT_DIR}/backends/esp32/spotpear_radio.c
+    ${SPOTPEAR_COMPAT_DIR}/backends/esp32/spotpear_radio_objects.cpp
+    ${SPOTPEAR_COMPAT_DIR}/backends/esp32/spotpear_ble.c
 )
 target_include_directories(usermod_spotpear_codal INTERFACE
     ${SPOTPEAR_CODAL_DIR}
     ${SPOTPEAR_TABLE_DIR}
     ${SPOTPEAR_CODAL_DIR}/include
+    ${SPOTPEAR_COMPAT_DIR}/backends/esp32/include
+    ${SPOTPEAR_COMPAT_DIR}/include
     ${SPOTPEAR_PXT_HEADERS}
 )
 target_link_libraries(usermod INTERFACE usermod_spotpear_codal)

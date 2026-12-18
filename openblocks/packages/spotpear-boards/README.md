@@ -118,6 +118,11 @@ Boards reach the editor two ways:
     { "id": "v2", "name": "V2" },
     { "id": "v1", "name": "V1", "mcu": "nRF51822" },
   ],
+  // optional: choices a project makes for the board, stored on it at every upload (the micro:bit's Bluetooth
+  // security), below
+  "settings": [
+    { "id": "ble-security", "type": "choice", "label": "Bluetooth security", "default": "just-works", "options": [] },
+  ],
 }
 ```
 
@@ -173,6 +178,56 @@ editor shows as ✗ even with no board connected.
 `deviceId` must not contain `_` or `-`: the VM strips vendor prefixes at the first underscore
 and category ids must be letters and digits. A board's opcodes are
 `<deviceId>_<categoryId>_<opcode>`; keeping a `deviceId` keeps old projects loading.
+
+### Settings: choices a project makes for its board
+
+A board may declare **settings** (`settings`): choices a project makes for the board that the editor stores on
+the board at every upload, shown in the editor's Board settings dialog (Settings menu) when the selected board
+has any. The micro:bit declares its Bluetooth security:
+
+```jsonc
+"settings": [
+  {
+    "id": "ble-security", // kebab-case, saved in projects
+    "type": "choice", // the only type: one of the options
+    "label": "Bluetooth security",
+    "description": "How phones and tablets may connect to the micro:bit over Bluetooth. ...", // optional
+    "default": "just-works", // what the board does by itself; a project saves only other values
+    "requires": { "module": "spotpear_ble" }, // optional: the firmware module the statements need
+    "options": [
+      // from the most permissive to the strictest: extensions that disagree get the last one listed
+      {
+        "value": "open", // kebab-case, saved in projects
+        "label": "No pairing required",
+        "description": "Anyone nearby can connect without pairing. Nothing is encrypted.", // optional
+        "python": "import spotpear_ble\nspotpear_ble.set_security(1)", // run after the program is written
+        "raw": [
+          // optional: the option in other systems' terms, read-only in the dialog's advanced view
+          { "system": "CODAL", "name": "MICROBIT_BLE_OPEN", "value": 1 },
+          { "system": "MakeCode", "name": "microbit-dal.bluetooth.open", "value": 1 },
+        ],
+      },
+    ],
+  },
+]
+```
+
+The texts are English, translated by the editor's language packs like the board's description
+(`settingTexts(manifest)` lists them). Every upload runs the `python` of the option in force on the board, the
+default's too (the board keeps the last value stored), once the program is written and before the board restarts
+with it. When the firmware has no `requires.module`, the upload still succeeds and says that the setting needs a
+newer firmware (not for a default value: the board behaves that way already). The connect probe imports the modules
+of `settingModules(manifest)` (`toLinkDescriptor` lists them as `modules`), so the dialog can say before an upload
+that the connected board cannot apply a setting.
+
+A project saves its values in `spotpear.settings`: setting id -> `{value, source}`, only values that are not the
+default, `source` being `user` or `extension:<pack id>`. A pack asks for values in `targets.<board id>.settings`
+(setting id -> option value); the MakeCode importer fills it from the extension's `pxt.json` `yotta.config` by the
+options' `MakeCode` names (`makeCodeSettingValues`). `resolveBoardSettings(settings, stored, requests)` gives the
+value in force and its source: the person's choice first, else what the loaded extensions ask (the option listed
+last when they disagree), else a saved `extension:` value whose pack is not loaded, else the default; with notices
+for the dialog (`conflict`, `overridden`, `unknown-value`). `settingsToStore` and `settingsToApply` give what the
+project saves and what an upload runs.
 
 ## blocks.json
 

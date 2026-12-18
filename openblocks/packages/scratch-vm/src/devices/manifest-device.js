@@ -13,6 +13,7 @@ const {soundsForProgram} = require('./sounds');
 const {projectSprites, projectCostumes, projectBackdrops, projectSounds} = require('./project-menus');
 const {enabledEngineItems} = require('./workspace-engines');
 const {missingPartItems, wiringCode} = require('./wiring');
+const {settingsForUpload} = require('./board-settings');
 
 /**
  * Menus that list the board's flash asset store (goal 5). A category menu becomes dynamic when its
@@ -171,7 +172,7 @@ const createManifestDeviceClass = function (boardManifest, blocks, baseUrl) {
 
         /**
          * Upload a program, preceded by the driver modules of the packs it imports (written to `/lib/` when
-         * missing or changed; see devices/drivers.js).
+         * missing or changed; see devices/drivers.js) and followed by the board's settings.
          * @param {string} code - the program.
          */
         upload (code) {
@@ -181,8 +182,10 @@ const createManifestDeviceClass = function (boardManifest, blocks, baseUrl) {
             const sounds = soundsForProgram(this._runtime, code);
             const base64Str = Buffer.from(code).toString('base64');
             const compileModule = this._runtime.moduleCompiler;
+            // The board's settings, stored on it before it restarts with the program (devices/board-settings.js).
+            const settings = settingsForUpload(this._runtime, manifest.id);
             this._serialport.upload(base64Str,
-                Object.assign({}, this.deviceOpt, {drivers, sprites, sounds, compileModule}), 'base64');
+                Object.assign({}, this.deviceOpt, {drivers, sprites, sounds, compileModule, settings}), 'base64');
         }
     }
 

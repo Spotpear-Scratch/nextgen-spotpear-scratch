@@ -31,7 +31,7 @@ describe('glue', () => {
     ])
     expect(found[1].args).toEqual([{ type: 'int', name: 'status' }])
     expect(skipped).toEqual([
-      { file: 'IR.cpp', namespace: 'pybitInfrared', name: 'irImage', types: ['Image', 'int'] },
+      { file: 'IR.cpp', namespace: 'pybitInfrared', name: 'irImage', types: ['Image', 'int'], reason: 'types' },
     ])
   })
 
@@ -107,6 +107,79 @@ int later(Action a) { return 0; }
     expect(glue).toContain(
       'static mp_obj_t half_py(mp_obj_t a0) { return mp_obj_new_float(spotpear_ext_half(mp_obj_get_float(a0))); }',
     )
+  })
+
+  test("takes MakeCode's legacy StringData * and enums named with their scope", () => {
+    const src = `class SL25 { public: enum DistanceMode { Short, Long }; };
+namespace oled {
+//%
+void show(StringData *text, int n = 1) {}
+//%
+bool setMode(SL25::DistanceMode mode) { return true; }
+//%
+StringData *name() { return 0; }
+//%
+void forever_stubs(void *a) {}
+}
+`
+    const enums = findEnums([src])
+    const { found, skipped } = findFunctions('oled.cpp', src, enums)
+    expect(found.map((f) => [f.name, f.args.map((a) => a.type)])).toEqual([
+      ['show', ['StringData*', 'int']],
+      ['setMode', ['SL25::DistanceMode']],
+    ])
+    // A returned StringData * stays out (who owns it differs between CODAL and our runtime); a void *
+    // parameter makes an internal helper.
+    expect(skipped).toEqual([
+      { file: 'oled.cpp', namespace: 'oled', name: 'name', types: ['StringData*'], reason: 'types' },
+      { file: 'oled.cpp', namespace: 'oled', name: 'forever_stubs', types: ['void', 'void*'], reason: 'internal' },
+    ])
+    const bridge = genBridge(['/work/src/oled.cpp'], 'oled', found, enums)
+    // The function gets the StringData of a ManagedString made from the str, which lives until it returns.
+    expect(bridge).toContain(
+      'extern "C" void spotpear_oled_show(void * a0, int a1, int n_args) { ' +
+        'static_assert(sizeof(::codal::ManagedString) == sizeof(void *), "a ManagedString is its StringData *"); ' +
+        '::codal::ManagedString m0 = a0 ? ::codal::ManagedString(((::pxt::String)a0)->getUTF8Data(), ' +
+        '((::pxt::String)a0)->getUTF8Size()) : ::codal::ManagedString(); switch (n_args) { ' +
+        'case 1: show(*reinterpret_cast<StringData* *>(&m0)); return; ' +
+        'default: show(*reinterpret_cast<StringData* *>(&m0), a1); return; } }',
+    )
+    expect(bridge).toContain('return setMode(static_cast<SL25::DistanceMode>(a0));')
+    // The glue converts the str as for a String (kind 1).
+    const glue = genGlue('oled', found.slice(0, 1), enums)
+    expect(glue).toContain('extern void *spotpear_pxt_from_mp(void *obj, int kind);')
+    expect(glue).toContain('void *p0 = spotpear_pxt_from_mp(args[0], 1);')
+  })
+
+  test("takes MakeCode's arrays as lists where the firmware converts them", () => {
+    const src = `namespace nn {
+//%
+float train(RefCollection &input, pxt::RefCollection *expected) { return 0; }
+//%
+RefCollection *outputs(int n = 2) { return 0; }
+}
+`
+    // Not on a firmware without the conversions (the micro:bit's): left out as before.
+    expect(findFunctions('nn.cpp', src).skipped.map((f) => f.name)).toEqual(['train', 'outputs'])
+    const { found, skipped } = findFunctions('nn.cpp', src, new Set(), { arrays: true })
+    expect(skipped).toEqual([])
+    const bridge = genBridge(['/work/src/nn.cpp'], 'nn', found)
+    expect(bridge).toContain(
+      'extern "C" float spotpear_nn_train(void * a0, void * a1) { ' +
+        'return train(*(::pxt::RefCollection *)a0, (::pxt::RefCollection *)a1); }',
+    )
+    expect(bridge).toContain('default: return (void *)outputs(a0);')
+    const glue = genGlue('nn', found)
+    expect(glue).toContain('extern void *spotpear_pxt_array_from_mp(void *obj);')
+    expect(glue).toContain('extern void spotpear_pxt_array_back(void *obj, void *array);')
+    // A list argument gets what the C++ code wrote into its array; a returned array is a list.
+    expect(glue).toContain('void *p0 = spotpear_pxt_array_from_mp(args[0]);')
+    expect(glue).toContain('void *p1 = spotpear_pxt_array_from_mp(args[1]);')
+    expect(glue).toContain('spotpear_pxt_array_back(args[0], p0);')
+    expect(glue).toContain('spotpear_pxt_array_back(args[1], p1);')
+    expect(glue).toContain('return spotpear_pxt_to_mp(r);')
+    // Without arrays, the glue declares neither.
+    expect(genGlue('ext', [])).not.toContain('spotpear_pxt_array_from_mp')
   })
 
   test('names', () => {

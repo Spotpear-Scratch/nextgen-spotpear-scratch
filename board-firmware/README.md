@@ -279,6 +279,8 @@ The runtime's cost:
   The runtime is 13.4 KB of code and 3.7 KB of constant data, with 1.9 KB of RAM. The rest is the libc, libm and
   libstdc++ functions the table keeps.
 - **S3 LCD BOX:** 2,583,040 → 2,618,752 bytes.
+- With the LED matrix and buttons (2026-12-19): C3 2,878,368 → 2,891,008 bytes (254,720 free), S3 LCD BOX
+  2,740,704 → 2,752,352; 592 bytes more static RAM on each.
 
 Behaviour on the boards:
 - The micro:bit's pin Pn is `spotpear.PIN_MAP[n]`, looked up once per pin until a soft reset.
@@ -286,6 +288,25 @@ Behaviour on the boards:
   `spotpear_engines.enable_i2c(1, sda, scl)` runs. On the C3, I2C #1 is IO6/IO7.
 - The display path: after a soft reset, the BOX's `init_display()` resets the board by design. Test the display
   after a hard reset (`mpremote resume exec`).
+
+The micro:bit's LED matrix and buttons (`spotpear_display.cpp`, `spotpear_buttons.c`, `modules-common/
+spotpear_microbit.py`; README.MakeCode.md, log entry "the LED matrix on the ESP32 boards' screens"):
+- An extension's first display call (scroll, print, animate, a pixel, an image, the brightness) brings up the
+  screen if the program has not, and puts a 5x5 grid of square LEDs on LVGL's top layer: its own objects,
+  above the canvas, the sprites and the shapes, never drawn into them. Unlit LEDs are black, lit ones red or
+  white at the brightness. It stays until the program ends; `disable()` hides it, `clear()` turns the LEDs
+  off. Large and centred, or small at the top right; inside the circle on the BOX and the AMOLED. An LVGL
+  timer in the 25 Hz loop (`LOOP_MS`) steps CODAL's animations; blocking calls run the scheduler while they
+  wait.
+- Buttons: A and B are the C3's K1 and K2 (`spotpear._CODAL_BUTTONS`); on the BOX and the AMOLED A is BOOT, and
+  B and the touch logo are the touch screen (`_touch.last`, read in LVGL's loop). An `esp_timer` polls them
+  every 6 ms, with CODAL's debounce and events. `MicroBitButton` on a pin uses the same poll.
+- Board settings live in NVS (namespace `spotpear`) through `spotpear_settings.set/get/reset`: `matrix-size`
+  (`full`, `corner`), `matrix-color` (`red`, `white`), `button-b` (`touch`, `none`). The editor stores them
+  at every upload (the manifests' `settings`); the firmware reads them when the grid or the buttons start.
+- Tests: `tests/c3_microbit_matrix.py`, `box_microbit_matrix.py`, `amoled_microbit_matrix.py` (the fake
+  `lvgl` has `layer_top()` and timers, the fake `esp32` has `NVS`); the C++ runs on the host in
+  `@spotpear/native-build`'s `codal-host.test.ts` (`display-esp.cpp`).
 
 If a cmake reconfigure leaves `build-<BOARD>/lv_mp.c` empty, delete it (and its `.pp`/`.json`) and build again.
 After a qstr change in a user C module, also delete `frozen_content.c`.
@@ -357,7 +378,8 @@ api.json of that version) first; nothing is deleted and nothing old stays inside
 
 `headers-<BOARD>` makes the board's header bundle, `spotpear-esp32c3-abi1.headers.tar.gz` for the C3 and
 `spotpear-esp32s3-abi1.headers.tar.gz` for the S3 boards (README.MakeCode.md 5.10): `@spotpear/native-build`'s
-`scripts/make-esp.ts` in table mode over this tree, `cmodules/spotpear_codal` and its `function-table.txt`, MakeCode's
+`scripts/make-esp.ts` in table mode over this tree, `cmodules/spotpear_codal` and its `function-table.txt`, the
+compatibility layer shared with the micro:bit (`compat/`), MakeCode's
 `pxt.h` (`make pxt-headers`), the ESP-IDF GCC's headers (`ESP_GCC_VERSION`), clang.wasm's resource headers
 (`CLANG_HEADERS_riscv`, `CLANG_HEADERS_xtensa`) and the chip's compiler-rt builtins (`BUILTINS_DIR`), into the build
 folder. The tar entries have mtime 0 and the gzip header no time, so the same inputs give the same bytes. The
@@ -469,7 +491,7 @@ Both `spotpear.py` modules expose the same names; the S3 keeps the C3 semantics 
 | `board_setup()` | hard reset on soft reset, display, blue screen, buttons, LED off | same, plus `ota.mark_valid()` |
 | `set_timer(1..5, ms, cb)`, `sleep(ms)` | five `machine.Timer(-1)` one-shots | same |
 | `init_display()` | ST7735 over `machine.SPI(1)` | CO5300 via `co5300.Display` + `amoled.AMOLED`, CST820 attached as LVGL pointer |
-| `clear_screen`, `set_screen_background_color`, `draw_pixel/rectangle/line/circle`, `draw_rectangle_outline`, `draw_circle_outline`, `draw_rounded_rectangle`, `draw_arc`, `display_text_at_position`, `rgb(r, g, b)` | every one paints into the full-screen canvas that `init_display()` creates (`spotpear_draw.Canvas`, 128×128 RGB565 = 32 KB, one LVGL object; framebuf in C for fill/pixel/rect/circle/1-px lines, LVGL's draw API through a canvas layer for text, thick lines, outlines, rounded corners and arcs); nothing is allocated per call and the functions return None. `clear_screen` fills the canvas and deletes every widget above it; `set_screen_background_color` (the "fill screen with" block) fills the canvas. Colours are `0xRRGGBB` through `rbg_to_rgb()` → `spotpear_draw.to_rgb()`, the one place the order is decided (`SWAP_GB = True`: the MiniTV panel exchanges green and blue, checked by eye, TODO 49). `docs/design-display-drawing.md` | identical code on a 466×466 canvas (434 KB, PSRAM) |
+| `clear_screen`, `set_screen_background_color`, `draw_pixel/rectangle/line/circle`, `draw_rectangle_outline`, `draw_circle_outline`, `draw_rounded_rectangle`, `draw_arc`, `display_text_at_position`, `rgb(r, g, b)` | every one paints into the full-screen canvas that `init_display()` creates (`spotpear_draw.Canvas`, 128×128 RGB565 = 32 KB, one LVGL object; framebuf in C for fill/pixel/rect/circle/1-px lines, LVGL's draw API through a canvas layer for text, thick lines, outlines, rounded corners and arcs); nothing is allocated per call and the functions return None. `clear_screen` fills the canvas and deletes every widget above it; `set_screen_background_color` (the "fill screen with" block) fills the canvas. Colours are `0xRRGGBB` through `rbg_to_rgb()` → `spotpear_draw.to_rgb()`, the one place the order is decided (`SWAP_GB = False` on the C3 and the BOX, whose panels show 0xRRGGBB as sent; the shared default `True` is what the AMOLED runs with, not yet checked on its panel; TODO 49, `tests/c3_colors.py`). `docs/design-display-drawing.md` | identical code on a 466×466 canvas (434 KB, PSRAM) |
 | `parse_matrix`, `draw_grid(grid, border, colour, w, h)` | lit cells filled with a 1-px border, painted into the canvas (16×16 heart: 4.7 ms, 0 bytes) | identical; a request at exactly 128×128 (the generator's constant) is scaled to 466×466 (`SCALE_LEGACY_GRID`) |
 | `set_led(0/1)` | GPIO11 | GPIO5, active low per the schematic (`led.py`, `ACTIVE_HIGH = False`; the pin is taken over high) |
 | `set_pin(1..5, level)` | `PIN_MAP` = GPIO 1/6/21/20/7 (silk names IO1, IO6, IO21, IO20, IO7 in `PIN_NAMES`; IO20/IO21 are UART0's pads, where the ROM bootloader prints its banner at reset — the REPL itself is on USB-Serial-JTAG), 1 = high (`PIN_INVERT = False`); takes the pin back from PWM | raises `RuntimeError` — no user pads; `PIN_MAP` can map a pad, everything below then works on it |
@@ -672,6 +694,17 @@ the ESP32 port does not deliver read requests, so sticky STATUS bits are cleared
 notified once; an invalid LINE_CODING cannot be refused with ATT 0x80, so the previous value is
 restored and ERROR is raised in STATUS.
 
+`ble_serial` registers its service through `modules-common/spotpear_gatt.py`, the board's one GATT
+server (all three ESP32 boards): MicroPython registers a board's services all at once, so each owner
+`add()`s its services there, gets its handles again whenever the table is registered anew, and gets
+every Bluetooth event; advertising goes through `spotpear_gatt.advertise()`. The other owner is CODAL's
+Bluetooth UART service for MakeCode extensions (`compat/backends/esp32/spotpear_ble.c`, Nordic's UUIDs,
+20-byte indications, 61/60-byte buffers as on the micro:bit), which Python shares through
+`spotpear_gatt.uart_read()` / `uart_write()`. `set_security(1|2|3)` (open, Just Works, passkey printed
+on the console; bonds kept in RAM until reset) applies to the UART service started after it. With a
+central connected the table cannot change (`add()` raises `OSError` 16); `ble_serial.stop()` leaves
+Bluetooth on while an extension's UART service still runs.
+
 ### OTA (S3)
 
 `ota.begin(size, sha256)` / `write(chunk)` / `write_b64(text)` / `finish()` writes 4 KB blocks into
@@ -709,6 +742,7 @@ connect/mtu/write helpers), `esp32` (partition table), `vfs_fake` (injected via 
 | `c3_probe`, `s3_probe` | `probe()` with fake buses: scan, id reads, missing device, bus error, OneWire ROMs and error, SD absent/present/unsupported, soft I2C, malformed request |
 | `c3_board_info`, `s3_board_info` | `spotpear_board.info()` JSON and version parsing |
 | `ble_serial_codec`, `ble_serial_server`, `ble_profile` | INFO/LINE_CODING/CREDITS codecs, adv payloads; GATT flow, credits, DTR/RTS edges, overflow, disconnect; constants vs `profile.json` |
+| `gatt_uart` | `spotpear_gatt`: BLE serial and the UART service in one table, handles moved on re-registration, delimiter / head-match / rx-full events, 20-byte indications, busy while connected, stopping BLE serial, security flags, secrets, passkey |
 | `ota_chunks` | block packing, padding, size/sha errors, boot slot |
 | `amoled_display` | buffers, flush, rounder, brightness, touch indev |
 | `c3_boot_recovery`, `s3_boot_recovery` | `_boot.py` recovery (buttons held → `main.py` removed), mounts, BLE autostart / `ble.off` |

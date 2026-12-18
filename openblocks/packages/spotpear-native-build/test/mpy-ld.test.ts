@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { linkTarget } from '../src/build.ts'
+import { linkTarget, tableEntries } from '../src/build.ts'
 import { readElf } from '../src/elf.ts'
 import { LinkError, linkMpy, SPOTPEAR_RELOC_ABI, SPOTPEAR_RELOC_ENTRY } from '../src/mpy-ld.ts'
 import { qstrsFromConfigHeader } from '../src/qstr.ts'
@@ -176,6 +176,14 @@ describe('linkMpy with the function table', () => {
       '_ZN5codal8NRF52Pin15getDigitalValueEv',
       '__aeabi_uldivmod',
     ])
+  })
+
+  test('says how long a function table must be for the entries a module uses', () => {
+    const table = { abi: 1, symbols: { a: 0, b: 1, c: 2, alias: 1 } }
+    expect(tableEntries([], table)).toBe(0)
+    expect(tableEntries(['a'], table)).toBe(1)
+    expect(tableEntries(['alias', 'a'], table)).toBe(2)
+    expect(tableEntries(['b', 'c', 'a'], table)).toBe(3)
   })
 
   test('names a symbol that is not in the table', () => {

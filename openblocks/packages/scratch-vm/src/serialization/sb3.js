@@ -671,6 +671,9 @@ const serialize = function (runtime, targetId) {
         if (wiring) obj.spotpear = Object.assign({}, obj.spotpear, {wiring});
         const kit = require('../devices/kit').serializeKit(runtime); // OpenBlock / SpotPear: the kit it came from
         if (kit) obj.spotpear = Object.assign({}, obj.spotpear, {kit});
+        // OpenBlock / SpotPear: the board's settings that are not at their default
+        const settings = require('../devices/board-settings').serializeBoardSettings(runtime);
+        if (settings) obj.spotpear = Object.assign({}, obj.spotpear, {settings});
         // OpenBlock / SpotPear: the editor format and the board's blocks version (docs/design-project-upgrades.md)
         require('../devices/project-upgrades').stampProjectJSON(runtime, obj);
     }

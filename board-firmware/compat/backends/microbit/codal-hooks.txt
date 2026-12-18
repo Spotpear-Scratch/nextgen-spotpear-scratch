@@ -1,0 +1,13 @@
+# SpotPear compatibility layer, the micro:bit: the member files (*.inc: ../../include/'s, shared with the ESP32 runtime's
+# classes, and include/'s, for this family only) that the header bundle's copies of CODAL's classes include
+# (make-headers.ts --compat). The firmware is built
+# from CODAL's own headers: the members are inline and non-virtual, so the objects' layout and vtables do not change.
+#
+# header (a file name of CODAL's include folders)   class          members
+NRF52Pin.h                                          NRF52Pin       spotpear_compat_pin.inc
+NRF52I2C.h                                          NRF52I2C       spotpear_compat_i2c.inc
+NRF52Serial.h                                       NRF52Serial    spotpear_compat_serial.inc
+NRF52Serial.h                                       NRF52Serial    spotpear_compat_nrf52serial.inc
+PwmOut.h                                            PwmOut         spotpear_compat_pwmout.inc
+PacketBuffer.h                                      PacketBuffer   spotpear_compat_packetbuffer.inc
+InterruptIn.h                                       InterruptIn    spotpear_compat_interruptin.inc

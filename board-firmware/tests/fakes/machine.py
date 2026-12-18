@@ -221,10 +221,22 @@ class SPI:
 
 
 class SoftSPI(SPI):
-    """Bit-banged SPI on any pins; id "soft"."""
+    """Bit-banged SPI on any pins; id "soft". As MicroPython's, it needs three pins (None is no pin), and each init()
+    makes SCK and MOSI outputs and MISO an input."""
 
     def __init__(self, baudrate=500000, polarity=0, phase=0, bits=8, firstbit=0, sck=None, mosi=None, miso=None):
+        if not all(isinstance(p, Pin) for p in (sck, mosi, miso)):
+            raise ValueError("invalid pin")
         SPI.__init__(self, "soft", baudrate, polarity, phase, bits, firstbit, sck, mosi, miso)
+        self._pins()
+
+    def init(self, **kw):
+        self._pins()
+
+    def _pins(self):
+        self.sck.init(Pin.OUT)
+        self.mosi.init(Pin.OUT)
+        self.miso.init(Pin.IN)
 
 
 class PWM:
@@ -308,12 +320,26 @@ class TouchPad:
 
     values = {}  # pin id -> raw reading
     instances = []
+    # The S3 measured on the BOX (2026-12-19): a channel's first reads can return a stale value (60074 where the
+    # pad reads 13920) until its first measurement is done. With `warmup` set, a new channel reads `warmup` until
+    # the program sleeps (time.sleep_ms).
+    warmup = None
+    _ready = {}
 
     def __init__(self, pin):
         self.pin = pin
         TouchPad.instances.append(self)
+        if TouchPad.warmup is not None and pin.id not in TouchPad._ready:
+            TouchPad._ready[pin.id] = False
+            import time
+
+            def settle(ms, pid=pin.id):
+                TouchPad._ready[pid] = True
+            time.on_sleep.append(settle)
 
     def read(self):
+        if TouchPad.warmup is not None and not TouchPad._ready.get(self.pin.id, True):
+            return TouchPad.warmup
         return TouchPad.values.get(self.pin.id, 20000)
 
     def config(self, value):

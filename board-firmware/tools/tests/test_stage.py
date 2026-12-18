@@ -87,6 +87,13 @@ def test_embedded_version(tmp_path):
     assert stage.embedded_build_date(str(b / "bootloader" / "bootloader.bin")) is None
 
 
+
+def test_embedded_build_date_of_an_untagged_build(tmp_path):
+    """MicroPython built from a commit after the last tag names the commit, not a vX.Y.Z, in its banner."""
+    image = tmp_path / "micropython.bin"
+    image.write_bytes(b"\x00" * 64 + b"MicroPython 483a622c44-dirty on 2026-12-18\x00")
+    assert stage.embedded_build_date(str(image)) == "2026-12-18"
+
 def test_stage_images_manifest_and_api(tmp_path, capsys):
     b = make_build(tmp_path, "abc1234567", ota=True)
     manifest = make_manifest(tmp_path)

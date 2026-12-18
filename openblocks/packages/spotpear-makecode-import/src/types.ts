@@ -16,6 +16,8 @@ export interface PxtJson {
   files: string[]
   testFiles?: string[]
   dependencies?: Record<string, string>
+  /** The C++ build's settings: `config` sets CODAL's (`microbit-dal.bluetooth.open`), read for the board settings. */
+  yotta?: { config?: unknown }
 }
 
 /** Where an imported extension came from, recorded in the report. */
@@ -147,6 +149,8 @@ export interface ImportReport {
   languages: string[]
   /** The other boards the pack works on, with their own driver: the SpotPear ESP32 boards. */
   targets: TargetReport[]
+  /** The board settings the pack asks for (`pack.targets.<board>.settings`), from pxt.json's `yotta.config`. */
+  settings: { board: string; values: Record<string, string> }[]
   checks: { pack: CheckResult; blocks: CheckResult }
 }
 

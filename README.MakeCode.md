@@ -305,7 +305,11 @@ For existing MakeCode C++, which cannot be translated to Python automatically.
    `String` ↔ `str`, MakeCode numbers ↔ `int`/`float`, `Action` (a callback) ↔ a Python
    function run through MicroPython's scheduler.
 3. **Generated glue.** From each `//%` C++ function, a small MicroPython module wrapper
-   (for example `pybit_ir.ir_code()` → `pybitInfrared::irCode()`).
+   (for example `pybit_ir.ir_code()` → `pybitInfrared::irCode()`). As in MakeCode, each
+   `.cpp` file that `pxt.json` lists is its own translation unit: a bridge unit includes the
+   file and the bridges of its own `//%` functions, so a file that opens with its header's
+   include guard, or two files with `static` helpers of the same name, build as they do in
+   MakeCode.
 4. **Link with `mpy_ld`.** MicroPython's linker for native modules. Current MicroPython
    has `--externs` (bind to symbols at fixed firmware addresses) and `--libs` (link static
    libraries such as libm), but the 1.18 version that matches the micro:bit firmware has
@@ -425,6 +429,13 @@ functions:
   five packs at most), before the pack that needs them; its driver calls theirs
   (`import mc_clock`), and the upload sends every driver a driver imports. The report lists what
   became of each, and the number of GitHub requests.
+- **Board settings.** An extension's `pxt.json` `yotta.config` sets CODAL's build options; the
+  micro:bit's Bluetooth security (`microbit-dal.bluetooth.open`, `whitelist`, `security_level`)
+  becomes the pack's request for the board setting `ble-security` (`targets.bbc-microbit.settings`),
+  matched against MakeCode's names in the board manifest's options. A combination that is none of
+  MakeCode's three choices is a note in the report. In the editor the person's choice in Board
+  settings wins; two extensions that ask for different options get the strictest, and the dialog
+  names both (`@spotpear/boards` README, "Settings"). It needs the `spotpear-ble` test firmware.
 
 ### 5.9 Targets: the micro:bit and the SpotPear ESP32 boards
 
@@ -504,18 +515,41 @@ firmware"). Modules are built per board, so the layouts need not match the real 
     `get/setAnalogValue`, `setAnalogPeriodUs`, `getPulseUs`, `setPull`, events and
     `setServoValue`.
   - `system_timer_current_time(_us)`, `fiber_sleep`, `sleep_us`, `uBit.sleep`.
-  - `uBit.i2c` (`read`/`write`, `readRegister`/`writeRegister`) over `spotpear_engines` I2C #1.
-  - `uBit.serial` over the console.
-  - `MessageBus`, `registerWithDal` and `create_fiber` (events run on MicroPython's scheduler).
-  - The pxt helpers of the micro:bit (section 6.3): `Action`, `String`, `Buffer`, numbers.
+  - `uBit.i2c` (`read`/`write`, `readRegister`/`writeRegister`, and the DAL's byte-level calls)
+    over `spotpear_engines` I2C #1.
+  - `uBit.serial` over the console, and newlib's `stdout`/`stderr` (`fputs`, `fprintf`...) to it.
+  - SPI: MakeCode's `pins::spi*`, CODAL's `NRF52SPI` and mbed's `SPI` over `spotpear_engines`
+    SPI #1 (software SPI: the display owns the hardware SPI). With no MISO pin the bus reads
+    its MOSI pin back.
+  - `uBit.log` (the data logger) in `/makecode-log-head.csv` and `/makecode-log.csv`, and
+    `uBit.storage` (CODAL's key-value pairs, CODAL's limits) in `/makecode-storage.bin`.
+  - `MessageBus`, `registerWithDal` and `create_fiber` (events run on MicroPython's scheduler);
+    mbed's `InterruptIn`, `Ticker` and `Timeout`, and the DAL's `TimedInterruptIn`.
+  - The pxt helpers of the micro:bit (section 6.3): `Action`, `String`, `Buffer`, numbers, and
+    MakeCode's arrays (`RefCollection`, `Array_`).
+  - The micro:bit's display, buttons, thermometer and touch (log entry of 2026-12-19, "the LED matrix on
+    the ESP32 boards' screens"): CODAL's `AnimatedDisplay` and `Image` on a 5x5 LED matrix drawn on LVGL's
+    top layer, above the program's drawing and never into it; CODAL's buttons on the board's buttons and
+    touch screen, and `MicroBitButton` on pins; `uBit.thermometer` on the chip's sensor; `isTouched()` on the
+    S3's touch pins. The matrix's size and colour and the BOX's and AMOLED's button B are board settings.
+  - In the headers only: the nRF52 GPIO registers and `nrf_gpio_*` on the ESP32's GPIO
+    registers, the nRF timers and clocks in microseconds, mbed's `NC`, `error()` and
+    `AnalogIn`, CODAL's `BitmapFont`, the DAL's components, and `long double` (quad precision
+    on RISC-V, double on Xtensa).
   - Pins: the micro:bit's `Pn` is the board pin `spotpear.PIN_MAP[n]`. A pin missing from the
     map raises "the micro:bit's pin Pn: not on this board". The GPIO is looked up once per pin
     and kept until a soft reset, so a change to `PIN_MAP` after that pin is first used takes
     effect only after a soft reset.
-- **The table:** `cmodules/spotpear_codal/function-table.txt` has 190 entries in ABI 1:
+- **The table:** `cmodules/spotpear_codal/function-table.txt` has 255 entries in ABI 1:
   - the runtime's functions and objects;
   - the libc, libm and libstdc++ functions the surveyed extensions call (`strtok`, `sinf`,
     `operator new`...).
+
+  The first 190 are those of the firmware released before the arrays, SPI, log, storage and
+  stdio entries. The build says how many entries a module needs (`tableEntries`); the upload
+  asks the board for `spotpear_abi.COUNT` and refuses, before sending anything, a module that
+  needs more ("needs a newer firmware"). A module copied by hand to an older firmware raises
+  `ImportError: module needs firmware entry N, this firmware has 190: update it`.
 
   It is append-only, like the micro:bit's. Adding entries keeps ABI 1. Removing or reordering
   entries means a new ABI.
@@ -532,8 +566,14 @@ firmware"). Modules are built per board, so the layouts need not match the real 
   description):
   - clang.wasm with the RISC-V back end for the C3 and Espressif's Xtensa back end for the S3
     boards, with `-fpic`;
+  - one translation unit per `.cpp` file `pxt.json` lists (section 5.3), plus the glue;
   - `linkMpyV6` in table mode. Calls to the firmware go through the table: RISC-V through a
     stub per symbol, Xtensa through its literals. Globals are reached through the GOT.
+    - The linkers (`linkMpyV6`, and `linkMpy` for the micro:bit) keep the first copy of each
+      COMDAT group (inline functions, their `static` locals, templates) and drop the others,
+      with an Xtensa `.literal.X` following its `.text.X`; every reference binds to the copy
+      kept. A weak definition outside a group gives way to a strong one, or to the first weak
+      one. Each unit's `.init_array` is kept, so every static constructor runs.
     - On RISC-V, `.data`, `.bss` and `.init_array` go into the text, so static variables and
       static constructors work.
     - On Xtensa, `.data` and `.init_array` go with the rodata, and `.bss` is a block of its
@@ -554,12 +594,27 @@ firmware"). Modules are built per board, so the layouts need not match the real 
   - The upload refuses modules whose ABI the connected board does not state.
   - Otherwise the import report says why nothing was built: the board has an older firmware,
     or it has not been connected yet.
+- **The glue's types:** besides those of the micro:bit (section 6.3), MakeCode's arrays
+  (`RefCollection *` and `&`, taken from and given back as Python lists, on a firmware whose
+  table has them), a `StringData *`
+  parameter (CODAL's string, passed through a `ManagedString` made from the Python `str`), and
+  an enum named with its scope (`SL25::DistanceMode`) as an `int`. A function with a `void *`
+  parameter is an internal helper that MakeCode's TypeScript cannot call (the Obloq family's
+  `forever_stubs`): it is left out, the build log says so, and coverage does not count it as
+  missing. A function returning `StringData *` is left out and counted.
 - **Not covered:**
-  - BLE, the nRF52 registers and `NRF52SPI`.
-  - MakeCode's `pins::spi*` functions and `BitmapFont`.
-  - `long double` (`sinl`, `__multf3`).
-  - newlib's stdio (`fputs`, `vfprintf`).
-  - MakeCode's arrays (`RefCollection`).
+  - Audio, the microphone, the power manager, the light level, motion and compass, and Jacdac. (`uBit.radio` is ESP-NOW, and CODAL's Bluetooth UART
+    service, manager and `ble_running()` run on MicroPython's `bluetooth`: see the log entries on
+    the shared compatibility layer in 6.3.)
+  - CODAL's standard Bluetooth services (LED, temperature, buttons, IO pins, accelerometer,
+    magnetometer, events) compile, and raise "... not on this board" when constructed. An
+    extension's own `MicroBitBLEService` (nRF SoftDevice calls) does not compile. The central
+    role, Eddystone and pairing mode.
+  - Serial events (`uBit.serial.eventOn`, `eventAfter`) and `fiber_wait_for_event`.
+  - The nRF SoftDevice (`nrf_soc.h`) and `FiberLock`.
+  - ARM assembly, and the nRF52 peripherals other than GPIO, the timers and the clocks.
+  - 1-wire timing is not measured: the extensions' delays run on the ESP32 clock, and
+    `system_timer_wait_cycles` waits as long as CODAL's loop on the micro:bit V2.
 
   Section 6.3 has the numbers.
 
@@ -1273,6 +1328,360 @@ now and on later builds):
 - **Not tested on hardware:** ESP32, S2, C2, C5, C6, C61, H2, H21, P4, H4, S31 (no board here, and
   no QEMU machine but the ESP32's). The H21, H4 and S31 have no MicroPython board yet.
 
+2026-12-18, **one translation unit per `.cpp` file** (sections 5.3 and 5.10):
+
+- **The build** compiles each `.cpp` file that `pxt.json` lists as its own unit, with the
+  bridges of that file's `//%` functions, as MakeCode does. Before, one unit included every
+  file, so a `.cpp` file that opens with its header's include guard (`NNUtils.cpp` in
+  `ferenc-hechler/pxt-neural-network` and `telekom/pxt-ki-in-schulen`) lost its own
+  definitions, and two files with `static` helpers of the same name did not compile.
+- **The linkers** (`linkMpyV6` for the ESP32 boards, `linkMpy` for the micro:bit) now read
+  the objects' section groups. They keep the first copy of each COMDAT group (inline functions
+  and their `static` locals) and drop the others, with an Xtensa `.literal.X` following its
+  `.text.X`; a weak definition outside a group gives way to a strong one, and every reference
+  binds to the definition kept. Every unit's `.init_array` is kept. `test/per-file.test.ts`
+  checks this on RISC-V, Xtensa and ARM objects (`test/fixtures/per-file/`): an inline function
+  with a `static` counter in two units, two static constructors, a weak and a strong `hook()`,
+  and a `.cpp` file behind its header's include guard.
+- **The glue** takes a `StringData *` parameter and an enum named with its scope, and leaves out
+  internal helpers with a `void *` parameter (section 5.10). The build log says why each
+  function was left out, and coverage records it (`skippedWhy`).
+- **Coverage** builds the C and C++ files `pxt.json` lists (every surveyed extension has one; a
+  folder without it would be searched, minus `node_modules`, `pxt_modules` and hidden folders):
+
+  | | C3 and S3 | micro:bit |
+  |---|---|---|
+  | Compile | 96 → 95 | 126 → 126 |
+  | Link | 84 → **85** | 87 → **88** |
+  | Expose every `//%` function | 75 → **84** | 79 → **85** |
+  | Functions | 466 → **487** | 417 → **427** |
+
+  ("Compile" counts the extensions that compile, link or not, and those without `//%`
+  functions. "Before" is the code before this change, run on the same sources and headers; for
+  the micro:bit it links 87, where the entry for its firmware above says 88.)
+  - **Every function now** (C3 and S3): `pisupply/pxt-oled-ssd1306`, xuefengedu's `oled_CN`,
+    `labplus-cn/pxt-blueBitKit` (`StringData *`); the Obloq family (`DFRobot/pxt-Obloq1`,
+    `BikesFox/obloq-iot-beebotte`, `dfrobot/pxt-dfrobot_bosonkit`, `emakefun/pxt-mqtt`:
+    `StringData *`, and `forever_stubs` is an internal helper); `xinabox/pxt-SL25` (scoped
+    enum); `tinkertanker/udriver_pca9585` (was a compile error from a test file `pxt.json`
+    does not list); `DFRobot/pxt-DFRobot_IR` (its unlisted `NecIR.cpp` no longer counts).
+  - **Changed for the files `pxt.json` lists:** `vernzbarreto/TK-IRremoteSmartCar` now fails to
+    compile (`ReceiverIR.h` is not listed: broken upstream); `SEE1020s/softcam` has no `//%`
+    function in its listed file; `microbit-experiments/2026-pxt-microbit-ml-runner` lists C
+    files only; `lancaster-university/cloud-variables` and `ubirch/pxt-ubirch` now fail to
+    compile (a dependency's header, `nrf_soc.h`) instead of having no functions.
+  - **Now counted as left out:** a `StringData *` return in `calliope-mini/pxt-calliope-modem`,
+    a `MicroBitPin *` return in `kx47g` (micro:bit).
+  - **micro:bit:** `JackDunnCodes/pxt-mesh` links (6 functions); `youngjjlab`, `adamish/pxt-billy`
+    and `bsiever/microbit-pxt-blehid` compile and stop at the link (`log`, `AnimatedDisplay`,
+    BLE). The neural-network extensions now compile `NNUtils.cpp` and stop at `typetest.cpp`
+    (`sprintf` without `<stdio.h>`); they did not link before either. No extension that linked
+    before fails now.
+  - **The neural-network extensions on the ESP32 boards** compile and lack only `time` and
+    MakeCode's arrays (`telekom/pxt-ki-in-schulen` also `tanhf`).
+- **Sizes**, for the extensions that link with the same functions in both runs: −2.0% in all on
+  the C3 (75), −2.1% on the S3, −3.5% on the micro:bit (81); the median change is 0. The
+  largest increase is `xinabox/pxt-SG35`, +345 bytes (+5.2%) on the C3, because no function is
+  inlined across files.
+- **On the C3-1.44 MiniTV and the S3-1.28 LCD BOX** (release 3c7260c556, ESP ABI 1, not
+  flashed; the module copied, imported and removed): the per-file test module gives
+  `17 28 0 7 17`, the expected values (one shared `static` counter, both constructors run, the
+  strong `hook()`, `relu` from the include-guarded file). A `StringData *` probe gives the
+  length, characters and an echo of the `str`, and the C3's heap is the same after 500 calls
+  with 200-character strings.
+
+2026-12-18, **the runtime headers for old micro:bit extensions, and 39 more firmware entries**
+(section 5.10):
+
+- **In the headers:** the nRF52 GPIO registers, timers and clocks on the ESP32's; mbed's `NC`,
+  `error()` and `AnalogIn`; CODAL's `BitmapFont`; the DAL's byte-level I2C, components,
+  `setPeriod`/`getPeriod` and `rotateTo`; `long double` (quad precision on RISC-V, with `sinl`
+  and friends in the builtins library).
+- **In the firmware** (table 190 → 229 entries, ABI 1): MakeCode's arrays, SPI, the data logger
+  and storage on files, newlib's stdio streams, `time`, `tanh(f)` and `TimedInterruptIn`. The
+  editor refuses a module that needs more entries than the connected board's firmware has.
+- **Coverage** (every `//%` function exposed): C3 and S3 84 → **120** (linked 85 → 123,
+  functions 487 → 698); the micro:bit is unchanged at 85.
+- **Fixed on the way:** `uBit.i2c.redirect` and `uBit.serial.redirect` gave `spotpear_engines`
+  GPIOs instead of pin ids; `spotpear_engines.enable_spi` with no MISO failed on the boards
+  with software SPI (`machine.SoftSPI` needs a MISO pin); the firmware's pin event types were
+  one less than CODAL's, so `eventOn(MICROBIT_PIN_EVENT_ON_EDGE)` gave pulse events, and its
+  `DEVICE_NO_DATA` was `DEVICE_SERIAL_IN_USE`; an `InterruptIn` left its pin's interrupt on.
+- **On the C3-1.44 MiniTV and the S3-1.28 LCD BOX** (the app slot flashed, then restored and
+  verified): on the release firmwares the redirect raised "pin 6: this board's header pins
+  are ..." and a module needing entry 206 raised `ImportError`; on the new firmware the
+  redirect, arrays, SPI without MISO, the log, storage, stdio and `TimedInterruptIn` (edges
+  from the pin's internal pull, nothing driven) work. Not tested: 1-wire timing (no DS18B20)
+  and SPI with a device attached.
+
+2026-12-18, **one compatibility layer for the micro:bit and the ESP32 boards, and CODAL's radio API
+on both** ([`board-firmware/compat/`](board-firmware/compat)):
+
+- **The layout:** `compat/include/` is header-only code written against CODAL's API that both
+  families compile (mbed's `DigitalInOut`, `AnalogIn`, `Stream` and `error()`, the DAL's pin, I2C
+  and serial members, `MicroBitRadio`). `compat/backends/microbit/` and `compat/backends/esp32/`
+  hold what needs each firmware: a `spotpear_compat_port.h` per family, and the radio. Both header
+  bundles carry the folder (`make-headers.ts`/`make-firmware.ts` and `make-esp.ts` take
+  `--compat`) ahead of CODAL's. On the micro:bit the DAL members are added to CODAL's own classes
+  (`backends/microbit/codal-hooks.txt`: inline, non-virtual members only, so the layout stays
+  CODAL's); the ESP32 shim's behaviour is unchanged.
+- **The radio:** one `MicroBitRadio` declaration (CODAL v0.2.43's, MIT notice kept); its members
+  are written once in `spotpear_compat_radio.h` over six firmware functions
+  (`spcompat_radio_enable/disable/config/send/recv/rssi`). On the micro:bit they use MicroPython's
+  `radio` (the same queue, CODAL's frame format, Bluetooth and the radio exclusive until reset,
+  `MICROBIT_RADIO_EVT_DATAGRAM` raised per frame); on the ESP32 they use `spotpear.radio_*`
+  (ESP-NOW: the same group, channel and queue as Python; band n is Wi-Fi channel (n - 5) / 5,
+  power n is 2 + 2n dBm, 2..20, for the whole Wi-Fi radio).
+- **Tables:** micro:bit 277 → 329 entries (the radio, the NRF52Pin and NRF52I2C vtables, libc and
+  libm functions the extensions call); ESP32 229 → 236 (the radio and `PacketBuffer::EmptyPacket`).
+  ABI 1 stays on both. The `spotpear-ble` micro:bit build has 4,488 bytes free below the
+  filesystem (5,748 before; the radio is about 400 bytes of it); `spotpear` 8,212.
+- **Coverage** (every `//%` function exposed): micro:bit 85 → **116** (compiled 126 → 149, linked
+  88 → 119); C3 and S3 unchanged at 120.
+- **On hardware:** micro:bit V2: `uBit.radio` from an extension sends and receives with Python's
+  `radio`, refuses Bluetooth afterwards, and returns -1002 when Bluetooth came first. C3-1.44
+  MiniTV and S3-1.28 LCD BOX (app slot flashed, then restored and verified): the hardware suite
+  40/40 on each, and an extension's `uBit.radio` against the other board's `spotpear.radio_*`
+  in both directions, with groups, events, RSSI and band 50 (channel 9). Not tested: two
+  micro:bits, and MakeCode's own radio blocks against ours.
+
+2026-12-18, **CODAL's Bluetooth API in the shared compatibility layer** (`MicroBitBLEManager`,
+`BLEDevice`, `ble_running()`, `MicroBitUARTService`, the standard services):
+
+- **The layout:** `compat/include/MicroBitUARTService.h` (CODAL v0.2.43's public API, MIT notice
+  kept) and `spotpear_compat_ble.h` (its members, written once) over seven firmware functions per
+  family (`spcompat_ble_start/status/uart_send/uart_read/uart_event/advertise/wait`). A
+  `spotpear_compat_ble_port.h` per family gives what they need.
+- **micro:bit** (CODAL's own Bluetooth in `spotpear-ble`): the functions use the UART service
+  `spotpear_ble` starts (the one Python's `spotpear_ble.uart_*` use). `MicroBitBLEManager::init`,
+  `advertise` and `stopAdvertising`, `MicroBitBLEService`'s constructor and the LED and temperature
+  services' constructors are table entries to wrappers that start Bluetooth first, through the
+  on-demand start: the stored security mode applies, and after the radio they raise "Bluetooth
+  unavailable: the radio was turned on since reset". CODAL's `MicroBitBLEService`, `MicroBitBLEChar`
+  and manager members, and `pm_peer_id_list`/`pm_peer_count`, are plain entries. The `spotpear`
+  firmware raises "Bluetooth is not in this firmware". The accelerometer, button, magnetometer and
+  IO pin services were left out: each would cost 778 to 1,152 bytes and only one surveyed extension
+  (jquepi/pxt-bluetooth-unsecure) uses them; the four together (about 3,900 bytes) do not fit.
+- **ESP32** (MicroPython's `bluetooth`, peripheral only): `modules-common/spotpear_gatt.py` is the
+  board's one GATT server, shared by `ble_serial` (BOX and AMOLED) and the UART service (Nordic's
+  UUIDs, 20-byte indications, the micro:bit's buffer sizes, CODAL's events). Security modes 1-3 as on
+  the micro:bit (`spotpear_gatt.set_security`). `uBit.bleManager` and `uBit.ble` are appended to the
+  `MicroBit` class, so ABI 1's layout stays. The standard services compile and raise "... not on this
+  board"; `MicroBitBLEService` (an extension's own service, nRF SoftDevice calls) is not declared.
+- **Tables:** micro:bit 329 → 375 entries; ESP32 236 → 243. ABI 1 on both. Flash: `spotpear-ble`
+  4,488 → 2,048 bytes free below the filesystem (roughly: the API 448, CODAL members 294, wrappers
+  78, LED service 536, temperature service 714, entries 184); `spotpear` 8,212 → 6,352 (the
+  services' code is left out of it). C3-1.44 app 2,873,072 → 2,878,368 bytes, S3-1.28 LCD BOX 2,735,392 →
+  2,740,704.
+- **Coverage:** micro:bit 116 → **119** (linked 119 → 122): jp-rad/amq-pxt-accelmagiq-service,
+  jp-rad/pxt-ubit-bladv and mdrosiadis/pxt-MicroLab-Stick. Of the 14 Bluetooth link errors at the
+  start, 4 remain: blehid (`pm_register`), aspara (`pm_init`), linebeacon (its own SoftDevice
+  start) and bluetooth-unsecure (the services left out). Still not compiling: the 9 using the V1
+  mbed BLE API, virtualride (peer manager headers), magnetics and mbit-more-v2. C3 and S3 stay at
+  120 with every function; jquepi/pxt-bluetooth-unsecure now builds there (linked 123 → 124).
+- **On hardware:** micro:bit V2 with an extension (`MicroBitUARTService`, `uBit.bleManager`,
+  `ble_running()`, the BLE and UART events, the temperature service) and a C3 central, in each
+  security mode: open, Just Works (no bond: not let in; bonded in pairing mode: encrypted) and
+  passkey (printed on serial, typed by the central: authenticated): writes, `readUntil`, `read`,
+  `send`, and Python's `spotpear_ble.uart_*` on the same service; the radio and Bluetooth stay one
+  until reset in both orders, from Python and from extensions. S3-1.28 LCD BOX on the new firmware
+  as the peripheral, `ble_serial` from boot and the extension's UART in one table, a C3 central:
+  the same in modes 1-3 (unpaired writes refused with ATT error 5; the passkey from
+  `spotpear_gatt.passkey()`), `ble_serial`'s INFO read beside it. The hardware suite 40/40 on the
+  C3 and BOX images. Not tested: the C3 as a Bluetooth peripheral with a central (only on its own),
+  and MakeCode's own Bluetooth blocks against ours.
+
+2026-12-19, **MakeCode's SPI and CODAL's display animation on the micro:bit** (the shared layer's
+micro:bit side):
+
+- **SPI:** `pins::allocSPI`, `spiPins`, `spiFrequency`, `spiFormat`, `spiWrite` and `spiTransfer`
+  (pxt-microbit's, MIT notice kept) are firmware entries in `compat/backends/microbit/spotpear_spi.cpp`,
+  and `CODAL_SPI` is `NRF52SPI`. As on the ESP32 boards, MakeCode's default pins are P15 (MOSI),
+  P14 (MISO) and P13 (SCK), `spiPins` takes a pin id or a pin number, and `spiTransfer` with buffers
+  of different lengths raises ValueError. They use **SPIM2, the peripheral `microbit.spi` uses**
+  (SPIM0 and SPIM1 share their hardware with the I2C buses): MakeCode and Python each have their own
+  `NRF52SPI`, and **whichever transfers last owns the peripheral**: before a transfer, a user that
+  isn't the owner sets its own pins, frequency and mode again. `spi.init()` and `spiPins` replace only
+  their own user's object. `microbit.spi` is otherwise unchanged (`microbithal.cpp`).
+- **Display:** `AnimatedDisplay`'s `scrollAsync(ManagedString)`, `print` and `printAsync` of an
+  image, `animate` and `animateAsync`, and `stopAnimation` are entries; their code was already in
+  the firmware. CODAL and MicroPython drive the same LEDs, so **the animation started last keeps the
+  display**: Python's `display.show` and `scroll` stop a CODAL animation as they stop Python's own
+  (`display.clear` stops neither; `spotpear_display.cpp`), and a CODAL animation stops Python's
+  background one at Python's next display tick (`drv_display.c`). Left out for flash (bytes of
+  code, each plus a 4-byte entry): `scroll(ManagedString)` 72, `print(ManagedString)` 104,
+  `printAsync(ManagedString)` 92, `printChar` 64, `printCharAsync` 60, `scroll(Image)` 80,
+  `scrollAsync(Image)` 96. With `print(ManagedString)` adamish/pxt-billy would build, leaving about
+  1,344 bytes free. CODAL's blocking `scroll` is among those left out, so it was not tried.
+- **Tables:** micro:bit 375 → 387 entries, ABI 1; the ESP32 table is unchanged. Flash: `spotpear-ble`
+  2,048 → 1,452 bytes free below the filesystem (SPI about 490 with its strings and entries,
+  `microbit.spi`'s init 76 smaller; the display about 104); `spotpear` 6,352 → 5,760.
+- **Coverage:** micro:bit 119 → **122** (linked 122 → 125): bobyuhit/LU-Bit and
+  brightwearables/pxt-microbit-brightboard (SPI), jp-rad/pxt-s3link-udk (`stopAnimation`, `print`
+  of an image). C3 and S3 unchanged (120). Still not linking: ElectronicCats/pxt-lora, written for
+  boards whose pin names (`LOOKUP_PIN`, `A8`, `D15`) pxt-microbit does not define;
+  microbit-apps/display-shield (`pxt::redirectSamples`); ferenc-hechler/pxt-neural-network (MakeCode
+  arrays and `scroll(ManagedString)`).
+- **On hardware:** micro:bit V2 in the Pybit, SPI on P0 (MOSI), P1 (MISO) and P2 (SCK) with nothing
+  attached, so no data was checked: `spiWrite`, `allocSPI()->write`, `spiTransfer` (4, 64 and
+  write-only) return; buffers of different lengths raise ValueError; `microbit.spi`'s
+  write, read and write_readinto work before and after the extension's SPI, after a second
+  `spi.init()`, and the extension's after Python re-initialised it. Display: the extension's
+  `scrollAsync` takes over from Python's `display.scroll(..., wait=False)`, which does not come back;
+  `stopAnimation` mid-scroll leaves the display clear; blocking `print` of an image waits its delay
+  (499 ms for 500) and leaves it; blocking `animate` waits (404 ms for 2 frames of 200); `printAsync`
+  returns at once and a scroll started while it waits answers -1006 (`DEVICE_BUSY`), as in CODAL;
+  Python's `display.show` and `display.scroll(wait=False)` stop the extension's scroll and keep the
+  display; Python's blocking scroll works after them. Not tested: data through the bus (needs a
+  loopback wire or a device), and MakeCode's default SPI pins (the Pybit uses P13-P15).
+
+2026-12-19, **CODAL's `AnimatedDisplay` as a shim over MicroPython's display code, with its string
+members** (micro:bit):
+
+- **The shim:** `compat/backends/microbit/spotpear_display.cpp` defines every `AnimatedDisplay`
+  member (codal-core's MIT notice kept), so the linker no longer takes codal-core's
+  `AnimatedDisplay.cpp.o` out of `libcodal-core.a`: **no CODAL patch**, and the class layout stays
+  as CODAL declares it (ABI 1). CODAL's frame logic (print a character, print text, scroll an
+  image, animate) is `spotpear_codal_display_frame()`. An async call hands MicroPython's display
+  tick one static iterator (`spotpear_display_shim` in `microbit_image.c`), so CODAL's animations
+  run where Python's do; text is drawn by Python's own scroller, so CODAL's scrolled text now has
+  Python's proportional spacing. A blocking call waits for a running CODAL animation, stops
+  Python's, and steps the same iterator in the caller's fiber, which also works before MicroPython
+  starts. Nothing allocates. As in step 3, the animation started last keeps the display: a CODAL
+  animation stops Python's at once, Python's `display.show`/`scroll` stop CODAL's, an async CODAL
+  call while a CODAL animation runs returns `DEVICE_BUSY`, and `display.clear()` stops neither.
+  `DISPLAY_EVT_ANIMATION_COMPLETE` is raised when a CODAL animation ends or is stopped.
+- **CODAL's own callers:** `MicroBitBLEManager::pairingMode` and the management-mode animation
+  (`spotpear-ble`; they run inside `uBit.init()`, before MicroPython: the blocking path),
+  `MicroBitCompassCalibrator::calibrateUX` (Python's `compass.calibrate()`: `scrollAsync` and
+  `printAsync` of an image) and `MicroBitLEDService` (`scrollAsync`). `microbit_panic` and
+  `MicroBit.cpp` do not use `AnimatedDisplay`.
+- **New entries:** `scroll`, `print` and `printAsync` of a string, `printChar`, `printCharAsync`,
+  `scroll` and `scrollAsync` of an image. Table 387 → 394 entries, ABI 1; ESP32 unchanged.
+- **Flash:** `spotpear-ble` 1,452 → **1,424** bytes free below the filesystem; `spotpear` 5,760 →
+  5,716. Removed: CODAL's animation code 758 (`updateScrollText` 182, `updateAnimateImage` 140,
+  `animationUpdate` 100, `updatePrintText` 80, `updateScrollImage` 78, `fiberWait` 40, the
+  complete event 34, `waitForFreeDisplay` 22, `Image::shiftLeft` 82), the old members 372
+  smaller and step 3's display hooks 68. Added: the frame logic and helpers 836 (frame 268, the five helpers
+  528, `ready` 40), MicroPython's side 178 (iterator 60, `spotpear_display_step` 16, done 36, the
+  changed functions 66), the seven new members 168 and their entries 28.
+- **Coverage:** micro:bit 122 → **123** (linked 125 → 126): adamish/pxt-billy. C3 and S3
+  unchanged (120). Measured and left out: `atof` over MicroPython's parser (about 70 bytes with its
+  entry, single precision only; finneyj/energy-in-schools) would leave about 1,354 bytes free, below
+  the 1,400 kept free; MakeCode's arrays (`Array_::mk` and its members, for
+  ferenc-hechler/pxt-neural-network, telekom/pxt-ki-in-schulen, Company-of-Things/pxt-deploii)
+  would cost about 700 bytes of code and 68 of entries before any bridge to Python lists.
+- **On hardware** (micro:bit V2 in the Pybit, `spotpear-ble`): Python's `display.show`, `scroll`
+  (blocking and not), `clear`, images, `shift_left` and lists; every extension member with strings
+  and images, blocking and async: blocking calls take their time (`scroll("HI")` 526 ms,
+  `print("AB")` 905 ms, image scroll 403 ms, `animate` 402 ms) and leave the display as CODAL does,
+  `print` of an image with alpha pastes over what is shown (read back with `get_pixel`), delays
+  below the minimum return `DEVICE_INVALID_PARAMETER`, an async scroll while `printAsync` holds the
+  display returns -1006 (`DEVICE_BUSY`), and a blocking one waits (1,283 ms); `stopAnimation` leaves
+  the display clear; takeover both ways. One bug was found and fixed on the board: an extension's
+  blocking scroll started over Python's background scroll came back after 42 ms with a partial
+  frame, because Python's deferred stop ended the new animation; `async_stop` now ends only the
+  shim's own. MakeCode's SPI tests from step 3 pass again. Pairing mode entered from
+  `spotpear_ble.pairing_mode()`: the board reset into it, serial stayed silent, and MicroPython came
+  back by itself 258 s later (CODAL's timeout), with Bluetooth off and security at its default.
+  `microbit.panic(42)` stopped the board until reset. Not checked here: the LEDs by eye (pairing
+  pattern, panic face), the Bluetooth side of pairing mode (no adapter on this PC), the compass
+  calibration screen and the LED service.
+
+2026-12-19, **the LED matrix on the ESP32 boards' screens, with CODAL's buttons, thermometer and touch**
+(C3, S3 LCD BOX, S3 AMOLED):
+
+- **A new coverage column, "runs, not only links":** an extension whose linked module reaches one of the
+  firmware's refusals (`Missing{"..."}.fail()`, `spcodal_unsupported("...")`) builds, but stops with "...
+  not on this board" when that code runs. `coverage.ts` reads the refusal texts out of the header bundle
+  (`src/refusals.ts`), looks for them in each linked module, and reports `runs`, `reachesRefusal` and a
+  tally per refusal. Before this step, on the C3 and the S3 alike: 15 extensions reached a refusal, buttons
+  on pins (`MicroBitButton`) 9, serial events 4, the micro:bit's buttons 1, the LED matrix 1, and each of the
+  six Bluetooth services 1 (jquepi/pxt-bluetooth-unsecure).
+- **The display** (`cmodules/spotpear_codal/spotpear_display.cpp`, `include/spotpear_image.h`): codal-core's
+  `AnimatedDisplay` and `Image` ported (MIT notices kept), with the same members, return values and timing
+  rules: blocking calls wait for a running animation and then for their own, async calls return at once
+  (`DEVICE_BUSY` while an animation runs), `DISPLAY_EVT_ANIMATION_COMPLETE` when one ends, CODAL's 5x5 font,
+  black-and-white and greyscale modes, brightness 0..255, rotation, `enable`/`disable`, `stopAnimation`,
+  `screenShot`; `readLightLevel` refuses. Images are copied, so a module's image may go away. An LVGL timer
+  in the 25 Hz loop that draws the screen steps the animations (nothing threaded); blocking waits run
+  MicroPython's scheduler, so the screen keeps updating.
+- **The matrix** (`modules-common/spotpear_microbit.py`): 25 square LEDs in a square grid, objects of their
+  own on LVGL's top layer, above the canvas, the sprites and the shapes. It never writes the canvas or the
+  sprites, LVGL redraws what is under it, and the program keeps drawing. Unlit LEDs are black on a dark grey
+  grid (0x202020); lit LEDs are red (0xFF0000) or white, scaled by the level from an eighth up so that the
+  dimmest still shows lit. Nothing shows before an extension's first display call; it stays until the
+  program ends; `disable()` hides it, `enable()` shows it, `clear()` turns every LED off and leaves the grid.
+  Touches pass through it. Sizes: C3 113 px centred or 51 px at the top right; BOX 160 or 72 px; AMOLED 315
+  or 139 px; on the round screens every corner of the grid stays inside the circle (94-96% of the radius).
+- **Buttons** (`spotpear_buttons.c`): codal-core's `Button` and `MultiButton` (sigma debounce, click, long
+  click after 1 s, hold after 1.5 s, A+B with A and B switched to simple events when A+B is listened to),
+  polled every 6 ms by an `esp_timer`. The C3's A and B are K1 and K2 (GPIO 8 and 10); on the BOX and the
+  AMOLED A is the BOOT button and B the touch screen (or nothing, a setting), and the touch logo is the touch
+  screen; the C3 has no logo. `MicroBitButton` on pins takes the pin, the pull and the polarity. `uBit`'s
+  buttons keep their 4-byte layout (ABI 1): the old `Missing` texts now name them to the firmware.
+- **Thermometer and touch:** `uBit.thermometer` reads the chip's sensor (`esp32.mcu_temperature()`), with
+  CODAL's calibration offset; `isTouched()` reads the S3's touch pins (GPIO 1-14, `spotpear.pin_touched`);
+  the C3 has no touch pins and keeps refusing. The first touch read of a program said "touched" on the BOX
+  (a new channel answered 60074 before its first measurement, then 13920): the board now waits 20 ms the
+  first time it reads a pin as a touch pad, for the blocks too.
+- **Board settings** (the step-2 mechanism, `spotpear_settings.py` in NVS namespace `spotpear`): "LED
+  matrix size" (large and centred, the default, or small in a corner), "LED colour" (red, the default, or
+  white), and on the BOX and the AMOLED "Button B" (the touch screen, the default, or none: an extension
+  that uses B then stops with a message). Texts in the seven languages. A setting takes effect at the
+  program's next start.
+- **Table:** 12 entries appended on the ESP32 (243 → 255, ABI 1): `spcodal_display_data`, `_changed`,
+  `_text`, `_char`, `_image`, `_stop`, `_set`, `spcodal_button_add`, `spcodal_button_remove`,
+  `spcodal_button`, `spcodal_temperature`, `spcodal_pin_touched`. The micro:bit's table and firmware are
+  unchanged. `Image(const char *)` is `explicit`, as in CODAL: without it `scroll("text")` was ambiguous and
+  two extensions stopped compiling (caught by the coverage comparison).
+- **Cost:** C3 application 2,878,368 → **2,891,008** bytes (+12,640; 254,720 left in the 3 MB slot), static
+  RAM +592 bytes; S3 LCD BOX 2,740,704 → **2,752,352** (+11,648), static RAM +592. Of that, about 6.6 KB for
+  the display engine, 2.3 KB for the buttons, 2.3 KB of frozen Python (`spotpear_microbit` 1,948 bytes,
+  `spotpear_settings` 351) and 48 bytes of table. The grid costs 26 LVGL objects while it shows.
+- **Coverage** (C3 and S3 identical; micro:bit unchanged):
+
+  | | micro:bit | C3 / S3 before | C3 / S3 after |
+  |---|---|---|---|
+  | linked | 126 | 124 | 124 |
+  | builds fully (every function) | 123 | 120 | 120 |
+  | **runs, not only links** | 123 | 106 | **116** |
+  | reaches a refusal | 0 | 15 | 5 |
+  | functions linked | 693 | 709 | 709 |
+
+  Now running: 4tronix/bitcommander, jimd80/pxt-coderdojo-controller, DFRobot/pxt-Micro-Diorama,
+  kitronikltd/pxt-kitronik-game-controller, kitronikltd/pxt-kitronik-zip-64, MKleinSB/pxt-kitronik-zip64-old,
+  sparkfun/pxt-gamer-bit, DFRobot/pxt-gamePad, DFRobot/pxt-joystick and Falkon353/pxt-exampel. Still
+  refusing: serial events (4) and the Bluetooth services (1).
+- **On hardware** (C3 MiniTV and S3 LCD BOX, the new images in their app slots; a test extension built with
+  `build-module.ts`): with the pen drawing and a sprite moving while the extension scrolled and printed, the
+  canvas's sha256 was the same as without the matrix (C3 `b400bdc74961acb6`, BOX `3e10c9e07a15de3a`), before
+  and after every display call; the top layer had nothing before the first call. The first async call
+  builds the grid (C3 213-240 ms, BOX 16-73 ms); the next returns at once, with -1006 while a scroll runs.
+  `print("AB", 200)` waited for the running scroll, then took its time; `scroll("Hi", 40)` 916 ms on the C3,
+  804 ms on the BOX; `animate` 126-162 ms; five `ANIMATION_COMPLETE` events for five animations. LVGL
+  snapshots of single LEDs: lit `f800` (red), unlit `0000`; brightness 64 gave 0x570000; `disable()` hid the
+  grid and `enable()` showed it; `clear()` left no LED lit and the grid shown. With "corner" and "white"
+  stored, the next program's grid was at (75, 2) 51 px on the C3 and (128, 40) 72 px on the BOX (94% of the
+  radius), lit white. Idle buttons read not pressed (A, B, and the BOX's logo); thermometer C3 40, BOX 55;
+  the BOX's P2 touch pin read not touched after the fix. Hardware suite 40/40 on each new image; both boards
+  back on their release images afterwards.
+- **Not checked by us:** the grid by eye, and presses (buttons, A+B, long click, the touch screen as B and as
+  the logo); the logic is tested on the host (`codal-host.test.ts`, `display-esp.cpp`) and with fakes. The
+  AMOLED was not attached: its image was not built or run.
+- **Left refusing, with estimates:** serial events (the 4 Obloq/MQTT extensions listen from TypeScript with
+  `control.onEvent(32, 1)`, which the importer turns into a Python-only handler list: they need a receive
+  buffer with delimiter events in the firmware, about 1.5 KB and 2 entries, and a bridge from the firmware's
+  events to Python handlers in the importer; about 2 days); Eddystone over NimBLE (about 1 day, 1 KB; no
+  surveyed extension reaches it); the Bluetooth button, LED, temperature and IO pin services over
+  `spotpear_gatt` (about 3 days, 4-6 KB); sound and the microphone (CODAL's synthesiser and mixer 1-2 weeks
+  and 20-40 KB; the BOX's microphone level about 2 days); the power manager and deep sleep (about 1 day, 1.5
+  KB; USB serial drops while asleep); Bluetooth pairing mode (2-3 days over NimBLE bonding);
+  `fiber_wait_for_event` (half a day, about 200 bytes, as a wait that runs the scheduler, with a deadlock
+  risk inside a handler); motion and compass (no sensor on the C3 or the BOX; the AMOLED's hardware was not
+  checked: nothing in this repository names a motion sensor on it); `readLightLevel` (no light sensor);
+  the nRF registers; the accelerometer and magnetometer services (no sensors).
+
 ### 6.4 Files and how to run them
 
 | File | What it is |
@@ -1417,8 +1826,8 @@ node --experimental-strip-types scripts/make-esp.ts --arch rv32imc --tree ../../
     --clang-headers $WORK/clang-wasm-riscv/out/clang-resource-headers \
     --lib $WORK/libclang_rt.builtins-rv32imc.a --name "SpotPear ESP32-C3 firmware (SpotPear ESP ABI 1)" \
     --table ../../../board-firmware/cmodules/spotpear_codal/function-table.txt \
-    --codal ../../../board-firmware/cmodules/spotpear_codal --pxt ../../../.tools/pxt-headers \
-    --spotpear ../../../tools/makecode-import/cpp \
+    --codal ../../../board-firmware/cmodules/spotpear_codal --compat ../../../board-firmware/compat \
+    --pxt ../../../.tools/pxt-headers --spotpear ../../../tools/makecode-import/cpp \
     --headers $WORK/spotpear-esp32c3-abi1.headers.tar.gz --firmware firmware/spotpear-esp32c3-abi1.json
     # the S3: --arch xtensawin, xtensa-esp-elf, clang-wasm-xtensa, esp32s3
 node --experimental-strip-types scripts/build-module.ts --clang-wasm $WORK/clang-wasm-riscv/out/clang.wasm \

@@ -15,17 +15,23 @@
 // links MakeCode extensions' C++ as the micro:bit linker (mpy-ld.ts) does: firmware symbols are entries of the table
 // (relocation op 126, after the ABI check, op 125), calls to them go through a stub per function (RISC-V) or a
 // literal (Xtensa), writable data (.data, .sdata) and static constructors (.init_array, between __init_array_start
-// and __init_array_end, which the glue's mpy_init calls) are linked, and weak symbols (C++ inline functions) may be
-// defined more than once. On RISC-V, code reaches static variables relative to the PC, so the module's .data and
+// and __init_array_end, which the glue's mpy_init calls) are linked, and weak symbols may be defined more than once.
+// C++ is compiled one translation unit per file, so the inline functions and templates every unit uses come in
+// COMDAT groups in each object: the first object's group is kept, the others' sections are left out, and their
+// symbols are bound to the kept ones. Every reference to a symbol defined more than once goes to the one definition
+// the link chose (a strong one over weak ones, else the first). On RISC-V, code reaches static variables relative to the PC, so the module's .data and
 // .bss go in its text (which the loader allocates in RAM); on Xtensa they are reached through literals, and stay in
 // the loader's rodata and bss blocks. Without a table nothing of this applies: the output stays mpy_ld.py's.
 import {
+  comdatDiscards,
   readElf,
   SHN_UNDEF,
   SHT_INIT_ARRAY,
   SHT_NOBITS,
   SHT_PROGBITS,
   STB_GLOBAL,
+  STB_GNU_UNIQUE,
+  STB_LOCAL,
   STB_WEAK,
   STT_SECTION,
   type ElfSymbol,
@@ -203,6 +209,12 @@ class Env {
   literalSections: Section[] = []
   knownSyms = new Map<string, Sym>()
   unresolvedSyms: Sym[] = []
+  /** Every global symbol an object defines, also those the link did not choose (see bindDuplicates). */
+  definedSyms: Sym[] = []
+  /** The signatures of the COMDAT groups kept so far. */
+  comdats = new Set<string>()
+  /** The sections left out, as `object:section`. */
+  discarded: string[] = []
   mpyRelocs: MpyReloc[] = []
   gotEntries = new Map<string, GotEntry>()
   litEntries = new Map<number, { value: number; offset: number }>()
@@ -309,7 +321,13 @@ function splitRiscvAddress(value: number): [number, number] {
   return [upper, lower]
 }
 
-const isGlobal = (s: ElfSymbol): boolean => s.bind === STB_GLOBAL || s.bind === STB_WEAK
+const isGlobal = (s: ElfSymbol): boolean => s.bind === STB_GLOBAL || s.bind === STB_WEAK || s.bind === STB_GNU_UNIQUE
+/**
+ * Whether a definition may come more than once (C++'s inline functions, templates and their static variables).
+ * @param s the symbol
+ * @returns true for a weak or GNU unique symbol
+ */
+const isWeak = (s: ElfSymbol): boolean => s.bind === STB_WEAK || s.bind === STB_GNU_UNIQUE
 
 // EF_RISCV_FLOAT_ABI: 0 soft, 2 single, 4 double, 6 quad.
 const RISCV_FLOAT_ABI: Record<number, string> = { 0: 'soft', 2: 'single', 4: 'double', 6: 'quad' }
@@ -332,7 +350,14 @@ function loadObjectFile(env: Env, filename: string, bytes: Uint8Array): void {
 
   const byIndex = new Map<number, Section>()
   const cxx = env.table !== undefined
+  const discarded = comdatDiscards(elf, env.comdats)
   for (const s of elf.sections) {
+    if (discarded.has(s.index)) {
+      if (s.size && (s.type === SHT_PROGBITS || s.type === SHT_NOBITS || s.type === SHT_INIT_ARRAY)) {
+        env.discarded.push(`${filename}:${s.name}`)
+      }
+      continue
+    }
     if (s.type !== SHT_PROGBITS && s.type !== SHT_NOBITS && !(cxx && s.type === SHT_INIT_ARRAY)) continue
     if (s.size === 0) continue
     if (cxx && (s.name.startsWith('.tdata') || s.name.startsWith('.tbss'))) {
@@ -367,10 +392,22 @@ function loadObjectFile(env: Env, filename: string, bytes: Uint8Array): void {
   }
 
   const symtab: Sym[] = elf.symbols.map((sym) => ({ ...sym, filename }))
-  for (const [target, { entries }] of elf.relocations) {
+  for (const sym of symtab) {
+    // A definition in a group left out: the kept group's definition stands in for it.
+    if (discarded.has(sym.shndx) && isGlobal(sym))
+      Object.assign(sym, { shndx: SHN_UNDEF, value: 0, bind: STB_GLOBAL })
+  }
+  for (const [target, { section, entries }] of elf.relocations) {
     const sec = byIndex.get(target)
     if (!sec) continue
     sec.reloc = entries.map((r) => ({ offset: r.offset, type: r.type, addend: r.addend ?? 0, sym: symtab[r.symbol] }))
+    const lost = sec.reloc.find((r) => r.sym.bind === STB_LOCAL && discarded.has(r.sym.shndx))
+    if (lost) {
+      throw new LinkErrorV6(
+        `${filename}: ${section.name} refers to ${lost.sym.name || elf.sections[lost.sym.shndx].name}, ` +
+          'in a COMDAT group another object already brought',
+      )
+    }
   }
   // clang leaves constant data with relocations in .rodata; GCC's -fpic puts it in .data.rel.ro.
   for (const sec of env.arch.machine === EM_XTENSA ? byIndex.values() : []) {
@@ -383,16 +420,17 @@ function loadObjectFile(env: Env, filename: string, bytes: Uint8Array): void {
     if (sec) {
       sym.section = sec
       if (isGlobal(sym)) {
+        env.definedSyms.push(sym)
         const known = env.knownSyms.get(sym.name)
-        // C++'s inline functions and templates are weak, in every object that uses them: the first one is used.
-        if (known && cxx && (sym.bind === STB_WEAK || known.bind === STB_WEAK)) {
-          if (known.bind === STB_WEAK && sym.bind !== STB_WEAK) env.knownSyms.set(sym.name, sym)
+        // A weak definition (outside a COMDAT group) may come more than once: a strong one wins, else the first.
+        if (known && cxx && (isWeak(sym) || isWeak(known))) {
+          if (isWeak(known) && !isWeak(sym)) env.knownSyms.set(sym.name, sym)
           continue
         }
         if (known) dups.push(`duplicate symbol: ${sym.name}`)
         env.knownSyms.set(sym.name, sym)
       }
-    } else if (sym.shndx === SHN_UNDEF && (sym.bind === STB_GLOBAL || (cxx && sym.bind === STB_WEAK))) {
+    } else if (sym.shndx === SHN_UNDEF && (sym.bind === STB_GLOBAL || (cxx && isWeak(sym)))) {
       env.unresolvedSyms.push(sym)
     }
   }
@@ -520,7 +558,7 @@ function doRelocationText(env: Env, textAddr: number, r: Reloc): void {
 function doRelocationXtensa(env: Env, textAddr: number, r: Reloc): void {
   let s = r.sym
   const rOffset = r.offset + textAddr
-  if (r.type === R_XTENSA_32 && s.bind !== STB_GLOBAL && s.bind !== STB_WEAK) {
+  if (r.type === R_XTENSA_32 && !isGlobal(s)) {
     // A word in the text pointing elsewhere in the text: fixed once laid out.
     s = s.resolved ?? s
     const sec = s.section
@@ -846,8 +884,21 @@ function blockOf(env: Env, sec: Section): 'text' | 'rodata' | 'bss' {
   return 'text'
 }
 
+/**
+ * Binds every definition the link did not choose (a weak one beside a strong one, or a second weak one) to the
+ * chosen one, so that each object's references, its own included, go to that one.
+ * @param env the link
+ */
+function bindDuplicates(env: Env): void {
+  for (const sym of env.definedSyms) {
+    const chosen = env.knownSyms.get(sym.name)
+    if (chosen && chosen !== sym) sym.resolved = chosen
+  }
+}
+
 function linkObjects(env: Env, nQstrVals: number): void {
   const xtensa = env.arch.machine === EM_XTENSA
+  bindDuplicates(env)
   if (env.table) placeInitArray(env)
   if (xtensa) buildGotXtensa(env)
   else buildGotGeneric(env)
@@ -1020,6 +1071,10 @@ export interface LinkResultV6 {
   libraryObjects: string[]
   /** The function table entries the module uses (C++ modules). */
   tableUsed: string[]
+  /** The sections left out because an earlier object brought the same COMDAT group, as `object:section`. */
+  discarded: string[]
+  /** Where each global symbol the module defines went: the loader's block and the offset in it. */
+  symbols: Record<string, { block: 'text' | 'rodata' | 'bss'; offset: number }>
 }
 
 interface ArchiveMember {
@@ -1072,7 +1127,7 @@ export function readArchive(name: string, data: Uint8Array): ArchiveMember[] {
       if (!isGlobal(s)) continue
       if (s.shndx !== SHN_UNDEF) m.defs.add(s.name)
       else m.undefs.add(s.name)
-      if (s.bind === STB_WEAK) m.weak.add(s.name)
+      if (isWeak(s)) m.weak.add(s.name)
     }
     members.push(m)
   }
@@ -1220,5 +1275,29 @@ export function linkMpyV6(objects: { name: string; data: Uint8Array }[], options
     gotEntries: env.gotEntries.size,
     libraryObjects,
     tableUsed: [...new Set(env.unresolvedSyms.filter((s) => s.tableIndex !== undefined).map((s) => s.name))].sort(),
+    discarded: env.discarded,
+    symbols: symbolPlaces(env),
   }
+}
+
+/**
+ * Where each global symbol the module defines went (LinkResultV6.symbols).
+ * @param env the link, laid out
+ * @returns the symbols by name
+ */
+function symbolPlaces(env: Env): LinkResultV6['symbols'] {
+  const out: LinkResultV6['symbols'] = {}
+  for (const [name, sym] of env.knownSyms) {
+    const sec = sym.section
+    if (!sec || sec.name.startsWith('.external')) continue
+    const block =
+      sec.block ??
+      (sec.name.startsWith('.bss')
+        ? 'bss'
+        : env.arch.separateRodata && (sec.name.startsWith('.rodata') || sec.name.startsWith('.data.rel.ro'))
+          ? 'rodata'
+          : 'text')
+    out[name] = { block, offset: sec.addr + sym.value }
+  }
+  return out
 }

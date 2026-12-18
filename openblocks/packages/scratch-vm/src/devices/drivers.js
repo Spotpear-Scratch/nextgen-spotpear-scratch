@@ -32,7 +32,7 @@ const programImports = (code, module) => {
  * @param {string} code - the program
  * @returns {Array.<{path: string, module: string, pack: string, text: ?string, bytes: ?Uint8Array, abi: ?number}>}
  * in registration order, each driver followed by its native modules (`bytes`, and the firmware `abi` they need:
- * a SpotPear ESP ABI when `esp`)
+ * a SpotPear ESP ABI when `esp`, then `entries`, how long its function table must be, when the build said)
  */
 const driversForProgram = (runtime, boardId, code) => {
     if (!runtime || !runtime.packs) return [];
@@ -65,7 +65,8 @@ const driversForProgram = (runtime, boardId, code) => {
                 pack: entry.id,
                 bytes: native.mpy,
                 abi: native.abi,
-                ...(native.board ? {esp: true} : {})
+                ...(native.board ? {esp: true} : {}),
+                ...(native.entries ? {entries: native.entries} : {})
             }))));
 };
 

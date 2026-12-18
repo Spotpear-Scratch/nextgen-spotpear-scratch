@@ -50,6 +50,21 @@ int spcodal_i2c_read(int address, uint8_t *data, int len, int repeated);
 int spcodal_i2c_set_frequency(int hz);
 int spcodal_i2c_redirect(int sda, int scl);
 
+// SPI on the board's SPI engine #1 (spotpear_engines.enable_spi: software SPI on these boards, whose hardware SPI
+// drives the display). configure() gives the pins (miso < 0: none), the clock in Hz and the SPI mode (0..3); the
+// engine is made again only when they change. A transfer clocks max(txlen, rxlen) bytes: tx then zeros out, the
+// first rxlen bytes in. 0, or DEVICE_SPI_ERROR (-1014) before configure().
+int spcodal_spi_configure(int mosi, int miso, int sck, int hz, int mode);
+int spcodal_spi_transfer(const uint8_t *tx, int txlen, uint8_t *rx, int rxlen);
+
+// Files on the board's filesystem (MicroPython's), for CODAL's data logger and key-value storage. size and read
+// return -1 for a missing file; write (append or replace) and remove return a negative errno when the
+// filesystem refuses (-28: full).
+int spcodal_file_size(const char *path);
+int spcodal_file_read(const char *path, int offset, uint8_t *data, int len);
+int spcodal_file_write(const char *path, const uint8_t *data, int len, int append);
+int spcodal_file_remove(const char *path);
+
 // uBit.serial: the board's console until redirect() puts it on two pins (a UART).
 int spcodal_serial_write(const uint8_t *data, int len);
 int spcodal_serial_read(uint8_t *data, int len, int mode); // mode: CODAL SerialMode (ASYNC 0, SYNC_SPINWAIT 1, SYNC_SLEEP 2)
@@ -79,6 +94,47 @@ typedef void (*spcodal_call_t)(void *handler, void *arg, int source, int value, 
 void spcodal_event_fire(int source, int value);
 int spcodal_listen(int source, int value, spcodal_call_t call, void *handler, void *arg);
 int spcodal_ignore(int source, int value, void *handler);
+
+// The micro:bit's LED matrix (uBit.display, spotpear_display.cpp): a 5x5 grid of LEDs drawn on LVGL's top layer
+// (modules-common/spotpear_microbit.py) from the first call on, over what the program draws and without touching
+// it, until the program ends. CODAL's AnimatedDisplay runs there: an animation steps in LVGL's loop; a blocking
+// call (async 0) waits for the display and for its animation in fiber_sleep() as CODAL's do; an async call while
+// an animation runs returns DEVICE_BUSY; DISPLAY_EVT_ANIMATION_COMPLETE comes from DEVICE_ID_DISPLAY. Images are
+// passed as their ImageData (MicroBit.h) and copied. The returns are CODAL's (DEVICE_OK, DEVICE_BUSY,
+// DEVICE_INVALID_PARAMETER, DEVICE_CANCELLED).
+#define SPCODAL_DISPLAY_PRINT 0    // print the image at (a, b), alpha c
+#define SPCODAL_DISPLAY_SCROLL 1   // scroll the image by stride a
+#define SPCODAL_DISPLAY_ANIMATE 2  // animate the image by stride a from column b (DISPLAY_ANIMATE_DEFAULT_POS), autoClear c
+#define SPCODAL_DISPLAY_BRIGHTNESS 0 // spcodal_display_set: 0..255 (CODAL's default 255)
+#define SPCODAL_DISPLAY_ENABLED 1    // 1 shown, 0 hidden (enable(), disable())
+#define SPCODAL_DISPLAY_ROTATION 2   // DisplayRotation
+#define SPCODAL_DISPLAY_MODE 3       // DisplayMode: black and white (CODAL's default) or greyscale
+#define SPCODAL_DISPLAY_CLEAR 4      // clear(): every LED off
+void *spcodal_display_data(void);                 // uBit.display.image's ImageData: 5x5, reference count 0xffff
+void spcodal_display_changed(void *data);         // an Image changed this read-only ImageData: drawn if the display's
+int spcodal_display_text(int scroll, const char *text, int len, int delay, int async); // scroll or print a string
+int spcodal_display_char(int c, int delay, int async);                                 // printChar
+int spcodal_display_image(int kind, const void *data, int a, int b, int c, int delay, int async);
+void spcodal_display_stop(void);                  // stopAnimation(): ends the animation and clears the display
+int spcodal_display_set(int what, int value);     // SPCODAL_DISPLAY_*; value < 0 reads it
+
+// The micro:bit's buttons (uBit.buttonA, buttonB, buttonAB, uBit.logo) and buttons on pins (MicroBitButton(pin, id,
+// ...)), spotpear_buttons.c: CODAL's Button and MultiButton polled every 6 ms, debounced as CODAL does, with CODAL's
+// events from the button's id (DOWN, UP, CLICK, LONG_CLICK, HOLD; A+B's from DEVICE_ID_BUTTON_AB). A is the board's
+// first button, B its second or the touch screen, the logo the touch screen (spotpear_microbit.py says which); a
+// button the board does not have raises.
+#define SPCODAL_BUTTON_PRESSED 0       // spcodal_button: isPressed()
+#define SPCODAL_BUTTON_WAS_PRESSED 1   // wasPressed(): the presses since the last call
+#define SPCODAL_BUTTON_EVENTS 2        // setEventConfiguration(value)
+#define SPCODAL_BUTTON_ENABLE 3        // enable() 1, disable() 0
+int spcodal_button_add(int id, int pin, int config, int pull, int active_high); // pull: 0 none, 1 down, 2 up
+int spcodal_button_remove(int id);
+int spcodal_button(intptr_t key, int what, int value); // key: the id, or the text of one of uBit's buttons
+
+// The chip's temperature sensor in degrees Celsius (uBit.thermometer: the micro:bit's is its chip's too).
+int spcodal_temperature(void);
+// Whether pin n is touched (Pin::isTouched): its GPIO's touch channel; raises on a board without touch pads.
+int spcodal_pin_touched(int n);
 
 // Something the board does not have (the display, the accelerometer, the radio, ...): raises in MicroPython.
 void spcodal_unsupported(const char *what);

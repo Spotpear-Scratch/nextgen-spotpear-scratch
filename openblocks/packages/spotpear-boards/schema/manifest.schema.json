@@ -619,6 +619,98 @@
         }
       }
     },
+    "settings": {
+      "type": "array",
+      "description": "Settings a project chooses for the board, saved in the project and stored on the board at every upload (board-settings.ts). The texts are English; the editor's language packs translate them.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "type", "label", "default", "options"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "description": "Unique among the board's settings; saved in projects."
+          },
+          "type": {
+            "enum": ["choice"],
+            "description": "choice: one of the options."
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string"
+          },
+          "default": {
+            "type": "string",
+            "description": "The option in force when the project chooses none: what the board does by itself."
+          },
+          "requires": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["module"],
+            "properties": {
+              "module": {
+                "type": "string",
+                "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+                "description": "The firmware's MicroPython module the options' statements use; the connect probe looks for it."
+              }
+            }
+          },
+          "options": {
+            "type": "array",
+            "minItems": 2,
+            "description": "From the most permissive to the strictest: when extensions ask for different options, the one listed last is used.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["value", "label", "python"],
+              "properties": {
+                "value": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                },
+                "label": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "description": {
+                  "type": "string"
+                },
+                "python": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "MicroPython statements that put the option in force, run after the program is written and before the board restarts."
+                },
+                "raw": {
+                  "type": "array",
+                  "description": "The option in other systems' terms, shown read-only in the editor's advanced view; the MakeCode importer reads extensions' pxt.json yotta.config by the MakeCode names.",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["system", "name", "value"],
+                    "properties": {
+                      "system": {
+                        "type": "string",
+                        "description": "CODAL, MakeCode, ..."
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "value": {
+                        "type": ["string", "number", "boolean", "null"]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "variants": {
       "type": "array",
       "minItems": 1,

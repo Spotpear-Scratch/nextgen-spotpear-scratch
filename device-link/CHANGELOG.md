@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- `uploadProgram(..., { beforeRestart })`: called once the program is on the board and checked, in the raw
+  REPL, before the board restarts with it; for board settings the new program must find stored (the
+  micro:bit's Bluetooth security). `FakeBoard` gains `modules` (firmware modules of its own that import, whose
+  function calls are recorded in `calls`).
+
 - `readMpyFormat` also reports the board's MicroPython version, in the same exchange: `MpyFormat.micropython`
   (`sys.implementation.version` as `[major, minor, micro]`, e.g. `[1, 29, 0]`; null when unknown), since
   MicroPython 1.24 and 1.29 load the same `.mpy` version. `MPY_FORMAT_PROGRAM` prints a second line,

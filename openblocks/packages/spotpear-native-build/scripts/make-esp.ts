@@ -17,10 +17,12 @@
 // For MakeCode extension C++ against a firmware with the CODAL-shaped runtime (SpotPear ESP ABI,
 // board-firmware/cmodules/spotpear_codal), add --table that runtime's function-table.txt, --codal its
 // folder, --pxt the folder of MakeCode's pxt.h, pxtcore.h, pxtbase.h and configkeys.h
-// (board-firmware's `make pxt-headers`) and --spotpear tools/makecode-import/cpp (clang-compat.h).
-// The bundle then also has the runtime's CODAL-shaped headers (/codal), MakeCode's (/pxt) and the
-// toolchain's libstdc++ headers (/sys/c++), and the JSON is a FirmwareInfo (build.ts) with the ABI,
-// the table's entries and the C++ flags.
+// (board-firmware's `make pxt-headers`), --spotpear tools/makecode-import/cpp (clang-compat.h) and
+// --compat board-firmware/compat (the compatibility layer shared with the micro:bit: its include/ and
+// backends/esp32/include/). The bundle then also has the runtime's CODAL-shaped headers (/codal, with
+// spotpear_soc.h naming the chip), the shared layer's (/compat), MakeCode's (/pxt) and the toolchain's
+// libstdc++ headers (/sys/c++), and the JSON is a FirmwareInfo (build.ts) with the ABI, the table's entries
+// and the C++ flags.
 //
 // The headers are those the ESP-IDF's GCC (the firmware's compiler) reaches from py/dynruntime.h and
 // the usual C headers, and every header of py/.
@@ -51,6 +53,7 @@ const { values } = parseArgs({
     codal: { type: 'string' },
     pxt: { type: 'string' },
     spotpear: { type: 'string' },
+    compat: { type: 'string' },
   },
 })
 if (!values.tree || !values.gcc || !values['clang-headers'] || !values.name || !values.headers || !values.firmware) {
@@ -67,10 +70,17 @@ const arch = target.arch
 const newlib = [`${gcc}/${target.toolchain}/sys-include`, `${gcc}/${target.toolchain}/include`]
 const tablePath = values.table ?? ''
 const cxx = tablePath !== ''
-if (cxx && (!values.codal || !values.pxt || !values.spotpear)) {
-  throw new Error('--table needs --codal DIR, --pxt DIR and --spotpear DIR')
+if (cxx && (!values.codal || !values.pxt || !values.spotpear || !values.compat)) {
+  throw new Error('--table needs --codal DIR, --pxt DIR, --spotpear DIR and --compat DIR')
 }
 const codalInclude = cxx ? resolve(`${values.codal}/include`) : ''
+// The shared compatibility layer: its ESP32 back end's headers, then the ones both families compile.
+const compatDirs = cxx
+  ? [
+      { dir: resolve(`${values.compat}/backends/esp32/include`), to: '/compat/backends/esp32/include' },
+      { dir: resolve(`${values.compat}/include`), to: '/compat/include' },
+    ]
+  : []
 const pxtDir = cxx ? resolve(values.pxt ?? '') : ''
 const spotpear = cxx ? resolve(values.spotpear ?? '') : ''
 // libstdc++ of the ESP-IDF toolchain, and the multilib folder of its c++config.h for the firmware's
@@ -148,6 +158,8 @@ const STD_CXX = [
 // the runtime's own, in /codal).
 const PXT_HEADERS = ['pxt.h', 'pxtcore.h', 'pxtbase.h', 'configkeys.h']
 const PXTCONFIG = "// pxtconfig.h: MakeCode generates it from an extension's settings; none are used here.\n"
+// The chip the bundle is for, for the runtime's headers that differ per chip (nrf.h: the GPIO registers).
+const SOC_HEADER = `// spotpear_soc.h: written by make-esp.ts, the chip this header bundle is for.\n#define SPOTPEAR_SOC_${target.idf.toUpperCase()} 1\n`
 
 /**
  * py/makeqstrdata.py's static_qstr_list, which fixes the numbers of the firmware's first qstrs.
@@ -169,6 +181,7 @@ function bundlePath(file: string): string | null {
   const f = posix.normalize(file)
   if (cxx) {
     if (f.startsWith(`${codalInclude}/`)) return `/codal/${f.slice(codalInclude.length + 1)}`
+    for (const { dir, to } of compatDirs) if (f.startsWith(`${dir}/`)) return `${to}/${f.slice(dir.length + 1)}`
     if (f.startsWith(`${pxtDir}/`)) return `/pxt/${f.slice(pxtDir.length + 1)}`
     if (f.startsWith(`${spotpear}/`)) return `/spotpear/${f.slice(spotpear.length + 1)}`
     if (f.startsWith(`${cxxTarget}/`)) return `/sys/c++/target/${f.slice(cxxTarget.length + 1)}`
@@ -211,17 +224,20 @@ if (cxx) {
     if (!existsSync(`${pxtDir}/${h}`)) throw new Error(`--pxt: no ${h} in ${pxtDir}`)
   }
   writeFileSync(join(work, 'pxtconfig.h'), PXTCONFIG)
+  writeFileSync(join(work, 'spotpear_soc.h'), SOC_HEADER)
   const cxxFlags = [
     ...cxxArchFlags,
     `-I${pxtDir}`,
     `-I${work}`,
     `-I${codalInclude}`,
+    ...compatDirs.map(({ dir }) => `-I${dir}`),
     '-std=gnu++11',
     '-fno-rtti',
     '-fno-exceptions',
   ]
   const headers = [
     ...readdirSync(codalInclude).filter((f) => f.endsWith('.h')),
+    ...compatDirs.flatMap(({ dir }) => readdirSync(dir).filter((f) => f.endsWith('.h'))),
     ...PXT_HEADERS,
     ...STD_CXX.map((h) => `<${h}>`),
   ]
@@ -243,7 +259,10 @@ for (const f of found) {
 for (const h of readdirSync(clangHeaders).filter((f) => CLANG_HEADER.test(f))) {
   files.set(`/clang/include/${h}`, readFileSync(`${clangHeaders}/${h}`))
 }
-if (cxx) files.set('/pxt/pxtconfig.h', new TextEncoder().encode(PXTCONFIG))
+if (cxx) {
+  files.set('/pxt/pxtconfig.h', new TextEncoder().encode(PXTCONFIG))
+  files.set('/codal/spotpear_soc.h', new TextEncoder().encode(SOC_HEADER))
+}
 const libraries = (values.lib ?? []).map((f) => {
   const to = `/lib/${basename(f)}`
   files.set(to, readFileSync(f))
@@ -291,6 +310,7 @@ if (cxx) {
         // The runtime's headers as system headers: their own warnings would bury the extension's.
         '-isystem',
         '/codal',
+        ...compatDirs.flatMap(({ to }) => ['-isystem', to]),
         '-std=gnu++11',
         '-Os',
         '-DNDEBUG',

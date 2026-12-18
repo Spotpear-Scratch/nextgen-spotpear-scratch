@@ -1,9 +1,11 @@
 // SpotPear ESP32 firmware: the mbed classes CODAL keeps for old micro:bit extensions (codal-microbit-v2
 // inc/compat: InterruptIn, Ticker, Timeout, MbedTimer, PwmOut, DigitalIn, DigitalOut, MbedMemberFunctionCallback;
-// MIT, Copyright (c) 2017 Lancaster University), on the CODAL-shaped runtime (MicroBit.h). As in CODAL they are
-// built on pin events, system timer events and the message bus. Differences: each Ticker, Timeout and InterruptIn
-// uses an event value of its own (CODAL's share one, so a second one replaced the first), and plain functions may be
-// attached as well as methods (mbed's API).
+// MIT, Copyright (c) 2017 Lancaster University) and mbed's NC, on the CODAL-shaped runtime (MicroBit.h). MicroBit.h
+// includes this header, so pxt.h reaches it as the DAL's MicroBit.h reached mbed. As in CODAL they are built on pin
+// events, system timer events and the message bus. Differences: each Ticker, Timeout and InterruptIn uses an event
+// value of its own (CODAL's share one, so a second one replaced the first), and plain functions may be attached as
+// well as methods (mbed's API). mbed's names that CODAL lacks too (DigitalInOut, AnalogIn, Stream, error()) are the
+// shared compatibility layer's (board-firmware/compat/include/spotpear_compat_mbed.h), which MicroBit.h includes last.
 // SPDX-License-Identifier: MIT
 #ifndef SPOTPEAR_MBED_COMPAT_H
 #define SPOTPEAR_MBED_COMPAT_H
@@ -118,7 +120,8 @@ class InterruptIn {
             delete slot;
         }
         slot = f;
-        EventModel().listen(p.id, event, spcodal_mbed_fire, slot);
+        if (f)
+            EventModel().listen(p.id, event, spcodal_mbed_fire, slot);
     }
 
   public:
@@ -127,6 +130,14 @@ class InterruptIn {
         p.id = DEVICE_ID_IO_P0 + pin;
         p.eventOn(MICROBIT_PIN_EVENT_ON_EDGE);
     }
+    // Its callbacks gone and the pin's interrupt off, as mbed's.
+    ~InterruptIn() {
+        on(MICROBIT_PIN_EVT_RISE, _rise, NULL);
+        on(MICROBIT_PIN_EVT_FALL, _fall, NULL);
+        p.eventOn(MICROBIT_PIN_EVENT_NONE);
+    }
+    InterruptIn(const InterruptIn &) = delete;
+    InterruptIn &operator=(const InterruptIn &) = delete;
     void mode(int pull) {
         p.setPull(pull == PullNone ? PullMode::None : pull == PullDown ? PullMode::Down : PullMode::Up);
     }
@@ -175,21 +186,9 @@ class DigitalOut : public Pin {
     operator int() { return getDigitalValue(); }
 };
 
-class DigitalInOut : public Pin {
-  public:
-    DigitalInOut(PinName pin) : Pin(DEVICE_ID_IO_P0 + pin, pin, PIN_CAPABILITY_DIGITAL) {}
-    void input() { getDigitalValue(); }
-    void output() {}
-    void mode(int pull) { setPull(pull == PullNone ? PullMode::None : pull == PullDown ? PullMode::Down : PullMode::Up); }
-    int read() { return getDigitalValue(); }
-    void write(int value) { setDigitalValue(value); }
-    DigitalInOut &operator=(int value) { write(value); return *this; }
-    operator int() { return getDigitalValue(); }
-};
-
 } // namespace codal
 
-// Missing in codal-core::Pin
-#define PIN_CAPABILITY_STANDARD (codal::PinCapability)(0x4 | 0x2 | 0x1)
+// mbed's "not connected" pin name.
+const PinName NC = (PinName)-1;
 
 #endif // SPOTPEAR_MBED_COMPAT_H
