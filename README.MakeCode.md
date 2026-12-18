@@ -1529,6 +1529,59 @@ micro:bit side):
   display; Python's blocking scroll works after them. Not tested: data through the bus (needs a
   loopback wire or a device), and MakeCode's default SPI pins (the Pybit uses P13-P15).
 
+2026-12-19, **CODAL's `AnimatedDisplay` as a shim over MicroPython's display code, with its string
+members** (micro:bit):
+
+- **The shim:** `compat/backends/microbit/spotpear_display.cpp` defines every `AnimatedDisplay`
+  member (codal-core's MIT notice kept), so the linker no longer takes codal-core's
+  `AnimatedDisplay.cpp.o` out of `libcodal-core.a`: **no CODAL patch**, and the class layout stays
+  as CODAL declares it (ABI 1). CODAL's frame logic (print a character, print text, scroll an
+  image, animate) is `spotpear_codal_display_frame()`. An async call hands MicroPython's display
+  tick one static iterator (`spotpear_display_shim` in `microbit_image.c`), so CODAL's animations
+  run where Python's do; text is drawn by Python's own scroller, so CODAL's scrolled text now has
+  Python's proportional spacing. A blocking call waits for a running CODAL animation, stops
+  Python's, and steps the same iterator in the caller's fiber, which also works before MicroPython
+  starts. Nothing allocates. As in step 3, the animation started last keeps the display: a CODAL
+  animation stops Python's at once, Python's `display.show`/`scroll` stop CODAL's, an async CODAL
+  call while a CODAL animation runs returns `DEVICE_BUSY`, and `display.clear()` stops neither.
+  `DISPLAY_EVT_ANIMATION_COMPLETE` is raised when a CODAL animation ends or is stopped.
+- **CODAL's own callers:** `MicroBitBLEManager::pairingMode` and the management-mode animation
+  (`spotpear-ble`; they run inside `uBit.init()`, before MicroPython: the blocking path),
+  `MicroBitCompassCalibrator::calibrateUX` (Python's `compass.calibrate()`: `scrollAsync` and
+  `printAsync` of an image) and `MicroBitLEDService` (`scrollAsync`). `microbit_panic` and
+  `MicroBit.cpp` do not use `AnimatedDisplay`.
+- **New entries:** `scroll`, `print` and `printAsync` of a string, `printChar`, `printCharAsync`,
+  `scroll` and `scrollAsync` of an image. Table 387 → 394 entries, ABI 1; ESP32 unchanged.
+- **Flash:** `spotpear-ble` 1,452 → **1,424** bytes free below the filesystem; `spotpear` 5,760 →
+  5,716. Removed: CODAL's animation code 758 (`updateScrollText` 182, `updateAnimateImage` 140,
+  `animationUpdate` 100, `updatePrintText` 80, `updateScrollImage` 78, `fiberWait` 40, the
+  complete event 34, `waitForFreeDisplay` 22, `Image::shiftLeft` 82), the old members 372
+  smaller and step 3's display hooks 68. Added: the frame logic and helpers 836 (frame 268, the five helpers
+  528, `ready` 40), MicroPython's side 178 (iterator 60, `spotpear_display_step` 16, done 36, the
+  changed functions 66), the seven new members 168 and their entries 28.
+- **Coverage:** micro:bit 122 → **123** (linked 125 → 126): adamish/pxt-billy. C3 and S3
+  unchanged (120). Measured and left out: `atof` over MicroPython's parser (about 70 bytes with its
+  entry, single precision only; finneyj/energy-in-schools) would leave about 1,354 bytes free, below
+  the 1,400 kept free; MakeCode's arrays (`Array_::mk` and its members, for
+  ferenc-hechler/pxt-neural-network, telekom/pxt-ki-in-schulen, Company-of-Things/pxt-deploii)
+  would cost about 700 bytes of code and 68 of entries before any bridge to Python lists.
+- **On hardware** (micro:bit V2 in the Pybit, `spotpear-ble`): Python's `display.show`, `scroll`
+  (blocking and not), `clear`, images, `shift_left` and lists; every extension member with strings
+  and images, blocking and async: blocking calls take their time (`scroll("HI")` 526 ms,
+  `print("AB")` 905 ms, image scroll 403 ms, `animate` 402 ms) and leave the display as CODAL does,
+  `print` of an image with alpha pastes over what is shown (read back with `get_pixel`), delays
+  below the minimum return `DEVICE_INVALID_PARAMETER`, an async scroll while `printAsync` holds the
+  display returns -1006 (`DEVICE_BUSY`), and a blocking one waits (1,283 ms); `stopAnimation` leaves
+  the display clear; takeover both ways. One bug was found and fixed on the board: an extension's
+  blocking scroll started over Python's background scroll came back after 42 ms with a partial
+  frame, because Python's deferred stop ended the new animation; `async_stop` now ends only the
+  shim's own. MakeCode's SPI tests from step 3 pass again. Pairing mode entered from
+  `spotpear_ble.pairing_mode()`: the board reset into it, serial stayed silent, and MicroPython came
+  back by itself 258 s later (CODAL's timeout), with Bluetooth off and security at its default.
+  `microbit.panic(42)` stopped the board until reset. Not checked here: the LEDs by eye (pairing
+  pattern, panic face), the Bluetooth side of pairing mode (no adapter on this PC), the compass
+  calibration screen and the LED service.
+
 ### 6.4 Files and how to run them
 
 | File | What it is |
