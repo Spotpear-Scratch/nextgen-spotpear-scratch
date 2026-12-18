@@ -8,6 +8,7 @@
 #include "nrf_sdm.h"
 #include "nrf_soc.h"
 #include "nrfx_nvmc.h"
+#include "peer_manager.h"
 #include "spotpear_ble.h"
 
 // CODAL's heap regions (CodalHeapAllocator.cpp).
@@ -68,6 +69,22 @@ int spotpear_ble_uart_read(uint8_t *buf, size_t len) {
     }
     int n = uart->read(buf, (int)len, ASYNC);
     return n < 0 ? 0 : n;
+}
+
+void spotpear_ble_pairing_mode(void) {
+    // MicroBit::init enters pairing mode, and removes the key, when "RebootMode" is set; the value
+    // is the one MicroBitBLEManager::restartInBLEMode stores.
+    uint8_t mode = MICROBIT_MODE_PAIRING;
+    uBit.storage.put("RebootMode", &mode, sizeof(mode));
+    microbit_reset();
+}
+
+int spotpear_ble_bonds(void) {
+    return ble_running() ? uBit.bleManager.getBondCount() : -1;
+}
+
+bool spotpear_ble_erase_bonds(void) {
+    return ble_running() && pm_peers_delete() == NRF_SUCCESS;
 }
 
 void spotpear_ble_heap(uint32_t stats[4]) {

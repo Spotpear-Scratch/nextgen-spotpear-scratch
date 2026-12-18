@@ -57,6 +57,40 @@ STATIC mp_obj_t spotpear_ble_mod_uart_read(void) {
 }
 STATIC MP_DEFINE_CONST_FUN_OBJ_0(spotpear_ble_mod_uart_read_obj, spotpear_ble_mod_uart_read);
 
+// Restarts into pairing mode: the micro:bit advertises to everyone and bonds with the first device
+// that pairs, then restarts (CODAL shows its pairing animation and a tick on the LEDs).
+STATIC mp_obj_t spotpear_ble_mod_pairing_mode(void) {
+    spotpear_ble_pairing_mode();
+    return mp_const_none;
+}
+STATIC MP_DEFINE_CONST_FUN_OBJ_0(spotpear_ble_mod_pairing_mode_obj, spotpear_ble_mod_pairing_mode);
+
+STATIC void require_running(void) {
+    if (!spotpear_ble_running()) {
+        mp_raise_msg(&mp_type_RuntimeError, MP_ERROR_TEXT("Bluetooth is not running: call start() first"));
+    }
+}
+
+STATIC mp_obj_t spotpear_ble_mod_bonds(void) {
+    require_running();
+    return MP_OBJ_NEW_SMALL_INT(spotpear_ble_bonds());
+}
+STATIC MP_DEFINE_CONST_FUN_OBJ_0(spotpear_ble_mod_bonds_obj, spotpear_ble_mod_bonds);
+
+// Deletes every bond and waits (up to 5 s) until none is left; reset afterwards, as the running
+// advertising still lists the old bonds.
+STATIC mp_obj_t spotpear_ble_mod_erase_bonds(void) {
+    require_running();
+    if (!spotpear_ble_erase_bonds()) {
+        mp_raise_msg(&mp_type_RuntimeError, MP_ERROR_TEXT("could not delete the bonds"));
+    }
+    for (int i = 0; i < 100 && spotpear_ble_bonds() > 0; i++) {
+        mp_hal_delay_ms(50);
+    }
+    return MP_OBJ_NEW_SMALL_INT(spotpear_ble_bonds());
+}
+STATIC MP_DEFINE_CONST_FUN_OBJ_0(spotpear_ble_mod_erase_bonds_obj, spotpear_ble_mod_erase_bonds);
+
 // CODAL's heap: (total, used, free, largest free block), in bytes.
 STATIC mp_obj_t spotpear_ble_mod_heap(void) {
     uint32_t stats[4];
@@ -76,6 +110,9 @@ STATIC const mp_rom_map_elem_t spotpear_ble_module_globals_table[] = {
     { MP_ROM_QSTR(MP_QSTR_connected), MP_ROM_PTR(&spotpear_ble_mod_connected_obj) },
     { MP_ROM_QSTR(MP_QSTR_uart_write), MP_ROM_PTR(&spotpear_ble_mod_uart_write_obj) },
     { MP_ROM_QSTR(MP_QSTR_uart_read), MP_ROM_PTR(&spotpear_ble_mod_uart_read_obj) },
+    { MP_ROM_QSTR(MP_QSTR_pairing_mode), MP_ROM_PTR(&spotpear_ble_mod_pairing_mode_obj) },
+    { MP_ROM_QSTR(MP_QSTR_bonds), MP_ROM_PTR(&spotpear_ble_mod_bonds_obj) },
+    { MP_ROM_QSTR(MP_QSTR_erase_bonds), MP_ROM_PTR(&spotpear_ble_mod_erase_bonds_obj) },
     { MP_ROM_QSTR(MP_QSTR_heap), MP_ROM_PTR(&spotpear_ble_mod_heap_obj) },
 };
 STATIC MP_DEFINE_CONST_DICT(spotpear_ble_module_globals, spotpear_ble_module_globals_table);

@@ -36,6 +36,12 @@ bool spotpear_ble_connected(void);
 int spotpear_ble_uart_write(const uint8_t *buf, size_t len);
 // Reads the bytes received so far, up to len, without waiting: the number read.
 int spotpear_ble_uart_read(uint8_t *buf, size_t len);
+// Restarts into CODAL's pairing mode, as holding A+B at reset does.
+void spotpear_ble_pairing_mode(void);
+// The number of bonded devices, or -1 when Bluetooth is not running.
+int spotpear_ble_bonds(void);
+// Starts deleting every bond (finishes in the background); false when Bluetooth is not running.
+bool spotpear_ble_erase_bonds(void);
 // CODAL's heap: total, used and free bytes and the largest free block.
 void spotpear_ble_heap(uint32_t stats[4]);
 
