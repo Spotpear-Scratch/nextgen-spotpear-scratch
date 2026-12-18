@@ -1,0 +1,145 @@
+diff --git a/src/codal_app/codal.json b/src/codal_app/codal.json
+index 2b8048b..dc20d20 100644
+--- a/src/codal_app/codal.json
++++ b/src/codal_app/codal.json
+@@ -12,6 +12,7 @@
+         "MICROBIT_BLE_PAIRING_MODE": 1,
+         "MICROBIT_BLE_PARTIAL_FLASHING" : 1,
+         "MICROBIT_BLE_SECURITY_MODE": 2,
++        "MICROBIT_BLE_WHITELIST": 0,
+         "MICROBIT_USB_SERIAL_WAKE": 1,
+         "LEVEL_DETECTOR_SPL_8BIT_000_POINT": 52.0 
+     },
+diff --git a/src/codal_app/main.cpp b/src/codal_app/main.cpp
+index 9184eb0..f2bb527 100644
+--- a/src/codal_app/main.cpp
++++ b/src/codal_app/main.cpp
+@@ -30,6 +30,7 @@
+ 
+ extern "C" void mp_main(void);
+ extern "C" void spotpear_pxt_boot(void);
++#include "spotpear_ble.h"
+ extern "C" void m_printf(...);
+ extern "C" void microbit_hal_timer_callback(void);
+ extern "C" void microbit_hal_gesture_callback(int);
+@@ -55,6 +56,8 @@ int main() {
+ 
+     // Reconfigure the radio IRQ to our custom handler.
+     // This must be done after uBit.init() in case BLE pairing mode is activated there.
++    // SpotPear: spotpear_ble.cpp gives the SoftDevice its vector back when Bluetooth starts.
++    spotpear_ble_boot();
+     NVIC_SetVector(RADIO_IRQn, (uint32_t)microbit_radio_irq_handler);
+ 
+     // As well as configuring a larger RX buffer, this needs to be called so it
+diff --git a/src/codal_port/Makefile b/src/codal_port/Makefile
+index da481e1..2c2cb05 100644
+--- a/src/codal_port/Makefile
++++ b/src/codal_port/Makefile
+@@ -94,6 +94,7 @@ SRC_C += \
+ 	modutime.c \
+ 	mphalport.c \
+ 	spotpear_abi.c \
++	spotpear_modble.c \
+ 	spotpear_pxtmp.c \
+ 	spotpear_table.c \
+ 
+diff --git a/src/codal_port/drv_radio.c b/src/codal_port/drv_radio.c
+index 1452ae1..16584af 100644
+--- a/src/codal_port/drv_radio.c
++++ b/src/codal_port/drv_radio.c
+@@ -30,6 +30,7 @@
+ #include "py/runtime.h"
+ #include "py/mphal.h"
+ #include "drv_radio.h"
++#include "spotpear_ble.h"
+ 
+ #define RADIO_PACKET_OVERHEAD (1 + 1 + 4) // 1 byte for len, 1 byte for RSSI, 4 bytes for time
+ 
+@@ -77,6 +78,12 @@ void microbit_radio_irq_handler(void) {
+ }
+ 
+ void microbit_radio_enable(microbit_radio_config_t *config) {
++    // SpotPear: the radio and Bluetooth share the RADIO peripheral; the first one used keeps it.
++    if (spotpear_ble_running()) {
++        mp_raise_msg(&mp_type_RuntimeError,
++            MP_ERROR_TEXT("radio unavailable: Bluetooth is running; reset to use the radio"));
++    }
++    spotpear_radio_used = true;
+     microbit_radio_disable();
+ 
+     // allocate tx and rx buffers
+@@ -147,6 +154,11 @@ void microbit_radio_enable(microbit_radio_config_t *config) {
+ }
+ 
+ void microbit_radio_disable(void) {
++    // SpotPear: while Bluetooth runs the RADIO is the SoftDevice's (MicroPython's radio was never
++    // on); disabling its interrupt and the RADIO here hangs the board.
++    if (spotpear_ble_running()) {
++        return;
++    }
+     NVIC_DisableIRQ(RADIO_IRQn);
+     NRF_RADIO->EVENTS_DISABLED = 0;
+     NRF_RADIO->TASKS_DISABLE = 1;
+diff --git a/src/codal_port/microbitfs.c b/src/codal_port/microbitfs.c
+index f7d9790..08b9fbe 100644
+--- a/src/codal_port/microbitfs.c
++++ b/src/codal_port/microbitfs.c
+@@ -35,6 +35,14 @@
+ 
+ #include "modules/uos/microbitfs.h"
+ #include "drivers/flash.h"
++// SpotPear: flash writes that go through the SoftDevice while Bluetooth runs (spotpear_ble.cpp).
++#include "spotpear_ble.h"
++#undef flash_page_erase
++#undef flash_write_byte
++#undef flash_write_bytes
++#define flash_page_erase spotpear_flash_page_erase
++#define flash_write_byte spotpear_flash_write_byte
++#define flash_write_bytes spotpear_flash_write_bytes
+ #include "drivers/rng.h"
+ #include "py/obj.h"
+ #include "py/stream.h"
+diff --git a/src/codal_port/modradio.c b/src/codal_port/modradio.c
+index 09e63e6..3fdbe43 100644
+--- a/src/codal_port/modradio.c
++++ b/src/codal_port/modradio.c
+@@ -31,6 +31,7 @@
+ #include "py/mphal.h"
+ #include "py/smallint.h"
+ #include "drv_radio.h"
++#include "spotpear_ble.h"
+ 
+ STATIC microbit_radio_config_t radio_config;
+ 
+@@ -44,7 +45,10 @@ STATIC void ensure_enabled(void) {
+ 
+ STATIC mp_obj_t mod_radio___init__(void) {
+     mod_radio_reset();
+-    microbit_radio_enable(&radio_config);
++    // SpotPear: while Bluetooth runs the import leaves the radio off, and radio.on() says why.
++    if (!spotpear_ble_running()) {
++        microbit_radio_enable(&radio_config);
++    }
+     return mp_const_none;
+ }
+ MP_DEFINE_CONST_FUN_OBJ_0(mod_radio___init___obj, mod_radio___init__);
+diff --git a/src/codal_port/mpconfigport.h b/src/codal_port/mpconfigport.h
+index e9cbb38..ddad5cb 100644
+--- a/src/codal_port/mpconfigport.h
++++ b/src/codal_port/mpconfigport.h
+@@ -141,6 +141,7 @@
+ 
+ extern const struct _mp_obj_module_t antigravity_module;
+ extern const struct _mp_obj_module_t spotpear_abi_module;
++extern const struct _mp_obj_module_t spotpear_ble_module;
+ extern const struct _mp_obj_module_t audio_module;
+ extern const struct _mp_obj_module_t log_module;
+ extern const struct _mp_obj_module_t love_module;
+@@ -167,6 +168,7 @@ extern const struct _mp_obj_module_t utime_module;
+     { MP_ROM_QSTR(MP_QSTR_radio), MP_ROM_PTR(&radio_module) }, \
+     { MP_ROM_QSTR(MP_QSTR_speech), MP_ROM_PTR(&speech_module) }, \
+     { MP_ROM_QSTR(MP_QSTR_spotpear_abi), MP_ROM_PTR(&spotpear_abi_module) }, \
++    { MP_ROM_QSTR(MP_QSTR_spotpear_ble), MP_ROM_PTR(&spotpear_ble_module) }, \
+     { MP_ROM_QSTR(MP_QSTR_this), MP_ROM_PTR(&this_module) }, \
+     { MP_ROM_QSTR(MP_QSTR_utime), MP_ROM_PTR(&utime_module) }, \
+ 
