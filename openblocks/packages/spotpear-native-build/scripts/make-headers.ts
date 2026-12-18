@@ -258,8 +258,9 @@ function hookCodal(files: Map<string, Uint8Array>, hooksPath: string): void {
     if (paths.length !== 1) throw new Error(`${hooksPath}: ${header} is ${paths.length} files of the bundle, not one`)
     const text = new TextDecoder().decode(files.get(paths[0]))
     const opening = [...text.matchAll(new RegExp(`\\bclass\\s+${cls}\\b[^;{]*\\{`, 'g'))]
-    if (opening.length !== 1) throw new Error(`${hooksPath}: ${paths[0]} defines class ${cls} ${opening.length} times`)
-    const at = (opening[0].index ?? 0) + opening[0][0].length
+    if (opening.length !== 1)
+      throw new Error(`${hooksPath}: ${paths[0]} defines class ${cls} ${opening.length} times`)
+    const at = opening[0].index + opening[0][0].length
     const hook = `\npublic: // SpotPear compatibility layer (make-headers.ts --compat)\n#include "${members}"\nprivate:\n`
     files.set(paths[0], new TextEncoder().encode(text.slice(0, at) + hook + text.slice(at)))
   }

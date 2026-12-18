@@ -38,9 +38,7 @@ if (values.compat && !existsSync(`${values.compat}/backends/microbit/include/Mic
   throw new Error(`--compat: ${values.compat} is not board-firmware/compat`)
 }
 // The shared compatibility layer's folders in the header bundle (make-headers.ts --compat).
-const COMPAT = values.compat
-  ? ['-isystem', '/compat/backends/microbit/include', '-isystem', '/compat/include']
-  : []
+const COMPAT = values.compat ? ['-isystem', '/compat/backends/microbit/include', '-isystem', '/compat/include'] : []
 
 /**
  * Every global function and object the firmware defines. Function addresses keep bit 0 set: a
