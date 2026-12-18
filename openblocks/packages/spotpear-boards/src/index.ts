@@ -17,6 +17,21 @@
  */
 export { BOUNDED_NUMBER_TYPES, boundedNumberType, type BoundedNumberType } from './argument-types'
 export { assertBlockSet, getBundledBlockSet, hasIncludes, loadBundledBlockSets } from './block-sets'
+export {
+  EXTENSION_SOURCE_PREFIX,
+  USER_SOURCE,
+  makeCodeSettingValues,
+  resolveBoardSettings,
+  settingModules,
+  settingTexts,
+  settingsToApply,
+  settingsToStore,
+  type ResolvedSetting,
+  type SettingNotice,
+  type SettingRequest,
+  type SettingToApply,
+  type StoredSetting,
+} from './board-settings'
 export { getBundledBoard, loadBundledBoards, svgDataUrl } from './bundled'
 export {
   type BlockMatch,
@@ -230,6 +245,9 @@ export {
   type BoardMenu,
   type BoardMenuItem,
   type BoardPin,
+  type BoardSetting,
+  type BoardSettingOption,
+  type BoardSettingRaw,
   type BoardVariant,
   VARIANT_FACTS,
   type VariantFacts,

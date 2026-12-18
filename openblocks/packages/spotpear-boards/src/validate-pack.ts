@@ -24,7 +24,7 @@ const PACK_KEYS = [
   'translations',
   'targets',
 ]
-const TARGET_KEYS = ['driver', 'unavailable']
+const TARGET_KEYS = ['driver', 'unavailable', 'settings']
 const REQUIRES_KEYS = ['api', 'features']
 const PROVIDES_KEYS = ['engines']
 const ENGINE_KEYS = ['protocol', 'id', 'name', 'pins', 'sampled', 'tones', 'rates']
@@ -149,6 +149,12 @@ export function validatePack(input: unknown): ValidationResult<BlockPack> {
       const unavailable = c.object(`${path}.unavailable`, t.unavailable, false)
       if (unavailable)
         for (const [opcode, why] of Object.entries(unavailable)) c.string(`${path}.unavailable.${opcode}`, why)
+      const settings = c.object(`${path}.settings`, t.settings, false)
+      if (settings)
+        for (const [id, value] of Object.entries(settings)) {
+          if (!KEBAB_ID.test(id)) c.fail(`${path}.settings.${id}`, 'a setting id is kebab-case')
+          c.string(`${path}.settings.${id}`, value, true, KEBAB_ID, 'expected an option value (kebab-case)')
+        }
     }
   }
   const provides = c.object('pack.provides', p.provides, false)

@@ -296,13 +296,14 @@ describe('board variants', () => {
 })
 
 describe('a board on stock MicroPython with a flat filesystem', () => {
-  test('the micro:bit says how it is identified and written to', () => {
+  test('the micro:bit says how it is identified and written to, and which module its settings need', () => {
     expect(toLinkDescriptor(microbit.manifest)).toEqual({
       board: 'bbc-microbit',
       name: 'BBC micro:bit',
       identity: 'uname',
       bannerPrefix: 'micro:bit',
       filesystem: 'flat',
+      modules: ['spotpear_ble'],
     })
     // a SpotPear board needs no descriptor: it answers spotpear_board.info() and has folders
     expect(toLinkDescriptor(c3Manifest())).toBe(null)

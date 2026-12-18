@@ -1,4 +1,5 @@
 import { boundedNumberType } from './argument-types'
+import { settingModules } from './board-settings'
 import { engineLabel } from './pin-plan'
 import { resolveUrl } from './resolve-urls'
 import type {
@@ -291,23 +292,28 @@ export interface LinkDescriptor {
   bannerPrefix: string | null
   /** `flat`: the program is written straight into `main.py`; nothing goes into a folder. */
   filesystem: 'flat' | null
+  /** Firmware modules the connect probe looks for: those the board's settings need (`settingModules`). */
+  modules?: string[]
 }
 
 /**
  * The manifest's `connection.probe.identity` and `connection.filesystem` for the serial link.
  * @param manifest - the board's manifest
- * @returns the descriptor, or `null` for a board that answers `spotpear_board.info()` and has a filesystem with folders
+ * @returns the descriptor, or `null` for a board that answers `spotpear_board.info()`, has a filesystem with folders
+ *   and no settings that need a firmware module
  */
 export function toLinkDescriptor(manifest: BoardManifest): LinkDescriptor | null {
   const identity = manifest.connection.probe?.identity ?? null
   const filesystem = manifest.connection.filesystem ?? null
-  if (identity === null && filesystem === null) return null
+  const modules = settingModules(manifest)
+  if (identity === null && filesystem === null && !modules.length) return null
   return {
     board: manifest.id,
     name: manifest.name,
     identity,
     bannerPrefix: manifest.connection.probe?.bannerPrefix ?? null,
     filesystem,
+    ...(modules.length ? { modules } : {}),
   }
 }
 
