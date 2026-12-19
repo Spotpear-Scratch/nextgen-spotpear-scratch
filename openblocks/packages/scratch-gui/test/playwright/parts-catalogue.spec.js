@@ -96,11 +96,13 @@ test.describe('The parts catalogue', () => {
         const library = await openLibrary(page);
 
         // Every word of the query must match; results show their status and where they work, ESP32 (this board) first.
+        // The bundled parts (the BME280, the DHT and the SHT3x fetch their driver) come before the listing's entries.
         await library.getByRole('searchbox').fill('humidity temp');
         await expect.poll(() => resultKeys(library)).toEqual([
-            'part:bmp280-aht20', 'listing:bme280', 'listing:sht31d', 'listing:dht11'
+            'part:bme280', 'part:bmp280-aht20', 'part:dht', 'part:sht3x', 'listing:bme680', 'listing:sht31d',
+            'listing:dht11'
         ]);
-        const bme = library.locator('[data-result="listing:bme280"]');
+        const bme = library.locator('[data-result="listing:bme680"]');
         await expect(bme.locator('[data-status]')).toHaveText('Driver');
         await expect(bme.locator('[data-target]').first()).toHaveAttribute('data-target', 'esp32');
 
@@ -109,8 +111,8 @@ test.describe('The parts catalogue', () => {
         const details = page.getByTestId('wiring-part-details');
         await expect(details).toContainText('I2C addresses0x76, 0x77');
         await expect(details).toContainText('ESP32 (this board): works');
-        const link = details.locator('a', {hasText: 'adafruit_bme280'});
-        await expect(link).toHaveAttribute('href', 'https://github.com/adafruit/Adafruit_CircuitPython_BME280');
+        const link = details.locator('a', {hasText: 'adafruit_bme680'});
+        await expect(link).toHaveAttribute('href', 'https://github.com/adafruit/Adafruit_CircuitPython_BME680');
         await expect(link).toHaveAttribute('target', '_blank');
         await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
         await page.keyboard.press('Escape');
