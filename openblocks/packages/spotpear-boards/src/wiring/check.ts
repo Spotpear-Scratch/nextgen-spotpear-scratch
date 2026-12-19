@@ -558,7 +558,9 @@ function checkWhole(diagram: Diagram, ctx: Context): Verdict[] {
   }
 
   // A pulled-up line rests at the voltage its pull-up is fed from: a resistor to a supply, or a module that
-  // carries the resistor and is powered from that supply.
+  // carries the resistor and is powered from that supply. A module whose outputs follow its supply
+  // (`supply-level`: an analog output taken across the supply, a chip's output at its supply) raises them the
+  // same way, unless the output states its own level.
   const pullLevel = levelOf(rules, 'pullup-voltage')
   const supplyAt = (ref: string): NetPin | undefined =>
     membersOf(nets, netAt(nets, ref))
@@ -577,7 +579,8 @@ function checkWhole(diagram: Diagram, ctx: Context): Verdict[] {
     const onboard = p.part.onboard ?? []
     const pulled =
       (onboard.includes('pullup') && p.pin.type === 'open-drain') ||
-      (onboard.includes('i2c-pullups') && (p.pin.role === 'i2c.sda' || p.pin.role === 'i2c.scl'))
+      (onboard.includes('i2c-pullups') && (p.pin.role === 'i2c.sda' || p.pin.role === 'i2c.scl')) ||
+      (onboard.includes('supply-level') && p.pin.type === 'out' && p.pin.volts === undefined)
     if (!pulled) return undefined
     return farEnds(p)
       .filter((ref) => nets.pins.get(ref)?.pin.type === 'power-in')
