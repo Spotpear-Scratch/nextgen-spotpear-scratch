@@ -1,0 +1,35 @@
+{
+  "id": "drv-dht",
+  "name": "DHT11 / DHT22",
+  "category": "sensors",
+  "description": "DHT11 and DHT22 temperature and humidity sensors on one pin, with micropython-lib's driver fetched from its repository.",
+  "boards": [
+    "spotpear-c3-minitv-144"
+  ],
+  "bus": "pin",
+  "part": "data-pin",
+  "module": "dht",
+  "className": "DHT22",
+  "classFile": "dht.py",
+  "fetch": {
+    "module": "dht",
+    "sources": [
+      {
+        "name": "micropython-lib",
+        "repo": "https://github.com/micropython/micropython-lib",
+        "version": "0fe96b4d29c5efcc6044a6b0d6aa1fc530b7ce9a",
+        "licence": "MIT",
+        "files": [
+          {
+            "url": "https://raw.githubusercontent.com/micropython/micropython-lib/0fe96b4d29c5efcc6044a6b0d6aa1fc530b7ce9a/micropython/drivers/sensor/dht/dht.py",
+            "sha256": "2aff84bb314c8785b08bd87420e8baa8d6cf14724c953c8a69b9315fb047ec91",
+            "as": "dht.py"
+          }
+        ]
+      }
+    ],
+    "compat": [
+      "spotpear_parts"
+    ]
+  }
+}
