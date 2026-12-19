@@ -1,0 +1,164 @@
+"""Merging records into entries and the status rules, on small in-memory sources."""
+import json
+import os
+import re
+
+from conftest import FIXTURES
+from partsurvey import adafruit, listing, mplib
+
+BUNDLE = os.path.join(FIXTURES, "bundle")
+OVERRIDES = {"adafruit": {"helpers": {"bus helper": ["adafruit_bus_device", "adafruit_onewire"]}}}
+
+
+def ext(repo, **kw):
+    """A MakeCode extension as makecode.read_survey gives it."""
+    out = {"repo": repo, "folder": repo.replace("/", "_"), "approved": True, "tags": ["Science"],
+           "name": repo.split("/")[1], "description": "", "descriptionField": "pxt.description", "licence": "MIT", "dependencies": [], "hardware": True,
+           "addresses": [], "commit": "0" * 40, "outcome": "valid", "error": "", "blocks": 5, "native": 0,
+           "targets": {"bbc-microbit": "all", "esp32": "all"}, "esp32OnlyNative": False, "cpp": {}}
+    out.update(kw)
+    return out
+
+
+def part(part_id, **kw):
+    out = {"id": part_id, "name": part_id.upper(), "kind": "module", "category": "sensors", "description": "",
+           "packs": [], "boards": [], "i2cAddresses": [], "bus": []}
+    out.update(kw)
+    return out
+
+
+def run(parts=None, extensions=None, overrides=OVERRIDES, with_sources=True):
+    libs = adafruit.read_bundle(BUNDLE) if with_sources else {}
+    drivers = mplib.read_checkout(os.path.join(FIXTURES, "micropython-lib")) if with_sources else {}
+    entries, stats = listing.build(parts or {}, drivers, "c0ffee", libs, adafruit.tiers(libs),
+                                   extensions or {}, overrides)
+    return {e["id"]: e for e in entries}, stats
+
+
+def test_one_entry_per_chip_across_sources():
+    entries, _ = run(extensions={"acme/pxt-ts1234": ext("acme/pxt-ts1234", description="Blocks for the TS1234")})
+    ts = entries["ts1234"]
+    assert [s["kind"] for s in ts["sources"]] == ["micropython-lib", "adafruit", "makecode"]
+    assert ts["chips"] == ["TS1234"]
+    assert ts["i2cAddresses"] == ["0x48"]
+    assert "acme-ts1234" not in entries and "pxt-ts1234" not in entries
+
+
+def test_titles_are_ours_and_descriptions_say_where_they_come_from():
+    exts = {"acme/pxt-ts1234": ext("acme/pxt-ts1234", description="Blocks for the TS1234"),
+            "acme/pxt-board": ext("acme/pxt-board", description="", descriptionField="")}
+    exts["acme/pxt-board"].update(description="Expansion board with motor ports", descriptionField="readme")
+    entries, _ = run(extensions=exts)
+    ts = entries["ts1234"]
+    assert ts["title"] == "Temperature sensor"
+    assert ts["description"].startswith("TS1234 temperature sensor driver")
+    assert ts["descriptionFrom"] == {
+        "source": 0, "field": "manifest.description",
+        "url": "https://raw.githubusercontent.com/micropython/micropython-lib/c0ffee/"
+               "micropython/drivers/sensor/ts1234/manifest.py"}
+    board = entries["acme-board"]
+    assert board["descriptionFrom"]["field"] == "readme"
+    assert board["descriptionFrom"]["url"] == f"https://raw.githubusercontent.com/acme/pxt-board/{'0' * 40}/README.md"
+
+
+def test_adafruit_description_points_at_the_library_release():
+    entries, _ = run(overrides=dict(OVERRIDES, **{"micropython-lib": {"ts1234": {"exclude": "test"}}}))
+    origin = entries["ts1234"]["descriptionFrom"]
+    base = "https://raw.githubusercontent.com/adafruit/Adafruit_CircuitPython_TS1234/1.2.3/"
+    assert origin == {"source": 0, "field": "pyproject.description", "url": base + "pyproject.toml",
+                      "also": [{"field": "docstring", "url": base + "adafruit_ts1234.py"}]}
+
+
+def test_a_description_from_the_overrides_is_ours():
+    overrides = dict(OVERRIDES, entries={"thermo": {"name": "Thermometer", "aliases": ["TS1234"],
+                                                    "description": "Our words."}})
+    entries, _ = run(overrides=overrides)
+    assert entries["thermo"]["descriptionFrom"] == {"field": "ours"}
+
+
+def test_status_driver_beats_makecode_and_boards_take_the_best_answer():
+    entries, _ = run(extensions={"acme/pxt-ts1234": ext("acme/pxt-ts1234", description="Blocks for the TS1234")})
+    ts = entries["ts1234"]
+    assert ts["status"] == "driver"
+    assert ts["boards"] == {"bbc-microbit": "yes", "esp32": "yes"}  # the MakeCode import works on both
+    assert "part" not in ts
+
+
+def test_ready_needs_a_bundled_part():
+    entries, _ = run(parts={"ts1234": part("ts1234", packs=["p"], boards=["bbc-microbit"])})
+    ts = entries["ts1234"]
+    assert ts["status"] == "ready" and ts["part"] == "ts1234"
+    assert ts["boards"]["bbc-microbit"] == "yes"
+
+
+def test_non_portable_adafruit_library_is_unsupported_with_its_reason():
+    entries, _ = run()
+    screen = entries["screen"]
+    assert screen["status"] == "unsupported"
+    assert screen["boards"] == {"bbc-microbit": "no", "esp32": "no"}
+    assert "displayio" in screen["reason"]
+    assert entries["probe"]["status"] == "unsupported"
+
+
+def test_makecode_status_follows_the_import():
+    exts = {
+        "acme/pxt-good-board": ext("acme/pxt-good-board", description="Expansion board with motor ports"),
+        "acme/pxt-bad-board": ext("acme/pxt-bad-board", description="Expansion board for servos",
+                                  outcome="not imported", error="unsupported syntax", blocks=0),
+    }
+    entries, _ = run(extensions=exts, with_sources=False)
+    good = entries["acme-good-board"]
+    bad = entries["acme-bad-board"]
+    assert good["status"] == "makecode" and good["kind"] == "expansion"
+    assert good["boards"] == {"bbc-microbit": "yes", "esp32": "maybe"}  # made for the edge connector
+    assert bad["status"] == "unsupported" and "could not be imported" in bad["reason"]
+    assert bad["boards"] == {"bbc-microbit": "no", "esp32": "no"}
+
+
+def test_kits_get_their_own_entry_even_when_they_name_a_chip():
+    exts = {"acme/pxt-robot": ext("acme/pxt-robot", tags=["Robotics"],
+                                  description="Robot car kit with a TS1234 sensor")}
+    entries, _ = run(extensions=exts)
+    assert entries["acme-robot"]["kind"] == "kit" and entries["acme-robot"]["category"] == "kits"
+    assert [s["kind"] for s in entries["ts1234"]["sources"]] == ["micropython-lib", "adafruit"]
+
+
+def test_software_and_unapproved_extensions_are_left_out():
+    exts = {
+        "acme/pxt-maths": ext("acme/pxt-maths", tags=["Software"], description="More maths blocks"),
+        "someone/pxt-copy": ext("someone/pxt-copy", approved=False, tags=[], description="My robot kit"),
+    }
+    entries, stats = run(extensions=exts, with_sources=False)
+    assert entries == {}
+    assert set(stats["makecode software"]) == {"acme/pxt-maths", "someone/pxt-copy"}
+
+
+def test_forks_keep_the_approved_extension():
+    exts = {
+        "aaa/pxt-thing": ext("aaa/pxt-thing", approved=False, name="thing", description="Thing board"),
+        "zzz/pxt-thing": ext("zzz/pxt-thing", approved=True, name="thing", description="Thing board", blocks=1),
+    }
+    kept, forks = listing.makecode_dedupe(exts)
+    assert list(kept) == ["zzz/pxt-thing"] and forks == {"aaa/pxt-thing": "zzz/pxt-thing"}
+
+
+def test_overrides_join_and_curate():
+    overrides = dict(OVERRIDES, entries={"thermo": {"name": "Thermometer", "title": "Temperature sensor",
+                                                    "aliases": ["TS1234"], "category": "sensors"}},
+                     makecode={"extensions": {"acme/pxt-temp": {"join": "thermo"}}})
+    entries, _ = run(extensions={"acme/pxt-temp": ext("acme/pxt-temp", description="Temperature")},
+                     overrides=overrides)
+    thermo = entries["thermo"]
+    assert thermo["name"] == "Thermometer" and thermo["title"] == "Temperature sensor"
+    assert [s["kind"] for s in thermo["sources"]] == ["micropython-lib", "adafruit", "makecode"]
+
+
+def test_same_inputs_give_the_same_entries():
+    first = json.dumps(sorted(run()[0].items()), indent=2)
+    assert json.dumps(sorted(run()[0].items()), indent=2) == first
+
+
+def test_generated_is_a_date():
+    import survey  # importing the command runs nothing: main() runs only as a script
+
+    assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", survey.GENERATED)

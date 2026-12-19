@@ -1,0 +1,7 @@
+[project]
+name = "adafruit-circuitpython-ts1234"
+description = "CircuitPython driver for the TS1234 temperature sensor."
+keywords = ["ts1234", "temperature"]
+license = {text = "MIT"}
+[project.urls]
+Homepage = "https://github.com/adafruit/Adafruit_CircuitPython_TS1234"
