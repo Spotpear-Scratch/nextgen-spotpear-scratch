@@ -562,6 +562,31 @@ at I2C `0x2A` and is written next to `main.py`. MakeCode's IR blocks and Bluetoo
 The driver takes about 4.4 KB of heap once imported but needs about 18 KB free to compile, so it runs on a
 micro:bit V2, not a V1. The generator's `test/pybit-pack.test.js` holds every block's Python.
 
+**The guided hardware check** (`packs/pybit/hw-check/pybit_check.py`) is for a person with the car in hand. It
+lives with the pack rather than in `board-firmware/hw-tests`, whose suites run unattended and never move anything,
+and in a subfolder so the editor does not bundle it with the pack's drivers. With the micro:bit V2 in the Pybit and
+`pybit.py` on the board, from this package's folder:
+
+    mpremote connect /dev/ttyACM1 resume exec "MODE = 'line'" run packs/pybit/hw-check/pybit_check.py
+
+`MODE` is `line` (white paper, a black line under the middle sensor, lifted), `sonar` (a hand at 10, 20 and 30 cm,
+then nothing), `motors`, `all` (the three in turn, the default) or `info` (the version and battery voltage only).
+The display shows each step's number: button A runs it, B skips it, and a step left for 10 minutes is skipped.
+Results go to the serial console. **`motors` turns the wheels:** hold the car in the air. Each wheel runs forward at
+40% for 1.5 s, with an arrow towards it (the display faces the car's front, the sonar side, so the left wheel's
+arrow points east), the micro:bit's microphone and accelerometer as witnesses and the battery read during the run;
+the wheels are stopped at the end whatever happens.
+
+What it found on 2026-12-19:
+
+- With no battery the wheels did not move and the battery read 0 mV. With 4.9 V both wheels ran forward, towards
+  the sonar, and stopped (seen by eye).
+- While a motor ran, the microphone's mean level rose from 0 to 2-9, the accelerometer's wobble rose about 5x over
+  the still baseline, and the battery sagged 50-100 mV. The right motor was the louder one in all 3 runs.
+- The sonar gave about 5, 14 and 55 cm for a hand at roughly 10, 20 and 30 cm (rough hand placement), with
+  `pybit.sonar()`, which follows Siyeenove's code.
+- The line sensors are not checked over a real line yet.
+
 ### Driver upload and `require_api`
 
 When a program imports a pack's driver module (`import ds18b20`), the VM sends the driver along with the upload and
