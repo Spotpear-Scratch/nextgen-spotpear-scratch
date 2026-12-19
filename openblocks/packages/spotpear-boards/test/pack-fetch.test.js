@@ -147,7 +147,7 @@ describe('the compatibility layer', () => {
     }
   })
 
-  test("the micro:bit's layer: its own busio, digitalio and board, the rest shared, no screens", () => {
+  test("the micro:bit's layer: its own busio, digitalio, board and time, spotpear_parts shared, no screens", () => {
     const esp32 = compatModules()
     const microbit = compatModules('microbit')
     expect(Object.keys(microbit).sort()).toEqual(COMPAT_MODULES.filter((m) => m !== 'spotpear_screens').sort())
@@ -156,7 +156,9 @@ describe('the compatibility layer', () => {
       expect(microbit[name]).toMatch(/^import microbit$/m)
       expect(microbit[name]).toMatch(/^# SPDX-License-Identifier: MIT$/m)
     }
-    for (const name of ['spotpear_time', 'spotpear_parts']) expect(microbit[name], name).toBe(esp32[name])
+    expect(microbit.spotpear_time).not.toBe(esp32.spotpear_time)
+    expect(microbit.spotpear_time).toMatch(/^def time\(\):$/m)
+    expect(microbit.spotpear_parts).toBe(esp32.spotpear_parts)
   })
 
   test('the layer a board gets follows its MicroPython', () => {

@@ -194,7 +194,7 @@ except ValueError as e:
     print(e)
 import time
 
-print("time.monotonic", hasattr(time, "monotonic"))
+print("time.monotonic", hasattr(time, "monotonic"), "time.time counts from import", 0 <= time.time() < 5)
 
 print("-- busio.SPI over microbit.spi")
 spi = busio.SPI(microbit.spi)
@@ -218,10 +218,13 @@ uart = busio.UART(microbit.pin1, microbit.pin2, baudrate=115200, parity=busio.UA
 print("init", microbit.uart.inits[-1])
 print("nothing waiting", uart.in_waiting, uart.read(4), "waited", microbit.clock >= 50)
 microbit.uart.rx = b"hello\nworld"
-print("in_waiting", uart.in_waiting)
-print("read", uart.read(3), "readline", uart.readline())
+print("in_waiting counts bytes", uart.in_waiting, "left on microbit.uart", microbit.uart.any())
+print("read", uart.read(3), "readline", uart.readline(), "in_waiting", uart.in_waiting)
 rb = bytearray(8)
-print("readinto", uart.readinto(rb), bytes(rb[:5]))
+start = microbit.clock
+print("readinto what came in time", uart.readinto(rb), bytes(rb[:5]), "waited", microbit.clock - start >= 50)
+microbit.uart.rx = b"$GPGGA,1"
+print("a line not finished", uart.readline(), "in_waiting", uart.in_waiting)
 print("write", uart.write(b"abc"), microbit.uart.tx)
 microbit.uart.rx = b"junk"
 uart.reset_input_buffer()

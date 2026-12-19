@@ -16,7 +16,7 @@ pin numbers (100000, 12, 8)
 I2C #1 is microbit.i2c True True
 address 0x44
 the micro:bit has one I2C bus, I2C #1 (P19 SCL, P20 SDA), not #2
-time.monotonic True
+time.monotonic True time.time counts from import True
 -- busio.SPI over microbit.spi
 set up at once [(100000, 8, 0, [])]
 configure 2 (1000000, 8, 3, []) 1000000
@@ -27,9 +27,10 @@ pins (100000, 8, 0, [('sclk', 13), ('mosi', 15)])
 -- busio.UART over microbit.uart
 init (115200, 8, 0, 1, 1, 2)
 nothing waiting 0 None waited True
-in_waiting 1
-read b'hel' readline b'lo\n'
-readinto 5 b'world'
+in_waiting counts bytes 11 left on microbit.uart False
+read b'hel' readline b'lo\n' in_waiting 5
+readinto what came in time 5 b'world' waited True
+a line not finished b'$GPGGA,1' in_waiting 0
 write 3 b'abc'
 reset False
 baudrate 9600 9600

@@ -121,6 +121,7 @@ class UART:
         self, tx=None, rx=None, *, baudrate=9600, bits=8, parity=None, stop=1, timeout=1, receiver_buffer_size=64
     ):
         self._args = {"bits": bits, "parity": parity, "stop": stop, "tx": _pin(tx), "rx": _pin(rx)}
+        self._buf = b""
         self.timeout = timeout
         self.baudrate = baudrate
 
@@ -133,41 +134,56 @@ class UART:
         microbit.uart.init(baudrate=value, **self._args)
         self._baudrate = value
 
-    def _wait(self):
-        """True when bytes are waiting, waiting up to `timeout` seconds for them."""
+    def _pull(self):
+        """Move what microbit.uart has into our buffer: it says whether bytes are waiting, not how many, and
+        CircuitPython drivers ask in_waiting for a count (a GPS parses nothing below 11)."""
+        if microbit.uart.any():
+            data = microbit.uart.read()
+            if data:
+                self._buf += data
+
+    def _until(self, done):
+        """Pull until done() or `timeout` seconds have gone."""
         start = microbit.running_time()
-        while not microbit.uart.any():
-            if microbit.running_time() - start >= self.timeout * 1000:
-                return False
+        self._pull()
+        while not done() and microbit.running_time() - start < self.timeout * 1000:
             microbit.sleep(1)
-        return True
+            self._pull()
+
+    def _take(self, n):
+        out = self._buf[:n]
+        self._buf = self._buf[n:]
+        return out
 
     def read(self, nbytes=None):
-        if not self._wait():
+        self._until(lambda: len(self._buf) >= (nbytes or 1))
+        if not self._buf:
             return None
-        return microbit.uart.read() if nbytes is None else microbit.uart.read(nbytes)
+        return self._take(len(self._buf) if nbytes is None else nbytes)
 
     def readinto(self, buf):
-        if not self._wait():
+        data = self.read(len(buf))
+        if not data:
             return None
-        return microbit.uart.readinto(buf)
+        _copy(data, buf, 0)
+        return len(data)
 
     def readline(self):
-        if not self._wait():
-            return None
-        return microbit.uart.readline()
+        self._until(lambda: b"\n" in self._buf)
+        i = self._buf.find(b"\n")
+        return self._take(len(self._buf) if i < 0 else i + 1) or None
 
     def write(self, buf):
         return microbit.uart.write(buf)
 
     @property
     def in_waiting(self):
-        # The micro:bit says whether bytes are waiting, not how many.
-        return 1 if microbit.uart.any() else 0
+        self._pull()
+        return len(self._buf)
 
     def reset_input_buffer(self):
-        while microbit.uart.any():
-            microbit.uart.read()
+        self._pull()
+        self._buf = b""
 
     def deinit(self):
         microbit.uart.init(115200)
