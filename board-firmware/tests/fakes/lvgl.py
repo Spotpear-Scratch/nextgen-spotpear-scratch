@@ -72,6 +72,8 @@ class Widget:
         self.children = []
         if parent is not None:
             parent.children.append(self)
+        else:
+            self.disp = _default_display  # a screen belongs to the default display (lv_obj_create(NULL))
         created.append(self)
 
     def __getattr__(self, name):
