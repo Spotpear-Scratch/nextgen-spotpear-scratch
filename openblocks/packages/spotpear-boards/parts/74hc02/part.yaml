@@ -1,0 +1,55 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# Four 2-input NOR gates in DIP-14, with the outputs first: Read in the TI datasheet SN74HC02 (SCLS076G): 1 1Y, 2 1A, 3 1B,
+# 4 2Y, 5 2A, 6 2B, 7 GND, 8 3A, 9 3B, 10 3Y, 11 4A, 12 4B, 13 4Y, 14 VCC; not the pinout of the 74HC00/08/32/86.
+# Y is high only while A and B are both low.
+# A 74HC chip runs from 2-6 V; fed 5 V, it sees a high input only from about 3.5 V (0.7 × VCC), so a 3.3 V
+# pin is not a sure high: feed it 3.3 V from the board, or use the 74HCT version at 5 V. Its outputs swing to
+# its supply (supply-level) and give about 4-6 mA each. Unused inputs go to GND or VCC, never left open (the
+# checker asks only for the control pins).
+part: 1
+id: 74hc02
+name: '74HC02 quad NOR gate'
+kind: module
+category: basics
+description: 'Four NOR gates: Y is high only while A and B are both low. Its pins differ from the 74HC00 family. Feed it 3.3 V from the board.'
+art: art.svg
+onboard: [supply-level]
+outline: { shape: rect, width: 7, height: 8 }
+headers:
+  - { id: left, side: left, pins: ['1Y', '1A', '1B', '2Y', '2A', '2B', GND] }
+  - { id: right, side: right, pins: [VCC, '4Y', '4B', '4A', '3Y', '3B', '3A'] }
+pins:
+  '1Y': { type: out, note: Output of gate 1. }
+  '1A': { type: in, note: Input of gate 1. }
+  '1B': { type: in, note: Input of gate 1. }
+  '2Y': { type: out, note: Output of gate 2. }
+  '2A': { type: in, note: Input of gate 2. }
+  '2B': { type: in, note: Input of gate 2. }
+  GND: { type: ground }
+  '3A': { type: in, note: Input of gate 3. }
+  '3B': { type: in, note: Input of gate 3. }
+  '3Y': { type: out, note: Output of gate 3. }
+  '4A': { type: in, note: Input of gate 4. }
+  '4B': { type: in, note: Input of gate 4. }
+  '4Y': { type: out, note: Output of gate 4. }
+  VCC: { type: power-in, needs: [2.0, 6.0] }
+# The part in other languages. Machine-drafted on 2026-12-20 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'NOR-Gatter 74HC02 (vierfach)'
+    description: 'Vier NOR-Gatter: Y ist nur HIGH, wenn A und B beide LOW sind. Die Pins sind anders als bei der 74HC00-Familie. Mit 3,3 V vom Board versorgen.'
+  es:
+    name: 'Puerta NOR cuádruple 74HC02'
+    description: 'Cuatro puertas NOR: Y está en alto solo si A y B están ambas en bajo. Sus pines no son los de la familia 74HC00. Aliméntalo con 3.3 V de la placa.'
+  ja:
+    name: 'NORゲート4回路 74HC02'
+    description: 'NORゲートが4個。AとBが両方LOWのときだけYがHIGHになります。ピン配置は74HC00の仲間と違います。 ボードの3.3 Vで動かしてください。'
+  ko:
+    name: 'NOR 게이트 4회로 74HC02'
+    description: 'NOR 게이트 네 개예요. A와 B가 모두 LOW일 때만 Y가 HIGH예요. 핀 배치가 74HC00 계열과 달라요. 보드의 3.3 V로 전원을 주세요.'
+  zh-cn:
+    name: '74HC02 四或非门'
+    description: '四个或非门：只有 A 和 B 都为低电平时 Y 才为高电平。引脚排列与 74HC00 系列不同。 用开发板的 3.3 V 供电。'
+  zh-tw:
+    name: '74HC02 四反或閘'
+    description: '四個反或閘：只有 A 和 B 都為低電位時 Y 才為高電位。腳位排列與 74HC00 系列不同。 用開發板的 3.3 V 供電。'

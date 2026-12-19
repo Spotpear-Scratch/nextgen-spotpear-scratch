@@ -1,0 +1,55 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# The (CD)74HC4051 8-channel analog multiplexer, DIP-16. Read in the TI CD74HC4051 datasheet (SCHS122O): 1 A4,
+# 2 A6, 3 COM, 4 A7, 5 A5, 6 E (low enables), 7 VEE, 8 GND, 9 S2, 10 S1, 11 S0, 12 A3, 13 A0, 14 A1, 15 A2, 16
+# VCC; A0-A7 are the channels, not address pins. S0-S2 pick the channel joined to COM (about 70-160 Ω), both
+# ways, so one analog pin reads eight sensors. VEE is the negative supply of the switches: to GND on our
+# boards. Channel voltages stay between VEE and VCC: fed 3.3 V, the board's ADC is safe. 2-6 V.
+part: 1
+id: 74hc4051
+name: '74HC4051 analog multiplexer (8 channels)'
+kind: module
+category: basics
+description: 'Joins one of 8 channels (A0-A7) to COM: S0-S2 pick it. One analog pin reads eight sensors. E and VEE to GND. Feed it 3.3 V from the board.'
+art: art.svg
+onboard: [supply-level]
+outline: { shape: rect, width: 7, height: 9 }
+headers:
+  - { id: left, side: left, pins: [A4, A6, COM, A7, A5, E, VEE, GND] }
+  - { id: right, side: right, pins: [VCC, A2, A1, A0, A3, S0, S1, S2] }
+pins:
+  A4: { type: passive, note: Channel 4. }
+  A6: { type: passive, note: Channel 6. }
+  COM: { type: passive, note: 'Common: to an analog pin.' }
+  A7: { type: passive, note: Channel 7. }
+  A5: { type: passive, note: Channel 5. }
+  E: { type: in, label: '/E', mustConnect: true, note: 'Low turns the switch on: to GND.' }
+  VEE: { type: ground, note: "The switches' negative supply: to GND." }
+  GND: { type: ground }
+  S2: { type: in, note: Select bit 2. }
+  S1: { type: in, note: Select bit 1. }
+  S0: { type: in, note: Select bit 0. }
+  A3: { type: passive, note: Channel 3. }
+  A0: { type: passive, note: Channel 0. }
+  A1: { type: passive, note: Channel 1. }
+  A2: { type: passive, note: Channel 2. }
+  VCC: { type: power-in, needs: [2.0, 6.0] }
+# The part in other languages. Machine-drafted on 2026-12-20 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Analog-Multiplexer 74HC4051 (8 Kanäle)'
+    description: 'Verbindet einen von 8 Kanälen (A0–A7) mit COM, S0–S2 wählen ihn. Ein Analogeingang liest so acht Sensoren. E und VEE an GND. Mit 3,3 V vom Board versorgen.'
+  es:
+    name: 'Multiplexor analógico 74HC4051 (8 canales)'
+    description: 'Une uno de 8 canales (A0-A7) con COM; S0-S2 lo eligen. Una entrada analógica lee así ocho sensores. E y VEE a GND. Aliméntalo con 3.3 V de la placa.'
+  ja:
+    name: 'アナログマルチプレクサー 74HC4051（8チャンネル）'
+    description: '8つのチャンネル（A0〜A7）の1つをCOMにつなぎ、S0〜S2で選びます。1本のアナログピンで8個のセンサーを読めます。EとVEEはGNDに。 ボードの3.3 Vで動かしてください。'
+  ko:
+    name: '아날로그 멀티플렉서 74HC4051(8채널)'
+    description: '채널 8개(A0~A7) 중 하나를 COM에 이어 주고 S0~S2로 골라요. 아날로그 핀 하나로 센서 여덟 개를 읽어요. E와 VEE는 GND에 연결해요. 보드의 3.3 V로 전원을 주세요.'
+  zh-cn:
+    name: '74HC4051 模拟多路开关（8 通道）'
+    description: '把 8 个通道（A0–A7）之一接到 COM，由 S0–S2 选择。一个模拟引脚就能读八个传感器。E 和 VEE 接 GND。 用开发板的 3.3 V 供电。'
+  zh-tw:
+    name: '74HC4051 類比多工器（8 通道）'
+    description: '把 8 個通道（A0–A7）之一接到 COM，由 S0–S2 選擇。一個類比腳位就能讀八個感測器。E 和 VEE 接 GND。 用開發板的 3.3 V 供電。'

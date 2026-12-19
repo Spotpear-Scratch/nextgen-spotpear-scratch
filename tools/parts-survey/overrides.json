@@ -1,6 +1,54 @@
 {
   "_comment": "Hand corrections for tools/parts-survey (never edit listing.json). spotpear: per bundled part (title, chips the part carries, kind, pinLevel = the board's own pin blocks drive it). micropython-lib / adafruit.libraries: per module (id, name, chips, aliases, kind, category, title, bus; attach = one entry per chip; exclude = not a part). adafruit.helpers: libraries that are not parts, grouped by why. entries: curated entries by id (name, title, description, category, kind, chips, aliases matched in MakeCode texts, keywords, bus, i2cAddresses, reason); a record whose id or chip matches joins them. A curated entry no source covers is listed as unsupported with no sources when it gives a reason (else the build stops), or as pins when it also says pinLevel (the editor's pin blocks drive it; needs no driver), with boards (its answer per target, no by default); once a bundled part with its id exists it is ready, pinLevel stays and boards caps the part's answer. chipFamilies: a family name and the chips it stands for. makecode.brands: owner -> brand printed on products; makecode.extensions: per lower-case owner/repo (exclude = why it is not a part, join = an entry id, kind, id, name, title, category, chips, aliases).",
   "spotpear": {
+    "74ahct125": {
+      "chips": [
+        "74AHCT125",
+        "74HCT125"
+      ],
+      "kind": "chip",
+      "title": "3.3 V to 5 V level-shifting buffer",
+      "pinLevel": true
+    },
+    "74hc02": {
+      "chips": [
+        "74HC02"
+      ],
+      "kind": "chip",
+      "title": "Quad 2-input NOR gate",
+      "pinLevel": true
+    },
+    "74hc138": {
+      "chips": [
+        "74HC138"
+      ],
+      "kind": "chip",
+      "title": "3-to-8 line decoder",
+      "pinLevel": true
+    },
+    "74hc165": {
+      "chips": [
+        "74HC165"
+      ],
+      "kind": "chip",
+      "title": "Shift register, 8 inputs"
+    },
+    "74hc4051": {
+      "chips": [
+        "74HC4051",
+        "CD74HC4051"
+      ],
+      "kind": "chip",
+      "title": "8-channel analog multiplexer",
+      "pinLevel": true
+    },
+    "74hc595": {
+      "chips": [
+        "74HC595"
+      ],
+      "kind": "chip",
+      "title": "Shift register, 8 outputs"
+    },
     "acs712": {
       "chips": [
         "ACS712"
@@ -52,6 +100,21 @@
     },
     "capacitor": {
       "title": "Capacitor"
+    },
+    "cd4017": {
+      "chips": [
+        "CD4017"
+      ],
+      "kind": "chip",
+      "title": "Decade counter with 10 outputs",
+      "pinLevel": true
+    },
+    "cd74hc4067": {
+      "chips": [
+        "CD74HC4067"
+      ],
+      "title": "16-channel analog multiplexer breakout",
+      "pinLevel": true
     },
     "dc-motor": {
       "title": "Small DC motor"
@@ -107,6 +170,15 @@
         "A3144"
       ],
       "title": "Hall-effect magnet switch",
+      "pinLevel": true
+    },
+    "hex-inverter": {
+      "chips": [
+        "74HC04",
+        "74HC14"
+      ],
+      "kind": "chip",
+      "title": "Hex inverter",
       "pinLevel": true
     },
     "inductor": {
@@ -207,6 +279,17 @@
     },
     "push-button": {
       "title": "Push button",
+      "pinLevel": true
+    },
+    "quad-gate": {
+      "chips": [
+        "74HC00",
+        "74HC08",
+        "74HC32",
+        "74HC86"
+      ],
+      "kind": "chip",
+      "title": "Quad 2-input logic gate (NAND, AND, OR, XOR)",
       "pinLevel": true
     },
     "reed-switch": {

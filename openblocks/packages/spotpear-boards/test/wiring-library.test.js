@@ -95,6 +95,7 @@ describe('index.yaml', () => {
       'more-modules',
       'clocks-and-storage',
       'bus-helpers',
+      'logic-chips',
     ])
   })
 })

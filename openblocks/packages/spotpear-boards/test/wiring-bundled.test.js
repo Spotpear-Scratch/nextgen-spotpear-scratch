@@ -22,6 +22,12 @@ describe('bundled parts', () => {
   test('the catalogue has the boards with pads and the first parts', () => {
     expect(Object.keys(parts).sort()).toEqual([
       '28byj-48',
+      '74ahct125',
+      '74hc02',
+      '74hc138',
+      '74hc165',
+      '74hc4051',
+      '74hc595',
       'acs712',
       'battery-2aa',
       'battery-4aa',
@@ -36,6 +42,8 @@ describe('bundled parts', () => {
       'buzzer',
       'capacitive-soil-moisture-sensor',
       'capacitor',
+      'cd4017',
+      'cd74hc4067',
       'dc-motor',
       'diode',
       'dip-switch-4',
@@ -49,6 +57,7 @@ describe('bundled parts', () => {
       'force-sensing-resistor',
       'hall-sensor-a3144',
       'hc-05-bluetooth',
+      'hex-inverter',
       'ht16k33',
       'inductor',
       'ir-receiver',
@@ -78,6 +87,7 @@ describe('bundled parts', () => {
       'potentiometer',
       'power-supply',
       'push-button',
+      'quad-gate',
       'raindrop-sensor',
       'reed-switch',
       'regulator-7805',
@@ -718,5 +728,96 @@ describe('displays and modules', () => {
         .map((id) => digit.pins[id].label ?? id)
     expect(side('bottom')).toEqual(['E', 'D', 'COM', 'C', 'DP'])
     expect(side('top')).toEqual(['G', 'F', 'COM', 'A', 'B'])
+  })
+})
+
+describe('logic chips', () => {
+  const circuit = (placed, wires) => ({
+    version: 1,
+    parts: [
+      { id: 'board', part: 'spotpear-c3-minitv-144', name: 'Board', x: 0, y: 0 },
+      ...placed.map(([id, part]) => ({ id, part, name: id, x: 30, y: 0 })),
+    ],
+    wires: wires.map(([from, to], i) => ({ id: `w${i}`, from, to })),
+  })
+  const found = (d) => checkDiagram(d, parts, rules).map((v) => v.code)
+  const wire = (d, from, to) => checkConnection(d, parts, rules, { from, to })
+  // A 74HC595 on three pins with its control pins tied, fed from `supply`.
+  const shift = (supply, extra = []) => [
+    [`board:${supply}`, 'sr:VCC'],
+    ['sr:GND', 'board:GND'],
+    ['sr:SER', 'board:IO6'],
+    ['sr:SRCLK', 'board:IO7'],
+    ['sr:RCLK', 'board:IO1'],
+    ['sr:OE', 'board:GND'],
+    ['sr:SRCLR', `board:${supply}`],
+    ...extra,
+  ]
+
+  test('the 74HC595 wants its control pins tied; its outputs follow its supply', () => {
+    expect(found(circuit([['sr', '74hc595']], shift('3V3')))).toEqual([])
+    const loose = circuit([['sr', '74hc595']], shift('3V3').slice(0, 5))
+    expect(found(loose)).toEqual(['MUST-CONNECT', 'MUST-CONNECT'])
+    const fed5 = circuit([['sr', '74hc595']], shift('5V', [['sr:QA', 'board:IO20']]))
+    expect(found(fed5)).toContain('PULLUP-VOLTAGE')
+  })
+
+  test('chips chain to chips: QH′ to the next SER; two outputs on one wire are refused', () => {
+    const two = circuit(
+      [
+        ['sr', '74hc595'],
+        ['next', '74hc595'],
+      ],
+      shift('3V3'),
+    )
+    expect(wire(two, 'sr:QHS', 'next:SER').allowed).toBe(true)
+    expect(wire(two, 'sr:QA', 'next:QA').verdicts[0].code).toBe('TWO-DRIVERS')
+    const gates = circuit([['g', 'quad-gate']], [])
+    expect(wire(gates, 'g:1Y', 'g:2A').allowed).toBe(true)
+    expect(wire(gates, 'g:1Y', 'board:GND').verdicts[0].code).toBe('OUTPUT-TO-GROUND')
+  })
+
+  test('the 74AHCT125 needs 5 V and takes a 3.3 V pin; the 4051 needs VEE on ground', () => {
+    const buffer = (supply) =>
+      circuit(
+        [['buf', '74ahct125']],
+        [
+          [`board:${supply}`, 'buf:VCC'],
+          ['buf:GND', 'board:GND'],
+          ['buf:1A', 'board:IO6'],
+          ['buf:1OE', 'board:GND'],
+        ],
+      )
+    expect(found(buffer('5V'))).toEqual([])
+    expect(found(buffer('3V3'))).toEqual(['UNDER-VOLTAGE'])
+    const mux = (vee) =>
+      circuit(
+        [['mux', '74hc4051']],
+        [
+          ['board:3V3', 'mux:VCC'],
+          ['mux:GND', 'board:GND'],
+          ['mux:E', 'board:GND'],
+          ['mux:S0', 'board:IO6'],
+          ['mux:COM', 'board:IO1'],
+          ...(vee ? [['mux:VEE', 'board:GND']] : []),
+        ],
+      )
+    expect(found(mux(true))).toEqual([])
+    expect(found(mux(false))).toEqual(['NO-GROUND'])
+  })
+
+  test('DIP pins run down the left from pin 1 and back up the right', () => {
+    const order = (id) => {
+      const pins = layoutPart(parts[id]).pins
+      const side = (name, dir) =>
+        Object.keys(pins)
+          .filter((p) => pins[p].side === name)
+          .sort((a, b) => dir * (pins[a].y - pins[b].y))
+      return [...side('left', 1), ...side('right', -1)]
+    }
+    expect(order('74hc595')).toEqual('QB QC QD QE QF QG QH GND QHS SRCLR SRCLK RCLK OE SER QA VCC'.split(' '))
+    expect(order('74hc02')).toEqual('1Y 1A 1B 2Y 2A 2B GND 3A 3B 3Y 4A 4B 4Y VCC'.split(' '))
+    expect(order('quad-gate')).toEqual('1A 1B 1Y 2A 2B 2Y GND 3Y 3A 3B 4Y 4A 4B VCC'.split(' '))
+    expect(order('cd4017')).toEqual('Q5 Q1 Q0 Q2 Q6 Q7 Q3 VSS Q8 Q4 Q9 CO CLKINH CLK RST VDD'.split(' '))
   })
 })

@@ -105,6 +105,10 @@ groups:
     name: Bus helpers
     description: More I2C buses, and 3.3 V pins meeting 5 V parts.
     parts: [tca9548a, level-shifter]
+  - id: logic-chips
+    name: Logic chips
+    description: 'The 74 and 4000 series: more outputs and inputs, gates and counters.'
+    parts: [74hc595, 74hc165, 74hc4051, cd74hc4067, 74hc138, quad-gate, 74hc02, hex-inverter, 74ahct125, cd4017]
 # The catalogue in other languages. Machine-drafted on 2026-12-14 (the robots group on 2026-12-17, the sensor-kit and
 # switch-and-serial groups on 2026-12-19, the groups from components on 2026-12-20) and not yet read by a native
 # speaker.
@@ -161,6 +165,9 @@ i18n:
       bus-helpers:
         name: 'Bus-Helfer'
         description: 'Mehr I2C-Busse und 3,3-V-Pins, die auf 5-V-Bauteile treffen.'
+      logic-chips:
+        name: 'Logik-Chips'
+        description: 'Chips der 74er- und 4000er-Reihe: mehr Aus- und Eingänge, Gatter und Zähler.'
   es:
     name: 'Componentes SpotPear'
     description: 'Los componentes que vienen con el editor.'
@@ -213,6 +220,9 @@ i18n:
       bus-helpers:
         name: 'Ayudantes de bus'
         description: 'Más buses I2C, y pines de 3.3 V que se unen a piezas de 5 V.'
+      logic-chips:
+        name: 'Chips lógicos'
+        description: 'Chips de las series 74 y 4000: más salidas y entradas, puertas y contadores.'
   ja:
     name: 'SpotPearのパーツ'
     description: 'エディターに付属するパーツです。'
@@ -265,6 +275,9 @@ i18n:
       bus-helpers:
         name: 'バスの助っ人'
         description: 'I2Cバスを増やし、3.3 Vのピンを5 Vの部品につなぎます。'
+      logic-chips:
+        name: 'ロジックIC'
+        description: '74シリーズと4000シリーズのICです。出力や入力を増やし、ゲートやカウンターに使います。'
   ko:
     name: 'SpotPear 부품'
     description: '편집기에 기본으로 들어 있는 부품이에요.'
@@ -317,6 +330,9 @@ i18n:
       bus-helpers:
         name: '버스 도우미'
         description: 'I2C 버스를 늘리고 3.3 V 핀을 5 V 부품과 이어 줘요.'
+      logic-chips:
+        name: '로직 칩'
+        description: '74 시리즈와 4000 시리즈 칩이에요. 출력과 입력 늘리기, 게이트, 카운터에 써요.'
   zh-cn:
     name: 'SpotPear 元件'
     description: '编辑器自带的元件。'
@@ -369,6 +385,9 @@ i18n:
       bus-helpers:
         name: '总线助手'
         description: '更多 I2C 总线，以及让 3.3 V 引脚连接 5 V 元件。'
+      logic-chips:
+        name: '逻辑芯片'
+        description: '74 系列和 4000 系列芯片：扩展输出和输入、逻辑门和计数器。'
   zh-tw:
     name: 'SpotPear 元件'
     description: '編輯器內建的元件。'
@@ -424,3 +443,7 @@ i18n:
       bus-helpers:
         name: '匯流排幫手'
         description: '更多 I2C 匯流排，以及讓 3.3 V 腳位連接 5 V 元件。'
+
+      logic-chips:
+        name: '邏輯晶片'
+        description: '74 系列和 4000 系列晶片：擴充輸出和輸入、邏輯閘和計數器。'

@@ -842,16 +842,244 @@
       ]
     },
     {
-      "id": "74hc595",
-      "name": "74HC595",
-      "title": "Shift register",
-      "description": "CircuitPython driver for 74HC595 shift register.",
+      "id": "74ahct125",
+      "name": "74AHCT125 level-shifting buffer",
+      "title": "3.3 V to 5 V level-shifting buffer",
+      "description": "Turns 3.3 V pins into 5 V signals, for NeoPixels and 5 V parts. VCC to 5 V; a buffer's /OE to GND turns it on.",
       "descriptionFrom": {
         "source": 0,
-        "field": "pyproject.description",
-        "url": "https://raw.githubusercontent.com/adafruit/Adafruit_CircuitPython_74HC595/1.5.2/pyproject.toml"
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/Spotpear-Scratch/nextgen-spotpear-scratch/main/openblocks/packages/spotpear-boards/parts/74ahct125/part.yaml"
       },
-      "category": "other",
+      "category": "basics",
+      "kind": "chip",
+      "chips": [
+        "74AHCT125",
+        "74HCT125"
+      ],
+      "bus": [],
+      "i2cAddresses": [],
+      "keywords": [
+        "led",
+        "neopixel"
+      ],
+      "status": "ready",
+      "part": "74ahct125",
+      "pinLevel": true,
+      "boards": {
+        "bbc-microbit": "yes",
+        "esp32": "yes"
+      },
+      "sources": [
+        {
+          "kind": "spotpear",
+          "part": "74ahct125",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/74ahct125"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "74hc02",
+      "name": "74HC02 quad NOR gate",
+      "title": "Quad 2-input NOR gate",
+      "description": "Four NOR gates: Y is high only while A and B are both low. Its pins differ from the 74HC00 family. Feed it 3.3 V from the board.",
+      "descriptionFrom": {
+        "source": 0,
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/Spotpear-Scratch/nextgen-spotpear-scratch/main/openblocks/packages/spotpear-boards/parts/74hc02/part.yaml"
+      },
+      "category": "basics",
+      "kind": "chip",
+      "chips": [
+        "74HC02"
+      ],
+      "bus": [],
+      "i2cAddresses": [],
+      "keywords": [],
+      "status": "ready",
+      "part": "74hc02",
+      "pinLevel": true,
+      "boards": {
+        "bbc-microbit": "yes",
+        "esp32": "yes"
+      },
+      "sources": [
+        {
+          "kind": "spotpear",
+          "part": "74hc02",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/74hc02"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "74hc138",
+      "name": "74HC138 decoder (3 to 8)",
+      "title": "3-to-8 line decoder",
+      "description": "Three pins pick one of 8 outputs, which goes low. G1 to VCC, /G2A and /G2B to GND. Feed it 3.3 V from the board.",
+      "descriptionFrom": {
+        "source": 0,
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/Spotpear-Scratch/nextgen-spotpear-scratch/main/openblocks/packages/spotpear-boards/parts/74hc138/part.yaml"
+      },
+      "category": "basics",
+      "kind": "chip",
+      "chips": [
+        "74HC138"
+      ],
+      "bus": [],
+      "i2cAddresses": [],
+      "keywords": [],
+      "status": "ready",
+      "part": "74hc138",
+      "pinLevel": true,
+      "boards": {
+        "bbc-microbit": "yes",
+        "esp32": "yes"
+      },
+      "sources": [
+        {
+          "kind": "spotpear",
+          "part": "74hc138",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/74hc138"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "74hc165",
+      "name": "74HC165 shift register (8 inputs)",
+      "title": "Shift register, 8 inputs",
+      "description": "Reads 8 inputs on 3 pins: pulse SH/LD low, then read QH at each CLK. CLKINH and SER to GND. Feed it 3.3 V from the board.",
+      "descriptionFrom": {
+        "source": 0,
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/Spotpear-Scratch/nextgen-spotpear-scratch/main/openblocks/packages/spotpear-boards/parts/74hc165/part.yaml"
+      },
+      "category": "basics",
+      "kind": "chip",
+      "chips": [
+        "74HC165"
+      ],
+      "bus": [],
+      "i2cAddresses": [],
+      "keywords": [
+        "shift register"
+      ],
+      "status": "ready",
+      "part": "74hc165",
+      "boards": {
+        "bbc-microbit": "yes",
+        "esp32": "yes"
+      },
+      "sources": [
+        {
+          "kind": "spotpear",
+          "part": "74hc165",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/74hc165"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "74hc4051",
+      "name": "74HC4051 analog multiplexer (8 channels)",
+      "title": "8-channel analog multiplexer",
+      "description": "Joins one of 8 channels (A0-A7) to COM: S0-S2 pick it. One analog pin reads eight sensors. E and VEE to GND.",
+      "descriptionFrom": {
+        "source": 0,
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/Spotpear-Scratch/nextgen-spotpear-scratch/main/openblocks/packages/spotpear-boards/parts/74hc4051/part.yaml"
+      },
+      "category": "basics",
+      "kind": "chip",
+      "chips": [
+        "74HC4051",
+        "CD74HC4051"
+      ],
+      "bus": [],
+      "i2cAddresses": [],
+      "keywords": [
+        "multiplexer"
+      ],
+      "status": "ready",
+      "part": "74hc4051",
+      "pinLevel": true,
+      "boards": {
+        "bbc-microbit": "yes",
+        "esp32": "yes"
+      },
+      "sources": [
+        {
+          "kind": "spotpear",
+          "part": "74hc4051",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/74hc4051"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "74hc595",
+      "name": "74HC595 shift register (8 outputs)",
+      "title": "Shift register, 8 outputs",
+      "description": "Gives 8 outputs from 3 pins: SER (data), SRCLK (clock), RCLK (latch). /OE to GND, /SRCLR to VCC; QH' feeds the next chip. Feed it 3.3 V from the board.",
+      "descriptionFrom": {
+        "source": 0,
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/Spotpear-Scratch/nextgen-spotpear-scratch/main/openblocks/packages/spotpear-boards/parts/74hc595/part.yaml"
+      },
+      "category": "basics",
       "kind": "chip",
       "chips": [
         "74HC595"
@@ -864,13 +1092,19 @@
       "keywords": [
         "shift register"
       ],
-      "status": "driver",
+      "status": "ready",
+      "part": "74hc595",
       "boards": {
-        "bbc-microbit": "maybe",
-        "esp32": "maybe"
+        "bbc-microbit": "yes",
+        "esp32": "yes"
       },
-      "reason": "The CircuitPython driver adafruit_74hc595 uses only buses MicroPython has; it needs the driver importer (a busio/adafruit_bus_device layer) before it is a part.",
       "sources": [
+        {
+          "kind": "spotpear",
+          "part": "74hc595",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/74hc595"
+        },
         {
           "kind": "adafruit",
           "module": "adafruit_74hc595",
@@ -884,7 +1118,16 @@
           "version": "1.5.2"
         }
       ],
-      "routes": []
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
     },
     {
       "id": "acep7in",
@@ -4892,6 +5135,96 @@
         }
       ],
       "routes": []
+    },
+    {
+      "id": "cd4017",
+      "name": "CD4017 decade counter",
+      "title": "Decade counter with 10 outputs",
+      "description": "Counts pulses on CLK: one of ten outputs Q0-Q9 is high at a time. RST and CLKINH to ground (VSS). Feed it 3.3 V from the board.",
+      "descriptionFrom": {
+        "source": 0,
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/Spotpear-Scratch/nextgen-spotpear-scratch/main/openblocks/packages/spotpear-boards/parts/cd4017/part.yaml"
+      },
+      "category": "basics",
+      "kind": "chip",
+      "chips": [
+        "CD4017"
+      ],
+      "bus": [],
+      "i2cAddresses": [],
+      "keywords": [],
+      "status": "ready",
+      "part": "cd4017",
+      "pinLevel": true,
+      "boards": {
+        "bbc-microbit": "yes",
+        "esp32": "yes"
+      },
+      "sources": [
+        {
+          "kind": "spotpear",
+          "part": "cd4017",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/cd4017"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cd74hc4067",
+      "name": "CD74HC4067 multiplexer breakout (16 channels)",
+      "title": "16-channel analog multiplexer breakout",
+      "description": "Joins one of 16 channels (C0-C15) to SIG: S0-S3 pick it. One analog pin reads sixteen sensors. Feed it 3.3 V from the board.",
+      "descriptionFrom": {
+        "source": 0,
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/Spotpear-Scratch/nextgen-spotpear-scratch/main/openblocks/packages/spotpear-boards/parts/cd74hc4067/part.yaml"
+      },
+      "category": "basics",
+      "kind": "module",
+      "chips": [
+        "CD74HC4067"
+      ],
+      "bus": [],
+      "i2cAddresses": [],
+      "keywords": [
+        "multiplexer"
+      ],
+      "status": "ready",
+      "part": "cd74hc4067",
+      "pinLevel": true,
+      "boards": {
+        "bbc-microbit": "yes",
+        "esp32": "yes"
+      },
+      "sources": [
+        {
+          "kind": "spotpear",
+          "part": "cd74hc4067",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/cd74hc4067"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
     },
     {
       "id": "ch9328",
@@ -11891,6 +12224,51 @@
         }
       ],
       "routes": []
+    },
+    {
+      "id": "hex-inverter",
+      "name": "Hex inverter (74HC04 / 74HC14)",
+      "title": "Hex inverter",
+      "description": "Six NOT gates: each Y is the opposite of its A. The 74HC14 also cleans up slow or noisy signals. Feed it 3.3 V from the board.",
+      "descriptionFrom": {
+        "source": 0,
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/Spotpear-Scratch/nextgen-spotpear-scratch/main/openblocks/packages/spotpear-boards/parts/hex-inverter/part.yaml"
+      },
+      "category": "basics",
+      "kind": "chip",
+      "chips": [
+        "74HC04",
+        "74HC14"
+      ],
+      "bus": [],
+      "i2cAddresses": [],
+      "keywords": [],
+      "status": "ready",
+      "part": "hex-inverter",
+      "pinLevel": true,
+      "boards": {
+        "bbc-microbit": "yes",
+        "esp32": "yes"
+      },
+      "sources": [
+        {
+          "kind": "spotpear",
+          "part": "hex-inverter",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/hex-inverter"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
     },
     {
       "id": "hs3003",
@@ -24703,6 +25081,53 @@
         }
       ],
       "routes": []
+    },
+    {
+      "id": "quad-gate",
+      "name": "Quad 2-input gate (74HC00 / 08 / 32 / 86)",
+      "title": "Quad 2-input logic gate (NAND, AND, OR, XOR)",
+      "description": "Four logic gates: each Y follows its A and B. Pick the type printed on the chip: 00 NAND, 08 AND, 32 OR, 86 XOR. Feed it 3.3 V from the board.",
+      "descriptionFrom": {
+        "source": 0,
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/Spotpear-Scratch/nextgen-spotpear-scratch/main/openblocks/packages/spotpear-boards/parts/quad-gate/part.yaml"
+      },
+      "category": "basics",
+      "kind": "chip",
+      "chips": [
+        "74HC00",
+        "74HC08",
+        "74HC32",
+        "74HC86"
+      ],
+      "bus": [],
+      "i2cAddresses": [],
+      "keywords": [],
+      "status": "ready",
+      "part": "quad-gate",
+      "pinLevel": true,
+      "boards": {
+        "bbc-microbit": "yes",
+        "esp32": "yes"
+      },
+      "sources": [
+        {
+          "kind": "spotpear",
+          "part": "quad-gate",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/quad-gate"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
     },
     {
       "id": "ra8875",

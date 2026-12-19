@@ -1,0 +1,75 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# Four 2-input gates in DIP-14 with the common pinout: 74HC00 (NAND), 74HC08 (AND), 74HC32 (OR) and 74HC86
+# (XOR). Read in the TI datasheets SN74HC00 (SCLS181H), SN74HC08 (SCLS081J), SN74HC32 (SCLS200F) and SN74HC86 (SCLS100F):
+# all four 1 1A, 2 1B, 3 1Y, 4 2A, 5 2B, 6 2Y, 7 GND, 8 3Y, 9 3A, 10 3B, 11 4Y, 12 4A, 13 4B, 14 VCC. The 74HC02
+# (NOR) has other pins and is its own part. The type setting is shown on the drawing; the checker does not
+# know the logic.
+# A 74HC chip runs from 2-6 V; fed 5 V, it sees a high input only from about 3.5 V (0.7 × VCC), so a 3.3 V
+# pin is not a sure high: feed it 3.3 V from the board, or use the 74HCT version at 5 V. Its outputs swing to
+# its supply (supply-level) and give about 4-6 mA each. Unused inputs go to GND or VCC, never left open (the
+# checker asks only for the control pins).
+part: 1
+id: quad-gate
+name: Quad 2-input gate (74HC00 / 08 / 32 / 86)
+kind: module
+category: basics
+description: 'Four logic gates: each Y follows its A and B. Pick the type printed on the chip: 00 NAND, 08 AND, 32 OR, 86 XOR. Feed it 3.3 V from the board.'
+art: art.svg
+onboard: [supply-level]
+outline: { shape: rect, width: 7, height: 8 }
+params:
+  type:
+    type: choice
+    label: Type
+    default: '74HC08'
+    options: ['74HC00', '74HC08', '74HC32', '74HC86']
+headers:
+  - { id: left, side: left, pins: ['1A', '1B', '1Y', '2A', '2B', '2Y', GND] }
+  - { id: right, side: right, pins: [VCC, '4B', '4A', '4Y', '3B', '3A', '3Y'] }
+pins:
+  '1A': { type: in, note: Input of gate 1. }
+  '1B': { type: in, note: Input of gate 1. }
+  '1Y': { type: out, note: Output of gate 1. }
+  '2A': { type: in, note: Input of gate 2. }
+  '2B': { type: in, note: Input of gate 2. }
+  '2Y': { type: out, note: Output of gate 2. }
+  GND: { type: ground }
+  '3Y': { type: out, note: Output of gate 3. }
+  '3A': { type: in, note: Input of gate 3. }
+  '3B': { type: in, note: Input of gate 3. }
+  '4Y': { type: out, note: Output of gate 4. }
+  '4A': { type: in, note: Input of gate 4. }
+  '4B': { type: in, note: Input of gate 4. }
+  VCC: { type: power-in, needs: [2.0, 6.0] }
+# The part in other languages. Machine-drafted on 2026-12-20 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Vierfach-Gatter mit 2 Eingängen (74HC00 / 08 / 32 / 86)'
+    description: 'Vier Logikgatter: jedes Y folgt seinem A und B. Wähle den aufgedruckten Typ: 00 NAND, 08 UND, 32 ODER, 86 XOR. Mit 3,3 V vom Board versorgen.'
+    params:
+      type: 'Typ'
+  es:
+    name: 'Cuatro puertas de 2 entradas (74HC00 / 08 / 32 / 86)'
+    description: 'Cuatro puertas lógicas: cada Y sigue a su A y su B. Elige el tipo impreso en el chip: 00 NAND, 08 AND, 32 OR, 86 XOR. Aliméntalo con 3.3 V de la placa.'
+    params:
+      type: 'Tipo'
+  ja:
+    name: '2入力ゲート4回路（74HC00 / 08 / 32 / 86）'
+    description: '論理ゲートが4個。YはAとBで決まります。チップに印刷された型を選びます：00 NAND、08 AND、32 OR、86 XOR。 ボードの3.3 Vで動かしてください。'
+    params:
+      type: '型番'
+  ko:
+    name: '2입력 게이트 4회로(74HC00 / 08 / 32 / 86)'
+    description: '논리 게이트 네 개예요. Y는 A와 B에 따라 정해져요. 칩에 인쇄된 모델을 고르세요: 00 NAND, 08 AND, 32 OR, 86 XOR. 보드의 3.3 V로 전원을 주세요.'
+    params:
+      type: '모델'
+  zh-cn:
+    name: '四 2 输入门（74HC00 / 08 / 32 / 86）'
+    description: '四个逻辑门：每个 Y 由它的 A 和 B 决定。选择芯片上印的型号：00 与非、08 与、32 或、86 异或。 用开发板的 3.3 V 供电。'
+    params:
+      type: '型号'
+  zh-tw:
+    name: '四 2 輸入閘（74HC00 / 08 / 32 / 86）'
+    description: '四個邏輯閘：每個 Y 由它的 A 和 B 決定。選擇晶片上印的型號：00 NAND、08 AND、32 OR、86 XOR。 用開發板的 3.3 V 供電。'
+    params:
+      type: '型號'

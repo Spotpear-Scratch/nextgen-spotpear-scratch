@@ -1,0 +1,58 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# The 74HC165 8-bit parallel-in shift register, DIP-16. Read in the TI datasheet SN74HC165 (SCLS116H): 1 SH/LD (low loads),
+# 2 CLK, 3 E, 4 F, 5 G, 6 H, 7 QH (inverted), 8 GND, 9 QH, 10 SER, 11 A, 12 B, 13 C, 14 D, 15 CLK INH (high
+# stops the clock), 16 VCC. A low pulse on SH/LD loads A-H; each CLK rise then moves the next bit to QH. SER
+# takes QH of the next chip in a chain; tie it to GND on the last one.
+# A 74HC chip runs from 2-6 V; fed 5 V, it sees a high input only from about 3.5 V (0.7 × VCC), so a 3.3 V
+# pin is not a sure high: feed it 3.3 V from the board, or use the 74HCT version at 5 V. Its outputs swing to
+# its supply (supply-level) and give about 4-6 mA each. Unused inputs go to GND or VCC, never left open (the
+# checker asks only for the control pins).
+part: 1
+id: 74hc165
+name: '74HC165 shift register (8 inputs)'
+kind: module
+category: basics
+description: 'Reads 8 inputs on 3 pins: pulse SH/LD low, then read QH at each CLK. CLKINH and SER to GND. Feed it 3.3 V from the board.'
+art: art.svg
+onboard: [supply-level]
+outline: { shape: rect, width: 9, height: 9 }
+headers:
+  - { id: left, side: left, pins: [SHLD, CLK, E, F, G, H, QHN, GND] }
+  - { id: right, side: right, pins: [VCC, CLKINH, D, C, B, A, SER, QH] }
+pins:
+  SHLD: { type: in, label: SH/LD, mustConnect: true, note: 'Low loads A-H; high shifts.' }
+  CLK: { type: in, note: Shift clock. }
+  E: { type: in, note: Input E. }
+  F: { type: in, note: Input F. }
+  G: { type: in, note: Input G. }
+  H: { type: in, note: Input H. }
+  QHN: { type: out, label: '/QH', note: QH inverted. }
+  GND: { type: ground }
+  QH: { type: out, note: 'Serial data out, to a pin.' }
+  SER: { type: in, mustConnect: true, note: 'QH of the next chip, or GND.' }
+  A: { type: in, note: Input A. }
+  B: { type: in, note: Input B. }
+  C: { type: in, note: Input C. }
+  D: { type: in, note: Input D. }
+  CLKINH: { type: in, mustConnect: true, note: 'High stops the clock: to GND.' }
+  VCC: { type: power-in, needs: [2.0, 6.0] }
+# The part in other languages. Machine-drafted on 2026-12-20 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Schieberegister 74HC165 (8 Eingänge)'
+    description: 'Liest 8 Eingänge über 3 Pins: SH/LD kurz auf LOW, dann bei jedem CLK QH lesen. CLKINH und SER an GND. Mit 3,3 V vom Board versorgen.'
+  es:
+    name: 'Registro de desplazamiento 74HC165 (8 entradas)'
+    description: 'Lee 8 entradas con 3 pines: pon SH/LD en bajo un momento y luego lee QH en cada CLK. CLKINH y SER a GND. Aliméntalo con 3.3 V de la placa.'
+  ja:
+    name: 'シフトレジスター 74HC165（入力8本）'
+    description: '3本のピンで8本の入力を読みます。SH/LDを一瞬LOWにし、CLKごとにQHを読みます。CLKINHとSERはGNDに。 ボードの3.3 Vで動かしてください。'
+  ko:
+    name: '시프트 레지스터 74HC165(입력 8개)'
+    description: '핀 3개로 입력 8개를 읽어요. SH/LD를 잠깐 LOW로 한 뒤 CLK마다 QH를 읽어요. CLKINH와 SER은 GND에 연결해요. 보드의 3.3 V로 전원을 주세요.'
+  zh-cn:
+    name: '74HC165 移位寄存器（8 路输入）'
+    description: '用 3 个引脚读取 8 路输入：SH/LD 短暂拉低，然后每个 CLK 读一次 QH。CLKINH 和 SER 接 GND。 用开发板的 3.3 V 供电。'
+  zh-tw:
+    name: '74HC165 移位暫存器（8 路輸入）'
+    description: '用 3 個腳位讀取 8 路輸入：SH/LD 短暫拉低，然後每個 CLK 讀一次 QH。CLKINH 和 SER 接 GND。 用開發板的 3.3 V 供電。'
