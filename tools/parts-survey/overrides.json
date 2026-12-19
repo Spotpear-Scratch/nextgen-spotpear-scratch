@@ -1,0 +1,2749 @@
+{
+  "_comment": "Hand corrections for tools/parts-survey (never edit listing.json). spotpear: per bundled part (title, chips the part carries, kind). micropython-lib / adafruit.libraries: per module (id, name, chips, aliases, kind, category, title, bus; attach = one entry per chip; exclude = not a part). adafruit.helpers: libraries that are not parts, grouped by why. entries: curated entries by id (name, title, description, category, kind, chips, aliases matched in MakeCode texts, keywords, bus, i2cAddresses); a record whose id or chip matches joins them. chipFamilies: a family name and the chips it stands for. makecode.brands: owner -> brand printed on products; makecode.extensions: per lower-case owner/repo (exclude = why it is not a part, join = an entry id, kind, id, name, title, category, chips, aliases).",
+  "spotpear": {
+    "bmp280-aht20": {
+      "chips": [
+        "BMP280",
+        "AHT20"
+      ],
+      "title": "Temperature, air pressure and humidity sensor module"
+    },
+    "breadboard": {
+      "title": "Mini breadboard (170 holes)"
+    },
+    "breadboard-rails": {
+      "title": "Breadboard power rails"
+    },
+    "button-module": {
+      "title": "Push-button module"
+    },
+    "buzzer": {
+      "title": "Passive buzzer"
+    },
+    "capacitor": {
+      "title": "Capacitor"
+    },
+    "ds18b20": {
+      "chips": [
+        "DS18B20"
+      ],
+      "title": "Temperature sensor on one data wire (OneWire)"
+    },
+    "junction": {
+      "title": "Wire junction"
+    },
+    "led": {
+      "title": "Light-emitting diode"
+    },
+    "led-module": {
+      "title": "LED module with its resistor"
+    },
+    "neopixel": {
+      "chips": [
+        "WS2812",
+        "WS2812B",
+        "SK6812"
+      ],
+      "title": "Addressable RGB LED strip or ring"
+    },
+    "potentiometer": {
+      "title": "Knob (variable resistor)"
+    },
+    "power-supply": {
+      "title": "Separate power supply"
+    },
+    "push-button": {
+      "title": "Push button"
+    },
+    "resistor": {
+      "title": "Resistor"
+    },
+    "servo": {
+      "title": "Hobby servo motor"
+    },
+    "siyeenove-pybit": {
+      "kind": "kit",
+      "category": "kits",
+      "chips": [
+        "Pybit"
+      ],
+      "title": "Robot car for the micro:bit"
+    }
+  },
+  "micropython-lib": {
+    "onewire": {
+      "exclude": "the OneWire bus itself, used by the ds18x20 driver"
+    },
+    "lora-stm32wl5": {
+      "exclude": "the radio inside the STM32WL5 microcontroller, not a part"
+    },
+    "lora-sx126x": {
+      "chips": [
+        "SX1261",
+        "SX1262"
+      ],
+      "name": "SX126x LoRa radio",
+      "category": "communication",
+      "description": "Semtech SX1261/SX1262 LoRa radio on the SPI bus.",
+      "title": "LoRa long-range radio"
+    },
+    "lora-sx127x": {
+      "chips": [
+        "SX1276",
+        "SX1277",
+        "SX1278",
+        "SX1279"
+      ],
+      "name": "SX127x / RFM9x LoRa radio",
+      "category": "communication",
+      "description": "Semtech SX1276–SX1279 LoRa radio, also sold as the HopeRF RFM95–RFM98 modules, on the SPI bus.",
+      "title": "LoRa long-range radio"
+    },
+    "dht": {
+      "id": "dht",
+      "chips": [
+        "DHT11",
+        "DHT22"
+      ]
+    },
+    "ds18x20": {
+      "chips": [
+        "DS18B20",
+        "DS18S20",
+        "DS1822"
+      ]
+    },
+    "neopixel": {
+      "id": "neopixel",
+      "chips": [
+        "WS2812"
+      ]
+    },
+    "sdcard": {
+      "id": "sdcard",
+      "name": "SD card (SPI)",
+      "kind": "module",
+      "category": "other"
+    },
+    "lcd160cr": {
+      "name": "LCD160CR",
+      "kind": "module",
+      "category": "displays"
+    },
+    "mhz19": {
+      "chips": [
+        "MH-Z19"
+      ],
+      "bus": [
+        "pwm"
+      ],
+      "category": "sensors"
+    },
+    "nrf24l01": {
+      "chips": [
+        "nRF24L01"
+      ],
+      "category": "communication"
+    },
+    "wm8960": {
+      "category": "sound"
+    }
+  },
+  "adafruit": {
+    "helpers": {
+      "bus or register helper": [
+        "adafruit_bus_device",
+        "adafruit_register",
+        "adafruit_bitbangio",
+        "adafruit_debug_i2c",
+        "simpleio",
+        "adafruit_pioasm",
+        "adafruit_pio_uart",
+        "adafruit_onewire"
+      ],
+      "programming tool": [
+        "adafruit_avrprog",
+        "adafruit_miniesptool",
+        "adafruit_boardtest"
+      ],
+      "graphics, fonts or display helper": [
+        "adafruit_framebuf",
+        "adafruit_gfx",
+        "adafruit_display_text",
+        "adafruit_bitmap_font",
+        "adafruit_display_shapes",
+        "adafruit_display_analogclock",
+        "adafruit_display_emoji_text",
+        "adafruit_display_notification",
+        "adafruit_displayio_layout",
+        "adafruit_displayio_flipclock",
+        "adafruit_anchored_group",
+        "adafruit_anchored_tilegrid",
+        "adafruit_button",
+        "adafruit_checkbox",
+        "adafruit_cursorcontrol",
+        "adafruit_imageload",
+        "adafruit_bitmapsaver",
+        "adafruit_color_terminal",
+        "adafruit_progressbar",
+        "adafruit_slideshow",
+        "adafruit_turtle",
+        "adafruit_simple_text_display",
+        "adafruit_dash_display",
+        "adafruit_maptiles",
+        "adafruit_pixel_framebuf",
+        "adafruit_pixelbuf",
+        "adafruit_pixelmap",
+        "adafruit_fancyled",
+        "adafruit_led_animation",
+        "adafruit_miniqr",
+        "adafruit_usb_host_mouse"
+      ],
+      "network client or online service": [
+        "adafruit_requests",
+        "adafruit_minimqtt",
+        "adafruit_connection_manager",
+        "adafruit_io",
+        "adafruit_aws_iot",
+        "adafruit_azureiot",
+        "adafruit_gc_iot_core",
+        "adafruit_ntp",
+        "adafruit_oauth2",
+        "adafruit_pastebin",
+        "adafruit_hue",
+        "adafruit_lifx",
+        "adafruit_wiz",
+        "adafruit_httpserver",
+        "adafruit_wsgi",
+        "adafruit_fakerequests",
+        "adafruit_jwt",
+        "adafruit_tinylora",
+        "adafruit_bluefruit_connect",
+        "adafruit_meshfruit",
+        "adafruit_paperprint",
+        "asyncio"
+      ],
+      "Python library or utility": [
+        "adafruit_rsa",
+        "adafruit_hashlib",
+        "adafruit_binascii",
+        "adafruit_json_stream",
+        "adafruit_templateengine",
+        "adafruit_dang",
+        "adafruit_datetime",
+        "adafruit_dateutil",
+        "adafruit_calendar",
+        "adafruit_itertools",
+        "adafruit_logging",
+        "adafruit_simplemath",
+        "adafruit_ticks",
+        "adafruit_argv_file",
+        "adafruit_pathlib",
+        "adafruit_prompt_toolkit",
+        "colorsys",
+        "adafruit_wave",
+        "adafruit_waveform",
+        "adafruit_midi",
+        "adafruit_midi_parser",
+        "adafruit_rtttl",
+        "adafruit_jampacked",
+        "adafruit_ducky",
+        "adafruit_hid",
+        "adafruit_radial_controller",
+        "adafruit_debouncer",
+        "adafruit_motor",
+        "adafruit_flac",
+        "adafruit_ogg",
+        "adafruit_picotts",
+        "adafruit_moonshine_klatt",
+        "adafruit_ay8912",
+        "adafruit_musicplayer",
+        "adafruit_pyoa",
+        "adafruit_usb_host_descriptors",
+        "adafruit_usb_host_mass_storage",
+        "adafruit_usb_host_midi",
+        "adafruit_usb_host_camera"
+      ],
+      "library for one of Adafruit's own boards": [
+        "adafruit_circuitplayground",
+        "adafruit_clue",
+        "adafruit_funhouse",
+        "adafruit_magtag",
+        "adafruit_pyportal",
+        "adafruit_portalbase",
+        "adafruit_macropad",
+        "adafruit_pybadger",
+        "adafruit_matrixportal",
+        "adafruit_monsterm4sk",
+        "adafruit_gizmo",
+        "adafruit_esp32s2tft",
+        "adafruit_fruitjam",
+        "adafruit_qualia",
+        "adafruit_yoto",
+        "adafruit_pycamera",
+        "adafruit_trellism4",
+        "adafruit_featherwing",
+        "adafruit_xteink_x4"
+      ]
+    },
+    "libraries": {
+      "adafruit_rgb_display": {
+        "attach": [
+          "GC9A01A",
+          "HX8353",
+          "HX8357",
+          "ILI9341",
+          "S6D02A1",
+          "SSD1331",
+          "SSD1351",
+          "ST7735",
+          "ST7789"
+        ],
+        "category": "displays",
+        "title": "Colour TFT or OLED display controller"
+      },
+      "adafruit_epd": {
+        "attach": [
+          "EK79686",
+          "IL0373",
+          "IL0398",
+          "IL91874",
+          "JD79661",
+          "JD79667",
+          "SSD1608",
+          "SSD1675",
+          "SSD1680",
+          "SSD1681",
+          "SSD1683",
+          "UC8151D",
+          "UC8179",
+          "UC8253"
+        ],
+        "category": "displays",
+        "title": "E-paper display controller"
+      },
+      "adafruit_rfm": {
+        "attach": [
+          "RFM69",
+          "SX1276"
+        ],
+        "category": "communication",
+        "title": "Packet radio module"
+      },
+      "adafruit_rfm9x": {
+        "chips": [
+          "SX1276",
+          "RFM95",
+          "RFM96",
+          "RFM97",
+          "RFM98"
+        ],
+        "name": "RFM9x LoRa radio",
+        "category": "communication"
+      },
+      "adafruit_rfm69": {
+        "category": "communication"
+      },
+      "adafruit_ads1x15": {
+        "chips": [
+          "ADS1015",
+          "ADS1115"
+        ],
+        "name": "ADS1x15"
+      },
+      "adafruit_ahtx0": {
+        "chips": [
+          "AHT10",
+          "AHT20"
+        ],
+        "name": "AHT10 / AHT20"
+      },
+      "adafruit_adxl34x": {
+        "chips": [
+          "ADXL343",
+          "ADXL345"
+        ],
+        "name": "ADXL34x"
+      },
+      "adafruit_adxl37x": {
+        "chips": [
+          "ADXL375"
+        ]
+      },
+      "adafruit_ad569x": {
+        "chips": [
+          "AD5691",
+          "AD5692",
+          "AD5693"
+        ],
+        "name": "AD569x"
+      },
+      "adafruit_as726x": {
+        "chips": [
+          "AS7262",
+          "AS7263"
+        ],
+        "name": "AS726x"
+      },
+      "adafruit_bno08x": {
+        "chips": [
+          "BNO080",
+          "BNO085",
+          "BNO086"
+        ],
+        "name": "BNO08x"
+      },
+      "adafruit_bno08x_rvc": {
+        "id": "bno08x",
+        "chips": [
+          "BNO085"
+        ]
+      },
+      "adafruit_bmp3xx": {
+        "chips": [
+          "BMP388",
+          "BMP390"
+        ],
+        "name": "BMP3xx"
+      },
+      "adafruit_bmp5xx": {
+        "chips": [
+          "BMP580",
+          "BMP581",
+          "BMP585"
+        ],
+        "name": "BMP5xx"
+      },
+      "adafruit_dacx578": {
+        "chips": [
+          "DAC7578",
+          "DAC5578"
+        ],
+        "name": "DACx578"
+      },
+      "adafruit_ds18x20": {
+        "chips": [
+          "DS18B20",
+          "DS18S20",
+          "DS1822"
+        ]
+      },
+      "adafruit_ds248x": {
+        "chips": [
+          "DS2484"
+        ]
+      },
+      "adafruit_dht": {
+        "id": "dht",
+        "chips": [
+          "DHT11",
+          "DHT22"
+        ]
+      },
+      "adafruit_hcsr04": {
+        "id": "hcsr04",
+        "chips": [
+          "HC-SR04"
+        ]
+      },
+      "adafruit_hdc302x": {
+        "chips": [
+          "HDC3020",
+          "HDC3021",
+          "HDC3022"
+        ],
+        "name": "HDC302x"
+      },
+      "adafruit_htu21d": {
+        "chips": [
+          "HTU21D"
+        ]
+      },
+      "adafruit_icm20x": {
+        "chips": [
+          "ICM-20649",
+          "ICM-20948"
+        ],
+        "name": "ICM-20x"
+      },
+      "adafruit_ina23x": {
+        "chips": [
+          "INA237",
+          "INA238"
+        ],
+        "name": "INA23x"
+      },
+      "adafruit_lis331": {
+        "chips": [
+          "LIS331HH",
+          "H3LIS331DL"
+        ],
+        "name": "LIS331"
+      },
+      "adafruit_lps2x": {
+        "chips": [
+          "LPS22HB",
+          "LPS25HB",
+          "LPS22H",
+          "LPS22"
+        ],
+        "name": "LPS2x"
+      },
+      "adafruit_lsm303_accel": {
+        "id": "lsm303",
+        "chips": [
+          "LSM303AGR",
+          "LSM303DLHC"
+        ],
+        "name": "LSM303"
+      },
+      "adafruit_lsm303dlh_mag": {
+        "id": "lsm303",
+        "chips": [
+          "LSM303DLH"
+        ],
+        "name": "LSM303"
+      },
+      "adafruit_lsm6ds": {
+        "chips": [
+          "LSM6DSOX",
+          "LSM6DS33",
+          "LSM6DSO32",
+          "ISM330DHCX",
+          "LSM6DS3TR-C"
+        ],
+        "name": "LSM6DS"
+      },
+      "adafruit_ltr329_ltr303": {
+        "chips": [
+          "LTR-329",
+          "LTR-303"
+        ],
+        "name": "LTR-329 / LTR-303"
+      },
+      "adafruit_guvx_i2c": {
+        "chips": [
+          "GUVA-C32SM",
+          "GUVB-C31SM"
+        ],
+        "name": "GUVA / GUVB UV sensors",
+        "category": "sensors"
+      },
+      "adafruit_max1704x": {
+        "chips": [
+          "MAX17048",
+          "MAX17049"
+        ],
+        "name": "MAX1704x"
+      },
+      "adafruit_mcp230xx": {
+        "chips": [
+          "MCP23008",
+          "MCP23017"
+        ],
+        "name": "MCP230xx"
+      },
+      "adafruit_mcp3xxx": {
+        "chips": [
+          "MCP3002",
+          "MCP3004",
+          "MCP3008"
+        ],
+        "name": "MCP3xxx"
+      },
+      "adafruit_mmc56x3": {
+        "chips": [
+          "MMC5603",
+          "MMC5613"
+        ],
+        "name": "MMC56x3"
+      },
+      "adafruit_msa3xx": {
+        "chips": [
+          "MSA301",
+          "MSA311"
+        ],
+        "name": "MSA3xx"
+      },
+      "adafruit_pcm51xx": {
+        "chips": [
+          "PCM5122"
+        ],
+        "name": "PCM51xx"
+      },
+      "adafruit_scd4x": {
+        "chips": [
+          "SCD40",
+          "SCD41"
+        ],
+        "name": "SCD4x"
+      },
+      "adafruit_sen6x": {
+        "chips": [
+          "SEN63C",
+          "SEN65",
+          "SEN66",
+          "SEN68"
+        ],
+        "name": "SEN6x",
+        "category": "sensors"
+      },
+      "adafruit_sht31d": {
+        "id": "sht3x",
+        "chips": [
+          "SHT31-D"
+        ]
+      },
+      "adafruit_sht4x": {
+        "chips": [
+          "SHT40",
+          "SHT41",
+          "SHT45"
+        ],
+        "name": "SHT4x"
+      },
+      "adafruit_stcc4": {
+        "chips": [
+          "STCC4"
+        ],
+        "category": "sensors"
+      },
+      "adafruit_stspin": {
+        "chips": [
+          "STSPIN220"
+        ],
+        "category": "motors"
+      },
+      "adafruit_tla202x": {
+        "chips": [
+          "TLA2021",
+          "TLA2022",
+          "TLA2024"
+        ],
+        "name": "TLA202x"
+      },
+      "adafruit_tlv320": {
+        "chips": [
+          "TLV320DAC3100"
+        ]
+      },
+      "adafruit_cst8xx": {
+        "chips": [
+          "CST816"
+        ],
+        "name": "CST8xx",
+        "category": "input"
+      },
+      "adafruit_tcs3430": {
+        "chips": [
+          "TCS3430"
+        ]
+      },
+      "adafruit_vl53l0x": {
+        "chips": [
+          "VL53L0X"
+        ]
+      },
+      "adafruit_vl53l1x": {
+        "chips": [
+          "VL53L1X"
+        ]
+      },
+      "adafruit_vl6180x": {
+        "chips": [
+          "VL6180X"
+        ]
+      },
+      "adafruit_aw9523": {
+        "category": "other"
+      },
+      "adafruit_ssd1306": {
+        "id": "ssd1306"
+      },
+      "adafruit_displayio_ssd1306": {
+        "id": "ssd1306"
+      },
+      "neopixel": {
+        "id": "neopixel",
+        "chips": [
+          "WS2812"
+        ]
+      },
+      "neopixel_spi": {
+        "id": "neopixel",
+        "chips": [
+          "WS2812"
+        ]
+      },
+      "adafruit_neopxl8": {
+        "id": "neopixel",
+        "chips": [
+          "WS2812"
+        ]
+      },
+      "adafruit_dotstar": {
+        "id": "dotstar",
+        "chips": [
+          "APA102",
+          "SK9822"
+        ],
+        "name": "DotStar (APA102)",
+        "category": "lights"
+      },
+      "adafruit_ws2801": {
+        "category": "lights"
+      },
+      "adafruit_tm1814": {
+        "category": "lights"
+      },
+      "adafruit_pixie": {
+        "name": "Pixie smart LED",
+        "kind": "module",
+        "category": "lights"
+      },
+      "adafruit_rgbled": {
+        "name": "RGB LED",
+        "kind": "part",
+        "category": "lights"
+      },
+      "adafruit_is31fl3731": {
+        "category": "lights"
+      },
+      "adafruit_is31fl3741": {
+        "category": "lights"
+      },
+      "adafruit_tlc5947": {
+        "category": "lights"
+      },
+      "adafruit_tlc59711": {
+        "category": "lights"
+      },
+      "adafruit_ht16k33": {
+        "category": "displays",
+        "title": "LED matrix and 7-segment / 14-segment display driver"
+      },
+      "adafruit_max7219": {
+        "category": "displays",
+        "title": "LED matrix and 7-segment display driver"
+      },
+      "adafruit_character_lcd": {
+        "id": "character-lcd",
+        "name": "Character LCD (HD44780)",
+        "chips": [
+          "HD44780"
+        ],
+        "kind": "module",
+        "category": "displays",
+        "title": "Character LCD, 16x2 or 20x4"
+      },
+      "adafruit_sharpmemorydisplay": {
+        "name": "Sharp Memory display",
+        "kind": "module",
+        "category": "displays"
+      },
+      "adafruit_pcd8544": {
+        "aliases": [
+          "Nokia 5110"
+        ],
+        "category": "displays"
+      },
+      "adafruit_st7565": {
+        "category": "displays"
+      },
+      "adafruit_ra8875": {
+        "category": "displays"
+      },
+      "adafruit_acep7in": {
+        "name": "7.3\" ACeP e-paper",
+        "chips": [],
+        "kind": "module",
+        "category": "displays"
+      },
+      "adafruit_gps": {
+        "id": "gps",
+        "name": "GPS module (NMEA)",
+        "kind": "module",
+        "category": "sensors"
+      },
+      "adafruit_irremote": {
+        "id": "ir-receiver"
+      },
+      "adafruit_matrixkeypad": {
+        "id": "matrix-keypad"
+      },
+      "adafruit_thermistor": {
+        "id": "ntc-thermistor"
+      },
+      "adafruit_touchscreen": {
+        "name": "Resistive touch screen (4-wire)",
+        "kind": "part",
+        "category": "input"
+      },
+      "adafruit_trellis": {
+        "name": "Trellis button pad",
+        "kind": "module",
+        "category": "input"
+      },
+      "adafruit_neokey": {
+        "name": "NeoKey keys",
+        "kind": "module",
+        "category": "input"
+      },
+      "adafruit_neotrellis": {
+        "name": "NeoTrellis button pad",
+        "kind": "module",
+        "category": "input"
+      },
+      "adafruit_nunchuk": {
+        "name": "Wii Nunchuk",
+        "kind": "module",
+        "category": "input"
+      },
+      "adafruit_wii_classic": {
+        "name": "Wii Classic Controller",
+        "kind": "module",
+        "category": "input"
+      },
+      "adafruit_tca8418": {
+        "category": "input"
+      },
+      "adafruit_mpr121": {
+        "category": "input"
+      },
+      "adafruit_cap1188": {
+        "category": "input"
+      },
+      "adafruit_focaltouch": {
+        "name": "FocalTech touch controller (FT6206 / FT5x06)",
+        "chips": [
+          "FT6206",
+          "FT6236",
+          "FT5x06"
+        ],
+        "category": "input"
+      },
+      "adafruit_ft5336": {
+        "category": "input"
+      },
+      "adafruit_gt911": {
+        "category": "input"
+      },
+      "adafruit_tt21100": {
+        "category": "input"
+      },
+      "adafruit_stmpe610": {
+        "category": "input"
+      },
+      "adafruit_tsc2007": {
+        "category": "input"
+      },
+      "adafruit_fingerprint": {
+        "id": "fingerprint-sensor"
+      },
+      "adafruit_pm25": {
+        "name": "PM2.5 air quality sensor (PMS5003)",
+        "chips": [
+          "PMS5003",
+          "PMSA003I"
+        ],
+        "category": "sensors"
+      },
+      "adafruit_tfmini": {
+        "name": "TFmini lidar",
+        "chips": [
+          "TFmini"
+        ],
+        "kind": "module",
+        "category": "sensors"
+      },
+      "adafruit_lidarlite": {
+        "name": "Garmin LIDAR-Lite",
+        "kind": "module",
+        "category": "sensors"
+      },
+      "adafruit_rplidar": {
+        "name": "RPLidar",
+        "kind": "module",
+        "category": "sensors"
+      },
+      "adafruit_us100": {
+        "chips": [
+          "US-100"
+        ],
+        "name": "US-100",
+        "kind": "module",
+        "category": "sensors"
+      },
+      "adafruit_amg88xx": {
+        "chips": [
+          "AMG8833"
+        ],
+        "name": "AMG88xx",
+        "category": "sensors"
+      },
+      "adafruit_fona": {
+        "name": "FONA cellular module",
+        "chips": [
+          "SIM800",
+          "SIM5320"
+        ],
+        "kind": "module",
+        "category": "communication"
+      },
+      "adafruit_rockblock": {
+        "name": "RockBLOCK satellite modem",
+        "kind": "module",
+        "category": "communication"
+      },
+      "adafruit_vc0706": {
+        "kind": "module",
+        "category": "sensors"
+      },
+      "adafruit_ov2640": {
+        "category": "sensors"
+      },
+      "adafruit_ov5640": {
+        "category": "sensors"
+      },
+      "adafruit_ov5647": {
+        "category": "sensors"
+      },
+      "adafruit_ov7670": {
+        "category": "sensors"
+      },
+      "adafruit_esp32spi": {
+        "id": "airlift",
+        "name": "AirLift (ESP32 WiFi co-processor)",
+        "chips": [],
+        "kind": "module",
+        "category": "communication"
+      },
+      "adafruit_airlift": {
+        "id": "airlift",
+        "name": "AirLift (ESP32 WiFi co-processor)",
+        "chips": [],
+        "kind": "module",
+        "category": "communication"
+      },
+      "adafruit_espatcontrol": {
+        "id": "esp8266-wifi"
+      },
+      "adafruit_bluefruitspi": {
+        "name": "Bluefruit LE SPI Friend",
+        "chips": [
+          "nRF51822"
+        ],
+        "kind": "module",
+        "category": "communication"
+      },
+      "adafruit_wiznet5k": {
+        "name": "WIZnet Ethernet (W5500)",
+        "chips": [
+          "W5500",
+          "W5100S",
+          "W5200"
+        ],
+        "category": "communication"
+      },
+      "adafruit_mcp2515": {
+        "category": "communication"
+      },
+      "adafruit_pn532": {
+        "category": "communication"
+      },
+      "adafruit_si4713": {
+        "category": "sound"
+      },
+      "adafruit_ch9328": {
+        "category": "communication"
+      },
+      "adafruit_sdcard": {
+        "id": "sdcard",
+        "name": "SD card (SPI)",
+        "kind": "module",
+        "category": "other"
+      },
+      "adafruit_crickit": {
+        "id": "adafruit-crickit",
+        "name": "Adafruit CRICKIT",
+        "kind": "expansion",
+        "category": "expansion"
+      },
+      "adafruit_seesaw": {
+        "id": "seesaw",
+        "name": "seesaw",
+        "chips": [
+          "ATSAMD09",
+          "ATtiny817"
+        ],
+        "kind": "chip",
+        "category": "other",
+        "title": "Helper chip with GPIO, ADC, PWM, NeoPixel and touch over I2C"
+      },
+      "adafruit_motorkit": {
+        "id": "pca9685"
+      },
+      "adafruit_servokit": {
+        "id": "pca9685"
+      },
+      "adafruit_pca9685": {
+        "category": "motors"
+      },
+      "adafruit_drv2605": {
+        "category": "motors"
+      },
+      "adafruit_emc2101": {
+        "category": "motors"
+      },
+      "adafruit_floppy": {
+        "name": "Floppy drive",
+        "kind": "part",
+        "category": "other"
+      },
+      "adafruit_dymoscale": {
+        "name": "DYMO postal scale",
+        "kind": "module",
+        "category": "sensors"
+      },
+      "adafruit_atecc": {
+        "chips": [
+          "ATECC508",
+          "ATECC608"
+        ],
+        "name": "ATECCx08",
+        "category": "other"
+      },
+      "adafruit_hx711": {
+        "category": "sensors"
+      },
+      "cedargrove_nau7802": {
+        "category": "sensors"
+      },
+      "adafruit_husb238": {
+        "category": "power"
+      },
+      "adafruit_lc709203f": {
+        "category": "power"
+      },
+      "adafruit_ina219": {
+        "category": "power"
+      },
+      "adafruit_ina228": {
+        "category": "power"
+      },
+      "adafruit_ina260": {
+        "category": "power"
+      },
+      "adafruit_ina3221": {
+        "category": "power"
+      },
+      "adafruit_mlx90614": {
+        "category": "sensors"
+      },
+      "adafruit_mlx90632": {
+        "category": "sensors"
+      },
+      "adafruit_tmp006": {
+        "category": "sensors"
+      },
+      "adafruit_tmp007": {
+        "category": "sensors"
+      },
+      "adafruit_vs1053": {
+        "category": "sound"
+      },
+      "adafruit_lt8912b": {
+        "category": "displays"
+      },
+      "adafruit_ili9881": {
+        "category": "displays"
+      },
+      "adafruit_s35710": {
+        "category": "other"
+      },
+      "adafruit_si5351": {
+        "category": "other"
+      },
+      "adafruit_ds1841": {
+        "category": "other"
+      },
+      "adafruit_ds3502": {
+        "category": "other"
+      },
+      "adafruit_ds2413": {
+        "category": "other"
+      },
+      "adafruit_bh1750": {
+        "category": "sensors",
+        "title": "Ambient light sensor"
+      },
+      "adafruit_spa06_003": {
+        "name": "SPA06-003",
+        "chips": [
+          "SPA06-003"
+        ]
+      },
+      "adafruit_motor": {
+        "attach": [
+          "L298N",
+          "TB6612FNG",
+          "DRV8833"
+        ],
+        "category": "motors",
+        "kind": "module",
+        "title": "Dual DC motor driver"
+      }
+    }
+  },
+  "chipFamilies": {
+    "DS18X20": [
+      "DS18B20",
+      "DS18S20",
+      "DS1822"
+    ],
+    "DHT": [
+      "DHT11",
+      "DHT22"
+    ],
+    "AM2302": [
+      "DHT22"
+    ]
+  },
+  "entries": {
+    "dht": {
+      "name": "DHT11 / DHT22",
+      "title": "Temperature and humidity sensor",
+      "chips": [
+        "DHT11",
+        "DHT22",
+        "AM2302"
+      ],
+      "aliases": [
+        "DHT11",
+        "DHT22",
+        "AM2302",
+        "DHT"
+      ],
+      "category": "sensors",
+      "kind": "chip",
+      "bus": [
+        "gpio"
+      ]
+    },
+    "hcsr04": {
+      "name": "HC-SR04",
+      "title": "Ultrasonic distance sensor",
+      "chips": [
+        "HC-SR04"
+      ],
+      "aliases": [
+        "HC-SR04",
+        "SR04",
+        "HCSR04",
+        "sonar",
+        "ultrasonic"
+      ],
+      "category": "sensors",
+      "kind": "module",
+      "bus": [
+        "gpio"
+      ]
+    },
+    "ssd1306": {
+      "name": "SSD1306 OLED",
+      "title": "Small OLED display (128x64 or 128x32)",
+      "chips": [
+        "SSD1306"
+      ],
+      "aliases": [
+        "SSD1306",
+        "OLED12864",
+        "oled"
+      ],
+      "category": "displays",
+      "kind": "chip",
+      "i2cAddresses": [
+        "0x3C",
+        "0x3D"
+      ]
+    },
+    "sht3x": {
+      "name": "SHT3x",
+      "title": "Temperature and humidity sensor",
+      "chips": [
+        "SHT30",
+        "SHT31",
+        "SHT35"
+      ],
+      "aliases": [
+        "SHT30",
+        "SHT31",
+        "SHT35",
+        "SHT3x",
+        "SHT31-D"
+      ],
+      "category": "sensors",
+      "kind": "chip",
+      "i2cAddresses": [
+        "0x44",
+        "0x45"
+      ]
+    },
+    "lcd1602-i2c": {
+      "name": "LCD1602 (I2C)",
+      "title": "16x2 character LCD with an I2C backpack (PCF8574)",
+      "chips": [
+        "HD44780",
+        "PCF8574"
+      ],
+      "aliases": [
+        "LCD1602",
+        "1602",
+        "LCD 1602",
+        "I2C LCD",
+        "i2cLCD",
+        "LCD2004"
+      ],
+      "category": "displays",
+      "kind": "module",
+      "bus": [
+        "i2c"
+      ],
+      "i2cAddresses": [
+        "0x27",
+        "0x3F"
+      ]
+    },
+    "tm1637": {
+      "name": "TM1637",
+      "title": "4-digit 7-segment LED display",
+      "chips": [
+        "TM1637"
+      ],
+      "aliases": [
+        "TM1637"
+      ],
+      "category": "displays",
+      "kind": "chip",
+      "bus": [
+        "gpio"
+      ]
+    },
+    "tm1650": {
+      "name": "TM1650",
+      "title": "4-digit 7-segment LED display",
+      "chips": [
+        "TM1650"
+      ],
+      "aliases": [
+        "TM1650"
+      ],
+      "category": "displays",
+      "kind": "chip",
+      "bus": [
+        "i2c"
+      ]
+    },
+    "tm1638": {
+      "name": "TM1638",
+      "title": "LED, 7-segment and key board",
+      "chips": [
+        "TM1638"
+      ],
+      "aliases": [
+        "TM1638"
+      ],
+      "category": "displays",
+      "kind": "chip",
+      "bus": [
+        "gpio"
+      ]
+    },
+    "mfrc522": {
+      "name": "MFRC522 (RC522)",
+      "title": "RFID card reader (13.56 MHz)",
+      "chips": [
+        "MFRC522"
+      ],
+      "aliases": [
+        "MFRC522",
+        "RC522"
+      ],
+      "category": "communication",
+      "kind": "module"
+    },
+    "paj7620": {
+      "name": "PAJ7620",
+      "title": "Gesture sensor",
+      "chips": [
+        "PAJ7620"
+      ],
+      "aliases": [
+        "PAJ7620"
+      ],
+      "category": "sensors",
+      "kind": "chip",
+      "bus": [
+        "i2c"
+      ],
+      "i2cAddresses": [
+        "0x73"
+      ]
+    },
+    "max30102": {
+      "name": "MAX30102",
+      "title": "Heart rate and blood oxygen sensor",
+      "chips": [
+        "MAX30102",
+        "MAX30100"
+      ],
+      "aliases": [
+        "MAX30102",
+        "MAX30100"
+      ],
+      "category": "sensors",
+      "kind": "chip",
+      "bus": [
+        "i2c"
+      ],
+      "i2cAddresses": [
+        "0x57"
+      ]
+    },
+    "l298n": {
+      "name": "L298N",
+      "title": "Dual DC motor driver",
+      "chips": [
+        "L298N"
+      ],
+      "aliases": [
+        "L298N",
+        "L298"
+      ],
+      "category": "motors",
+      "kind": "module",
+      "description": "Dual H-bridge module that drives two DC motors (or one stepper) from two PWM and direction pins per motor, with its own motor supply.",
+      "bus": [
+        "pwm"
+      ]
+    },
+    "tb6612": {
+      "name": "TB6612FNG",
+      "title": "Dual DC motor driver",
+      "chips": [
+        "TB6612FNG"
+      ],
+      "aliases": [
+        "TB6612",
+        "TB6612FNG"
+      ],
+      "category": "motors",
+      "kind": "chip",
+      "description": "Dual H-bridge chip that drives two small DC motors from a PWM and two direction pins each; more efficient than the L298N.",
+      "bus": [
+        "pwm"
+      ]
+    },
+    "drv8833": {
+      "name": "DRV8833",
+      "title": "Dual DC motor driver",
+      "chips": [
+        "DRV8833"
+      ],
+      "aliases": [
+        "DRV8833"
+      ],
+      "category": "motors",
+      "kind": "chip",
+      "description": "Dual H-bridge chip that drives two small DC motors (or one stepper) from two PWM pins per motor.",
+      "bus": [
+        "pwm"
+      ]
+    },
+    "28byj-48": {
+      "name": "28BYJ-48 stepper with ULN2003",
+      "title": "Small stepper motor and its driver board",
+      "chips": [
+        "28BYJ-48",
+        "ULN2003"
+      ],
+      "aliases": [
+        "28BYJ-48",
+        "28BYJ48",
+        "ULN2003",
+        "stepper motor",
+        "stepper"
+      ],
+      "category": "motors",
+      "kind": "module",
+      "bus": [
+        "gpio"
+      ]
+    },
+    "relay": {
+      "name": "Relay module",
+      "title": "Relay that switches a separate circuit",
+      "aliases": [
+        "relay"
+      ],
+      "category": "motors",
+      "kind": "module",
+      "bus": [
+        "gpio"
+      ]
+    },
+    "dfplayer-mini": {
+      "name": "DFPlayer Mini",
+      "title": "MP3 player module with a microSD slot",
+      "chips": [
+        "YX5200"
+      ],
+      "aliases": [
+        "DFPlayer",
+        "DFPlayer Mini",
+        "MP3-TF-16P",
+        "YX5200"
+      ],
+      "category": "sound",
+      "kind": "module",
+      "bus": [
+        "uart"
+      ]
+    },
+    "yx5300": {
+      "name": "YX5300 serial MP3 player",
+      "title": "MP3 player module with a microSD slot",
+      "chips": [
+        "YX5300"
+      ],
+      "aliases": [
+        "YX5300",
+        "Serial MP3",
+        "Catalex"
+      ],
+      "category": "sound",
+      "kind": "module",
+      "bus": [
+        "uart"
+      ]
+    },
+    "ir-receiver": {
+      "name": "IR receiver and remote",
+      "title": "Infrared remote-control receiver",
+      "chips": [
+        "VS1838B"
+      ],
+      "aliases": [
+        "IR receiver",
+        "infrared receiver",
+        "VS1838B",
+        "IR remote",
+        "infrared",
+        "IR"
+      ],
+      "category": "communication",
+      "kind": "module",
+      "bus": [
+        "gpio"
+      ]
+    },
+    "esp8266-wifi": {
+      "name": "ESP8266 WiFi module (AT)",
+      "title": "WiFi module driven by AT commands over serial",
+      "chips": [
+        "ESP8266"
+      ],
+      "aliases": [
+        "ESP8266",
+        "ESP-01"
+      ],
+      "category": "communication",
+      "kind": "module",
+      "bus": [
+        "uart"
+      ]
+    },
+    "matrix-keypad": {
+      "name": "Matrix keypad",
+      "title": "Membrane or button keypad (3x4, 4x4)",
+      "aliases": [
+        "matrix keypad",
+        "membrane keypad",
+        "4x4 keypad"
+      ],
+      "category": "input",
+      "kind": "part",
+      "bus": [
+        "gpio"
+      ]
+    },
+    "ntc-thermistor": {
+      "name": "NTC thermistor",
+      "title": "Temperature-dependent resistor",
+      "aliases": [
+        "NTC",
+        "thermistor"
+      ],
+      "category": "sensors",
+      "kind": "part",
+      "bus": [
+        "adc"
+      ]
+    },
+    "fingerprint-sensor": {
+      "name": "Fingerprint sensor (R503 / AS608)",
+      "title": "Optical fingerprint reader over serial",
+      "chips": [
+        "AS608",
+        "R503",
+        "R307"
+      ],
+      "aliases": [
+        "AS608",
+        "R503",
+        "R307",
+        "fingerprint"
+      ],
+      "category": "sensors",
+      "kind": "module",
+      "bus": [
+        "uart"
+      ]
+    },
+    "gps": {
+      "aliases": [
+        "GPS",
+        "GNSS",
+        "NEO-6M"
+      ]
+    },
+    "ky-040": {
+      "name": "KY-040 rotary encoder",
+      "title": "Rotary encoder with push button",
+      "aliases": [
+        "KY-040",
+        "KY040",
+        "rotary encoder"
+      ],
+      "category": "input",
+      "kind": "module",
+      "bus": [
+        "gpio"
+      ]
+    },
+    "max6675": {
+      "name": "MAX6675",
+      "title": "K-type thermocouple amplifier",
+      "chips": [
+        "MAX6675"
+      ],
+      "aliases": [
+        "MAX6675"
+      ],
+      "category": "sensors",
+      "kind": "chip",
+      "bus": [
+        "spi"
+      ]
+    },
+    "ds1302": {
+      "name": "DS1302",
+      "title": "Real-time clock",
+      "chips": [
+        "DS1302"
+      ],
+      "aliases": [
+        "DS1302"
+      ],
+      "category": "other",
+      "kind": "chip",
+      "bus": [
+        "gpio"
+      ]
+    },
+    "at24cxx": {
+      "name": "AT24Cxx EEPROM",
+      "title": "I2C EEPROM memory",
+      "chips": [
+        "AT24C32",
+        "AT24C256"
+      ],
+      "aliases": [
+        "AT24C32",
+        "AT24C256",
+        "AT24CXX",
+        "AT24C"
+      ],
+      "category": "other",
+      "kind": "chip",
+      "bus": [
+        "i2c"
+      ],
+      "i2cAddresses": [
+        "0x50"
+      ]
+    },
+    "bmp180": {
+      "name": "BMP180",
+      "title": "Air pressure and temperature sensor",
+      "chips": [
+        "BMP180",
+        "BMP085"
+      ],
+      "aliases": [
+        "BMP180",
+        "BMP085"
+      ],
+      "category": "sensors",
+      "kind": "chip",
+      "bus": [
+        "i2c"
+      ],
+      "i2cAddresses": [
+        "0x77"
+      ]
+    },
+    "apds9930": {
+      "name": "APDS-9930",
+      "title": "Proximity and ambient light sensor",
+      "chips": [
+        "APDS-9930"
+      ],
+      "aliases": [
+        "APDS9930",
+        "APDS-9930"
+      ],
+      "category": "sensors",
+      "kind": "chip",
+      "bus": [
+        "i2c"
+      ]
+    },
+    "soil-moisture-sensor": {
+      "name": "Soil moisture sensor",
+      "title": "Soil moisture probe (analog)",
+      "aliases": [
+        "soil moisture",
+        "moisture sensor"
+      ],
+      "category": "sensors",
+      "kind": "module",
+      "bus": [
+        "adc"
+      ]
+    },
+    "tcs3200": {
+      "name": "TCS3200 / TCS230",
+      "title": "Colour sensor (frequency output)",
+      "chips": [
+        "TCS3200",
+        "TCS230"
+      ],
+      "aliases": [
+        "TCS3200",
+        "TCS230"
+      ],
+      "category": "sensors",
+      "kind": "chip",
+      "bus": [
+        "gpio"
+      ]
+    },
+    "mpu6050": {
+      "name": "MPU-6050",
+      "title": "Accelerometer and gyroscope (6-axis)",
+      "aliases": [
+        "MPU6050",
+        "MPU-6050",
+        "GY-521"
+      ]
+    },
+    "max7219": {
+      "aliases": [
+        "MAX7219"
+      ]
+    },
+    "ht16k33": {
+      "aliases": [
+        "HT16K33"
+      ]
+    },
+    "neopixel": {
+      "aliases": [
+        "neopixel",
+        "WS2812B",
+        "WS2812"
+      ]
+    },
+    "servo": {
+      "aliases": [
+        "servo",
+        "SG90",
+        "MG90S",
+        "continuous servo"
+      ]
+    },
+    "pca9685": {
+      "name": "PCA9685",
+      "title": "16-channel PWM and servo driver",
+      "aliases": [
+        "PCA9685"
+      ]
+    },
+    "seesaw": {
+      "aliases": [
+        "seesaw"
+      ]
+    },
+    "adafruit-crickit": {
+      "aliases": [
+        "crickit"
+      ]
+    },
+    "dotstar": {
+      "aliases": [
+        "APA102",
+        "dotstar"
+      ]
+    }
+  },
+  "makecode": {
+    "brands": {
+      "4tronix": "4tronix",
+      "dfrobot": "DFRobot",
+      "elecfreaks": "ELECFREAKS",
+      "kitronikltd": "Kitronik",
+      "kittenbot": "KittenBot",
+      "cytrontechnologies": "Cytron",
+      "sparkfun": "SparkFun",
+      "pimoroni": "Pimoroni",
+      "tinkertanker": "Tinkercademy",
+      "seeed-studio": "Seeed",
+      "joy-it": "Joy-IT",
+      "yahboomtechnology": "Yahboom",
+      "1010technologies": "MakerBit",
+      "makecode-extensions": "",
+      "microsoft": "",
+      "sgbotic": "SGBotic",
+      "xinabox": "XinaBox",
+      "alsrobot-microbit-makecode-packages": "ALSRobot",
+      "forward-education": "Forward Education",
+      "climate-action-kits": "Forward Education",
+      "pisupply": "Pi Supply",
+      "smarthon": "Smarthon",
+      "monkmakes": "MonkMakes",
+      "rwthrive-public": "BirdBrain",
+      "siyeenove": "Siyeenove",
+      "freenove": "Freenove",
+      "plenprojectcompany": "PLEN",
+      "ibuilds": "iBuilds",
+      "emwta": "EMWTA",
+      "muselab": "Muselab",
+      "stemhub": "STEMHub",
+      "longan-link": "Longan",
+      "roborisen": "Roborisen",
+      "artec-kk": "Artec",
+      "parallaxinc": "Parallax",
+      "dexterind": "Dexter Industries",
+      "sunfounder": "SunFounder",
+      "kidspark": "Kid Spark",
+      "codomicrobit": "CODO",
+      "bestmodules-libraries": "BestModules",
+      "aitosee": "AITosee",
+      "mu-opensource": "Morpx",
+      "waveshare": "Waveshare",
+      "emakefun": "Emakefun",
+      "emakefun-makecode-extensions": "Emakefun",
+      "kittenbothk": "KittenBot HK",
+      "peanut-king-solution": "Peanut King",
+      "gomakekit": "GoMakeKit",
+      "robotgyms": "RobotGyms",
+      "solderedelectronics": "Soldered",
+      "wappsto": "Wappsto",
+      "sphero-inc": "Sphero",
+      "yfrobot-tm": "YFRobot",
+      "hackidsedu": "HacKids",
+      "imagimaker": "Imagimaker",
+      "jellystem-edu": "JellySTEM",
+      "labplus-cn": "Labplus",
+      "makeandlearn": "Make&Learn",
+      "k8robotics": "K8 Robotics"
+    },
+    "extensions": {
+      "siyeenove/pxt_pybit": {
+        "join": "siyeenove-pybit"
+      },
+      "1010technologies/pxt-makerbit-ir-receiver": {
+        "join": "ir-receiver"
+      },
+      "1010technologies/pxt-makerbit-ir-transmitter": {
+        "join": "ir-receiver"
+      },
+      "1010technologies/pxt-makerbit": {
+        "kind": "expansion",
+        "name": "MakerBit",
+        "title": "Expansion board for sensors, actuators and other components"
+      },
+      "1010technologies/pxt-makerbit-motor": {
+        "join": "makerbit"
+      },
+      "1010technologies/pxt-makerbit-pins": {
+        "join": "makerbit"
+      },
+      "1010technologies/pxt-makerbit-touch": {
+        "join": "mpr121"
+      },
+      "siyeenove/pxt_mshield": {
+        "kind": "expansion",
+        "name": "Siyeenove mShield"
+      },
+      "kittenbot/pxt-robotbit": {
+        "kind": "expansion",
+        "name": "KittenBot Robot:bit",
+        "title": "Motor, servo and stepper expansion board"
+      },
+      "kittenbot/pxt-powerbrick": {
+        "kind": "kit",
+        "name": "KittenBot PowerBrick",
+        "title": "Set of sensor and actuator modules"
+      },
+      "seeed-studio/pxt-grove": {
+        "kind": "kit",
+        "name": "Seeed Grove modules",
+        "title": "Grove sensors, displays and actuators"
+      },
+      "kitronikltd/pxt-kitronik-motor-driver": {
+        "kind": "expansion",
+        "name": "Kitronik Motor Driver Board"
+      },
+      "kitronikltd/pxt-kitronik-robotics-board": {
+        "kind": "expansion",
+        "name": "Kitronik All-in-one Robotics Board"
+      },
+      "kitronikltd/pxt-kitronik-i2c-16-servo": {
+        "kind": "expansion",
+        "name": "Kitronik I2C 16-Servo Board"
+      },
+      "kitronikltd/pxt-kitronik-simple-servo": {
+        "kind": "expansion",
+        "name": "Kitronik Simple Servo Control Board"
+      },
+      "kitronikltd/pxt-kitronik-128x64display": {
+        "join": "ssd1306"
+      },
+      "kitronikltd/pxt-kitronik-zip-tile": {
+        "kind": "module",
+        "category": "lights",
+        "name": "Kitronik ZIP Tile",
+        "title": "8x8 NeoPixel matrix"
+      },
+      "kitronikltd/pxt-kitronik-halohd": {
+        "kind": "expansion",
+        "category": "expansion",
+        "name": "Kitronik :VIEW Halo HD"
+      },
+      "kitronikltd/pxt-kitronik-lab-bit": {
+        "kind": "expansion",
+        "name": "Kitronik :LAB:bit"
+      },
+      "kitronikltd/pxt-kitronik-air-quality": {
+        "kind": "expansion",
+        "name": "Kitronik Air Quality and Environmental Board"
+      },
+      "kitronikltd/pxt-kitronik-air-quality-v2-only": {
+        "join": "kitronik-air-quality-and-environmental-board"
+      },
+      "kitronikltd/pxt-kitronik-smart-greenhouse": {
+        "kind": "kit",
+        "name": "Kitronik Smart Greenhouse kit"
+      },
+      "elecfreaks/pxt-planetx-ai": {
+        "kind": "module",
+        "name": "ELECFREAKS PlanetX AI lens",
+        "category": "sensors"
+      },
+      "elecfreaks/pxt-magicwand": {
+        "kind": "module",
+        "category": "input"
+      },
+      "elecfreaks/pxt-cutebot-pro": {
+        "name": "ELECFREAKS Cutebot Pro"
+      },
+      "elecfreaks/pxt-cutebot": {
+        "name": "ELECFREAKS Cutebot"
+      },
+      "elecfreaks/pxt-pu-robot": {
+        "name": "ELECFREAKS PU Robot"
+      },
+      "dfrobot/pxt-maqueen": {
+        "name": "DFRobot Maqueen"
+      },
+      "dfrobot/pxt-dfrobot-maqueenplus": {
+        "name": "DFRobot Maqueen Plus"
+      },
+      "dfrobot/pxt-dfrobot_maqueenplus_v20": {
+        "name": "DFRobot Maqueen Plus V2"
+      },
+      "dfrobot/pxt-dfrobot_huskylens": {
+        "kind": "module",
+        "name": "DFRobot HuskyLens",
+        "title": "AI vision sensor (face, object, line and colour recognition)",
+        "category": "sensors"
+      },
+      "dfrobot/pxt-dfrobot_huskylensv2": {
+        "kind": "module",
+        "name": "DFRobot HuskyLens 2",
+        "title": "AI vision sensor",
+        "category": "sensors"
+      },
+      "dfrobot/pxt-dfrobot-naturalscience": {
+        "kind": "expansion",
+        "name": "DFRobot Natural Science board"
+      },
+      "dfrobot/pxt-dfrobot_bosonkit": {
+        "name": "DFRobot Boson Kit"
+      },
+      "dfrobot/pxt-dfrobot-microiot": {
+        "kind": "expansion",
+        "name": "DFRobot micro:IoT"
+      },
+      "dfrobot/pxt-dfrobot_iot_cloud_kit": {
+        "name": "DFRobot IoT Cloud Kit"
+      },
+      "dfrobot/pxt-dfrobot_environment_science": {
+        "kind": "expansion",
+        "name": "DFRobot Environment Science board"
+      },
+      "dfrobot/pxt-http-mqtt": {
+        "join": "dfrobot-obloq"
+      },
+      "dfrobot/pxt-obloq1": {
+        "kind": "module",
+        "name": "DFRobot OBLOQ",
+        "id": "dfrobot-obloq",
+        "title": "WiFi IoT module (serial)",
+        "category": "communication"
+      },
+      "dfrobot/pxt-dfrobot_wifi_iot_uart": {
+        "kind": "module",
+        "name": "DFRobot WiFi IoT module (UART)",
+        "category": "communication"
+      },
+      "dfrobot/pxt-nfcuart": {
+        "kind": "module",
+        "name": "DFRobot NFC module (UART)",
+        "category": "communication"
+      },
+      "dfrobot/pxt-micro-diorama": {
+        "kind": "kit",
+        "name": "DFRobot Micro:Diorama",
+        "category": "kits",
+        "title": "LCD diorama kit",
+        "description": "DFRobot Micro:Diorama kit with a small LCD screen and building parts for the micro:bit."
+      },
+      "dfrobot/pxt-gamepad": {
+        "kind": "expansion",
+        "name": "DFRobot Gamer:bit gamepad"
+      },
+      "dfrobot/pxt-keyboard": {
+        "join": "dfrobot-gamer-bit-gamepad"
+      },
+      "dfrobot/pxt-joystick": {
+        "kind": "expansion",
+        "name": "DFRobot Joystick:bit"
+      },
+      "dfrobot/pxt-dfrobot_xia_mi_board": {
+        "kind": "expansion",
+        "name": "DFRobot XiaMi board",
+        "title": "Expansion board",
+        "description": "DFRobot XiaMi expansion board for the micro:bit."
+      },
+      "dfrobot/pxt-dfrobot_ir": {
+        "join": "ir-receiver"
+      },
+      "lly16888/esp32-wifi-microbit": {
+        "kind": "module",
+        "name": "Yahboom WiFi camera (ESP32)",
+        "category": "sensors"
+      },
+      "waveshare/wslcd1in8": {
+        "kind": "module",
+        "name": "Waveshare 1.8inch LCD",
+        "category": "displays",
+        "title": "1.8 inch colour LCD (160x128)"
+      },
+      "calliTGS3/pxt-calliope-sparkfunqwiicopenlog": {
+        "kind": "module",
+        "name": "SparkFun Qwiic OpenLog",
+        "category": "other",
+        "title": "Data logger to a microSD card"
+      },
+      "callitgs3/pxt-calliope-sparkfunqwiicopenlog": {
+        "kind": "module",
+        "name": "SparkFun Qwiic OpenLog",
+        "category": "other",
+        "title": "Data logger to a microSD card"
+      },
+      "electroniccats/pxt-lora": {
+        "kind": "module",
+        "name": "Electronic Cats LoRa",
+        "category": "communication",
+        "title": "LoRa radio",
+        "description": "LoRa long-range radio module by Electronic Cats."
+      },
+      "aorczyk/lego-pf-transmitter": {
+        "kind": "module",
+        "id": "lego-power-functions",
+        "name": "LEGO Power Functions (IR)",
+        "category": "motors",
+        "title": "Infrared control of LEGO Power Functions motors"
+      },
+      "aorczyk/lego-pf-receiver": {
+        "join": "lego-power-functions"
+      },
+      "aorczyk/pf-recorder": {
+        "join": "lego-power-functions"
+      },
+      "philipphenkel/pxt-powerfunctions": {
+        "join": "lego-power-functions"
+      },
+      "tinkertanker/pxt-ds1820-temperature-sensor": {
+        "join": "ds18b20"
+      },
+      "tinkertanker/pxt-microsd-microbit": {
+        "join": "sdcard"
+      },
+      "tinkertanker/pxt-continuous-servo": {
+        "join": "servo"
+      },
+      "tinkertanker/pxt-motorbit": {
+        "kind": "expansion",
+        "name": "ELECFREAKS Motor:bit"
+      },
+      "tinkertanker/pxt-joystickbit": {
+        "kind": "expansion",
+        "name": "ELECFREAKS Joystick:bit"
+      },
+      "tinkertanker/pxt-robit": {
+        "kind": "expansion",
+        "name": "ELECFREAKS Robit"
+      },
+      "tinkertanker/pxt-ringbitcar": {
+        "name": "ELECFREAKS Ring:bit car"
+      },
+      "tinkertanker/pxt-smarthome": {
+        "name": "ELECFREAKS Smart Home Kit"
+      },
+      "tinkertanker/pxt-tinkercademy-microbot": {
+        "name": "Tinkercademy micro:bot car"
+      },
+      "tinkertanker/pxt-iot-environment-kit": {
+        "name": "ELECFREAKS Environment and Science IoT Kit"
+      },
+      "tinkertanker/pxt-tinkercademy-tinker-kit": {
+        "name": "Tinkercademy Tinker Kit"
+      },
+      "tinkertanker/microdriver_sht2x": {
+        "kind": "chip",
+        "id": "sht2x",
+        "name": "SHT2x",
+        "chips": [
+          "SHT20",
+          "SHT21",
+          "SHT25"
+        ],
+        "category": "sensors",
+        "title": "Temperature and humidity sensor"
+      },
+      "daferdur/pxt-myhx711": {
+        "join": "hx711"
+      },
+      "makecode-extensions/stts751": {
+        "kind": "chip",
+        "id": "stts751",
+        "name": "STTS751",
+        "chips": [
+          "STTS751"
+        ],
+        "category": "sensors"
+      },
+      "makecode-extensions/lis2dw12": {
+        "kind": "chip",
+        "id": "lis2dw12",
+        "name": "LIS2DW12",
+        "chips": [
+          "LIS2DW12"
+        ],
+        "category": "sensors"
+      },
+      "makecode-extensions/lsm6dso": {
+        "kind": "chip",
+        "id": "lsm6dso",
+        "name": "LSM6DSO",
+        "chips": [
+          "LSM6DSO"
+        ],
+        "category": "sensors"
+      },
+      "imq-open/pxt-icm42670p": {
+        "kind": "chip",
+        "id": "icm-42670-p",
+        "name": "ICM-42670-P",
+        "chips": [
+          "ICM-42670-P",
+          "ICM-42607-P"
+        ],
+        "category": "sensors"
+      },
+      "bsiever/pxt-sen55": {
+        "kind": "chip",
+        "id": "sen55",
+        "name": "SEN55",
+        "chips": [
+          "SEN55"
+        ],
+        "category": "sensors"
+      },
+      "letstalkscience/pxt-cozir": {
+        "kind": "module",
+        "name": "CozIR CO2 sensor",
+        "category": "sensors"
+      },
+      "microsoft/pxt-apa102": {
+        "join": "dotstar"
+      },
+      "microsoft/expressivepixelsmakecode": {
+        "join": "neopixel"
+      },
+      "microsoft/pxt-ws2812b": {
+        "join": "neopixel"
+      },
+      "microsoft/pxt-neopixel": {
+        "join": "neopixel"
+      },
+      "pasalt/pxt-neopixel-matrix-extension": {
+        "join": "neopixel"
+      },
+      "microsoft/pxt-sonar": {
+        "join": "hcsr04"
+      },
+      "microsoft/microbit-robot": {
+        "kind": "kit",
+        "name": "MakeCode robot (2-wheeled robots)",
+        "title": "Blocks for many 2-wheeled robots"
+      },
+      "peanut-king-solution/pxt-pks-controller": {
+        "join": "peanut-king-pks-shield-v2"
+      },
+      "jdarling/pxt-pca9685": {
+        "join": "pca9685"
+      },
+      "kittenbot/pxt-koi": {
+        "kind": "module",
+        "name": "KittenBot KOI",
+        "category": "sensors",
+        "title": "AI camera module"
+      },
+      "kittenbot/pxt-koi2": {
+        "kind": "module",
+        "name": "KittenBot KOI 2",
+        "category": "sensors",
+        "title": "AI camera module"
+      },
+      "kittenbot/pxt-kittenwifi": {
+        "kind": "module",
+        "name": "KittenBot Kittenwifi",
+        "category": "communication"
+      },
+      "kittenbot/pxt-sugar": {
+        "kind": "kit",
+        "name": "KittenBot Sugar modules"
+      },
+      "mu-opensource/pxt-muvision": {
+        "kind": "module",
+        "name": "Morpx MU Vision Sensor",
+        "category": "sensors"
+      },
+      "sparkfun/pxt-weather-bit": {
+        "kind": "expansion",
+        "name": "SparkFun weather:bit"
+      },
+      "sparkfun/pxt-gamer-bit": {
+        "kind": "expansion",
+        "name": "SparkFun gamer:bit"
+      },
+      "sparkfun/pxt-moto-bit": {
+        "kind": "expansion",
+        "name": "SparkFun moto:bit"
+      },
+      "pimoroni/pxt-envirobit": {
+        "kind": "expansion",
+        "name": "Pimoroni enviro:bit"
+      },
+      "pimoroni/pxt-scrollbit": {
+        "kind": "expansion",
+        "name": "Pimoroni scroll:bit"
+      },
+      "pimoroni/pxt-inkybit": {
+        "kind": "expansion",
+        "name": "Pimoroni inky:bit"
+      },
+      "pimoroni/pxt-touchbit": {
+        "kind": "expansion",
+        "name": "Pimoroni touch:bit"
+      },
+      "pimoroni/pxt-automationbit": {
+        "kind": "expansion",
+        "name": "Pimoroni automation:bit"
+      },
+      "monkmakes/pxt-sensor": {
+        "kind": "module",
+        "name": "MonkMakes Sensor for micro:bit",
+        "category": "sensors"
+      },
+      "monkmakes/monkmakes-7-segment": {
+        "kind": "module",
+        "name": "MonkMakes 7-Segment",
+        "category": "displays"
+      },
+      "sgbotic/pxt-sgbotic-rtc": {
+        "kind": "module",
+        "name": "SGBotic RTC module",
+        "category": "other"
+      },
+      "sgbotic/pxt-sgbotic-scale": {
+        "kind": "module",
+        "name": "SGBotic weighing scale",
+        "category": "sensors"
+      },
+      "sgbotic/pxt-sgbotic-thermal-printer": {
+        "kind": "module",
+        "name": "SGBotic thermal printer",
+        "category": "other"
+      },
+      "sgbotic/pxt-sgbotic-plant-watering-system": {
+        "kind": "kit",
+        "name": "SGBotic plant watering system"
+      },
+      "sgbotic/pxt-sgbotic-myiot-mqtt": {
+        "kind": "module",
+        "name": "SGBotic myIoT module",
+        "category": "communication"
+      },
+      "sgbotic/pxt-sgbotic-mp3": {
+        "kind": "module",
+        "name": "SGBotic MP3 player",
+        "category": "sound"
+      },
+      "sgbotic/pxt-sgbotic-light": {
+        "kind": "module",
+        "name": "SGBotic light sensor",
+        "category": "sensors"
+      },
+      "sgbotic/pxt-sgbotic-robot-board": {
+        "kind": "expansion",
+        "name": "SGBotic robot controller board"
+      },
+      "4tronix/bitcommander": {
+        "kind": "expansion",
+        "name": "4tronix BitCommander"
+      },
+      "4tronix/cubebit": {
+        "kind": "module",
+        "category": "lights",
+        "name": "4tronix Cube:Bit"
+      },
+      "4tronix/servobit": {
+        "kind": "expansion",
+        "name": "4tronix ServoBit"
+      },
+      "4tronix/orbit": {
+        "kind": "module",
+        "category": "lights",
+        "name": "4tronix Orbit globe"
+      },
+      "51bit/colorbit": {
+        "kind": "module",
+        "category": "lights",
+        "name": "51bit ColorBit",
+        "title": "Colour LED strip and matrix"
+      },
+      "51bit/sfc": {
+        "kind": "module",
+        "category": "input",
+        "name": "SFC (NES) gamepad"
+      },
+      "alsrobot-microbit-makecode-packages/alsrobotelectromagnet": {
+        "kind": "module",
+        "category": "motors",
+        "name": "ALSRobot Electromagnet"
+      },
+      "alsrobot-microbit-makecode-packages/alsrobotjoybit": {
+        "kind": "expansion",
+        "name": "ALSRobot JoyBit"
+      },
+      "alsrobot-microbit-makecode-packages/alsrobotkeyboard": {
+        "kind": "module",
+        "category": "input",
+        "name": "ALSRobot five-way keyboard"
+      },
+      "steveturbek/pxt-rotary-encoder-ky-040-plus": {
+        "join": "ky-040"
+      },
+      "tinkertanker/pxt-rotary-encoder-ky040": {
+        "join": "ky-040"
+      },
+      "sgbotic/pxt-sgbotic-ultimate-sr04-rgb": {
+        "join": "hcsr04"
+      },
+      "joy-it/pxt-rb-joypi-advanced": {
+        "kind": "kit",
+        "name": "Joy-IT Joy-Pi Advanced"
+      },
+      "joy-it/pxt-rb-tft1.8": {
+        "join": "st7735"
+      },
+      "joy-it/sen-mpu6050": {
+        "join": "mpu6050"
+      },
+      "pauldfoster/pxt-microbit-gy521": {
+        "join": "mpu6050"
+      },
+      "kelieleung/pxt-iclassiot": {
+        "kind": "module",
+        "category": "communication",
+        "name": "iClass IoT WiFi module"
+      },
+      "solderedelectronics/pxt-wifi": {
+        "kind": "module",
+        "category": "communication",
+        "name": "Soldered WiFi:bit"
+      },
+      "wappsto/pxt-wappsto": {
+        "kind": "module",
+        "category": "communication",
+        "name": "Wappsto:bit IoT module"
+      },
+      "smarthon/pxt-iot-bit": {
+        "kind": "expansion",
+        "name": "Smarthon iot:bit"
+      },
+      "muselab/pxt-wifi-shield": {
+        "kind": "expansion",
+        "name": "Muselab WiFi shield"
+      },
+      "muselab/pxt-muselab-oled-v2": {
+        "join": "ssd1306"
+      },
+      "pisupply/pxt-oled-ssd1306": {
+        "join": "ssd1306"
+      },
+      "pythom1234/pxt-oled": {
+        "join": "ssd1306"
+      },
+      "xinabox/pxt-od01": {
+        "join": "ssd1306"
+      },
+      "xinabox/pxt-sw01": {
+        "join": "bme280"
+      },
+      "xinabox/pxt-sl25": {
+        "join": "vl53l0x"
+      },
+      "xinabox/pxt-rl0x": {
+        "kind": "module",
+        "name": "XinaBox RL0x relay",
+        "category": "motors",
+        "title": "Relay module",
+        "description": "XinaBox RL0x relay module on the I2C bus."
+      },
+      "xinabox/pxt-sg35": {
+        "kind": "module",
+        "name": "XinaBox SG35",
+        "category": "sensors",
+        "title": "Particulate matter sensor",
+        "description": "XinaBox SG35 particulate matter (PM) sensor."
+      },
+      "xinabox/pxt-sl03": {
+        "kind": "module",
+        "name": "XinaBox SL03 line follower",
+        "category": "sensors"
+      },
+      "keigan-motor/pxt-keiganmotor": {
+        "kind": "module",
+        "category": "motors",
+        "name": "KeiganMotor"
+      },
+      "backyardbrains/pxt-spikerbit": {
+        "kind": "expansion",
+        "name": "Backyard Brains Spiker:bit"
+      },
+      "codomicrobit/pxt-codo": {
+        "kind": "expansion",
+        "name": "CODO Grove project board"
+      },
+      "hackidsedu/pxt-hackbit": {
+        "kind": "expansion",
+        "name": "HacKids hack:bit"
+      },
+      "minodekit/pxt-minode": {
+        "kind": "kit",
+        "name": "mi:node IoT Starter Kit"
+      },
+      "sphero-inc/sphero-sdk-microbit-makecode": {
+        "kind": "kit",
+        "name": "Sphero RVR"
+      },
+      "parallaxinc/cyberbot_makecode": {
+        "kind": "kit",
+        "name": "Parallax cyber:bot",
+        "title": "Robot",
+        "description": "Parallax cyber:bot robot with a micro:bit."
+      },
+      "joylabz/code-a-key-extension": {
+        "kind": "expansion",
+        "name": "Makey Makey Code-a-Key backpack"
+      },
+      "matrix-robotics/pxt-matrixmicro": {
+        "kind": "expansion",
+        "name": "MATRIX Micro controller"
+      },
+      "roboticsbrno/pxt-rbcx": {
+        "kind": "expansion",
+        "name": "Robotics Brno RBCX board",
+        "title": "Robot controller board",
+        "description": "RBCX robot controller board by Robotics Brno, with motor and servo outputs."
+      },
+      "seeed-studio/pxt-grove-zero-for-microbit": {
+        "kind": "kit",
+        "name": "Seeed Grove Zero Bit Kit"
+      },
+      "ekkai/aicococam": {
+        "kind": "module",
+        "name": "Kocoafab AIcococam",
+        "category": "sensors",
+        "title": "AI camera",
+        "description": "Kocoafab's AIcococam AI camera module for the micro:bit."
+      },
+      "aitosee/pxt-sengo1": {
+        "kind": "module",
+        "name": "AITosee Sengo1 vision sensor",
+        "category": "sensors"
+      },
+      "aitosee/pxt-sengo2": {
+        "kind": "module",
+        "name": "AITosee Sengo2 vision sensor",
+        "category": "sensors",
+        "title": "AI vision sensor",
+        "description": "AI camera sensor by AITosee that recognises colours, faces, shapes, cards and lines and reports the results to the micro:bit."
+      },
+      "aitosee/pxt-sentry2": {
+        "kind": "module",
+        "name": "AITosee Sentry2 vision sensor",
+        "category": "sensors"
+      },
+      "ivyteen/pxt-magiceco-finedust": {
+        "kind": "module",
+        "name": "MagicEco fine dust sensor",
+        "category": "sensors"
+      },
+      "kittenbothk/pxt-sensorplus": {
+        "kind": "kit",
+        "name": "KittenBot HK Sensor Plus modules"
+      },
+      "kittenbothk/pxt-moduleplus": {
+        "kind": "kit",
+        "name": "KittenBot HK Module Plus"
+      },
+      "zawwinmyat-bit/yf-sensors": {
+        "kind": "kit",
+        "name": "YFRobot sensor modules"
+      },
+      "labplus-cn/pxt-bluebitkit": {
+        "kind": "kit",
+        "name": "Labplus blue:bit kit"
+      },
+      "4tronix/eggbit": {
+        "kind": "kit",
+        "name": "4tronix EggBit"
+      },
+      "brightwearables/pxt-microbit-brightboard": {
+        "kind": "expansion",
+        "name": "BrightBoard"
+      },
+      "bsiever/pxt-grove-switch": {
+        "kind": "module",
+        "category": "input",
+        "name": "Grove 6-position DIP switch"
+      },
+      "climate-action-kits/pxt-climate-action-kit-energy": {
+        "kind": "kit",
+        "name": "Climate Action Kit: Energy"
+      },
+      "climate-action-kits/pxt-climate-action-kit-land": {
+        "kind": "kit",
+        "name": "Climate Action Kit: Land"
+      },
+      "forward-education/pxt-ceibal-ubit": {
+        "kind": "module",
+        "category": "input",
+        "name": "ubit accessibility device"
+      },
+      "ggstephenlau/aspara-smart-grower": {
+        "kind": "kit",
+        "name": "Aspara smart grower"
+      },
+      "martinferreirahca/pxt-fisicabit": {
+        "kind": "kit",
+        "name": "fisica:bit physics sensors"
+      },
+      "moklib/microbit-robobloq": {
+        "kind": "kit",
+        "name": "Robobloq"
+      },
+      "sunyong6666/icreaterobot-microbit": {
+        "kind": "kit",
+        "name": "iCreate robot"
+      },
+      "tomatostudio-hk/pxt-tomatobit": {
+        "kind": "kit",
+        "name": "tomato:bit"
+      },
+      "wlkata/wlkata_micro_bit": {
+        "kind": "kit",
+        "name": "WLKATA robotic arm"
+      },
+      "jellystem-edu/pxt-jellystem": {
+        "kind": "kit",
+        "name": "JellySTEM kit"
+      },
+      "robsensetech/makecode-carbot": {
+        "kind": "kit",
+        "name": "RobSenseTech Carbot",
+        "title": "Robot car",
+        "description": "Carbot robot car by RobSenseTech for the micro:bit."
+      },
+      "wolfloiz/pxt-fuzzymakers": {
+        "kind": "kit",
+        "name": "Fuzzy Makers kit",
+        "title": "Electronics kits",
+        "description": "Electronics kits by Fuzzy Makers for the micro:bit."
+      },
+      "weeemake/weeemake_libraries_for_microbit_on_makecode": {
+        "kind": "expansion",
+        "name": "Weeemake ELF Shield"
+      },
+      "emakefun/pxt-mqtt": {
+        "join": "esp8266-wifi"
+      },
+      "elecfreaks/pxt-dronebit": {
+        "kind": "kit",
+        "name": "ELECFREAKS Drone:bit"
+      },
+      "elecfreaks/pxt-xgo": {
+        "kind": "kit",
+        "id": "elecfreaks-xgo",
+        "name": "ELECFREAKS XGO robot dog"
+      },
+      "dexterind/pxt-gigglebot": {
+        "join": "dexter-industries-gigglebot"
+      },
+      "dexterind/pxt-giggle": {
+        "kind": "kit",
+        "id": "dexter-industries-gigglebot",
+        "name": "Dexter Industries GiggleBot"
+      },
+      "kitronikltd/pxt-kitronik-rtc": {
+        "kind": "expansion",
+        "name": "Kitronik RTC board"
+      },
+      "kitronikltd/pxt-kitronik-klef-piano": {
+        "kind": "expansion",
+        "name": "Kitronik Klef piano"
+      },
+      "sparkfun/pxt-gator-rtc": {
+        "kind": "module",
+        "name": "SparkFun gator:RTC",
+        "category": "other"
+      },
+      "4tronix/teststuff": {
+        "join": "4tronix-bitbot"
+      },
+      "microbit-apps/display-shield": {
+        "kind": "expansion",
+        "name": "micro:bit display shield"
+      },
+      "forward-education/pxt-all-fwd-blocks": {
+        "kind": "kit",
+        "name": "Forward Education kits (all blocks)"
+      },
+      "forward-education/pxt-openscied": {
+        "kind": "kit",
+        "name": "OpenSciEd hardware modules"
+      },
+      "bsiever/microbit-dstemp": {
+        "join": "ds18b20"
+      },
+      "bsiever/microbit-dstemp-2wire": {
+        "join": "ds18b20"
+      },
+      "artec-kk/pxt-artecrobo-kit": {
+        "title": "Robotics kit",
+        "description": "Artec's ArtecRobo robotics kit: motors, servos, LEDs and sensors controlled from the micro:bit."
+      },
+      "elecfreaks/pxt-nezha": {
+        "title": "Motor and sensor expansion board",
+        "description": "The Nezha expansion board for the micro:bit by ELECFREAKS, with motor and servo ports and RJ11 sockets for sensors."
+      },
+      "elecfreaks/pxt-petal": {
+        "title": "Sensor modules",
+        "description": "Petal series sensor modules for the micro:bit by ELECFREAKS, with HY2.0 connectors."
+      },
+      "emwta/pxt-ibit": {
+        "title": "Robot car",
+        "description": "The i-BIT robot car for the micro:bit by EMWTA."
+      },
+      "imagimaker/pxt-imagimaker": {
+        "title": "Sensor and actuator board",
+        "description": "Imagimaker Magibit board with sensors and outputs for the micro:bit."
+      },
+      "jim-no-surname-provided/pxt-tobbieii": {
+        "title": "Walking robot",
+        "description": "Tobbie-II walking robot kit for the micro:bit."
+      },
+      "longan-link/pxt-longanbit": {
+        "title": "STEM robotics kit",
+        "description": "LonganBit STEM kit for robotics and coding education with the micro:bit."
+      },
+      "plenprojectcompany/pxt-plenbit": {
+        "title": "Small humanoid robot"
+      },
+      "plenprojectcompany/pxt-plenbit_full": {
+        "title": "Full-size humanoid robot"
+      },
+      "rerokit/pxt-reromicro": {
+        "title": "Robot",
+        "description": "Rero:micro robot for the micro:bit."
+      },
+      "roborisen/braillebot": {
+        "title": "Braille robot",
+        "description": "Braillebot, a robot for learning braille with the micro:bit."
+      },
+      "robotgyms/pxt-robotpu": {
+        "title": "Robot",
+        "description": "Robot PU walking robot for the micro:bit V2."
+      },
+      "roversa-robotics/pxt-roversa-2": {
+        "title": "Robot",
+        "description": "Roversa robot for the micro:bit."
+      },
+      "team-bp/pxt-bplab": {
+        "title": "Science sensors"
+      },
+      "veilkrand/pxt-robotcar": {
+        "title": "Robot car",
+        "description": "Keyestudio robot car for the micro:bit."
+      },
+      "yfrobot-tm/pxt-yfrobot-valon": {
+        "title": "Robot car",
+        "description": "YFRobot Valon robot car for the micro:bit."
+      }
+    },
+    "include": [
+      "4tronix/BitCommander",
+      "4tronix/eggbit",
+      "AITosee/pxt-sengo1",
+      "AITosee/pxt-sengo2",
+      "AITosee/pxt-sentry2",
+      "aorczyk/lego-pf-transmitter",
+      "brightwearables/pxt-microbit-brightboard",
+      "bsiever/pxt-grove-switch",
+      "CalliTGS3/pxt-calliope-sparkfunQwiicOpenLog",
+      "climate-action-kits/pxt-climate-action-kit-energy",
+      "dexterind/pxt-gigglebot",
+      "dfrobot/pxt-dfrobot_environment_science",
+      "DFRobot/pxt-DFRobot_WIFI_IoT_UART",
+      "DFRobot/pxt-DFRobot_xia_mi_Board",
+      "DFRobot/pxt-gamePad",
+      "DFRobot/pxt-joystick",
+      "DFRobot/pxt-keyboard",
+      "DFRobot/pxt-Micro-Diorama",
+      "DFRobot/pxt-NFCUART",
+      "DFRobot/pxt-Obloq1",
+      "ekkai/aicococam",
+      "elecfreaks/pxt-dronebit",
+      "elecfreaks/pxt-xgo",
+      "ElectronicCats/pxt-lora",
+      "emakefun/pxt-mqtt",
+      "forward-education/pxt-ceibal-ubit",
+      "ggstephenlau/aspara-smart-grower",
+      "imq-open/pxt-icm42670p",
+      "ivyteen/pxt-magiceco-finedust",
+      "JellySTEM-Edu/pxt-jellystem",
+      "joylabz/code-a-key-extension",
+      "kitronikltd/pxt-kitronik-air-quality-v2-only",
+      "kitronikltd/pxt-kitronik-klef-piano",
+      "kitronikltd/pxt-kitronik-rtc",
+      "kittenbothk/pxt-moduleplus",
+      "kittenbothk/pxt-SensorPlus",
+      "labplus-cn/pxt-blueBitKit",
+      "LLY16888/ESP32-wifi-Microbit",
+      "martinferreiraHCA/pxt-fisicabit",
+      "matrix-robotics/pxt-matrixmicro",
+      "microsoft/expressivepixelsmakecode",
+      "moklib/microbit-robobloq",
+      "RoboticsBrno/pxt-rbcx",
+      "RobSenseTech/makecode-carbot",
+      "schoumi/ssd1306-with-reset",
+      "seeed-studio/pxt-grove-zero-for-microbit",
+      "SGBotic/pxt-SGBotic-EZODO",
+      "SGBotic/pxt-SGBotic-light",
+      "SGBotic/pxt-SGBotic-mp3",
+      "SGBotic/pxt-SGBotic-myIoT-mqtt",
+      "SGBotic/pxt-SGBotic-plant-watering-system",
+      "SGBotic/pxt-SGBotic-robot-board",
+      "SGBotic/pxt-SGBotic-rtc",
+      "SGBotic/pxt-SGBotic-scale",
+      "SGBotic/pxt-SGBotic-thermal-printer",
+      "sparkfun/pxt-gator-rtc",
+      "sunyong6666/ICreateRobot-Microbit",
+      "tinkertanker/pxt-joystickbit",
+      "tinkertanker/pxt-motorbit",
+      "tinkertanker/pxt-robit",
+      "tomatoStudio-HK/pxt-tomatobit",
+      "waveshare/WSLCD1in8",
+      "WEEEMAKE/Weeemake_Libraries_for_Microbit_on_MakeCode",
+      "wlkata/wlkata_micro_bit",
+      "Wolfloiz/pxt-fuzzyMakers",
+      "xinabox/pxt-RL0x",
+      "xinabox/pxt-SG35",
+      "xinabox/pxt-SL03",
+      "xinabox/pxt-SL25",
+      "zawwinmyat-bit/YF-SENSORS"
+    ],
+    "exclude": {
+      "a Bluetooth, radio or app service, not a part": [
+        "microsoft/pxt-bluetooth-temperature-sensor",
+        "microsoft/pxt-bluetooth-midi",
+        "skinformatics/enorasiscore-makecode",
+        "laboratoryforplayfulcomputation/pxt-blockytalky",
+        "pizayanz/pxt-linebeacon"
+      ],
+      "machine learning or software for the micro:bit itself": [
+        "microbit-foundation/pxt-microbit-ml",
+        "microbit-foundation/makecode-tutorials",
+        "microsoft/pxt-simx-sample",
+        "microbit-foundation/pxt-microbit-ml-runner",
+        "microsoft/pxt-ml"
+      ],
+      "the Jacdac bus: modules of its own ecosystem, no blocks to import": [
+        "jacdac/pxt-jacdac",
+        "jacdac/pxt-jacdac-test",
+        "microsoft/pxt-jacdac"
+      ],
+      "a deprecated copy of another extension": [
+        "eb8ga/pxt-roversa-2"
+      ]
+    }
+  }
+}
