@@ -1,0 +1,234 @@
+/**
+ * OpenBlock / SpotPear: the search of the parts library (docs/design-parts-catalogue.md, "In the editor"): the
+ * parts the editor can wire (bundled, from catalogues added from a web address, carried by the project) and the
+ * entries of the parts listing (`listing.js`) as one list of results. A bundled part and its listing entry are one
+ * result. Every word of a query must be found in a result's name, title, description, chips, keywords, category
+ * or sources (module or repository); filters narrow by status, category and target.
+ */
+
+/** The statuses of the listing, best first: results are sorted in this order. */
+const STATUSES = ['ready', 'driver', 'makecode', 'unsupported'];
+/** The targets the listing says support for: the micro:bit V2 and the SpotPear ESP32 boards. */
+const TARGETS = ['bbc-microbit', 'esp32'];
+/** The categories in the order the filter lists them; a catalogue's own categories follow by name. */
+const CATEGORY_ORDER = [
+    'basics', 'power', 'sensors', 'motors', 'sound', 'lights', 'displays', 'input', 'communication', 'prototyping',
+    'kits', 'expansion', 'other'
+];
+/** How many results the library shows at first, and how many more each "Show more" adds. */
+const PAGE_SIZE = 50;
+/** The support levels a listing gives per target; `yes` and `maybe` pass a target filter. */
+const SUPPORTED = ['yes', 'maybe'];
+
+const list = value => (Array.isArray(value) ? value : []);
+
+/**
+ * The listing's target for a board.
+ * @param {?object} manifest - the board's manifest
+ * @returns {?string} `bbc-microbit`, `esp32`, or null for a board the listing says nothing of
+ */
+const targetOfBoard = manifest => {
+    if (!manifest) return null;
+    const mcu = String(manifest.mcu || (manifest.firmware && manifest.firmware.chip) || '');
+    if (manifest.id === 'bbc-microbit' || /^nrf5/i.test(mcu)) return 'bbc-microbit';
+    if (/^esp32/i.test(mcu)) return 'esp32';
+    return null;
+};
+
+/**
+ * What names a source in a sentence: its module, repository or part.
+ * @param {object} source - a source of a listing entry
+ * @returns {string} the name, '' for none
+ */
+const sourceName = source => source.module || source.repo || source.part || '';
+
+/**
+ * The GitHub address of the MakeCode extension a result is imported from.
+ * @param {object} result - a result
+ * @returns {?string} `https://github.com/owner/repo`, null when it has no MakeCode source
+ */
+const makecodeRepository = result => {
+    const source = result.sources.find(each => each.kind === 'makecode' && each.repo);
+    return source ? `https://github.com/${source.repo}` : null;
+};
+
+/**
+ * The parts library as one list of results, sorted by status (best first), then name.
+ * @param {object} options - what is known
+ * @param {object} options.catalogue - the parts the tab can place, by id (`buildLibrary`)
+ * @param {Array<object>} options.collections - where they came from (`buildLibrary`)
+ * @param {?object} options.listing - the parts listing (`loadListing`), null without one
+ * @param {?string} [options.target] - the current board's target (`targetOfBoard`): a part the tab can place
+ *   that the listing does not cover is taken to work on it
+ * @param {Function} [options.categoryName] - the name a category is shown with, also searched
+ * @returns {Array<object>} the results: `{key, id, name, title, description, category, kind, chips, bus,
+ *   i2cAddresses, keywords, status, boards, reason, sources, part, origin, from, url, inListing, haystack}`;
+ *   `part` is the id to put on the parts list (null when it cannot be), `origin` where the part came from
+ *   (`bundled`, `added`, `project`, null for a listing entry only)
+ */
+const buildPartsIndex = ({catalogue, collections, listing, target = null, categoryName = id => id}) => {
+    const entries = listing ? list(listing.entries) : [];
+    const entryOfPart = new Map();
+    entries.forEach(entry => {
+        if (entry.status === 'ready' && entry.part && !entryOfPart.has(entry.part)) entryOfPart.set(entry.part, entry);
+    });
+    const results = [];
+    const merged = new Set();
+
+    const make = (fields, entry) => {
+        const result = Object.assign({
+            title: '',
+            description: '',
+            category: 'other',
+            kind: 'part',
+            chips: [],
+            bus: [],
+            i2cAddresses: [],
+            keywords: [],
+            status: 'ready',
+            boards: {},
+            reason: '',
+            sources: [],
+            part: null,
+            origin: null,
+            from: null,
+            url: null,
+            inListing: Boolean(entry)
+        }, entry ? {
+            title: entry.title || '',
+            description: entry.description || '',
+            category: entry.category || 'other',
+            kind: entry.kind || 'part',
+            chips: list(entry.chips),
+            bus: list(entry.bus),
+            i2cAddresses: list(entry.i2cAddresses),
+            keywords: list(entry.keywords),
+            status: STATUSES.includes(entry.status) ? entry.status : 'unsupported',
+            boards: Object.assign({}, entry.boards),
+            reason: entry.reason || '',
+            sources: list(entry.sources)
+        } : {}, fields);
+        result.haystack = [
+            result.id, result.name, result.title, result.description, entry ? entry.name : '',
+            entry ? entry.description : '', result.category, categoryName(result.category),
+            ...result.chips, ...result.keywords, ...result.sources.map(sourceName)
+        ].join('\n').toLocaleLowerCase();
+        return result;
+    };
+
+    // Every part the tab can place is in a collection; one that is not (a part a board brings) is still found.
+    const placeable = collections.concat({kind: null, parts: Object.keys(catalogue)});
+    placeable.forEach(collection => {
+        collection.parts.forEach(id => {
+            const part = catalogue[id];
+            if (!part || part.kind === 'board' || merged.has(id)) return;
+            merged.add(id);
+            const entry = entryOfPart.get(id) || null;
+            const fields = {
+                key: `part:${id}`,
+                id,
+                name: part.name,
+                category: part.category || (entry && entry.category) || 'other',
+                part: id,
+                origin: collection.kind,
+                from: collection.kind === 'added' ? collection.name : null,
+                url: collection.kind === 'added' ? collection.url : null,
+                status: 'ready'
+            };
+            if (part.description) fields.description = part.description;
+            if (!entry) {
+                fields.kind = part.kind || 'part';
+                // The tab offers it for this board: it is wired on the board in use.
+                if (target) fields.boards = {[target]: 'yes'};
+            }
+            results.push(make(fields, entry));
+        });
+    });
+    entries.forEach(entry => {
+        if (entry.status === 'ready' && entry.part && merged.has(entry.part) &&
+            entryOfPart.get(entry.part) === entry) return;
+        results.push(make({key: `listing:${entry.id}`, id: entry.id, name: entry.name || entry.id}, entry));
+    });
+
+    const rank = status => STATUSES.indexOf(status);
+    return results.sort((a, b) => rank(a.status) - rank(b.status) ||
+        a.name.localeCompare(b.name, [], {sensitivity: 'base'}) || a.key.localeCompare(b.key));
+};
+
+/**
+ * The words of a query, each to be found.
+ * @param {string} query - what was typed
+ * @returns {Array<string>} the words, lower case
+ */
+const queryWords = query => String(query || '').toLocaleLowerCase()
+    .split(/\s+/)
+    .filter(Boolean);
+
+const passes = (result, filter, dimension) => {
+    const wanted = filter[dimension];
+    if (!wanted) return true;
+    if (dimension === 'target') return SUPPORTED.includes(result.boards[wanted]);
+    return result[dimension] === wanted;
+};
+
+const DIMENSIONS = ['status', 'category', 'target'];
+
+/**
+ * Searches the results.
+ * @param {Array<object>} index - the results (`buildPartsIndex`)
+ * @param {object} [filter] - `{query, status, category, target}`; a filter left out or null does not narrow
+ * @returns {{results: Array<object>, counts: object}} the results that match, in the index's order; and, per
+ *   filter (`status`, `category`, `target`), how many results each of its values would give with the query and
+ *   the other filters as they are
+ */
+const searchParts = (index, filter = {}) => {
+    const words = queryWords(filter.query);
+    const counts = {status: {}, category: {}, target: {}};
+    const results = [];
+    for (const result of index) {
+        if (!words.every(word => result.haystack.includes(word))) continue;
+        const pass = {};
+        DIMENSIONS.forEach(dimension => {
+            pass[dimension] = passes(result, filter, dimension);
+        });
+        const others = dimension => DIMENSIONS.every(other => other === dimension || pass[other]);
+        if (others('status')) counts.status[result.status] = (counts.status[result.status] || 0) + 1;
+        if (others('category')) counts.category[result.category] = (counts.category[result.category] || 0) + 1;
+        if (others('target')) {
+            TARGETS.forEach(target => {
+                if (SUPPORTED.includes(result.boards[target])) {
+                    counts.target[target] = (counts.target[target] || 0) + 1;
+                }
+            });
+        }
+        if (DIMENSIONS.every(dimension => pass[dimension])) results.push(result);
+    }
+    return {results, counts};
+};
+
+/**
+ * The categories of the results, in the order the filter lists them.
+ * @param {Array<object>} index - the results (`buildPartsIndex`)
+ * @returns {Array<string>} the category ids
+ */
+const categoriesOf = index => {
+    // A catalogue's own category comes just before "other".
+    const rank = id => (CATEGORY_ORDER.includes(id) ?
+        CATEGORY_ORDER.indexOf(id) : CATEGORY_ORDER.indexOf('other') - 0.5);
+    return [...new Set(index.map(result => result.category))]
+        .sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+};
+
+export {
+    CATEGORY_ORDER,
+    PAGE_SIZE,
+    STATUSES,
+    TARGETS,
+    buildPartsIndex,
+    categoriesOf,
+    makecodeRepository,
+    queryWords,
+    searchParts,
+    sourceName,
+    targetOfBoard
+};
