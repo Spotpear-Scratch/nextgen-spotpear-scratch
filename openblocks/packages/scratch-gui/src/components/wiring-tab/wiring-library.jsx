@@ -19,11 +19,13 @@ import Modal from '../../containers/modal.jsx';
 import {HIDDEN_KEY, fetchCatalogue} from '../../lib/wiring/library';
 import {loadListing} from '../../lib/wiring/listing';
 import {
-    PAGE_SIZE, STATUSES, TARGETS, buildPartsIndex, categoriesOf, makecodeImport, searchParts
+    PAGE_SIZE, STATUSES, TARGETS, buildPartsIndex, categoriesOf, makecodeImports, searchParts
 } from '../../lib/wiring/parts-search';
 import {usePreference} from '../../lib/wiring/preferences';
 import {CATEGORY_MESSAGES, Thumbnail} from './part-catalogue.jsx';
-import PartDetails, {InfoButton, STATUS_MESSAGES, StatusBadge, TargetBadges, targetName} from './part-details.jsx';
+import PartDetails, {
+    ImportChoices, InfoButton, STATUS_MESSAGES, StatusBadge, TargetBadges, targetName
+} from './part-details.jsx';
 import WiringIcon from './wiring-icons.jsx';
 import styles from './wiring-tab.css';
 
@@ -245,6 +247,8 @@ const WiringLibrary = ({
     const [limit, setLimit] = useState(PAGE_SIZE);
     const [listing, setListing] = useState(LOADING);
     const [details, setDetails] = useState(null);
+    // the MakeCode extension chosen in the details (an index of `makecodeImports`)
+    const [choice, setChoice] = useState(0);
     const {catalogue, categories, collections, updates} = library;
 
     useEffect(() => {
@@ -261,6 +265,7 @@ const WiringLibrary = ({
         return () => clearTimeout(timer);
     }, [query]);
     useEffect(() => setLimit(PAGE_SIZE), [search, filter]);
+    useEffect(() => setChoice(0), [details]);
 
     const show = ids => setHidden(hidden.filter(id => !ids.includes(id)));
     const toggle = id => setHidden(hidden.includes(id) ? hidden.filter(other => other !== id) : [...hidden, id]);
@@ -299,11 +304,13 @@ const WiringLibrary = ({
     }));
 
     /**
-     * What a result offers, by its status.
+     * What a result offers: a ready part goes on the parts list; any part with a MakeCode extension for this board
+     * can be imported (in the details, the person chooses among several); otherwise what is missing.
      * @param {object} result - a result of the search
+     * @param {boolean} [inDetails] - for the details of the result
      * @returns {React.ReactElement} a button, or what is missing
      */
-    const actionOf = result => {
+    const actionOf = (result, inDetails = false) => {
         if (result.status === 'ready' && result.part) {
             const listed = !hidden.includes(result.part);
             const state = intl.formatMessage(listed ? messages.partListed : messages.partAdd);
@@ -324,22 +331,35 @@ const WiringLibrary = ({
                 </button>
             );
         }
-        if (result.status === 'makecode') {
-            const request = makecodeImport(result);
-            return (
+        // Any status: a MakeCode extension that should work on this board is the route that works now.
+        const imports = makecodeImports(result, target);
+        if (imports.length) {
+            const chosen = inDetails && imports[choice] ? imports[choice] : imports[0];
+            const button = (
                 <button
                     type="button"
                     className={styles.paneButton}
-                    disabled={!request || !canImport}
+                    disabled={!canImport}
                     data-action="import"
-                    onClick={() => onImportExtension(request)}
+                    onClick={() => onImportExtension(chosen)}
                 >
                     {intl.formatMessage(messages.importExtension)}
                 </button>
             );
+            if (!inDetails || imports.length < 2) return button;
+            return (
+                <div className={styles.importChoices}>
+                    <ImportChoices
+                        imports={imports}
+                        selected={imports.indexOf(chosen)}
+                        onSelect={setChoice}
+                    />
+                    {button}
+                </div>
+            );
         }
         let missing = messages.notSupported;
-        if (result.status === 'ready') missing = messages.notForBoard;
+        if (result.status === 'ready' || result.status === 'makecode') missing = messages.notForBoard;
         else if (result.status === 'driver') missing = messages.needsDriver;
         return (
             <span
@@ -732,7 +752,7 @@ const WiringLibrary = ({
                         target={target}
                         onClose={() => setDetails(null)}
                     >
-                        {actionOf(detailsResult)}
+                        {actionOf(detailsResult, true)}
                     </PartDetails>
                 ) : null}
                 <div className={styles.libraryFooter}>

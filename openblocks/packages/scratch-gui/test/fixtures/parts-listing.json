@@ -167,7 +167,48 @@
           "module": "ssd1306",
           "licence": "MIT",
           "url": "https://github.com/micropython/micropython-lib/tree/master/micropython/drivers/display/ssd1306"
+        },
+        {
+          "kind": "makecode",
+          "repo": "makecode-extensions/OLED12864_I2C",
+          "licence": "MIT",
+          "approved": true,
+          "url": "https://github.com/makecode-extensions/OLED12864_I2C",
+          "commit": "1111111111111111111111111111111111111111",
+          "import": {"outcome": "valid", "blocks": 9, "bbc-microbit": "all", "esp32": "all"}
+        },
+        {
+          "kind": "makecode",
+          "repo": "someone/pxt-oled-fun",
+          "licence": "unstated",
+          "approved": false,
+          "url": "https://github.com/someone/pxt-oled-fun",
+          "commit": "2222222222222222222222222222222222222222",
+          "import": {"outcome": "valid", "blocks": 20, "bbc-microbit": "all", "esp32": "none"}
+        },
+        {
+          "kind": "makecode",
+          "repo": "Tinkertanker/pxt-oled-ssd1306",
+          "licence": "MIT",
+          "approved": true,
+          "url": "https://github.com/Tinkertanker/pxt-oled-ssd1306",
+          "commit": "3333333333333333333333333333333333333333",
+          "import": {"outcome": "valid", "blocks": 12, "bbc-microbit": "all", "esp32": "all"}
+        },
+        {
+          "kind": "makecode",
+          "repo": "broken/pxt-oled",
+          "licence": "MIT",
+          "approved": false,
+          "url": "https://github.com/broken/pxt-oled",
+          "commit": "4444444444444444444444444444444444444444",
+          "import": {"outcome": "failed", "blocks": 0, "bbc-microbit": "none", "esp32": "none"}
         }
+      ],
+      "routes": [
+        {"kind": "makecode", "source": 1, "targets": ["bbc-microbit", "esp32"]},
+        {"kind": "makecode", "source": 2, "targets": ["bbc-microbit"]},
+        {"kind": "makecode", "source": 3, "targets": ["bbc-microbit", "esp32"]}
       ]
     },
     {
@@ -506,6 +547,22 @@
       "part": "neopixel",
       "boards": {"bbc-microbit": "yes", "esp32": "yes"},
       "sources": [{"kind": "spotpear", "module": "neopixel", "licence": "Apache-2.0"}]
+    },
+    {
+      "id": "zx-gas",
+      "name": "ZX gas sensor",
+      "title": "Air quality sensor",
+      "description": "Measures volatile organic compounds in the air.",
+      "category": "sensors",
+      "kind": "module",
+      "chips": [],
+      "bus": ["i2c"],
+      "keywords": ["air", "gas"],
+      "status": "unsupported",
+      "boards": {},
+      "reason": "No driver or extension for it was found.",
+      "sources": [],
+      "routes": []
     }
   ]
 }

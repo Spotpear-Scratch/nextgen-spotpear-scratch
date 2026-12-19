@@ -228,6 +228,69 @@ describe('the details of a part', () => {
     });
 });
 
+describe('MakeCode routes, whatever the status', () => {
+    test('a driver entry with MakeCode routes offers the import; its badge stays', async () => {
+        const onImportExtension = jest.fn();
+        await openLibrary({onImportExtension});
+        search('ssd1306');
+        await waitFor(() => expect(rows()).toContain('listing:ssd1306'));
+        const ssd = row('listing:ssd1306');
+        expect(ssd.querySelector('[data-status]').textContent).toBe('Driver');
+        fireEvent.click(within(ssd).getByText('Import this extension'));
+        // the best for this board (ESP32): approved by Microsoft, then the most blocks
+        expect(onImportExtension).toHaveBeenCalledWith(expect.objectContaining({
+            repo: 'Tinkertanker/pxt-oled-ssd1306',
+            url: 'https://github.com/Tinkertanker/pxt-oled-ssd1306/tree/3333333333333333333333333333333333333333'
+        }));
+    });
+
+    test('with several, the details list them for this board and the person chooses', async () => {
+        const onImportExtension = jest.fn();
+        await openLibrary({onImportExtension});
+        search('ssd1306');
+        await waitFor(() => expect(rows()).toContain('listing:ssd1306'));
+        fireEvent.click(screen.getByLabelText('About SSD1306'));
+        const details = screen.getByTestId('wiring-part-details');
+        const choices = [...details.querySelectorAll('[data-import-choice]')];
+        expect(choices.map(choice => choice.getAttribute('data-import-choice'))).toEqual([
+            'Tinkertanker/pxt-oled-ssd1306', 'makecode-extensions/OLED12864_I2C'
+        ]);
+        expect(choices[0].textContent).toContain('Licence: MIT · Approved by Microsoft · Import: 12 blocks');
+        expect(choices[0].querySelector('input').checked).toBe(true);
+        fireEvent.click(choices[1].querySelector('input'));
+        fireEvent.click(within(details).getByText('Import this extension'));
+        expect(onImportExtension).toHaveBeenCalledWith(expect.objectContaining({
+            repo: 'makecode-extensions/OLED12864_I2C'
+        }));
+    });
+
+    test('on the micro:bit the one that works only there is offered too', async () => {
+        await openLibrary({target: 'bbc-microbit'});
+        search('ssd1306');
+        await waitFor(() => expect(rows()).toContain('listing:ssd1306'));
+        fireEvent.click(screen.getByLabelText('About SSD1306'));
+        expect([...document.querySelectorAll('[data-import-choice]')].map(choice =>
+            choice.getAttribute('data-import-choice'))).toEqual([
+            'Tinkertanker/pxt-oled-ssd1306', 'makecode-extensions/OLED12864_I2C', 'someone/pxt-oled-fun'
+        ]);
+    });
+
+    test('an entry without routes keeps its status\'s answer; one with no sources says why not', async () => {
+        await openLibrary();
+        search('lsm6dsox');
+        await waitFor(() => expect(rows()).toEqual(['listing:lsm6dsox']));
+        expect(row('listing:lsm6dsox').querySelector('[data-action]').textContent).toBe('Not in the editor yet');
+        search('zx gas');
+        await waitFor(() => expect(rows()).toEqual(['listing:zx-gas']));
+        expect(row('listing:zx-gas').querySelector('[data-action]').textContent).toBe('Not supported yet');
+        fireEvent.click(screen.getByLabelText('About ZX gas sensor'));
+        const details = screen.getByTestId('wiring-part-details');
+        expect(details.textContent).toContain('Why notNo driver or extension for it was found.');
+        expect(details.textContent).not.toContain('Sources');
+        expect(details.querySelector('[data-action="import"]')).toBeNull();
+    });
+});
+
 describe('the parts list', () => {
     test('every card has an ⓘ', () => {
         const onShowDetails = jest.fn();

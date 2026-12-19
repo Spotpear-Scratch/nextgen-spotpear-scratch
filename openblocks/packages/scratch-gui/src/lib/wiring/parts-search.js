@@ -43,25 +43,60 @@ const targetOfBoard = manifest => {
 const sourceName = source => source.module || source.repo || source.part || '';
 
 /**
- * What the MakeCode importer is asked to import for a result: its extension at the commit the listing checked
- * (the default branch when the listing names none). A repository that keeps its extensions in folders is
+ * What the MakeCode importer is asked to import for a MakeCode source: its extension at the commit the listing
+ * checked (the default branch when the listing names none). A repository that keeps its extensions in folders is
  * imported from its root: the listing does not name a folder.
- * @param {object} result - a result
- * @returns {?{url: string, repo: string, commit: ?string, licence: ?string, name: string}} the request: `url` the
- *   GitHub address imported (`https://github.com/owner/repo[/tree/commit]`); null when it has no MakeCode source
+ * @param {object} source - a `makecode` source of a listing entry
+ * @param {string} name - the part's name
+ * @returns {{url: string, repo: string, commit: ?string, licence: ?string, name: string, approved: boolean,
+ *   blocks: number}} the request: `url` the GitHub address imported (`https://github.com/owner/repo[/tree/commit]`)
  */
-const makecodeImport = result => {
-    const source = result.sources.find(each => each.kind === 'makecode' && each.repo);
-    if (!source) return null;
+const importRequestOf = (source, name) => {
     const commit = source.commit || null;
     return {
         url: `https://github.com/${source.repo}${commit ? `/tree/${commit}` : ''}`,
         repo: source.repo,
         commit,
         licence: source.licence || null,
-        name: result.name
+        name,
+        approved: Boolean(source.approved),
+        blocks: (source.import && source.import.blocks) || 0
     };
 };
+
+/**
+ * The MakeCode extensions a result can be imported from on a target, whatever its status: its `makecode` routes
+ * (each a source whose import is valid, with the targets it should work on). A listing without routes falls back
+ * to the status: a `makecode` entry offers its MakeCode sources. Microsoft-approved extensions come first, then
+ * those with more blocks.
+ * @param {object} result - a result
+ * @param {?string} target - the board in use as a target (`targetOfBoard`); null: every route
+ * @returns {Array<object>} the requests (`importRequestOf`), best first; empty when there is none
+ */
+const makecodeImports = (result, target) => {
+    let sources;
+    if (result.routes) {
+        sources = result.routes
+            .filter(route => route && route.kind === 'makecode' &&
+                (!target || (Array.isArray(route.targets) && route.targets.includes(target))))
+            .map(route => result.sources[route.source]);
+    } else {
+        sources = result.status === 'makecode' ? result.sources : [];
+    }
+    return sources
+        .filter(source => source && source.kind === 'makecode' && source.repo)
+        .filter((source, index, all) => all.indexOf(source) === index)
+        .map(source => importRequestOf(source, result.name))
+        .sort((a, b) => Number(b.approved) - Number(a.approved) || b.blocks - a.blocks);
+};
+
+/**
+ * The MakeCode extension "Import this extension" imports when nobody chooses: the best of `makecodeImports`.
+ * @param {object} result - a result
+ * @param {?string} [target] - the board in use as a target; null: any
+ * @returns {?object} the request (`importRequestOf`), null when there is none
+ */
+const makecodeImport = (result, target = null) => makecodeImports(result, target)[0] || null;
 
 /**
  * The parts library as one list of results, sorted by status (best first), then name.
@@ -73,8 +108,9 @@ const makecodeImport = result => {
  *   that the listing does not cover is taken to work on it
  * @param {Function} [options.categoryName] - the name a category is shown with, also searched
  * @returns {Array<object>} the results: `{key, id, name, title, description, category, kind, chips, bus,
- *   i2cAddresses, keywords, status, boards, reason, sources, part, origin, from, url, inListing, listingTexts,
- *   haystack}`; `listingTexts` names the fields that are the listing's English text (`title`, `description`);
+ *   i2cAddresses, keywords, status, boards, reason, sources, routes, part, origin, from, url, inListing,
+ *   listingTexts, haystack}`; `routes` the listing's ways to use the part (null when the listing has none);
+ *   `listingTexts` names the fields that are the listing's English text (`title`, `description`);
  *   `part` is the id to put on the parts list (null when it cannot be), `origin` where the part came from
  *   (`bundled`, `added`, `project`, null for a listing entry only)
  */
@@ -101,6 +137,7 @@ const buildPartsIndex = ({catalogue, collections, listing, target = null, catego
             boards: {},
             reason: '',
             sources: [],
+            routes: null,
             part: null,
             origin: null,
             from: null,
@@ -118,7 +155,8 @@ const buildPartsIndex = ({catalogue, collections, listing, target = null, catego
             status: STATUSES.includes(entry.status) ? entry.status : 'unsupported',
             boards: Object.assign({}, entry.boards),
             reason: entry.reason || '',
-            sources: list(entry.sources)
+            sources: list(entry.sources),
+            routes: Array.isArray(entry.routes) ? entry.routes : null
         } : {}, fields);
         // The texts that are the listing's English (a bundled part's own description is in the app's language).
         result.listingTexts = entry ? ['title', 'description'].filter(field => result[field] &&
@@ -242,6 +280,7 @@ export {
     buildPartsIndex,
     categoriesOf,
     makecodeImport,
+    makecodeImports,
     queryWords,
     searchParts,
     sourceName,

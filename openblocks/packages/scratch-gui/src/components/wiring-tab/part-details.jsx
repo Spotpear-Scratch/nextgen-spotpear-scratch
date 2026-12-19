@@ -201,6 +201,11 @@ const messages = defineMessages({
         defaultMessage: 'Import failed',
         description: 'The MakeCode importer could not import an extension'
     },
+    chooseImport: {
+        id: 'gui.wiring.partChooseImport',
+        defaultMessage: 'Choose which extension to import',
+        description: 'Heading of the list of MakeCode extensions that can be imported for a part'
+    },
     notListed: {
         id: 'gui.wiring.partNotListed',
         defaultMessage: 'The parts listing says nothing more about this part.',
@@ -392,6 +397,57 @@ const SourceLine = ({source, sources}) => {
             {extras.length ? <span className={styles.muted}>{extras.join(' · ')}</span> : null}
         </li>
     );
+};
+
+/**
+ * The MakeCode extensions a part can be imported from, to choose one: repository, licence, whether Microsoft
+ * approved it and how many blocks the importer made of it.
+ * @param {object} props - `imports` (`makecodeImports` of parts-search.js), `selected` (an index), `onSelect`
+ * @returns {React.ReactElement} the choices
+ */
+const ImportChoices = ({imports, onSelect, selected}) => {
+    const intl = useIntl();
+    return (
+        <fieldset
+            className={styles.importChoiceList}
+            data-import-choices=""
+        >
+            <legend>{intl.formatMessage(messages.chooseImport)}</legend>
+            {imports.map((request, index) => {
+                const extras = [];
+                if (request.licence) extras.push(intl.formatMessage(messages.licence, {licence: request.licence}));
+                if (request.approved) extras.push(intl.formatMessage(messages.approved));
+                extras.push(intl.formatMessage(messages.imported, {blocks: request.blocks}));
+                return (
+                    <label
+                        key={request.repo}
+                        className={styles.importChoice}
+                        data-import-choice={request.repo}
+                    >
+                        <input
+                            type="radio"
+                            name="wiring-import-choice"
+                            checked={index === selected}
+                            onChange={() => onSelect(index)}
+                        />
+                        <strong>{request.repo}</strong>
+                        <span className={styles.muted}>{extras.join(' · ')}</span>
+                    </label>
+                );
+            })}
+        </fieldset>
+    );
+};
+
+ImportChoices.propTypes = {
+    imports: PropTypes.arrayOf(PropTypes.shape({
+        approved: PropTypes.bool,
+        blocks: PropTypes.number,
+        licence: PropTypes.string,
+        repo: PropTypes.string.isRequired
+    })).isRequired,
+    onSelect: PropTypes.func.isRequired,
+    selected: PropTypes.number.isRequired
 };
 
 /** A source of a listing entry (docs/design-parts-catalogue.md) */
@@ -622,4 +678,13 @@ PartListDetails.propTypes = {
     target: PropTypes.string
 };
 
-export {PartDetails as default, PartListDetails, InfoButton, STATUS_MESSAGES, StatusBadge, TargetBadges, targetName};
+export {
+    PartDetails as default,
+    PartListDetails,
+    ImportChoices,
+    InfoButton,
+    STATUS_MESSAGES,
+    StatusBadge,
+    TargetBadges,
+    targetName
+};

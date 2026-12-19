@@ -652,7 +652,8 @@
         "gui.packLibrary.import.cancel": "취소",
         "gui.packLibrary.import.close": "닫기",
         "gui.packLibrary.import.retry": "다시 시도",
-        "gui.packLibrary.import.barLabel": "가져오기 진행 상황"
+        "gui.packLibrary.import.barLabel": "가져오기 진행 상황",
+        "gui.wiring.partChooseImport": "가져올 확장을 고르세요"
     },
     "findings": {
         "{a} must stay unconnected. {a.note}": "{a}에는 아무것도 연결하면 안 돼요. {a.note}",

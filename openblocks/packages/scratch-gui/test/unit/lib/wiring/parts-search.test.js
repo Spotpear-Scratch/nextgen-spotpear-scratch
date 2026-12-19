@@ -4,7 +4,7 @@ import {buildLibrary} from '../../../../src/lib/wiring/library';
 import log from '../../../../src/lib/log.js';
 import {LISTING_FORMAT, loadListing, readListing, resetListing} from '../../../../src/lib/wiring/listing';
 import {
-    PAGE_SIZE, STATUSES, buildPartsIndex, categoriesOf, makecodeImport, queryWords, searchParts, targetOfBoard
+    PAGE_SIZE, STATUSES, buildPartsIndex, categoriesOf, makecodeImport, makecodeImports, queryWords, searchParts, targetOfBoard
 } from '../../../../src/lib/wiring/parts-search';
 
 const fixture = require('../../../fixtures/parts-listing.json');
@@ -18,6 +18,47 @@ const index = buildPartsIndex({
     categoryName: id => ({sensors: 'Sensors', kits: 'Kits'}[id] || id)
 });
 const ids = results => results.map(result => result.id);
+
+describe('the MakeCode extensions a result can be imported from', () => {
+    const repos = (result, target) => makecodeImports(result, target).map(request => request.repo);
+    const byId = id => index.find(result => result.id === id);
+
+    test('a driver entry with MakeCode routes: those for the board, Microsoft-approved first, then by blocks', () => {
+        const ssd = byId('ssd1306');
+        expect(ssd.status).toBe('driver');
+        expect(repos(ssd, 'esp32')).toEqual(['Tinkertanker/pxt-oled-ssd1306', 'makecode-extensions/OLED12864_I2C']);
+        // the unapproved one works on the micro:bit only; the one whose import failed has no route
+        expect(repos(ssd, 'bbc-microbit')).toEqual([
+            'Tinkertanker/pxt-oled-ssd1306', 'makecode-extensions/OLED12864_I2C', 'someone/pxt-oled-fun'
+        ]);
+        // no board: every route
+        expect(repos(ssd, null)).toEqual(repos(ssd, 'bbc-microbit'));
+        expect(makecodeImports(ssd, 'esp32')[0]).toEqual({
+            url: 'https://github.com/Tinkertanker/pxt-oled-ssd1306/tree/3333333333333333333333333333333333333333',
+            repo: 'Tinkertanker/pxt-oled-ssd1306',
+            commit: '3333333333333333333333333333333333333333',
+            licence: 'MIT',
+            name: 'SSD1306',
+            approved: true,
+            blocks: 12
+        });
+        expect(makecodeImport(ssd, 'esp32').repo).toBe('Tinkertanker/pxt-oled-ssd1306');
+    });
+
+    test('a listing without routes: a MakeCode entry offers its MakeCode source, other entries nothing', () => {
+        expect(byId('wukong').routes).toBeNull();
+        expect(repos(byId('wukong'), 'esp32')).toEqual(['elecfreaks/pxt-wukong']);
+        expect(repos(byId('lsm6dsox'), 'esp32')).toEqual([]);
+    });
+
+    test('an entry with no sources and no routes has nothing to import', () => {
+        const gas = byId('zx-gas');
+        expect(gas.status).toBe('unsupported');
+        expect(gas.sources).toEqual([]);
+        expect(makecodeImports(gas, null)).toEqual([]);
+        expect(makecodeImport(gas)).toBeNull();
+    });
+});
 
 describe('the texts a result has from the listing', () => {
     test('a listing entry\'s title and description; a bundled part\'s own description is not', () => {
@@ -190,13 +231,15 @@ describe('helpers', () => {
             repo: 'siyeenove/pxt_pybit',
             commit: '4f6c1d2b9a8e7f6051423e3d2c1b0a9f8e7d6c5b',
             licence: 'MIT',
-            name: 'Pybit'
+            name: 'Pybit',
+            approved: true,
+            blocks: 26
         });
         // Without a commit, the default branch.
         expect(makecodeImport(index.find(result => result.id === 'wukong'))).toMatchObject({
             url: 'https://github.com/elecfreaks/pxt-wukong', commit: null
         });
-        expect(makecodeImport(index.find(result => result.id === 'ssd1306'))).toBeNull();
+        expect(makecodeImport(index.find(result => result.id === 'lsm6dsox'))).toBeNull();
         expect(PAGE_SIZE).toBe(50);
     });
 });

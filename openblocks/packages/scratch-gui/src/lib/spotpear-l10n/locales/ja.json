@@ -652,7 +652,8 @@
         "gui.packLibrary.import.cancel": "キャンセル",
         "gui.packLibrary.import.close": "閉じる",
         "gui.packLibrary.import.retry": "もう一度試す",
-        "gui.packLibrary.import.barLabel": "読み込みの進み具合"
+        "gui.packLibrary.import.barLabel": "読み込みの進み具合",
+        "gui.wiring.partChooseImport": "読み込む拡張機能を選んでください"
     },
     "findings": {
         "{a} must stay unconnected. {a.note}": "{a}には何もつながないでください。{a.note}",

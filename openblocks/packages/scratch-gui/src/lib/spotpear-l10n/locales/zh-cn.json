@@ -652,7 +652,8 @@
         "gui.packLibrary.import.cancel": "取消",
         "gui.packLibrary.import.close": "关闭",
         "gui.packLibrary.import.retry": "重试",
-        "gui.packLibrary.import.barLabel": "导入进度"
+        "gui.packLibrary.import.barLabel": "导入进度",
+        "gui.wiring.partChooseImport": "选择要导入的扩展"
     },
     "findings": {
         "{a} must stay unconnected. {a.note}": "{a} 必须空着，不能连接。{a.note}",

@@ -652,7 +652,8 @@
         "gui.packLibrary.import.cancel": "Cancelar",
         "gui.packLibrary.import.close": "Cerrar",
         "gui.packLibrary.import.retry": "Intentar de nuevo",
-        "gui.packLibrary.import.barLabel": "Progreso de la importación"
+        "gui.packLibrary.import.barLabel": "Progreso de la importación",
+        "gui.wiring.partChooseImport": "Elige qué extensión importar"
     },
     "findings": {
         "{a} must stay unconnected. {a.note}": "{a} debe quedar sin conectar. {a.note}",

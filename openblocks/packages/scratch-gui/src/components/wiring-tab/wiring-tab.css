@@ -1304,3 +1304,36 @@ button.problem-row:hover {
     display: flex;
     justify-content: flex-end;
 }
+
+/* The MakeCode extensions to choose from in the details of a part, then the import button. */
+.import-choices {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.5rem;
+}
+
+.import-choice-list {
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    margin: 0;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid $ui-black-transparent;
+    border-radius: 0.5rem;
+}
+
+.import-choice-list legend {
+    padding: 0 0.25rem;
+    font-weight: bold;
+}
+
+.import-choice {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.5rem;
+    cursor: pointer;
+}
