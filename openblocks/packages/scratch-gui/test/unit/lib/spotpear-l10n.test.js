@@ -8,6 +8,7 @@ import {
     engineItems,
     findingSentences,
     getBundledBoard,
+    hasWords,
     loadBundledPacks,
     makeTranslator,
     planMeta,
@@ -187,7 +188,9 @@ describe('the language packs', () => {
             sentences: Object.fromEntries(Object.keys(reference.sentences).map(key => [key, `«${key}»`])),
             texts: Object.fromEntries(Object.keys(reference.texts).map(key => [key, `«${key}»`]))
         });
-        const unknown = texts => texts.filter(text => !marked(text).startsWith('«'));
+        // A text without words (a chip's name such as "BME280", a pack named after it) is said as it is, as the
+        // reference leaves it out.
+        const unknown = texts => texts.filter(text => hasWords(text) && !marked(text).startsWith('«'));
 
         test('the pin plan', () => {
             const c3 = getBundledBoard('spotpear-c3-minitv-144');

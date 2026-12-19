@@ -115,6 +115,20 @@
           ]
         }
       ],
+      "^.+[\\\\/]spotpear-driver-import[\\\\/]dist[\\\\/].+\\.cjs$": [
+        "babel-jest",
+        {
+          "configFile": false,
+          "presets": [
+            [
+              "@babel/preset-env",
+              {
+                "modules": "commonjs"
+              }
+            ]
+          ]
+        }
+      ],
       "^.+[\\\\/]spotpear-python-generator[\\\\/].+\\.js$": [
         "babel-jest",
         {
@@ -169,6 +183,7 @@
     "@scratch/scratch-svg-renderer": "15.1.1",
     "@scratch/scratch-vm": "15.1.1",
     "@spotpear/boards": "0.1.0",
+    "@spotpear/driver-import": "0.1.0",
     "@spotpear/makecode-import": "0.1.0",
     "@spotpear/mpy-cross": "0.1.0",
     "@spotpear/native-build": "0.1.0",

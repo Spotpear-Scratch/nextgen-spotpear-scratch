@@ -92,8 +92,8 @@ describe('buildPartsIndex', () => {
     });
 
     test('a listing entry of its own: no part to put on the list', () => {
-        const bme = index.find(result => result.id === 'bme280');
-        expect(bme).toMatchObject({key: 'listing:bme280', part: null, origin: null, status: 'driver'});
+        const bme = index.find(result => result.id === 'bme680');
+        expect(bme).toMatchObject({key: 'listing:bme680', part: null, origin: null, status: 'driver'});
         expect(bme.sources.map(source => source.kind)).toEqual(['adafruit', 'makecode']);
     });
 
@@ -137,7 +137,7 @@ describe('searchParts', () => {
     test('every word must be found, in any field, in any case', () => {
         expect(queryWords('  Temp  HUMIDITY ')).toEqual(['temp', 'humidity']);
         const found = ids(searchParts(index, {query: 'HUMIDITY temp'}).results);
-        expect(found).toEqual(expect.arrayContaining(['bmp280-aht20', 'bme280', 'sht31d', 'dht11']));
+        expect(found).toEqual(expect.arrayContaining(['bmp280-aht20', 'bme680', 'sht31d', 'dht11']));
         expect(found).not.toContain('ds18b20');
         // chips, a module, a repository, a category's name
         expect(ids(searchParts(index, {query: 'aht20'}).results)).toEqual(['bmp280-aht20']);
