@@ -1147,6 +1147,25 @@ descriptions as hover text.
   are spoken for and the packs. `wiringMenuItems` and `computeWiredPinPlan` build the menus and the pin plan
   from it.
 
+### The parts listing (`parts/listing.json`)
+
+Every part found in the driver and extension ecosystems (the Adafruit CircuitPython bundle, micropython-lib,
+MakeCode extensions) besides our own, with its status (`ready`, `driver`, `makecode`, `unsupported`), its
+support per target and where it comes from (docs/design-parts-catalogue.md; the working list is
+docs/parts-catalogue.md). `tools/parts-survey/survey.py` writes the file from pinned inputs; it is never edited
+by hand (corrections go in `tools/parts-survey/overrides.json`) and is not formatted by Prettier.
+
+- `loadPartsListing()` loads and checks it on demand. The file is a dynamic import, so the build puts it in a
+  chunk of its own that a bundler fetches only when the function is called: the editor does not carry it until
+  the parts library opens. The raw file is also exported as `@spotpear/boards/parts-listing.json`.
+- `validatePartsListing` / `assertPartsListing` check a listing the way `schema/parts-listing.schema.json`
+  describes it, and what the schema cannot say: ids are unique, `part` is given only with status `ready`, every
+  source's kind is declared in `sources`, and a description says where it came from.
+- Titles and keywords are the survey's own words. A `description` is extracted text; its `descriptionFrom`
+  names the source it came from (an index into `sources`), the field (`pyproject.description`, `docstring`,
+  `manifest.description`, `pxt.description`, `readme`, `part.yaml`, or `ours`) and the raw file at the source's
+  pinned version, so the editor can fetch it from there instead.
+
 ## API
 
 ```js

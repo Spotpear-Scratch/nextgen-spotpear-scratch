@@ -12,6 +12,7 @@
       "default": "./dist/index.js"
     },
     "./boards-index.json": "./dist/boards-index.json",
+    "./parts-listing.json": "./parts/listing.json",
     "./package.json": "./package.json"
   },
   "main": "./dist/index.cjs",
