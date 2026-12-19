@@ -3934,7 +3934,7 @@
         "bbc-microbit": "yes",
         "esp32": "yes"
       },
-      "reason": "Its blocks are for the SpotPear ESP32 boards only. Its driver is fetched from https://github.com/adafruit/Adafruit_CircuitPython_BME280 at 2.6.32 (MIT) and https://github.com/adafruit/Adafruit_CircuitPython_BusDevice at 5.2.17 (MIT) when the part is added.",
+      "reason": "Its driver is fetched from https://github.com/adafruit/Adafruit_CircuitPython_BME280 at 2.6.32 (MIT) and https://github.com/adafruit/Adafruit_CircuitPython_BusDevice at 5.2.17 (MIT) when the part is added.",
       "sources": [
         {
           "kind": "spotpear",
@@ -3991,6 +3991,7 @@
           "kind": "part",
           "source": 0,
           "targets": [
+            "bbc-microbit",
             "esp32"
           ]
         },
@@ -27967,10 +27968,10 @@
       "status": "ready",
       "part": "sht3x",
       "boards": {
-        "bbc-microbit": "maybe",
+        "bbc-microbit": "yes",
         "esp32": "yes"
       },
-      "reason": "Its blocks are for the SpotPear ESP32 boards only. Its driver is fetched from https://github.com/adafruit/Adafruit_CircuitPython_SHT31D at 2.3.31 (MIT) and https://github.com/adafruit/Adafruit_CircuitPython_BusDevice at 5.2.17 (MIT) when the part is added.",
+      "reason": "Its driver is fetched from https://github.com/adafruit/Adafruit_CircuitPython_SHT31D at 2.3.31 (MIT) and https://github.com/adafruit/Adafruit_CircuitPython_BusDevice at 5.2.17 (MIT) when the part is added.",
       "sources": [
         {
           "kind": "spotpear",
@@ -27996,6 +27997,7 @@
           "kind": "part",
           "source": 0,
           "targets": [
+            "bbc-microbit",
             "esp32"
           ]
         }
