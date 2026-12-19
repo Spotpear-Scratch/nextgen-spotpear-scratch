@@ -55,6 +55,7 @@ const freshUpload = () => ({
     sendStarted: null,
     result: null,
     cause: null,
+    causeValues: null,
     warnings: [],
     flashStage: 0,
     flashPercent: 0
@@ -220,7 +221,9 @@ class UploadProgress extends React.Component {
                 text: `${prevState.text + translateLog(data.message, this.props.intl.locale)}\r\n` +
                     `${this.props.intl.formatMessage(messages.uploadErrorMessage)}\r\n`,
                 phase: PHASES.error,
-                cause: this.props.firmware ? firmwareCause(data) : uploadCause(data) // OpenBlock / SpotPear
+                cause: this.props.firmware ? firmwareCause(data) : uploadCause(data), // OpenBlock / SpotPear
+                // OpenBlock / SpotPear: a refused install names what the board has and what the firmware needs
+                causeValues: data && data.board ? {board: data.board, firmware: data.firmware} : null
             }));
             // OpenBlock / SpotPear: the window says how an install ended; the program's alert is not for it
             if (!this.props.firmware) this.props.onUploadError();
@@ -326,6 +329,7 @@ class UploadProgress extends React.Component {
                 scrollableRef={this.scrollableRef}
                 // OpenBlock / SpotPear: the stages and the bar
                 cause={this.state.cause}
+                causeValues={this.state.causeValues}
                 result={this.state.result}
                 sending={this.state.sending}
                 stage={this.state.stage}

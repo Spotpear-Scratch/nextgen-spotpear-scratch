@@ -122,16 +122,36 @@ const CAUSE_TEXT = {
  * The known causes of a failed firmware install, read from the link's error (`flashFailure`).
  * @param {{kind: ?string, touched: ?boolean}} error - the `uploadError` notification's params
  * @returns {string} notWritten (the download or its check failed, or the USB interface refused before writing) |
- * partial (the USB interface stopped during the write) | other
+ * partial (the USB interface stopped during the write) | wrongChip, flashTooSmall (the flasher refused the board:
+ * the firmware is not for it) | other
  */
 const firmwareCause = error => {
     const kind = error && error.kind;
+    if (kind === 'chip') return 'wrongChip';
+    if (kind === 'flashSize') return 'flashTooSmall';
     if (kind === 'usb') return error.touched ? 'partial' : 'notWritten';
     if (kind === 'download' || kind === 'integrity') return 'notWritten';
     return 'other';
 };
 
 const FIRMWARE_CAUSE_TEXT = {
+    // a refusal names what the board has and what the firmware needs (`causeValues`: `{board, firmware}`)
+    wrongChip: values => (
+        <FormattedMessage
+            defaultMessage="This board has an {board} chip, but this firmware is for an {firmware}. Nothing was written, so the board still runs its previous firmware. Check that the board you chose is the one on the cable." // eslint-disable-line @stylistic/max-len
+            description="Firmware install window: the flasher refused the board because its chip is not the one the firmware is built for. {board} and {firmware} are chip names such as ESP32-C3." // eslint-disable-line @stylistic/max-len
+            id="gui.uploadProgress.firmware.cause.wrongChip"
+            values={values}
+        />
+    ),
+    flashTooSmall: values => (
+        <FormattedMessage
+            defaultMessage="This board has {board} of flash memory, but this firmware needs {firmware}. Nothing was written, so the board still runs its previous firmware. Check that the board you chose is the one on the cable." // eslint-disable-line @stylistic/max-len
+            description="Firmware install window: the flasher refused the board because its flash memory is smaller than the firmware needs. {board} and {firmware} are sizes such as 4 MB." // eslint-disable-line @stylistic/max-len
+            id="gui.uploadProgress.firmware.cause.flashTooSmall"
+            values={values}
+        />
+    ),
     notWritten: (
         <FormattedMessage
             defaultMessage="Nothing was written, so the board still runs its previous firmware. The log below says why."
@@ -401,7 +421,8 @@ const VERDICTS = {
 /**
  * The firmware window's body: the upload window's frame, the install's words and stages.
  * @param {object} props - `firmware` (`firmwareInstallOf`), `phase`, `flashStage` (0-3, 4 once installed),
- * `flashPercent`, `cause` (`firmwareCause`, portLost), `log`, `onCancel`, `onRetry`
+ * `flashPercent`, `cause` (`firmwareCause`, portLost), `causeValues` (a refusal's `{board, firmware}`), `log`,
+ * `onCancel`, `onRetry`
  * @returns {React.ReactElement} the step
  */
 const FirmwareStep = props => {
@@ -410,6 +431,10 @@ const FirmwareStep = props => {
     let cause = null;
     if (failed) cause = props.phase === 'timeout' ? 'noAnswer' : (props.cause || 'other');
     if (cause && !FIRMWARE_CAUSE_TEXT[cause]) cause = 'other';
+    // a refusal without its values (an older link) reads as the generic failure
+    if (typeof FIRMWARE_CAUSE_TEXT[cause] === 'function' && !props.causeValues) cause = 'other';
+    let causeText = cause ? FIRMWARE_CAUSE_TEXT[cause] : null;
+    if (typeof causeText === 'function') causeText = causeText(props.causeValues);
     const stage = installed ? FLASH_STAGE_LABELS.length : Math.min(Math.max(0, props.flashStage || 0), 3);
     const percent = installed ? 100 : (props.flashPercent || 0);
     let footer = null;
@@ -456,7 +481,7 @@ const FirmwareStep = props => {
             <Verdict
                 glyph={failed ? 'bang' : (installed ? 'check' : 'chip')}
                 outcome={outcome}
-                text={cause ? FIRMWARE_CAUSE_TEXT[cause] : firmwareText(props.firmware, installed)}
+                text={causeText || firmwareText(props.firmware, installed)}
                 title={failed ? FIRMWARE_FAILED_TITLE : firmwareTitle(props.firmware, installed)}
                 tone={failed ? 'blocked' : (installed ? 'ok' : 'plain')}
             />
@@ -497,6 +522,7 @@ const FirmwareStep = props => {
 };
 FirmwareStep.propTypes = {
     cause: PropTypes.string,
+    causeValues: PropTypes.shape({board: PropTypes.string, firmware: PropTypes.string}),
     firmware: PropTypes.shape({erases: PropTypes.bool, kind: PropTypes.string, version: PropTypes.string})
         .isRequired,
     flashPercent: PropTypes.number,
@@ -655,8 +681,10 @@ UploadStep.propTypes = {
     abortEnabled: PropTypes.bool,
     autoCloseCount: PropTypes.number,
     cause: PropTypes.oneOf([
-        'check', 'firmware', 'driver', 'noAnswer', 'portLost', 'full', 'other', 'notWritten', 'partial'
+        'check', 'firmware', 'driver', 'noAnswer', 'portLost', 'full', 'other', 'notWritten', 'partial', 'wrongChip',
+        'flashTooSmall'
     ]),
+    causeValues: PropTypes.shape({board: PropTypes.string, firmware: PropTypes.string}),
     log: PropTypes.string.isRequired,
     phase: PropTypes.oneOf(['uploading', 'success', 'error', 'timeout', 'aborted']).isRequired,
     result: PropTypes.shape({bytes: PropTypes.number, seconds: PropTypes.number}),

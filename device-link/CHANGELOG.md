@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- `flash()` reads the flash chip's JEDEC ID after the chip check and refuses, with a `FlashSizeError`
+  (`detected`, `required`, in bytes), when the board's flash is smaller than the firmware needs: its manifest
+  `flashSize`, the end of its partition table, or the end of an image. Nothing is written and the board is reset
+  back to what it ran. An ID that names no known size is logged and the write goes ahead. `EspLoaderLike` gains
+  `readFlashId()`. New helpers: `flashBytesOfId`, `parseFlashSize`, `formatFlashBytes`, `partitionTableEnd`.
+
 - `uploadProgram(..., { beforeRestart })`: called once the program is on the board and checked, in the raw
   REPL, before the board restarts with it; for board settings the new program must find stored (the
   micro:bit's Bluetooth security). `FakeBoard` gains `modules` (firmware modules of its own that import, whose

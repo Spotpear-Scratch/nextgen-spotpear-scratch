@@ -3,6 +3,11 @@ import {
   BOOTLOADER_CMD_SEQUENCE,
   chipMatches,
   ChipMismatchError,
+  flashBytesOfId,
+  FlashSizeError,
+  formatFlashBytes,
+  parseFlashSize,
+  partitionTableEnd,
   FirmwareDownloadError,
   FirmwareIntegrityError,
   chooseFlashStrategy,
@@ -95,9 +100,13 @@ interface Call {
 /**
  * A recording stand-in for esptool-js.
  * @param failFirstConnect Make the first `main()` throw (manual recovery path).
+ * @param flashId What `readFlashId()` answers (JEDEC: manufacturer, type, size ID); default a 16 MB chip.
  * @returns The module and its call log.
  */
-function fakeEsptool(failFirstConnect = false): {
+function fakeEsptool(
+  failFirstConnect = false,
+  flashId = 0x184020,
+): {
   esptool: EsptoolLike
   calls: Call[]
   portStateAtConnect: string[]
@@ -131,6 +140,10 @@ function fakeEsptool(failFirstConnect = false): {
       calls.push({ name: 'main', args: [mode] })
       if (failFirstConnect && connects++ === 0) return Promise.reject(new Error('Failed to connect'))
       return Promise.resolve('ESP32-C3')
+    }
+    readFlashId(): Promise<number> {
+      calls.push({ name: 'readFlashId', args: [] })
+      return Promise.resolve(flashId)
     }
     writeFlash(options: {
       fileArray: { data: Uint8Array; address: number }[]
@@ -266,6 +279,126 @@ describe('chip guard', () => {
   })
 })
 
+/**
+ * A partition table image: one 32-byte entry per partition, then the end marker.
+ * @param parts `[offset, size]` of each partition.
+ * @returns The table's bytes.
+ */
+function partitionTable(parts: [number, number][]): Uint8Array {
+  const table = new Uint8Array(0xc00).fill(0xff)
+  const view = new DataView(table.buffer)
+  parts.forEach(([offset, size], index) => {
+    const at = index * 32
+    table[at] = 0xaa
+    table[at + 1] = 0x50
+    view.setUint32(at + 4, offset, true)
+    view.setUint32(at + 8, size, true)
+  })
+  return table
+}
+
+describe('flash size guard', () => {
+  test('flashBytesOfId reads the size from the JEDEC ID, or null when it is not a known size', () => {
+    expect(flashBytesOfId(0x164020)).toBe(4 * 1024 * 1024) // XMC 4 MB, as on the ESP32-C3 Super Mini
+    expect(flashBytesOfId(0x184020)).toBe(16 * 1024 * 1024)
+    expect(flashBytesOfId(0x1740ef)).toBe(8 * 1024 * 1024)
+    expect(flashBytesOfId(0x1240c8)).toBe(256 * 1024)
+    expect(flashBytesOfId(0x0040ef)).toBeNull()
+    expect(flashBytesOfId(0xffffff)).toBeNull()
+  })
+
+  test('parseFlashSize reads the manifest flashSize; keep, detect and nothing give null', () => {
+    expect(parseFlashSize('16MB')).toBe(16 * 1024 * 1024)
+    expect(parseFlashSize('4MB')).toBe(4 * 1024 * 1024)
+    expect(parseFlashSize('512KB')).toBe(512 * 1024)
+    expect(parseFlashSize('keep')).toBeNull()
+    expect(parseFlashSize('detect')).toBeNull()
+    expect(parseFlashSize(undefined)).toBeNull()
+  })
+
+  test('formatFlashBytes names a size the way people read it', () => {
+    expect(formatFlashBytes(4 * 1024 * 1024)).toBe('4 MB')
+    expect(formatFlashBytes(512 * 1024)).toBe('512 KB')
+  })
+
+  test('partitionTableEnd is the end of the last partition, or null for bytes that are not a table', () => {
+    expect(
+      partitionTableEnd(
+        partitionTable([
+          [0x9000, 0x6000],
+          [0x10000, 0x300000],
+          [0x310000, 0xcf0000],
+        ]),
+      ),
+    ).toBe(0x1000000)
+    expect(partitionTableEnd(new TextEncoder().encode('APP!'.repeat(64)))).toBeNull()
+  })
+
+  test('a 16 MB firmware on a 4 MB board is refused before any write, and the board is reset back', async () => {
+    const { port, clock } = await createRig()
+    const { esptool, calls } = fakeEsptool(false, 0x164020)
+    const log: string[] = []
+    const promise = flash(port, manifest, { esptool, fetchImage, clock, onLog: (l) => log.push(l) })
+    await expect(promise).rejects.toBeInstanceOf(FlashSizeError)
+    await expect(promise).rejects.toMatchObject({ detected: 4 * 1024 * 1024, required: 16 * 1024 * 1024 })
+    await expect(promise).rejects.toThrow('This board has 4 MB of flash; this firmware needs 16 MB.')
+    expect(calls.map((c) => c.name)).toEqual([
+      'Transport',
+      'ESPLoader',
+      'main',
+      'readFlashId',
+      'setRTS',
+      'after',
+      'disconnect',
+    ])
+    expect(log).toContain('Refusing to flash: this board has 4 MB of flash; the firmware needs 16 MB.')
+  })
+
+  test('with no flashSize in the manifest, the partition table says what the firmware needs', async () => {
+    const { port, clock } = await createRig()
+    const { esptool, calls } = fakeEsptool(false, 0x164020)
+    const table = partitionTable([
+      [0x9000, 0x6000],
+      [0x10000, 0x300000],
+      [0x310000, 0xcf0000],
+    ])
+    const withTable = {
+      version: '1',
+      images: [
+        { name: 'partitionTable', addr: 0x8000, url: 'static/partitions.bin' },
+        { name: 'app', addr: 0x10000, url: 'static/app.bin' },
+      ],
+    }
+    const fetchWithTable = (url: string): Promise<Uint8Array> =>
+      url.endsWith('partitions.bin') ? Promise.resolve(table) : fetchImage(url)
+    const promise = flash(port, withTable, { esptool, fetchImage: fetchWithTable, clock })
+    await expect(promise).rejects.toMatchObject({ detected: 4 * 1024 * 1024, required: 16 * 1024 * 1024 })
+    expect(calls.map((c) => c.name)).not.toContain('writeFlash')
+  })
+
+  test('a firmware that fits is written, and a bigger chip is fine', async () => {
+    for (const id of [0x184020, 0x194020]) {
+      const { port, clock } = await createRig()
+      const { esptool, calls } = fakeEsptool(false, id)
+      await flash(port, manifest, { esptool, fetchImage, clock })
+      expect(calls.map((c) => c.name)).toContain('writeFlash')
+    }
+    const { port, clock } = await createRig()
+    const { esptool, calls } = fakeEsptool(false, 0x164020)
+    await flash(port, { ...manifest, flashSize: '4MB' }, { esptool, fetchImage, clock })
+    expect(calls.map((c) => c.name)).toContain('writeFlash')
+  })
+
+  test('a flash ID that names no size is written anyway, with a note in the log', async () => {
+    const { port, clock } = await createRig()
+    const { esptool, calls } = fakeEsptool(false, 0xffffff)
+    const log: string[] = []
+    await flash(port, manifest, { esptool, fetchImage, clock, onLog: (l) => log.push(l) })
+    expect(calls.map((c) => c.name)).toContain('writeFlash')
+    expect(log).toContain('Could not tell the size of the flash (ID 0xffffff): writing anyway.')
+  })
+})
+
 describe('flash', () => {
   test('USB port: classic reset, hard reset with RTS asserted first, session released before esptool', async () => {
     const { session, port, clock } = await createRig()
@@ -290,13 +423,14 @@ describe('flash', () => {
       'Transport',
       'ESPLoader',
       'main',
+      'readFlashId',
       'writeFlash',
       'setRTS',
       'after',
       'disconnect',
     ])
     expect(calls[2].args).toEqual(['default_reset'])
-    expect(calls[3].args).toEqual([
+    expect(calls[4].args).toEqual([
       [
         { address: 0x0, length: 32 },
         { address: 0x10000, length: 256 },
@@ -306,8 +440,8 @@ describe('flash', () => {
       '40m',
       md5Hex(new TextEncoder().encode('BOOT'.repeat(8))),
     ])
-    expect(calls[4].args).toEqual([true])
-    expect(calls[5].args).toEqual(['hard_reset'])
+    expect(calls[5].args).toEqual([true])
+    expect(calls[6].args).toEqual(['hard_reset'])
     expect(progress).toEqual([
       ['bootloader', 16, 32],
       ['bootloader', 32, 32],
@@ -318,6 +452,7 @@ describe('flash', () => {
       'Downloading firmware images...',
       'Connecting to the device bootloader...',
       'Connected to ESP32-C3',
+      'Flash: 16 MB; the firmware needs 16 MB.',
       'Finished writing the firmware, the device is restarting.',
       'Waiting 1.5 s for the board to boot...',
     ])
@@ -348,14 +483,15 @@ describe('flash', () => {
       'Transport',
       'ESPLoader',
       'main',
+      'readFlashId',
       'writeFlash',
       'flashBegin',
       'flashFinish',
       'disconnect',
     ])
     expect(calls[2].args).toEqual(['no_reset'])
-    expect(calls[4].args).toEqual([0, 0])
-    expect(calls[5].args).toEqual([true])
+    expect(calls[5].args).toEqual([0, 0])
+    expect(calls[6].args).toEqual([true])
     // the images are downloaded (and checked) before the board is asked into its bootloader
     expect(log.slice(0, 2)).toEqual([
       'Downloading firmware images...',
@@ -392,8 +528,8 @@ describe('flash', () => {
     const legacy = { app: { addr: 0x10000, url: 'static/app.bin' }, flashSize: '4MB' }
     const result = await flash(port, legacy, { session, esptool, fetchImage, clock })
     expect(result.manifest.images).toEqual([{ name: 'app', addr: 0x10000, url: 'static/app.bin' }])
-    expect(calls[3].args[0]).toEqual([{ address: 0x10000, length: 256 }])
-    expect(calls[3].args[1]).toBe('4MB')
+    expect(calls[4].args[0]).toEqual([{ address: 0x10000, length: 256 }])
+    expect(calls[4].args[1]).toBe('4MB')
   })
 
   test('rejects a manifest without images', async () => {

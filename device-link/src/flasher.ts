@@ -141,6 +141,8 @@ export interface EsptoolLike {
 
 export interface EspLoaderLike {
   main(mode?: string): Promise<string>
+  /** The flash chip's JEDEC ID (RDID): manufacturer in bits 0–7, type in 8–15, size ID in 16–23. */
+  readFlashId(): Promise<number>
   writeFlash(options: {
     fileArray: { data: Uint8Array; address: number }[]
     flashSize: string
@@ -299,6 +301,105 @@ export class ChipMismatchError extends Error {
   }
 }
 
+/** The flasher refused to write because the board's flash chip is smaller than the firmware needs. */
+export class FlashSizeError extends Error {
+  /** The board's flash, in bytes (from the chip's JEDEC ID). */
+  readonly detected: number
+  /** What the firmware needs, in bytes (the manifest's flashSize, its partition table, its images). */
+  readonly required: number
+  constructor(detected: number, required: number) {
+    super(
+      `This board has ${formatFlashBytes(detected)} of flash; this firmware needs ${formatFlashBytes(required)}. ` +
+        'Nothing was written: the board still runs what it ran before.',
+    )
+    this.name = 'FlashSizeError'
+    this.detected = detected
+    this.required = required
+  }
+}
+
+const KB = 1024
+const MB = 1024 * 1024
+
+/**
+ * The flash size a JEDEC size ID stands for, as esptool's table has them (esptool-js `DETECTED_FLASH_SIZES`).
+ * esptool-js `detectFlashSize()` is not used: it answers 4 MB for an ID it does not know.
+ */
+const FLASH_BYTES_BY_SIZE_ID: Record<number, number> = {
+  0x12: 256 * KB,
+  0x13: 512 * KB,
+  0x14: 1 * MB,
+  0x15: 2 * MB,
+  0x16: 4 * MB,
+  0x17: 8 * MB,
+  0x18: 16 * MB,
+  0x19: 32 * MB,
+  0x1a: 64 * MB,
+  0x1b: 128 * MB,
+  0x1c: 256 * MB,
+  0x20: 64 * MB,
+  0x21: 128 * MB,
+  0x22: 256 * MB,
+}
+
+/**
+ * The size of a flash chip from its JEDEC ID.
+ * @param flashId What `readFlashId()` answered.
+ * @returns Bytes, or null when the size ID is not one esptool knows.
+ */
+export function flashBytesOfId(flashId: number): number | null {
+  return FLASH_BYTES_BY_SIZE_ID[(flashId >> 16) & 0xff] ?? null
+}
+
+/**
+ * A manifest `flashSize` in bytes.
+ * @param flashSize `16MB`, `512KB`, `keep`, `detect` or nothing.
+ * @returns Bytes, or null when it names no size.
+ */
+export function parseFlashSize(flashSize: string | undefined): number | null {
+  const match = /^(\d+)\s*(KB|MB)$/i.exec(flashSize ?? '')
+  if (!match) return null
+  return Number(match[1]) * (match[2].toUpperCase() === 'MB' ? MB : KB)
+}
+
+/**
+ * A flash size the way people read it.
+ * @param bytes A size from `flashBytesOfId` or `parseFlashSize`.
+ * @returns `4 MB`, `512 KB`.
+ */
+export function formatFlashBytes(bytes: number): string {
+  return bytes >= MB && bytes % MB === 0 ? `${bytes / MB} MB` : `${Math.ceil(bytes / KB)} KB`
+}
+
+/**
+ * Where the last partition of an ESP-IDF partition table ends.
+ * @param image The bytes of an image.
+ * @returns The end in bytes, or null when the image does not start with a partition table entry.
+ */
+export function partitionTableEnd(image: Uint8Array): number | null {
+  const view = new DataView(image.buffer, image.byteOffset, image.byteLength)
+  let end: number | null = null
+  // 32-byte entries, each starting with the magic AA 50; the table ends at the MD5 entry (EB EB) or erased flash
+  for (let at = 0; at + 32 <= image.length && image[at] === 0xaa && image[at + 1] === 0x50; at += 32) {
+    end = Math.max(end ?? 0, view.getUint32(at + 4, true) + view.getUint32(at + 8, true))
+  }
+  return end
+}
+
+/**
+ * The flash a manifest's images need: its flashSize, the end of its partition table, the end of each image.
+ * @param manifest The flasher's manifest, with its images and flashSize.
+ * @param data The downloaded images, in the manifest's order.
+ * @returns The bytes of flash the board must have.
+ */
+function requiredFlashBytes(manifest: FlashManifest, data: Uint8Array[]): number {
+  let required = parseFlashSize(manifest.flashSize) ?? 0
+  manifest.images.forEach((image, index) => {
+    required = Math.max(required, image.addr + data[index].length, partitionTableEnd(data[index]) ?? 0)
+  })
+  return required
+}
+
 /**
  * Whether the chip esptool reports (`ESP32-S3`, `ESP32-C3`, `ESP32 (QFN…)`) is the manifest's (`esp32s3`, …).
  * @param chip esptool's chip name.
@@ -366,6 +467,23 @@ export async function flash(
       await transport.setRTS(true)
       await loader.after('hard_reset')
       throw new ChipMismatchError(chip, expectedChip)
+    }
+    // The chip's flash must hold the firmware: a 16 MB image on a 4 MB board writes fine and then never boots.
+    const flashId = await loader.readFlashId()
+    const detected = flashBytesOfId(flashId)
+    const required = requiredFlashBytes(manifest, data)
+    if (detected === null) {
+      log(`Could not tell the size of the flash (ID 0x${flashId.toString(16).padStart(6, '0')}): writing anyway.`)
+    } else if (detected < required) {
+      log(
+        `Refusing to flash: this board has ${formatFlashBytes(detected)} of flash; ` +
+          `the firmware needs ${formatFlashBytes(required)}.`,
+      )
+      await transport.setRTS(true)
+      await loader.after('hard_reset')
+      throw new FlashSizeError(detected, required)
+    } else {
+      log(`Flash: ${formatFlashBytes(detected)}; the firmware needs ${formatFlashBytes(required)}.`)
     }
     await loader.writeFlash({
       fileArray,
