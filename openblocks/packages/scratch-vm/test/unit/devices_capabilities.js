@@ -562,7 +562,7 @@ const fetchedPack = () => {
                         {url: `${raw}chip/basic.py`, sha256: 'b'.repeat(64), as: 'chip/basic.py'}
                     ]
                 }],
-                compat: ['spotpear_parts', 'busio']
+                compat: ['spotpear_time', 'spotpear_parts', 'busio']
             }
         }),
         blocks: Object.assign({}, sensors.blocks, {
@@ -578,12 +578,13 @@ test('driversForProgram: a fetched driver goes with the compat modules it needs,
     vm.addBlockPack(drv.pack, drv.blocks, {libraries: drv.libraries});
     const compat = require('@spotpear/boards').compatModules();
     t.same(driversForProgram(vm.runtime, C3, 'import spotpear_parts\nimport chip.basic\n'), [
+        {path: '/lib/spotpear_time.py', module: 'spotpear_time', pack: 'drv-test', text: compat.spotpear_time},
         {path: '/lib/spotpear_parts.py', module: 'spotpear_parts', pack: 'drv-test', text: compat.spotpear_parts},
         {path: '/lib/busio.py', module: 'busio', pack: 'drv-test', text: compat.busio},
         {path: '/lib/chip/__init__.py', module: 'chip', pack: 'drv-test', text: ''},
         {path: '/lib/chip/basic.py', module: 'chip.basic', pack: 'drv-test', text: 'X = 1\n'}
     ]);
-    t.same(driversForProgram(vm.runtime, C3, 'from chip import basic\n').length, 4);
+    t.same(driversForProgram(vm.runtime, C3, 'from chip import basic\n').length, 5);
     t.same(driversForProgram(vm.runtime, C3, 'import spotpear_parts\n'), [], 'only with the module');
     t.equal(programImports('import chip.basic', 'chip'), true);
     t.equal(programImports('import chip.basic as b, os', 'chip'), true);
@@ -599,7 +600,8 @@ test('driversForProgram: two fetched packs share a compat module and a file of t
     two.blocks.categories[0].id = 'chiptwo';
     vm.addBlockPack(two.pack, two.blocks, {libraries: two.libraries});
     t.same(driversForProgram(vm.runtime, C3, 'import chip.basic\n').map(d => d.path),
-        ['/lib/spotpear_parts.py', '/lib/busio.py', '/lib/chip/__init__.py', '/lib/chip/basic.py']);
+        ['/lib/spotpear_time.py', '/lib/spotpear_parts.py', '/lib/busio.py', '/lib/chip/__init__.py',
+            '/lib/chip/basic.py']);
     t.end();
 });
 
