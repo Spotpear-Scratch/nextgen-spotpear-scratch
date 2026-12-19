@@ -1,6 +1,24 @@
 {
   "_comment": "Hand corrections for tools/parts-survey (never edit listing.json). spotpear: per bundled part (title, chips the part carries, kind, pinLevel = the board's own pin blocks drive it). micropython-lib / adafruit.libraries: per module (id, name, chips, aliases, kind, category, title, bus; attach = one entry per chip; exclude = not a part). adafruit.helpers: libraries that are not parts, grouped by why. entries: curated entries by id (name, title, description, category, kind, chips, aliases matched in MakeCode texts, keywords, bus, i2cAddresses, reason); a record whose id or chip matches joins them. A curated entry no source covers is listed as unsupported with no sources when it gives a reason (else the build stops), or as pins when it also says pinLevel (the editor's pin blocks drive it; needs no driver), with boards (its answer per target, no by default); once a bundled part with its id exists it is ready, pinLevel stays and boards caps the part's answer. chipFamilies: a family name and the chips it stands for. makecode.brands: owner -> brand printed on products; makecode.extensions: per lower-case owner/repo (exclude = why it is not a part, join = an entry id, kind, id, name, title, category, chips, aliases).",
   "spotpear": {
+    "battery-2aa": {
+      "title": "Battery holder for two AA cells"
+    },
+    "battery-4aa": {
+      "title": "Battery holder for four AA cells"
+    },
+    "battery-9v": {
+      "title": "9 V battery with snap clip"
+    },
+    "battery-cr2032": {
+      "chips": [
+        "CR2032"
+      ],
+      "title": "Coin cell and holder"
+    },
+    "battery-lipo-1s": {
+      "title": "One-cell LiPo battery"
+    },
     "bmp280-aht20": {
       "chips": [
         "BMP280",
@@ -24,6 +42,9 @@
     "capacitor": {
       "title": "Capacitor"
     },
+    "dc-motor": {
+      "title": "Small DC motor"
+    },
     "diode": {
       "chips": [
         "1N4001",
@@ -39,6 +60,9 @@
     },
     "dip-switch-8": {
       "title": "DIP switch, 8 positions",
+      "pinLevel": true
+    },
+    "drv8833": {
       "pinLevel": true
     },
     "ds18b20": {
@@ -67,6 +91,16 @@
     },
     "junction": {
       "title": "Wire junction"
+    },
+    "l293d": {
+      "chips": [
+        "L293D"
+      ],
+      "title": "Dual H-bridge motor driver chip",
+      "pinLevel": true
+    },
+    "l298n": {
+      "pinLevel": true
     },
     "led": {
       "title": "Light-emitting diode",
@@ -146,6 +180,19 @@
       "title": "Reed switch (magnet switch)",
       "pinLevel": true
     },
+    "regulator-7805": {
+      "chips": [
+        "7805",
+        "L7805"
+      ],
+      "title": "5 V linear regulator"
+    },
+    "regulator-ams1117-3v3": {
+      "chips": [
+        "AMS1117"
+      ],
+      "title": "3.3 V low-dropout regulator"
+    },
     "resistor": {
       "title": "Resistor"
     },
@@ -172,8 +219,14 @@
       "title": "Slide switch",
       "pinLevel": true
     },
+    "solenoid": {
+      "title": "Push-pull solenoid"
+    },
     "speaker": {
       "title": "Small loudspeaker"
+    },
+    "tb6612": {
+      "pinLevel": true
     },
     "toggle-switch": {
       "title": "Toggle switch",
@@ -182,6 +235,9 @@
     "trimmer-potentiometer": {
       "title": "Trimmer potentiometer",
       "pinLevel": true
+    },
+    "vibration-motor": {
+      "title": "Coin vibration motor"
     },
     "zener-diode": {
       "title": "Zener diode"

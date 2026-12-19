@@ -71,6 +71,15 @@ groups:
     name: Lights and sound
     description: Colour light and a loudspeaker.
     parts: [rgbled, speaker]
+  - id: power
+    name: Batteries and regulators
+    description: Power for a circuit away from USB, and steady voltages from it.
+    parts:
+      [battery-2aa, battery-4aa, battery-9v, battery-lipo-1s, battery-cr2032, regulator-7805, regulator-ams1117-3v3]
+  - id: motors
+    name: Motors and drivers
+    description: Things that move, and the boards that give them their current.
+    parts: [dc-motor, vibration-motor, solenoid, 28byj-48, l293d, l298n, tb6612, drv8833]
 # The catalogue in other languages. Machine-drafted on 2026-12-14 (the robots group on 2026-12-17, the sensor-kit and
 # switch-and-serial groups on 2026-12-19, the groups from components on 2026-12-20) and not yet read by a native
 # speaker.
@@ -109,6 +118,12 @@ i18n:
       lights-and-sound:
         name: 'Licht und Ton'
         description: 'Farbiges Licht und ein Lautsprecher.'
+      power:
+        name: 'Batterien und Spannungsregler'
+        description: 'Strom für eine Schaltung ohne USB und stabile Spannungen daraus.'
+      motors:
+        name: 'Motoren und Treiber'
+        description: 'Was sich bewegt, und die Platinen, die ihm seinen Strom geben.'
   es:
     name: 'Componentes SpotPear'
     description: 'Los componentes que vienen con el editor.'
@@ -143,6 +158,12 @@ i18n:
       lights-and-sound:
         name: 'Luz y sonido'
         description: 'Luz de colores y un altavoz.'
+      power:
+        name: 'Pilas y reguladores'
+        description: 'Alimentación para un circuito lejos del USB y tensiones estables a partir de ella.'
+      motors:
+        name: 'Motores y drivers'
+        description: 'Lo que se mueve y las placas que le dan su corriente.'
   ja:
     name: 'SpotPearのパーツ'
     description: 'エディターに付属するパーツです。'
@@ -177,6 +198,12 @@ i18n:
       lights-and-sound:
         name: '光と音'
         description: 'カラーの光とスピーカーです。'
+      power:
+        name: '電池とレギュレーター'
+        description: 'USBなしで回路を動かす電源と、そこから作る安定した電圧です。'
+      motors:
+        name: 'モーターとドライバー'
+        description: '動くものと、それに電流を送るボードです。'
   ko:
     name: 'SpotPear 부품'
     description: '편집기에 기본으로 들어 있는 부품이에요.'
@@ -211,6 +238,12 @@ i18n:
       lights-and-sound:
         name: '빛과 소리'
         description: '색깔 빛과 스피커예요.'
+      power:
+        name: '배터리와 레귤레이터'
+        description: 'USB 없이 회로를 움직이는 전원과, 거기서 만드는 안정된 전압이에요.'
+      motors:
+        name: '모터와 드라이버'
+        description: '움직이는 부품과, 거기에 전류를 주는 보드예요.'
   zh-cn:
     name: 'SpotPear 元件'
     description: '编辑器自带的元件。'
@@ -245,6 +278,12 @@ i18n:
       lights-and-sound:
         name: '灯光和声音'
         description: '彩色灯光和扬声器。'
+      power:
+        name: '电池和稳压器'
+        description: '脱离 USB 给电路供电，并由此得到稳定的电压。'
+      motors:
+        name: '电机和驱动'
+        description: '会动的东西，以及给它们供电流的驱动板。'
   zh-tw:
     name: 'SpotPear 元件'
     description: '編輯器內建的元件。'
@@ -280,3 +319,10 @@ i18n:
       lights-and-sound:
         name: '燈光和聲音'
         description: '彩色燈光和喇叭。'
+
+      power:
+        name: '電池和穩壓器'
+        description: '脫離 USB 給電路供電，並由此得到穩定的電壓。'
+      motors:
+        name: '馬達和驅動'
+        description: '會動的東西，以及給它們供電流的驅動板。'

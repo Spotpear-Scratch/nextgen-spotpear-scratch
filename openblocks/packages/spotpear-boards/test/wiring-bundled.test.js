@@ -21,6 +21,12 @@ const rules = bundledRules()
 describe('bundled parts', () => {
   test('the catalogue has the boards with pads and the first parts', () => {
     expect(Object.keys(parts).sort()).toEqual([
+      '28byj-48',
+      'battery-2aa',
+      'battery-4aa',
+      'battery-9v',
+      'battery-cr2032',
+      'battery-lipo-1s',
       'bbc-microbit',
       'bmp280-aht20',
       'breadboard',
@@ -28,9 +34,11 @@ describe('bundled parts', () => {
       'button-module',
       'buzzer',
       'capacitor',
+      'dc-motor',
       'diode',
       'dip-switch-4',
       'dip-switch-8',
+      'drv8833',
       'ds18b20',
       'flame-sensor',
       'flex-sensor',
@@ -40,6 +48,8 @@ describe('bundled parts', () => {
       'inductor',
       'joystick-module',
       'junction',
+      'l293d',
+      'l298n',
       'led',
       'led-module',
       'lm35-tmp36',
@@ -59,6 +69,8 @@ describe('bundled parts', () => {
       'push-button',
       'raindrop-sensor',
       'reed-switch',
+      'regulator-7805',
+      'regulator-ams1117-3v3',
       'relay',
       'resistor',
       'rgbled',
@@ -66,15 +78,18 @@ describe('bundled parts', () => {
       'siyeenove-pybit',
       'slide-potentiometer',
       'slide-switch',
+      'solenoid',
       'sound-sensor',
       'speaker',
       'spotpear-c3-minitv-144',
       'spotpear-s3-lcd-128-box',
+      'tb6612',
       'tcrt5000',
       'tilt-switch',
       'toggle-switch',
       'trimmer-potentiometer',
       'ttp223-touch',
+      'vibration-motor',
       'water-level-sensor',
       'zener-diode',
     ])
@@ -396,5 +411,147 @@ describe('generic components', () => {
         verdicts: [],
       })
     }
+  })
+})
+
+describe('power and motors', () => {
+  const circuit = (placed, wires) => ({
+    version: 1,
+    parts: [
+      { id: 'board', part: 'spotpear-c3-minitv-144', name: 'Board', x: 0, y: 0 },
+      ...placed.map(([id, part]) => ({ id, part, name: id, x: 30, y: 0 })),
+    ],
+    wires: wires.map(([from, to], i) => ({ id: `w${i}`, from, to })),
+  })
+  const found = (d) => checkDiagram(d, parts, rules).map((v) => v.code)
+  const wire = (d, from, to) => checkConnection(d, parts, rules, { from, to })
+
+  test('a battery above 3.6 V is refused on a 3.3 V part; two supplies are never joined', () => {
+    for (const id of ['battery-4aa', 'battery-9v', 'battery-lipo-1s']) {
+      const d = circuit(
+        [
+          ['bat', id],
+          ['env', 'bmp280-aht20'],
+        ],
+        [],
+      )
+      expect(wire(d, 'bat:V+', 'env:VCC').verdicts[0].code, id).toBe('OVER-VOLTAGE')
+    }
+    const two = circuit(
+      [
+        ['bat', 'battery-2aa'],
+        ['env', 'bmp280-aht20'],
+      ],
+      [],
+    )
+    expect(wire(two, 'bat:V+', 'env:VCC')).toEqual({ allowed: true, verdicts: [] })
+    expect(wire(two, 'bat:V+', 'board:3V3').verdicts[0].code).toBe('SUPPLY-CLASH')
+  })
+
+  test('a coin cell cannot carry a relay coil', () => {
+    const d = circuit(
+      [
+        ['cell', 'battery-cr2032'],
+        ['relay', 'relay'],
+      ],
+      [
+        ['cell:V+', 'relay:VCC'],
+        ['cell:GND', 'relay:GND'],
+        ['relay:GND', 'board:GND'],
+        ['relay:IN', 'board:IO6'],
+      ],
+    )
+    expect(found(d)).toContain('RAIL-CURRENT')
+  })
+
+  test('the 7805 needs 7 V in and gives 5 V; the AMS1117 gives 3.3 V from 5 V', () => {
+    const reg = (battery) =>
+      circuit(
+        [
+          ['bat', battery],
+          ['reg', 'regulator-7805'],
+          ['relay', 'relay'],
+        ],
+        [
+          ['bat:V+', 'reg:IN'],
+          ['bat:GND', 'reg:GND'],
+          ['reg:GND', 'board:GND'],
+          ['reg:OUT', 'relay:VCC'],
+          ['relay:GND', 'board:GND'],
+          ['relay:IN', 'board:IO6'],
+        ],
+      )
+    expect(found(reg('battery-9v'))).toEqual([])
+    expect(found(reg('battery-4aa'))).toEqual(['UNDER-VOLTAGE'])
+    const ams = circuit(
+      [
+        ['reg', 'regulator-ams1117-3v3'],
+        ['env', 'bmp280-aht20'],
+      ],
+      [
+        ['board:5V', 'reg:IN'],
+        ['reg:GND', 'board:GND'],
+        ['reg:OUT', 'env:VCC'],
+        ['env:GND', 'board:GND'],
+        ['env:SDA', 'board:IO6'],
+        ['env:SCL', 'board:IO7'],
+      ],
+    )
+    expect(found(ams)).toEqual([])
+    expect(wire(circuit([['reg', 'regulator-7805']], []), 'reg:OUT', 'board:IO6').verdicts[0].code).toBe(
+      'OVER-VOLTAGE',
+    )
+  })
+
+  test("the L298N's 5 V output is not joined to the board's 5 V; its outputs follow the motor supply", () => {
+    const d = circuit([['drv', 'l298n']], [])
+    expect(wire(d, 'drv:5V', 'board:5V').verdicts[0].code).toBe('SUPPLY-CLASH')
+    const fed = circuit(
+      [
+        ['bat', 'battery-9v'],
+        ['drv', 'l298n'],
+      ],
+      [
+        ['bat:V+', 'drv:VS'],
+        ['bat:GND', 'drv:GND'],
+        ['drv:GND', 'board:GND'],
+        ['drv:IN1', 'board:IO6'],
+        ['drv:OUT1', 'board:IO7'],
+      ],
+    )
+    expect(found(fed)).toEqual(['PULLUP-VOLTAGE'])
+  })
+
+  test('motor drivers: the logic supply of the L293D needs 4.5 V, the TB6612 must be taken out of standby', () => {
+    const l293 = (supply) =>
+      circuit(
+        [
+          ['bat', 'battery-4aa'],
+          ['drv', 'l293d'],
+        ],
+        [
+          [`board:${supply}`, 'drv:VCC1'],
+          ['bat:V+', 'drv:VCC2'],
+          ['bat:GND', 'drv:GND1'],
+          ['drv:GND4', 'board:GND'],
+          ['drv:1A', 'board:IO6'],
+        ],
+      )
+    expect(found(l293('5V'))).toEqual([])
+    expect(found(l293('3V3'))).toEqual(['UNDER-VOLTAGE'])
+    const tb = circuit(
+      [
+        ['bat', 'battery-4aa'],
+        ['drv', 'tb6612'],
+      ],
+      [
+        ['board:3V3', 'drv:VCC'],
+        ['bat:V+', 'drv:VM'],
+        ['bat:GND', 'drv:GND3'],
+        ['drv:GND', 'board:GND'],
+        ['drv:PWMA', 'board:IO6'],
+      ],
+    )
+    expect(found(tb)).toEqual(['MUST-CONNECT'])
   })
 })

@@ -74,11 +74,11 @@
       "id": "28byj-48",
       "name": "28BYJ-48 stepper with ULN2003",
       "title": "Small stepper motor and its driver board",
-      "description": "This extension also requires a driver board of some sort. I use the ULN2003. It works.",
+      "description": "A slow, precise motor that turns step by step. IN1-IN4 to four pins, + to 5 V; it draws too much for the 3V3 pad.",
       "descriptionFrom": {
         "source": 0,
-        "field": "readme",
-        "url": "https://raw.githubusercontent.com/tinkertanker/pxt-stepper-motor/32db8f71ea6212539d4eb6db2b4d142035b81e61/README.md"
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/Spotpear-Scratch/nextgen-spotpear-scratch/main/openblocks/packages/spotpear-boards/parts/28byj-48/part.yaml"
       },
       "category": "motors",
       "kind": "module",
@@ -94,13 +94,19 @@
         "motor",
         "stepper"
       ],
-      "status": "makecode",
+      "status": "ready",
+      "part": "28byj-48",
       "boards": {
-        "bbc-microbit": "maybe",
-        "esp32": "maybe"
+        "bbc-microbit": "yes",
+        "esp32": "yes"
       },
-      "reason": "Import the MakeCode extension tinkertanker/pxt-stepper-motor: 1 blocks (micro:bit: some, ESP32: some work).",
       "sources": [
+        {
+          "kind": "spotpear",
+          "part": "28byj-48",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/28byj-48"
+        },
         {
           "kind": "makecode",
           "repo": "tinkertanker/pxt-stepper-motor",
@@ -121,8 +127,16 @@
       ],
       "routes": [
         {
-          "kind": "makecode",
+          "kind": "part",
           "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 1,
           "targets": [
             "bbc-microbit",
             "esp32"
@@ -2915,6 +2929,226 @@
       ]
     },
     {
+      "id": "battery-2aa",
+      "name": "Battery holder (2 × AA)",
+      "title": "Battery holder for two AA cells",
+      "description": "Two AA cells: about 3 V. Join its - to the board's ground.",
+      "descriptionFrom": {
+        "source": 0,
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/Spotpear-Scratch/nextgen-spotpear-scratch/main/openblocks/packages/spotpear-boards/parts/battery-2aa/part.yaml"
+      },
+      "category": "power",
+      "kind": "module",
+      "chips": [],
+      "bus": [],
+      "i2cAddresses": [],
+      "keywords": [
+        "battery"
+      ],
+      "status": "ready",
+      "part": "battery-2aa",
+      "boards": {
+        "bbc-microbit": "yes",
+        "esp32": "yes"
+      },
+      "sources": [
+        {
+          "kind": "spotpear",
+          "part": "battery-2aa",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/battery-2aa"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "battery-4aa",
+      "name": "Battery holder (4 × AA)",
+      "title": "Battery holder for four AA cells",
+      "description": "Four AA cells: about 6 V, for motors and servos. Join its - to the board's ground.",
+      "descriptionFrom": {
+        "source": 0,
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/Spotpear-Scratch/nextgen-spotpear-scratch/main/openblocks/packages/spotpear-boards/parts/battery-4aa/part.yaml"
+      },
+      "category": "power",
+      "kind": "module",
+      "chips": [],
+      "bus": [],
+      "i2cAddresses": [],
+      "keywords": [
+        "battery",
+        "motor",
+        "servo"
+      ],
+      "status": "ready",
+      "part": "battery-4aa",
+      "boards": {
+        "bbc-microbit": "yes",
+        "esp32": "yes"
+      },
+      "sources": [
+        {
+          "kind": "spotpear",
+          "part": "battery-4aa",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/battery-4aa"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "battery-9v",
+      "name": "9 V battery",
+      "title": "9 V battery with snap clip",
+      "description": "A 9 V battery: through a regulator or into a motor driver. Join its - to the board's ground.",
+      "descriptionFrom": {
+        "source": 0,
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/Spotpear-Scratch/nextgen-spotpear-scratch/main/openblocks/packages/spotpear-boards/parts/battery-9v/part.yaml"
+      },
+      "category": "power",
+      "kind": "module",
+      "chips": [],
+      "bus": [],
+      "i2cAddresses": [],
+      "keywords": [
+        "battery",
+        "motor"
+      ],
+      "status": "ready",
+      "part": "battery-9v",
+      "boards": {
+        "bbc-microbit": "yes",
+        "esp32": "yes"
+      },
+      "sources": [
+        {
+          "kind": "spotpear",
+          "part": "battery-9v",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/battery-9v"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "battery-cr2032",
+      "name": "Coin cell (CR2032)",
+      "title": "Coin cell and holder",
+      "description": "A 3 V coin cell for small, low-current circuits (one LED, a sensor). Join its - to the board's ground.",
+      "descriptionFrom": {
+        "source": 0,
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/Spotpear-Scratch/nextgen-spotpear-scratch/main/openblocks/packages/spotpear-boards/parts/battery-cr2032/part.yaml"
+      },
+      "category": "power",
+      "kind": "module",
+      "chips": [
+        "CR2032"
+      ],
+      "bus": [],
+      "i2cAddresses": [],
+      "keywords": [
+        "led"
+      ],
+      "status": "ready",
+      "part": "battery-cr2032",
+      "boards": {
+        "bbc-microbit": "yes",
+        "esp32": "yes"
+      },
+      "sources": [
+        {
+          "kind": "spotpear",
+          "part": "battery-cr2032",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/battery-cr2032"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "battery-lipo-1s",
+      "name": "LiPo battery (1 cell)",
+      "title": "One-cell LiPo battery",
+      "description": "A rechargeable cell: 3.7 V, 4.2 V when full. Through a regulator for 3.3 V parts. Join its - to the board's ground.",
+      "descriptionFrom": {
+        "source": 0,
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/Spotpear-Scratch/nextgen-spotpear-scratch/main/openblocks/packages/spotpear-boards/parts/battery-lipo-1s/part.yaml"
+      },
+      "category": "power",
+      "kind": "module",
+      "chips": [],
+      "bus": [],
+      "i2cAddresses": [],
+      "keywords": [
+        "battery"
+      ],
+      "status": "ready",
+      "part": "battery-lipo-1s",
+      "boards": {
+        "bbc-microbit": "yes",
+        "esp32": "yes"
+      },
+      "sources": [
+        {
+          "kind": "spotpear",
+          "part": "battery-lipo-1s",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/battery-lipo-1s"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
+    },
+    {
       "id": "bd3491fs",
       "name": "BD3491FS",
       "title": "Audio chip",
@@ -5617,6 +5851,49 @@
       ]
     },
     {
+      "id": "dc-motor",
+      "name": "DC motor",
+      "title": "Small DC motor",
+      "description": "Turns when powered; swap the wires to reverse it. Drive it through a transistor or a motor driver.",
+      "descriptionFrom": {
+        "source": 0,
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/Spotpear-Scratch/nextgen-spotpear-scratch/main/openblocks/packages/spotpear-boards/parts/dc-motor/part.yaml"
+      },
+      "category": "motors",
+      "kind": "part",
+      "chips": [],
+      "bus": [],
+      "i2cAddresses": [],
+      "keywords": [
+        "motor"
+      ],
+      "status": "ready",
+      "part": "dc-motor",
+      "boards": {
+        "bbc-microbit": "yes",
+        "esp32": "yes"
+      },
+      "sources": [
+        {
+          "kind": "spotpear",
+          "part": "dc-motor",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/dc-motor"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
+    },
+    {
       "id": "dexter-industries-gigglebot",
       "name": "Dexter Industries GiggleBot",
       "title": "Robot kit",
@@ -7314,17 +7591,25 @@
       ],
       "i2cAddresses": [],
       "keywords": [
+        "battery",
         "motor",
         "servo",
         "stepper"
       ],
-      "status": "driver",
+      "status": "ready",
+      "part": "drv8833",
+      "pinLevel": true,
       "boards": {
-        "bbc-microbit": "maybe",
-        "esp32": "maybe"
+        "bbc-microbit": "yes",
+        "esp32": "yes"
       },
-      "reason": "The CircuitPython driver adafruit_motor uses only buses MicroPython has; it needs the driver importer (a busio/adafruit_bus_device layer) before it is a part.",
       "sources": [
+        {
+          "kind": "spotpear",
+          "part": "drv8833",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/drv8833"
+        },
         {
           "kind": "adafruit",
           "module": "adafruit_motor",
@@ -7336,7 +7621,16 @@
           "version": "3.5.0"
         }
       ],
-      "routes": []
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
     },
     {
       "id": "ds1302",
@@ -16789,6 +17083,52 @@
       ]
     },
     {
+      "id": "l293d",
+      "name": "L293D motor driver chip",
+      "title": "Dual H-bridge motor driver chip",
+      "description": "Drives two small DC motors from pins: 1A/2A set motor A's direction, 1,2EN its speed (PWM). VCC to 5 V, VM to the motor supply.",
+      "descriptionFrom": {
+        "source": 0,
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/Spotpear-Scratch/nextgen-spotpear-scratch/main/openblocks/packages/spotpear-boards/parts/l293d/part.yaml"
+      },
+      "category": "motors",
+      "kind": "module",
+      "chips": [
+        "L293D"
+      ],
+      "bus": [],
+      "i2cAddresses": [],
+      "keywords": [
+        "motor"
+      ],
+      "status": "ready",
+      "part": "l293d",
+      "pinLevel": true,
+      "boards": {
+        "bbc-microbit": "yes",
+        "esp32": "yes"
+      },
+      "sources": [
+        {
+          "kind": "spotpear",
+          "part": "l293d",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/l293d"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
+    },
+    {
       "id": "l298n",
       "name": "L298N",
       "title": "Dual DC motor driver",
@@ -16807,17 +17147,25 @@
       ],
       "i2cAddresses": [],
       "keywords": [
+        "battery",
         "motor",
         "servo",
         "stepper"
       ],
-      "status": "driver",
+      "status": "ready",
+      "part": "l298n",
+      "pinLevel": true,
       "boards": {
-        "bbc-microbit": "maybe",
-        "esp32": "maybe"
+        "bbc-microbit": "yes",
+        "esp32": "yes"
       },
-      "reason": "The CircuitPython driver adafruit_motor uses only buses MicroPython has; it needs the driver importer (a busio/adafruit_bus_device layer) before it is a part.",
       "sources": [
+        {
+          "kind": "spotpear",
+          "part": "l298n",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/l298n"
+        },
         {
           "kind": "adafruit",
           "module": "adafruit_motor",
@@ -16829,7 +17177,16 @@
           "version": "3.5.0"
         }
       ],
-      "routes": []
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
     },
     {
       "id": "l3gd20",
@@ -24228,6 +24585,95 @@
       ]
     },
     {
+      "id": "regulator-7805",
+      "name": "Voltage regulator 7805 (5 V)",
+      "title": "5 V linear regulator",
+      "description": "Makes a steady 5 V from 7 to 35 V (a 9 V battery). IN, GND, OUT from the left; it gets hot at high current.",
+      "descriptionFrom": {
+        "source": 0,
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/Spotpear-Scratch/nextgen-spotpear-scratch/main/openblocks/packages/spotpear-boards/parts/regulator-7805/part.yaml"
+      },
+      "category": "power",
+      "kind": "module",
+      "chips": [
+        "7805",
+        "L7805"
+      ],
+      "bus": [],
+      "i2cAddresses": [],
+      "keywords": [
+        "battery"
+      ],
+      "status": "ready",
+      "part": "regulator-7805",
+      "boards": {
+        "bbc-microbit": "yes",
+        "esp32": "yes"
+      },
+      "sources": [
+        {
+          "kind": "spotpear",
+          "part": "regulator-7805",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/regulator-7805"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "regulator-ams1117-3v3",
+      "name": "Voltage regulator AMS1117-3.3",
+      "title": "3.3 V low-dropout regulator",
+      "description": "Makes 3.3 V from 4.6 to 15 V (5 V, USB). Pins GND, OUT, IN; the tab is OUT. Put a capacitor on OUT.",
+      "descriptionFrom": {
+        "source": 0,
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/Spotpear-Scratch/nextgen-spotpear-scratch/main/openblocks/packages/spotpear-boards/parts/regulator-ams1117-3v3/part.yaml"
+      },
+      "category": "power",
+      "kind": "module",
+      "chips": [
+        "AMS1117"
+      ],
+      "bus": [],
+      "i2cAddresses": [],
+      "keywords": [],
+      "status": "ready",
+      "part": "regulator-ams1117-3v3",
+      "boards": {
+        "bbc-microbit": "yes",
+        "esp32": "yes"
+      },
+      "sources": [
+        {
+          "kind": "spotpear",
+          "part": "regulator-ams1117-3v3",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/regulator-ams1117-3v3"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
+    },
+    {
       "id": "relay",
       "name": "Relay module",
       "title": "Relay that switches a separate circuit",
@@ -27556,6 +28002,47 @@
       ]
     },
     {
+      "id": "solenoid",
+      "name": "Solenoid",
+      "title": "Push-pull solenoid",
+      "description": "Pulls a plunger in while powered (a lock, a striker). Drive it through a MOSFET, with a diode across it.",
+      "descriptionFrom": {
+        "source": 0,
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/Spotpear-Scratch/nextgen-spotpear-scratch/main/openblocks/packages/spotpear-boards/parts/solenoid/part.yaml"
+      },
+      "category": "motors",
+      "kind": "part",
+      "chips": [],
+      "bus": [],
+      "i2cAddresses": [],
+      "keywords": [],
+      "status": "ready",
+      "part": "solenoid",
+      "boards": {
+        "bbc-microbit": "yes",
+        "esp32": "yes"
+      },
+      "sources": [
+        {
+          "kind": "spotpear",
+          "part": "solenoid",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/solenoid"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
+    },
+    {
       "id": "sound-sensor",
       "name": "Sound sensor module (KY-037, KY-038)",
       "title": "Sound level sensor",
@@ -30269,17 +30756,25 @@
       ],
       "i2cAddresses": [],
       "keywords": [
+        "battery",
         "motor",
         "servo",
         "stepper"
       ],
-      "status": "driver",
+      "status": "ready",
+      "part": "tb6612",
+      "pinLevel": true,
       "boards": {
-        "bbc-microbit": "maybe",
-        "esp32": "maybe"
+        "bbc-microbit": "yes",
+        "esp32": "yes"
       },
-      "reason": "The CircuitPython driver adafruit_motor uses only buses MicroPython has; it needs the driver importer (a busio/adafruit_bus_device layer) before it is a part.",
       "sources": [
+        {
+          "kind": "spotpear",
+          "part": "tb6612",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/tb6612"
+        },
         {
           "kind": "adafruit",
           "module": "adafruit_motor",
@@ -30291,7 +30786,16 @@
           "version": "3.5.0"
         }
       ],
-      "routes": []
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
     },
     {
       "id": "tc74",
@@ -33084,6 +33588,50 @@
       "routes": [
         {
           "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "vibration-motor",
+      "name": "Vibration motor",
+      "title": "Coin vibration motor",
+      "description": "Buzzes to be felt, like a phone. Drive it through a transistor.",
+      "descriptionFrom": {
+        "source": 0,
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/Spotpear-Scratch/nextgen-spotpear-scratch/main/openblocks/packages/spotpear-boards/parts/vibration-motor/part.yaml"
+      },
+      "category": "motors",
+      "kind": "part",
+      "chips": [],
+      "bus": [],
+      "i2cAddresses": [],
+      "keywords": [
+        "haptic",
+        "motor"
+      ],
+      "status": "ready",
+      "part": "vibration-motor",
+      "boards": {
+        "bbc-microbit": "yes",
+        "esp32": "yes"
+      },
+      "sources": [
+        {
+          "kind": "spotpear",
+          "part": "vibration-motor",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/vibration-motor"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
           "source": 0,
           "targets": [
             "bbc-microbit",

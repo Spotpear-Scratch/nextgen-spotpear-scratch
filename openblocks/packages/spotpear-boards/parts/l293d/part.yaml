@@ -1,0 +1,57 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# The L293D quadruple half-H driver in DIP-16: two DC motors (1Y/2Y and 3Y/4Y) or one stepper. Read in the TI
+# L293/L293D datasheet (SLRS008D): pin 1 1,2EN, 2 1A, 3 1Y, 4-5 GND, 6 2Y, 7 2A, 8 VCC2, 9 3,4EN, 10 3A, 11 3Y,
+# 12-13 GND, 14 4Y, 15 4A, 16 VCC1. VCC1 (logic) 4.5-7 V; VCC2 (motors) from VCC1 up to 36 V; 600 mA per
+# channel (1.2 A peak); the flyback diodes are inside the D version; inputs high from 2.3 V, so 3.3 V pins
+# drive it. Also fritzing-parts 27535f2 core/L293D.fzp. Its outputs swing to VCC2 (supply-level). The four GND pins are
+# one wire and carry its heat into the board.
+part: 1
+id: l293d
+name: L293D motor driver chip
+kind: module
+category: motors
+description: "Drives two small DC motors from pins: 1A/2A set motor A's direction, 1,2EN its speed (PWM). VCC to 5 V, VM to the motor supply."
+art: art.svg
+onboard: [supply-level]
+headers:
+  - { id: left, side: left, pins: [EN12, '1A', '1Y', GND1, GND2, '2Y', '2A', VCC2] }
+  - { id: right, side: right, pins: [VCC1, '4A', '4Y', GND4, GND3, '3Y', '3A', EN34] }
+pins:
+  EN12: { type: in, role: pwm.in, label: '1,2EN', mustConnect: false, note: 'Pin 1: high (or PWM) lets motor A run.' }
+  '1A': { type: in, role: digital.in, mustConnect: false }
+  '1Y': { type: out }
+  GND1: { type: ground, label: GND }
+  GND2: { type: ground, label: GND }
+  '2Y': { type: out }
+  '2A': { type: in, role: digital.in, mustConnect: false }
+  VCC2: { type: power-in, needs: [4.5, 36], label: VM, note: 'Pin 8, VCC2: the motor supply, not below VCC1.' }
+  EN34: { type: in, role: pwm.in, label: '3,4EN', mustConnect: false, note: 'Pin 9: high (or PWM) lets motor B run.' }
+  '3A': { type: in, role: digital.in, mustConnect: false }
+  '3Y': { type: out }
+  GND3: { type: ground, label: GND }
+  GND4: { type: ground, label: GND }
+  '4Y': { type: out }
+  '4A': { type: in, role: digital.in, mustConnect: false }
+  VCC1: { type: power-in, needs: [4.5, 7], label: VCC, note: 'Pin 16, VCC1: the 5 V logic supply.' }
+internal:
+  - [GND1, GND2, GND3, GND4]
+# The part in other languages. Machine-drafted on 2026-12-20 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Motortreiber-Chip L293D'
+    description: 'Steuert zwei kleine Gleichstrommotoren über Pins: 1A/2A legen die Richtung von Motor A fest, 1,2EN die Geschwindigkeit (PWM). VCC an 5 V, VM an die Motorversorgung.'
+  es:
+    name: 'Chip driver de motores L293D'
+    description: 'Controla dos motores de continua pequeños desde pines: 1A/2A fijan el sentido del motor A y 1,2EN su velocidad (PWM). VCC a 5 V y VM a la alimentación de los motores.'
+  ja:
+    name: 'モータードライバーIC L293D'
+    description: 'ピンで小さなDCモーターを2個動かします。1A/2AでモーターAの向き、1,2ENで速さ（PWM）を決めます。VCCを5 Vに、VMをモーター用電源につなぎます。'
+  ko:
+    name: '모터 드라이버 칩 L293D'
+    description: '핀으로 작은 DC 모터 두 개를 구동해요. 1A/2A는 모터 A의 방향, 1,2EN은 속도(PWM)를 정해요. VCC는 5 V에, VM은 모터 전원에 연결해요.'
+  zh-cn:
+    name: '电机驱动芯片 L293D'
+    description: '用引脚驱动两个小直流电机：1A/2A 决定电机 A 的方向，1,2EN 控制速度（PWM）。VCC 接 5 V，VM 接电机电源。'
+  zh-tw:
+    name: '馬達驅動晶片 L293D'
+    description: '用腳位驅動兩個小直流馬達：1A/2A 決定馬達 A 的方向，1,2EN 控制速度（PWM）。VCC 接 5 V，VM 接馬達電源。'

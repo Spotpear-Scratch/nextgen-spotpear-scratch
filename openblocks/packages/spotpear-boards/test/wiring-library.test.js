@@ -89,6 +89,8 @@ describe('index.yaml', () => {
       'knobs-and-switches',
       'simple-sensors',
       'lights-and-sound',
+      'power',
+      'motors',
     ])
   })
 })

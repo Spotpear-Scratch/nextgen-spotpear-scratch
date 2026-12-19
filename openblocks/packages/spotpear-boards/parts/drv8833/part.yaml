@@ -1,0 +1,56 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# The Adafruit DRV8833 breakout (#3297). Pin order read from Adafruit's Eagle board: VM, GND, FLT, BIN1, BIN2,
+# SLP, AIN2, AIN1 on the logic side; BSEN, ASEN, BOUT1, BOUT2, AOUT2, AOUT1 on the output side (a 2-pin terminal
+# block also feeds VM, through reverse-polarity protection). VM 2.7-10.8 V (learn guide; the silkscreen says
+# 2.8-10 V); the chip makes its own logic supply from VM and takes 3.3 V inputs. Each motor is run by PWM on its
+# two IN pins. SLP high lets it run (the board pulls it up, from memory); FLT is open-drain, low on a fault.
+# BSEN/ASEN are the current-sense pins, joined to ground through 0.2 Ω. The common red or purple clone has
+# another layout (IN1-IN4, VCC, GND, OUT1-OUT4, EEP, ULT; components101.com): wire it by its printed names.
+part: 1
+id: drv8833
+name: DRV8833 motor driver
+kind: module
+category: motors
+description: 'Drives two small DC motors from 2.7 to 10.8 V. PWM on AIN1/AIN2 runs motor A, on BIN1/BIN2 motor B. VM to the motor battery.'
+art: art.svg
+onboard: [supply-level]
+headers:
+  - { id: logic, side: left, pins: [VM, GND, FLT, BIN1, BIN2, SLP, AIN2, AIN1] }
+  - { id: out, side: right, offset: 1, pins: [BSEN, ASEN, BOUT1, BOUT2, AOUT2, AOUT1] }
+pins:
+  VM: { type: power-in, needs: [2.7, 10.8], note: "The motor supply; the chip's logic runs from it too." }
+  GND: { type: ground }
+  FLT:
+    { type: open-drain, role: digital.out, mustConnect: false, note: 'Low on a fault (too hot, too much current).' }
+  BIN1: { type: in, role: pwm.in, mustConnect: false }
+  BIN2: { type: in, role: pwm.in, mustConnect: false }
+  SLP:
+    { type: in, role: digital.in, mustConnect: false, note: 'High (the default) lets it run; low puts it to sleep.' }
+  AIN2: { type: in, role: pwm.in, mustConnect: false }
+  AIN1: { type: in, role: pwm.in, mustConnect: false }
+  BSEN: { type: passive, note: Current sense for motor B. }
+  ASEN: { type: passive, note: Current sense for motor A. }
+  BOUT1: { type: out, note: Motor B. }
+  BOUT2: { type: out, note: Motor B. }
+  AOUT2: { type: out, note: Motor A. }
+  AOUT1: { type: out, note: Motor A. }
+# The part in other languages. Machine-drafted on 2026-12-20 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Motortreiber DRV8833'
+    description: 'Steuert zwei kleine Gleichstrommotoren mit 2,7 bis 10,8 V. PWM an AIN1/AIN2 treibt Motor A, an BIN1/BIN2 Motor B. VM an die Motorbatterie.'
+  es:
+    name: 'Driver de motores DRV8833'
+    description: 'Controla dos motores de continua pequeños con 2.7 a 10.8 V. PWM en AIN1/AIN2 mueve el motor A y en BIN1/BIN2 el motor B. VM a la batería de los motores.'
+  ja:
+    name: 'モータードライバー DRV8833'
+    description: '2.7〜10.8 Vで小さなDCモーターを2個動かします。AIN1/AIN2へのPWMでモーターA、BIN1/BIN2でモーターBが回ります。VMをモーター用電池につなぎます。'
+  ko:
+    name: '모터 드라이버 DRV8833'
+    description: '2.7~10.8 V로 작은 DC 모터 두 개를 구동해요. AIN1/AIN2에 PWM을 주면 모터 A, BIN1/BIN2는 모터 B가 돌아요. VM은 모터용 배터리에 연결해요.'
+  zh-cn:
+    name: '电机驱动 DRV8833'
+    description: '用 2.7 到 10.8 V 驱动两个小直流电机。AIN1/AIN2 上的 PWM 驱动电机 A，BIN1/BIN2 驱动电机 B。VM 接电机电池。'
+  zh-tw:
+    name: '馬達驅動 DRV8833'
+    description: '用 2.7 到 10.8 V 驅動兩個小直流馬達。AIN1/AIN2 上的 PWM 驅動馬達 A，BIN1/BIN2 驅動馬達 B。VM 接馬達電池。'
