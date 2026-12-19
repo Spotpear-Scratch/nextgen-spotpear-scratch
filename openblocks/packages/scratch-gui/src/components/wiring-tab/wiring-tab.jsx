@@ -430,9 +430,9 @@ const WiringTab = props => {
                     target={target}
                     onChangeCatalogues={onChangeCatalogues}
                     onClose={() => setLibraryOpen(false)}
-                    onImportExtension={url => {
+                    onImportExtension={request => {
                         setLibraryOpen(false);
-                        onImportExtension(url);
+                        onImportExtension(request);
                     }}
                     onUpdatePart={update => onChange(applyUpdate(diagram, update))}
                 />
@@ -571,7 +571,7 @@ WiringTab.propTypes = {
     }).isRequired,
     onChange: PropTypes.func.isRequired,
     onChooseBoard: PropTypes.func.isRequired,
-    /** Opens the MakeCode importer with an extension's GitHub address */
+    /** Imports a MakeCode extension: called with the request (`makecodeImport` of parts-search.js) */
     onImportExtension: PropTypes.func,
     onRedo: PropTypes.func.isRequired,
     onUndo: PropTypes.func.isRequired,

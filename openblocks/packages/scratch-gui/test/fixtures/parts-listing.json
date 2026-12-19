@@ -265,6 +265,7 @@
           "approved": true,
           "url": "https://github.com/siyeenove/pxt_pybit",
           "tags": ["Robotics"],
+          "commit": "4f6c1d2b9a8e7f6051423e3d2c1b0a9f8e7d6c5b",
           "import": {"outcome": "valid", "blocks": 26, "bbc-microbit": "all", "esp32": "some"}
         }
       ]

@@ -43,13 +43,24 @@ const targetOfBoard = manifest => {
 const sourceName = source => source.module || source.repo || source.part || '';
 
 /**
- * The GitHub address of the MakeCode extension a result is imported from.
+ * What the MakeCode importer is asked to import for a result: its extension at the commit the listing checked
+ * (the default branch when the listing names none). A repository that keeps its extensions in folders is
+ * imported from its root: the listing does not name a folder.
  * @param {object} result - a result
- * @returns {?string} `https://github.com/owner/repo`, null when it has no MakeCode source
+ * @returns {?{url: string, repo: string, commit: ?string, licence: ?string, name: string}} the request: `url` the
+ *   GitHub address imported (`https://github.com/owner/repo[/tree/commit]`); null when it has no MakeCode source
  */
-const makecodeRepository = result => {
+const makecodeImport = result => {
     const source = result.sources.find(each => each.kind === 'makecode' && each.repo);
-    return source ? `https://github.com/${source.repo}` : null;
+    if (!source) return null;
+    const commit = source.commit || null;
+    return {
+        url: `https://github.com/${source.repo}${commit ? `/tree/${commit}` : ''}`,
+        repo: source.repo,
+        commit,
+        licence: source.licence || null,
+        name: result.name
+    };
 };
 
 /**
@@ -62,7 +73,8 @@ const makecodeRepository = result => {
  *   that the listing does not cover is taken to work on it
  * @param {Function} [options.categoryName] - the name a category is shown with, also searched
  * @returns {Array<object>} the results: `{key, id, name, title, description, category, kind, chips, bus,
- *   i2cAddresses, keywords, status, boards, reason, sources, part, origin, from, url, inListing, haystack}`;
+ *   i2cAddresses, keywords, status, boards, reason, sources, part, origin, from, url, inListing, listingTexts,
+ *   haystack}`; `listingTexts` names the fields that are the listing's English text (`title`, `description`);
  *   `part` is the id to put on the parts list (null when it cannot be), `origin` where the part came from
  *   (`bundled`, `added`, `project`, null for a listing entry only)
  */
@@ -108,6 +120,9 @@ const buildPartsIndex = ({catalogue, collections, listing, target = null, catego
             reason: entry.reason || '',
             sources: list(entry.sources)
         } : {}, fields);
+        // The texts that are the listing's English (a bundled part's own description is in the app's language).
+        result.listingTexts = entry ? ['title', 'description'].filter(field => result[field] &&
+            result[field] === entry[field]) : [];
         result.haystack = [
             result.id, result.name, result.title, result.description, entry ? entry.name : '',
             entry ? entry.description : '', result.category, categoryName(result.category),
@@ -226,7 +241,7 @@ export {
     TARGETS,
     buildPartsIndex,
     categoriesOf,
-    makecodeRepository,
+    makecodeImport,
     queryWords,
     searchParts,
     sourceName,

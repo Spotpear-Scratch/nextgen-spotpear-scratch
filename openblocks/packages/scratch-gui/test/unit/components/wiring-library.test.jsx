@@ -113,13 +113,17 @@ describe('the parts library search', () => {
         expect(readPreference(HIDDEN_KEY, null)).toEqual([]);
     });
 
-    test('"Import this extension" hands the repository to the MakeCode importer', async () => {
+    test('"Import this extension" hands the repository, its commit and licence to the MakeCode importer', async () => {
         const onImportExtension = jest.fn();
         await openLibrary({onImportExtension});
         search('pybit car');
         await waitFor(() => expect(rows()).toContain('listing:pxt-pybit'));
         fireEvent.click(within(row('listing:pxt-pybit')).getByText('Import this extension'));
-        expect(onImportExtension).toHaveBeenCalledWith('https://github.com/siyeenove/pxt_pybit');
+        expect(onImportExtension).toHaveBeenCalledWith(expect.objectContaining({
+            url: 'https://github.com/siyeenove/pxt_pybit/tree/4f6c1d2b9a8e7f6051423e3d2c1b0a9f8e7d6c5b',
+            repo: 'siyeenove/pxt_pybit',
+            licence: 'MIT'
+        }));
     });
 
     test('without the importer (realtime mode) the button is there but cannot be used', async () => {
@@ -201,7 +205,9 @@ describe('the details of a part', () => {
         expect(details.textContent).toContain('KindKit');
         expect(details.textContent).toContain('ESP32 (this board): does not work');
         fireEvent.click(within(details).getByText('Import this extension'));
-        expect(onImportExtension).toHaveBeenCalledWith('https://github.com/KitronikLtd/pxt-kitronik-move-motor');
+        expect(onImportExtension).toHaveBeenCalledWith(expect.objectContaining({
+            url: 'https://github.com/KitronikLtd/pxt-kitronik-move-motor'
+        }));
         fireEvent.click(within(details).getByLabelText('Close'));
         search('ili9341');
         await waitFor(() => expect(rows()).toEqual(['listing:ili9341']));

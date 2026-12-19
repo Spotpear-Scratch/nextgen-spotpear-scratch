@@ -4,7 +4,7 @@ import {buildLibrary} from '../../../../src/lib/wiring/library';
 import log from '../../../../src/lib/log.js';
 import {LISTING_FORMAT, loadListing, readListing, resetListing} from '../../../../src/lib/wiring/listing';
 import {
-    PAGE_SIZE, STATUSES, buildPartsIndex, categoriesOf, makecodeRepository, queryWords, searchParts, targetOfBoard
+    PAGE_SIZE, STATUSES, buildPartsIndex, categoriesOf, makecodeImport, queryWords, searchParts, targetOfBoard
 } from '../../../../src/lib/wiring/parts-search';
 
 const fixture = require('../../../fixtures/parts-listing.json');
@@ -18,6 +18,15 @@ const index = buildPartsIndex({
     categoryName: id => ({sensors: 'Sensors', kits: 'Kits'}[id] || id)
 });
 const ids = results => results.map(result => result.id);
+
+describe('the texts a result has from the listing', () => {
+    test('a listing entry\'s title and description; a bundled part\'s own description is not', () => {
+        expect(index.find(result => result.key === 'listing:pxt-pybit').listingTexts).toEqual(['title', 'description']);
+        const servo = index.find(result => result.key === 'part:servo');
+        expect(servo.listingTexts).toContain('title');
+        expect(servo.listingTexts).not.toContain('description');
+    });
+});
 
 describe('the listing', () => {
     afterEach(() => {
@@ -175,9 +184,19 @@ describe('helpers', () => {
         const order = categoriesOf(index);
         expect(order.indexOf('sensors')).toBeLessThan(order.indexOf('kits'));
         expect(order.indexOf('kits')).toBeLessThan(order.indexOf('expansion'));
-        expect(makecodeRepository(index.find(result => result.id === 'pxt-pybit')))
-            .toBe('https://github.com/siyeenove/pxt_pybit');
-        expect(makecodeRepository(index.find(result => result.id === 'ssd1306'))).toBeNull();
+        // The import names the repository, the commit the listing checked and its licence.
+        expect(makecodeImport(index.find(result => result.id === 'pxt-pybit'))).toEqual({
+            url: 'https://github.com/siyeenove/pxt_pybit/tree/4f6c1d2b9a8e7f6051423e3d2c1b0a9f8e7d6c5b',
+            repo: 'siyeenove/pxt_pybit',
+            commit: '4f6c1d2b9a8e7f6051423e3d2c1b0a9f8e7d6c5b',
+            licence: 'MIT',
+            name: 'Pybit'
+        });
+        // Without a commit, the default branch.
+        expect(makecodeImport(index.find(result => result.id === 'wukong'))).toMatchObject({
+            url: 'https://github.com/elecfreaks/pxt-wukong', commit: null
+        });
+        expect(makecodeImport(index.find(result => result.id === 'ssd1306'))).toBeNull();
         expect(PAGE_SIZE).toBe(50);
     });
 });

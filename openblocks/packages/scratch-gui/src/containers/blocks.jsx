@@ -1021,7 +1021,7 @@ class Blocks extends React.Component {
                         vm,
                         onCategorySelected: this.handleCategorySelected,
                         onRequestClose: onRequestCloseExtensionLibrary
-                    }, isRealtimeMode ? {} : {importUrl: extensionLibraryImport}))
+                    }, isRealtimeMode ? {} : {importRequest: extensionLibraryImport}))
                 ) : null}
                 {customProceduresVisible ? (
                     <CustomProcedures
@@ -1054,7 +1054,7 @@ Blocks.propTypes = {
     onToolboxDidUpdate: PropTypes.func,
     onToolboxWillUpdate: PropTypes.func,
     customProceduresVisible: PropTypes.bool,
-    extensionLibraryImport: PropTypes.string, // OpenBlock / SpotPear: a MakeCode extension to import
+    extensionLibraryImport: PropTypes.object, // OpenBlock / SpotPear: a MakeCode extension to import
     extensionLibraryVisible: PropTypes.bool,
     isRtl: PropTypes.bool,
     isVisible: PropTypes.bool,

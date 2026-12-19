@@ -19,7 +19,7 @@ import Modal from '../../containers/modal.jsx';
 import {HIDDEN_KEY, fetchCatalogue} from '../../lib/wiring/library';
 import {loadListing} from '../../lib/wiring/listing';
 import {
-    PAGE_SIZE, STATUSES, TARGETS, buildPartsIndex, categoriesOf, makecodeRepository, searchParts
+    PAGE_SIZE, STATUSES, TARGETS, buildPartsIndex, categoriesOf, makecodeImport, searchParts
 } from '../../lib/wiring/parts-search';
 import {usePreference} from '../../lib/wiring/preferences';
 import {CATEGORY_MESSAGES, Thumbnail} from './part-catalogue.jsx';
@@ -212,7 +212,8 @@ const messages = defineMessages({
     importExtension: {
         id: 'gui.wiring.libraryImportExtension',
         defaultMessage: 'Import this extension',
-        description: 'Button of a part that has a MakeCode extension: opens the MakeCode importer with it'
+        description: 'Button of a part that has a MakeCode extension: imports it at once, showing where from and ' +
+            'how far'
     },
     notForBoard: {
         id: 'gui.wiring.libraryNotForBoard',
@@ -324,14 +325,14 @@ const WiringLibrary = ({
             );
         }
         if (result.status === 'makecode') {
-            const repository = makecodeRepository(result);
+            const request = makecodeImport(result);
             return (
                 <button
                     type="button"
                     className={styles.paneButton}
-                    disabled={!repository || !canImport}
+                    disabled={!request || !canImport}
                     data-action="import"
-                    onClick={() => onImportExtension(repository)}
+                    onClick={() => onImportExtension(request)}
                 >
                     {intl.formatMessage(messages.importExtension)}
                 </button>
@@ -760,7 +761,7 @@ WiringLibrary.propTypes = {
     }).isRequired,
     onChangeCatalogues: PropTypes.func.isRequired,
     onClose: PropTypes.func.isRequired,
-    /** Opens the MakeCode importer with an extension's GitHub address */
+    /** Imports a MakeCode extension: called with the request (`makecodeImport` of parts-search.js) */
     onImportExtension: PropTypes.func,
     onUpdatePart: PropTypes.func.isRequired,
     /** The board in use as a target of the parts listing (`targetOfBoard`): its badges come first */

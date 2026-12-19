@@ -156,7 +156,7 @@ const mapStateToProps = state => ({
 const mapDispatchToProps = dispatch => ({
     onChange: diagram => dispatch(changeWiring(diagram)),
     onChooseBoard: () => dispatch(openDeviceLibrary()),
-    onImportExtension: url => dispatch(openExtensionLibrary(url)),
+    onImportExtension: request => dispatch(openExtensionLibrary(request)),
     onRedo: () => dispatch(redoWiring()),
     onSettle: diagram => dispatch(settleWiring(diagram)),
     onUndo: () => dispatch(undoWiring())

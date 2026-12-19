@@ -6,6 +6,7 @@ import intlShape from '../../lib/intlShape.js';
 
 import styles from '../device-library/add-board-modal.css';
 import MakeCodeReport from './makecode-report.jsx';
+import {importProgressText} from './makecode-import-window.jsx';
 
 const messages = defineMessages({
     title: {
@@ -35,16 +36,6 @@ const messages = defineMessages({
         id: 'gui.packLibrary.addPack.import',
         defaultMessage: 'Import from MakeCode',
         description: 'Button that fetches a MakeCode extension from GitHub and translates it into a draft pack'
-    },
-    downloadingCompiler: {
-        id: 'gui.packLibrary.addPack.downloadingCompiler',
-        defaultMessage: 'Downloading the C++ compiler (once): {received} of {total} MB',
-        description: 'Progress while the C++ compiler for MakeCode extensions downloads; sizes in megabytes'
-    },
-    buildingNative: {
-        id: 'gui.packLibrary.addPack.buildingNative',
-        defaultMessage: 'Building the C++ ({index} of {count}): {module}',
-        description: 'Progress while the C++ of a MakeCode extension is built into native modules'
     },
     addDraft: {
         id: 'gui.packLibrary.addPack.addDraft',
@@ -80,22 +71,6 @@ const messages = defineMessages({
  * @param {object} props - see propTypes.
  * @returns {React.ReactElement} the dialog.
  */
-/**
- * The C++ build's progress as one line.
- * @param {object} progress - `{stage: 'download', received, total}` or `{stage: 'build', module, index, count}`
- * @param {object} intl - react-intl
- * @returns {string} the line
- */
-const progressText = (progress, intl) => {
-    const mb = bytes => (bytes / 1e6).toFixed(1);
-    if (progress.stage === 'build') {
-        return intl.formatMessage(messages.buildingNative,
-            {index: progress.index + 1, count: progress.count, module: progress.module});
-    }
-    return intl.formatMessage(messages.downloadingCompiler,
-        {received: mb(progress.received), total: progress.total ? mb(progress.total) : '?'});
-};
-
 const AddPackModal = props => {
     const {busy, error, importProgress, importResult, intl, makecode, onAddDraft, onChangeUrl, onRequestClose,
         onSubmit, url} = props;
@@ -152,7 +127,7 @@ const AddPackModal = props => {
                         id="addPackProgress"
                         role="status"
                     >
-                        {progressText(importProgress, intl)}
+                        {importProgressText(importProgress, intl)}
                     </p>
                 ) : null}
                 {importResult ? (
@@ -193,12 +168,14 @@ const AddPackModal = props => {
 AddPackModal.propTypes = {
     busy: PropTypes.bool,
     error: PropTypes.string,
-    /** The C++ build of a MakeCode import while it runs. */
+    /** How far a MakeCode import has got (`importProgressText` of makecode-import-window.jsx). */
     importProgress: PropTypes.shape({
         count: PropTypes.number,
+        done: PropTypes.number,
         index: PropTypes.number,
         module: PropTypes.string,
         received: PropTypes.number,
+        repo: PropTypes.string,
         stage: PropTypes.string,
         total: PropTypes.number
     }),
