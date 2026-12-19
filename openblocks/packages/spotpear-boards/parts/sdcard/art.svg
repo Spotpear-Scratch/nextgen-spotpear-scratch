@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 70">
+  <rect x="24.6" y="6" width="59.4" height="58" rx="3.5" fill="#1f5c9e" stroke="rgba(255,255,255,0.75)" stroke-width="1.5"/>
+  <path d="M46.3 24H59.3L63.3 28V46H46.3Z" fill="#20252e" stroke="#c1ccda" stroke-width="1.5"/>
+  <rect x="48.3" y="26" width="2" height="5" fill="#d39a1f"/>
+  <rect x="51.7" y="26" width="2" height="5" fill="#d39a1f"/>
+  <rect x="55.1" y="26" width="2" height="5" fill="#d39a1f"/>
+  <rect x="58.5" y="26" width="2" height="5" fill="#d39a1f"/>
+  <text x="54.3" y="41" font-family="sans-serif" font-size="6" font-weight="bold" fill="#c1ccda" text-anchor="middle">SD</text>
+</svg>

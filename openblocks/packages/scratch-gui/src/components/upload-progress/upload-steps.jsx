@@ -53,12 +53,13 @@ const STAGE_LABELS = [
 /**
  * The known causes of a failed upload (decision 32), read from the link's error.
  * @param {{kind: ?string, message: ?string}} error - the `uploadError` notification's params
- * @returns {string} check | firmware | noAnswer | portLost | full | other
+ * @returns {string} check | firmware | driver | noAnswer | portLost | full | other
  */
 const uploadCause = error => {
     const message = (error && error.message) || '';
     if (error && error.kind === 'check') return 'check';
     if (error && error.kind === 'firmware') return 'firmware';
+    if (error && error.kind === 'driver') return 'driver';
     if (/ENOSPC|Errno 28/.test(message)) return 'full';
     if (/lost|disconnect|NetworkError|port is closed|unplug/i.test(message)) return 'portLost';
     if (/timeout|timed out|did not answer|no reply|not answering/i.test(message)) return 'noAnswer';
@@ -99,6 +100,13 @@ const CAUSE_TEXT = {
             defaultMessage="This program's C++ needs a newer firmware than the board has, so nothing was sent. Update the board's firmware, then upload again." // eslint-disable-line @stylistic/max-len
             description="Upload dialog: a native module (MakeCode C++) needs a newer firmware of the same kind"
             id="gui.uploadProgress.cause.firmware"
+        />
+    ),
+    driver: (
+        <FormattedMessage
+            defaultMessage="A pack's driver cannot go to this board as it is, so nothing was sent. The log below says why and what to do." // eslint-disable-line @stylistic/max-len
+            description="Upload dialog: a pack driver cannot be sent to this board (on the micro:bit: a fetched driver that must be joined into one module and compiled); the log has the reason in English" // eslint-disable-line @stylistic/max-len
+            id="gui.uploadProgress.cause.driver"
         />
     ),
     other: (
@@ -622,7 +630,7 @@ const UploadStep = props => {
                 </div>
             ) : null}
             <FoldOut
-                defaultOpen={cause === 'other'}
+                defaultOpen={cause === 'other' || cause === 'driver'}
                 label={(
                     <FormattedMessage
                         defaultMessage="Show the log"
@@ -646,7 +654,9 @@ const UploadStep = props => {
 UploadStep.propTypes = {
     abortEnabled: PropTypes.bool,
     autoCloseCount: PropTypes.number,
-    cause: PropTypes.oneOf(['check', 'firmware', 'noAnswer', 'portLost', 'full', 'other', 'notWritten', 'partial']),
+    cause: PropTypes.oneOf([
+        'check', 'firmware', 'driver', 'noAnswer', 'portLost', 'full', 'other', 'notWritten', 'partial'
+    ]),
     log: PropTypes.string.isRequired,
     phase: PropTypes.oneOf(['uploading', 'success', 'error', 'timeout', 'aborted']).isRequired,
     result: PropTypes.shape({bytes: PropTypes.number, seconds: PropTypes.number}),

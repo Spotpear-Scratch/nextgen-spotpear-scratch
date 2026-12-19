@@ -78,6 +78,7 @@
     "moduleNameMapper": {
       "^@spotpear/device-link$": "<rootDir>/../../../device-link/dist/index.cjs",
       "^@spotpear/web-serial-ble$": "<rootDir>/test/__mocks__/web-serial-ble-mock.js",
+      "^spotpear-parts-listing$": "<rootDir>/test/fixtures/parts-listing.json",
       "^web-serial-polyfill$": "<rootDir>/test/__mocks__/web-serial-ble-mock.js",
       "\\.(jpg|jpeg|png|gif|eot|otf|webp|svg|ttf|woff|woff2|mp4|webm|wav|mp3|m4a|aac|oga)\\??$": "<rootDir>/test/__mocks__/fileMock.js",
       "\\.(css|less)$": "<rootDir>/test/__mocks__/styleMock.js",
@@ -101,6 +102,20 @@
     ],
     "transform": {
       "^.+[\\\\/]spotpear-makecode-import[\\\\/]dist[\\\\/].+\\.cjs$": [
+        "babel-jest",
+        {
+          "configFile": false,
+          "presets": [
+            [
+              "@babel/preset-env",
+              {
+                "modules": "commonjs"
+              }
+            ]
+          ]
+        }
+      ],
+      "^.+[\\\\/]spotpear-driver-import[\\\\/]dist[\\\\/].+\\.cjs$": [
         "babel-jest",
         {
           "configFile": false,
@@ -168,6 +183,7 @@
     "@scratch/scratch-svg-renderer": "15.1.1",
     "@scratch/scratch-vm": "15.1.1",
     "@spotpear/boards": "0.1.0",
+    "@spotpear/driver-import": "0.1.0",
     "@spotpear/makecode-import": "0.1.0",
     "@spotpear/mpy-cross": "0.1.0",
     "@spotpear/native-build": "0.1.0",

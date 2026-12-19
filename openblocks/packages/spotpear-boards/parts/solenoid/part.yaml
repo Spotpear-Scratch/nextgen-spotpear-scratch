@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# A small push-pull solenoid: a coil that pulls an iron plunger in while it is powered (5 V or 12 V types, some
+# hundreds of mA, from memory). Wires as in fritzing-parts 27535f2 core/solenoid.fzp (pin 1, pin 2); either way round.
+# It always needs a flyback diode across it.
+# A pin gives some 20-40 mA, so it is driven through a transistor or MOSFET (with a flyback diode across
+# it) or a motor driver, from its own supply. The wires are passive, so the checker does not catch it wired
+# straight to a pin.
+part: 1
+id: solenoid
+name: Solenoid
+kind: passive
+category: motors
+description: 'Pulls a plunger in while powered (a lock, a striker). Drive it through a MOSFET, with a diode across it.'
+art: art.svg
+outline: { shape: rect, width: 6, height: 4 }
+headers:
+  - { id: wires, side: left, pins: [M1, M2] }
+pins:
+  M1: { type: passive, label: '+' }
+  M2: { type: passive, label: '-' }
+# The part in other languages. Machine-drafted on 2026-12-20 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Hubmagnet (Solenoid)'
+    description: 'Zieht einen Stößel an, solange Strom fließt (ein Schloss, ein Schlagwerk). Nie direkt an einen Pin: über einen Transistor, MOSFET oder Motortreiber, mit eigener Stromversorgung.'
+  es:
+    name: 'Solenoide'
+    description: 'Recoge un émbolo mientras recibe corriente (una cerradura, un percutor). Nunca directamente a un pin: a través de un transistor, un MOSFET o un driver de motores, con su propia alimentación.'
+  ja:
+    name: 'ソレノイド'
+    description: '電気を流しているあいだ鉄の棒を引き込みます（錠、たたく仕組み）。ピンに直接つながず、トランジスター、MOSFET、モータードライバーを通し、別の電源を使います。'
+  ko:
+    name: '솔레노이드'
+    description: '전기를 주는 동안 쇠막대를 끌어당겨요(잠금장치, 두드리는 장치). 핀에 바로 연결하지 말고 트랜지스터, MOSFET, 모터 드라이버를 거쳐 별도 전원으로 구동해요.'
+  zh-cn:
+    name: '电磁铁（螺线管）'
+    description: '通电时把铁芯吸进去（电磁锁、敲击装置）。切勿直接接引脚：要经过三极管、MOSFET 或电机驱动，并使用单独的电源。'
+  zh-tw:
+    name: '電磁閥（螺線管）'
+    description: '通電時把鐵芯吸進去（電磁鎖、敲擊裝置）。切勿直接接腳位：要經過電晶體、MOSFET 或馬達驅動，並使用獨立的電源。'

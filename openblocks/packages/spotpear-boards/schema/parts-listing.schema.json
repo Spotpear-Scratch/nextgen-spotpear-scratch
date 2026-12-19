@@ -1,0 +1,590 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://spotpear-scratch.github.io/schema/parts-listing-v1.json",
+  "title": "SpotPear parts listing",
+  "description": "parts/listing.json: every part found in the driver and extension ecosystems (SpotPear's own parts, the Adafruit CircuitPython bundle, micropython-lib, MakeCode extensions), with what it takes to use it on our boards (docs/design-parts-catalogue.md). Written by tools/parts-survey/survey.py, never by hand. Documentation of the shape checked by validatePartsListing() in @spotpear/boards, which also checks that ids are unique, that \"part\" goes with status ready, that \"pinLevel\" goes with ready or pins (always with pins), that every source kind is declared in \"sources\", that an entry without sources gives its reason, and that each route points at a source of its kind that works on its targets.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["listing", "generated", "sources", "entries"],
+  "properties": {
+    "listing": {
+      "const": 1,
+      "description": "The format's version. Always 1."
+    },
+    "generated": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "description": "The day the listing was generated (YYYY-MM-DD), a date only: no time of day."
+    },
+    "sources": {
+      "type": "object",
+      "description": "What each source kind is and which version of it was read, by source kind.",
+      "propertyNames": {
+        "$ref": "#/$defs/sourceKind"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The source's name."
+          },
+          "version": {
+            "type": "string",
+            "description": "The pinned version read: a release tag, a commit or a survey date."
+          },
+          "url": {
+            "$ref": "#/$defs/url",
+            "description": "Where the source lives."
+          }
+        }
+      }
+    },
+    "entries": {
+      "type": "array",
+      "description": "One entry per chip or product, sorted by id.",
+      "items": {
+        "$ref": "#/$defs/entry"
+      }
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "description": "A kebab-case id."
+    },
+    "url": {
+      "type": "string",
+      "pattern": "^https://",
+      "description": "An https address."
+    },
+    "sourceKind": {
+      "enum": ["spotpear", "adafruit", "micropython-lib", "makecode"],
+      "description": "A source kind: SpotPear's bundled parts, the Adafruit CircuitPython bundle, micropython-lib or a MakeCode extension."
+    },
+    "support": {
+      "enum": ["yes", "maybe", "no", "unknown"],
+      "description": "Whether the entry works on a target: yes, maybe (should work but unchecked or tight in memory), no, or unknown."
+    },
+    "share": {
+      "enum": ["all", "some", "none"],
+      "description": "How many of an imported extension's blocks work on a target."
+    },
+    "entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "title",
+        "description",
+        "category",
+        "kind",
+        "chips",
+        "bus",
+        "i2cAddresses",
+        "keywords",
+        "status",
+        "boards",
+        "sources"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id",
+          "description": "The entry's id, unique; the part id when \"part\" is set."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "What is printed on the module, or the product's name."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "description": "A short plain label in English, in our own words: written in the survey's overrides or generated from the category, kind and keywords, never copied from a source."
+        },
+        "description": {
+          "type": "string",
+          "description": "One to three sentences of plain English text, extracted from the source; may be empty."
+        },
+        "descriptionFrom": {
+          "$ref": "#/$defs/descriptionFrom",
+          "description": "Added 2026-12-19: where the description came from, given whenever the description is not empty, so the editor can show it with its origin or fetch it live from the source instead of storing it."
+        },
+        "category": {
+          "enum": [
+            "basics",
+            "power",
+            "sensors",
+            "motors",
+            "sound",
+            "lights",
+            "displays",
+            "input",
+            "communication",
+            "prototyping",
+            "kits",
+            "expansion",
+            "other"
+          ],
+          "description": "The parts library's category."
+        },
+        "kind": {
+          "enum": ["chip", "module", "kit", "expansion", "part"],
+          "description": "A chip, a module, a kit, an expansion board or a plain part."
+        },
+        "chips": {
+          "type": "array",
+          "description": "The chips' part numbers.",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "bus": {
+          "type": "array",
+          "description": "The buses the entry is connected with.",
+          "uniqueItems": true,
+          "items": {
+            "enum": ["gpio", "pwm", "adc", "i2c", "spi", "uart", "onewire", "i2s"]
+          }
+        },
+        "i2cAddresses": {
+          "type": "array",
+          "description": "The 7-bit I2C addresses the drivers name, as 0x hex with two upper-case digits.",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^0x[0-9A-F]{2}$"
+          }
+        },
+        "keywords": {
+          "type": "array",
+          "description": "Search words in English from the survey's own vocabulary, never copied phrases.",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "status": {
+          "enum": ["ready", "pins", "driver", "makecode", "unsupported"],
+          "description": "The best route to use the entry, best first: ready (a bundled part exists), pins (added 2026-12-19: works today with the editor's pin blocks, no wireable part yet; pinLevel is true and reason says what to watch), driver (a MicroPython driver exists), makecode (a MakeCode extension imports with working blocks), unsupported (none works yet; reason says why)."
+        },
+        "part": {
+          "$ref": "#/$defs/id",
+          "description": "Only with status ready: the id of the bundled part.yaml."
+        },
+        "pinLevel": {
+          "const": true,
+          "description": "Added 2026-12-19, written only when true, and only with status ready or pins: the part needs no driver and no pack, the board's own blocks drive it (the pin blocks, or the UART blocks for a serial module). The editor shows it as \"uses the pin blocks\". Every pins entry has it."
+        },
+        "boards": {
+          "type": "object",
+          "description": "Support per target.",
+          "additionalProperties": false,
+          "required": ["bbc-microbit", "esp32"],
+          "properties": {
+            "bbc-microbit": {
+              "$ref": "#/$defs/support",
+              "description": "The BBC micro:bit V2."
+            },
+            "esp32": {
+              "$ref": "#/$defs/support",
+              "description": "The SpotPear ESP32-C3 and ESP32-S3 boards."
+            }
+          }
+        },
+        "reason": {
+          "type": "string",
+          "description": "Why the entry is unsupported, what is still missing for driver and makecode, or for ready and pins what to watch (a 5 V supply, levels above 3.3 V). Required for pins."
+        },
+        "sources": {
+          "type": "array",
+          "description": "Where the entry was found, best source kind first. At least one, except for an unsupported or pins entry no source covers (added 2026-12-19: a popular part with no driver or extension anywhere, listed with our own words and its reason).",
+          "items": {
+            "$ref": "#/$defs/source"
+          }
+        },
+        "routes": {
+          "type": "array",
+          "description": "Added 2026-12-19, optional for readers: the routes that work today, whatever the status (an entry whose status is driver may have a MakeCode extension that imports). Written for every entry by the survey, possibly empty.",
+          "items": {
+            "$ref": "#/$defs/route"
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "type": "object",
+            "required": ["status"],
+            "properties": {
+              "status": {
+                "enum": ["unsupported", "pins"]
+              }
+            }
+          },
+          "else": {
+            "type": "object",
+            "properties": {
+              "sources": {
+                "type": "array",
+                "minItems": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "required": ["status"],
+            "properties": {
+              "status": {
+                "const": "pins"
+              }
+            }
+          },
+          "then": {
+            "type": "object",
+            "required": ["reason", "pinLevel"],
+            "properties": {
+              "reason": {
+                "type": "string",
+                "minLength": 1
+              },
+              "pinLevel": {
+                "const": true
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "required": ["pinLevel"],
+            "properties": {
+              "pinLevel": {
+                "const": true
+              }
+            }
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "enum": ["ready", "pins"]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "route": {
+      "type": "object",
+      "description": "A route that works today: add the bundled part (part, from a spotpear source) or import the MakeCode extension (makecode, from a makecode source whose import is valid), on the targets where it works (yes or maybe in that source's own answer). The details are in the source (its import result per target and its C++ coverage).",
+      "additionalProperties": false,
+      "required": ["kind", "source", "targets"],
+      "properties": {
+        "kind": {
+          "enum": ["part", "makecode"],
+          "description": "part: add the bundled part to the parts list; makecode: import the MakeCode extension."
+        },
+        "source": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The index in the entry's \"sources\" of the source the route takes."
+        },
+        "targets": {
+          "type": "array",
+          "description": "The targets the route works on.",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": ["bbc-microbit", "esp32"]
+          }
+        }
+      }
+    },
+    "source": {
+      "type": "object",
+      "description": "One place an entry was found.",
+      "required": ["kind", "licence", "url"],
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/sourceKind",
+          "description": "The source kind, declared in the listing's \"sources\"."
+        },
+        "licence": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The licence of the source's code (SPDX id or \"unstated\")."
+        },
+        "url": {
+          "$ref": "#/$defs/url",
+          "description": "The source's code."
+        }
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/spotpearSource"
+        },
+        {
+          "$ref": "#/$defs/adafruitSource"
+        },
+        {
+          "$ref": "#/$defs/micropythonLibSource"
+        },
+        {
+          "$ref": "#/$defs/makecodeSource"
+        }
+      ]
+    },
+    "spotpearSource": {
+      "type": "object",
+      "description": "A bundled part.",
+      "additionalProperties": false,
+      "required": ["kind", "part"],
+      "properties": {
+        "kind": {
+          "const": "spotpear",
+          "description": "SpotPear's bundled parts."
+        },
+        "part": {
+          "$ref": "#/$defs/id",
+          "description": "The part's id."
+        },
+        "licence": {
+          "type": "string",
+          "description": "The licence of the part's files."
+        },
+        "url": {
+          "type": "string",
+          "description": "The part's folder."
+        }
+      }
+    },
+    "adafruitSource": {
+      "type": "object",
+      "description": "A library of the Adafruit CircuitPython bundle.",
+      "additionalProperties": false,
+      "required": ["kind", "module", "tier", "needs", "lines"],
+      "properties": {
+        "kind": {
+          "const": "adafruit",
+          "description": "The Adafruit CircuitPython bundle."
+        },
+        "module": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The library's module or package name."
+        },
+        "licence": {
+          "type": "string",
+          "description": "The library's licence."
+        },
+        "url": {
+          "type": "string",
+          "description": "The library's repository."
+        },
+        "version": {
+          "type": "string",
+          "description": "The library's release in the bundle."
+        },
+        "tier": {
+          "enum": ["portable", "displayio", "ble", "audio", "chip-specific", "network", "pulse", "linux"],
+          "description": "What the library needs beyond the buses MicroPython also has; portable needs nothing more."
+        },
+        "needs": {
+          "type": "array",
+          "description": "The other bundle libraries it needs.",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "lines": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The library's size in lines of Python."
+        }
+      }
+    },
+    "micropythonLibSource": {
+      "type": "object",
+      "description": "A driver of micropython-lib.",
+      "additionalProperties": false,
+      "required": ["kind", "module", "lines"],
+      "properties": {
+        "kind": {
+          "const": "micropython-lib",
+          "description": "micropython-lib."
+        },
+        "module": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The driver's module or package name."
+        },
+        "licence": {
+          "type": "string",
+          "description": "The driver's licence."
+        },
+        "url": {
+          "type": "string",
+          "description": "The driver's folder at the pinned commit."
+        },
+        "lines": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The driver's size in lines of Python."
+        },
+        "needs": {
+          "type": "array",
+          "description": "The other micropython-lib packages it requires.",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "makecodeSource": {
+      "type": "object",
+      "description": "A MakeCode extension and the result of importing it.",
+      "additionalProperties": false,
+      "required": ["kind", "repo", "approved", "import"],
+      "properties": {
+        "kind": {
+          "const": "makecode",
+          "description": "A MakeCode extension."
+        },
+        "repo": {
+          "type": "string",
+          "pattern": "^[^/\\s]+/[^/\\s]+$",
+          "description": "The GitHub repository, owner/name."
+        },
+        "licence": {
+          "type": "string",
+          "description": "The extension's licence from its pxt.json, or \"unstated\"."
+        },
+        "url": {
+          "type": "string",
+          "description": "The repository's address."
+        },
+        "approved": {
+          "type": "boolean",
+          "description": "Whether Microsoft approves the extension for MakeCode."
+        },
+        "tags": {
+          "type": "array",
+          "description": "Microsoft's tags for an approved extension (Science, Robotics, ...).",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "commit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{7,40}$",
+          "description": "The commit the survey read."
+        },
+        "import": {
+          "type": "object",
+          "description": "What the MakeCode importer made of the extension.",
+          "additionalProperties": false,
+          "required": ["outcome", "blocks", "bbc-microbit", "esp32"],
+          "properties": {
+            "outcome": {
+              "enum": ["valid", "no blocks", "invalid", "not imported", "crash", "missing"],
+              "description": "The import's result: valid, imported without blocks, or not imported."
+            },
+            "blocks": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "The blocks it made."
+            },
+            "bbc-microbit": {
+              "$ref": "#/$defs/share",
+              "description": "How many blocks work on the micro:bit."
+            },
+            "esp32": {
+              "$ref": "#/$defs/share",
+              "description": "How many blocks work on the ESP32 boards."
+            }
+          }
+        },
+        "cpp": {
+          "type": "object",
+          "description": "For an extension with C++: whether its C++ built for each target's firmware in the C++ coverage snapshot.",
+          "additionalProperties": false,
+          "required": ["bbc-microbit", "esp32"],
+          "properties": {
+            "bbc-microbit": {
+              "enum": ["linked", "compile-error", "link-error", "no-functions", "no-sources", "unknown"],
+              "description": "The micro:bit firmware."
+            },
+            "esp32": {
+              "enum": ["linked", "compile-error", "link-error", "no-functions", "no-sources", "unknown"],
+              "description": "The ESP32 firmware."
+            }
+          }
+        }
+      }
+    },
+    "descriptionFrom": {
+      "type": "object",
+      "description": "Where an entry's description came from: our own words, or one field of one file of a source at its pinned version.",
+      "additionalProperties": false,
+      "required": ["field"],
+      "properties": {
+        "source": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The index in the entry's \"sources\" of the source the text came from; absent for our own words."
+        },
+        "field": {
+          "$ref": "#/$defs/descriptionField",
+          "description": "What the text was taken from."
+        },
+        "url": {
+          "$ref": "#/$defs/url",
+          "description": "The raw file at the source's pinned tag or commit (HEAD when the source names none); absent for our own words."
+        },
+        "also": {
+          "type": "array",
+          "description": "Further text appended from other files of the same source.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["field", "url"],
+            "properties": {
+              "field": {
+                "$ref": "#/$defs/descriptionField",
+                "description": "What the text was taken from."
+              },
+              "url": {
+                "$ref": "#/$defs/url",
+                "description": "The raw file at the source's pinned tag or commit."
+              }
+            }
+          }
+        }
+      }
+    },
+    "descriptionField": {
+      "enum": [
+        "ours",
+        "part.yaml",
+        "manifest.description",
+        "pyproject.description",
+        "docstring",
+        "pxt.description",
+        "readme"
+      ],
+      "description": "ours: written by us in the survey's overrides; part.yaml: a bundled part's description; manifest.description: a micropython-lib manifest.py's metadata(description=...); pyproject.description: an Adafruit library's pyproject.toml; docstring: the first paragraph of a Python module's docstring; pxt.description: a MakeCode extension's pxt.json; readme: the first paragraph of a MakeCode extension's README.md."
+    }
+  }
+}

@@ -81,7 +81,8 @@ const counterpartPath = path => (/\.mpy$/.test(path) ? path.replace(/\.mpy$/, '.
  * the source and `{micropython, march, file}`; it resolves to null when compiled uploads are turned off, and
  * rejects with the compile error (`{kind, line, message}`)
  * @returns {Promise<Array.<object>>} the drivers to write, each with `stale`, the path of its counterpart (a Python
- * driver that could not be compiled carries `compileError`)
+ * driver that could not be compiled carries `compileError`, and `notLoaded` when it compiled to a module the board
+ * does not load)
  */
 const compileDrivers = async (drivers, format, compileModule) => {
     const target = compileModule ? compileTarget(format) : null;
@@ -113,7 +114,11 @@ const compileDrivers = async (drivers, format, compileModule) => {
                 stale: driver.path
             });
         } else {
-            out.push(Object.assign({}, driver, {stale: target ? counterpartPath(driver.path) : null, compileError}));
+            out.push(Object.assign({}, driver, {
+                stale: target ? counterpartPath(driver.path) : null,
+                compileError,
+                notLoaded: Boolean(compiled && compiled.mpy)
+            }));
         }
     }
     return out;

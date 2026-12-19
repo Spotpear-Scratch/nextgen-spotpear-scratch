@@ -26,6 +26,7 @@
     "packages/spotpear-makecode-import",
     "packages/spotpear-native-build",
     "packages/spotpear-mpy-cross",
+    "packages/spotpear-driver-import",
     "packages/scratch-gui",
     "packages/scratch-media-lib-scripts"
   ],

@@ -1,0 +1,39 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# The KY-022 infrared receiver module: a VS1838B (38 kHz) with an LED, pins S, + (middle), -. Read on
+# sensorkit.joy-it.net (KY-022, 3.3-5 V); the related OS-1838B sheet gives 2.7-5.5 V, 0.35 mA and an active-low
+# output with its own pull-up, so S rests at the supply (supply-level). The bare VS1838B (OUT, GND, VCC facing
+# the dome, from memory) is wired the same way. Decoding a remote needs its driver or a MakeCode extension.
+part: 1
+id: ir-receiver
+name: IR receiver module (VS1838B)
+kind: module
+category: communication
+description: 'Receives the buttons of an infrared remote. S to a pin, + to 3.3 V. Needs its blocks from an extension.'
+art: art.svg
+onboard: [supply-level]
+headers:
+  - { id: J1, side: left, pins: [S, VCC, GND] }
+pins:
+  S: { type: out, role: digital.out, note: Low while infrared light at 38 kHz arrives. }
+  VCC: { type: power-in, needs: [2.7, 5.5], current: 2, label: '+' }
+  GND: { type: ground, label: '-' }
+# The part in other languages. Machine-drafted on 2026-12-20 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'IR-Empfängermodul (VS1838B)'
+    description: 'Empfängt die Tasten einer Infrarot-Fernbedienung. S an einen Pin, + an 3,3 V. Braucht Blöcke aus einer Erweiterung.'
+  es:
+    name: 'Módulo receptor IR (VS1838B)'
+    description: 'Recibe los botones de un mando a distancia infrarrojo. S a un pin y + a 3.3 V. Necesita los bloques de una extensión.'
+  ja:
+    name: '赤外線受信モジュール（VS1838B）'
+    description: '赤外線リモコンのボタンを受信します。Sをピンに、＋を3.3 Vにつなぎます。拡張機能のブロックが必要です。'
+  ko:
+    name: '적외선 수신 모듈(VS1838B)'
+    description: '적외선 리모컨 버튼을 받아요. S는 핀에, +는 3.3 V에 연결해요. 확장 기능의 블록이 필요해요.'
+  zh-cn:
+    name: '红外接收模块（VS1838B）'
+    description: '接收红外遥控器的按键。S 接引脚，+ 接 3.3 V。需要扩展里的积木。'
+  zh-tw:
+    name: '紅外線接收模組（VS1838B）'
+    description: '接收紅外線遙控器的按鍵。S 接腳位，+ 接 3.3 V。需要擴充功能裡的積木。'

@@ -14,6 +14,7 @@ import {
     validatePackTranslation
 } from '@spotpear/boards';
 import log from '../log';
+import {fetchPackLibraries} from './driver-files';
 import {packHash} from './pack-hash';
 import {listCachedPacks} from './pack-store';
 
@@ -64,7 +65,9 @@ const fetchImage = (imageUrl, what) => (/\.svg(\?|#|$)/i.test(imageUrl) ?
  * Turn a fetched (or bundled) pack into the record the store and the VM take.
  * @param {object} pack - validated pack.json
  * @param {object} blocks - validated (resolved) blocks
- * @param {object} extras - `{baseUrl, url, icon, driver, targetDrivers, source}`
+ * @param {object} extras - `{baseUrl, url, icon, driver, targetDrivers, libraries, source}` (`libraries`: the
+ * files `pack.fetch` names, fetched from their own repository; the hash leaves them out, as `pack.fetch` pins them
+ * by sha256)
  * @returns {Promise<object>} the record with its hash
  */
 const toRecord = (pack, blocks, extras) => packHash({
@@ -109,7 +112,7 @@ const fetchTargetDrivers = (pack, url) => {
  * Fetch and validate one pack: its pack.json, then the blocks, icon, drivers and translations it points at.
  * @param {string} packUrl - URL of a `pack.json`
  * @returns {Promise<object>} `{id, pack, blocks, baseUrl, url, hash, icon, driver, targetDrivers, translations,
- * source: 'url'}`
+ * libraries, source: 'url'}`
  */
 const fetchPackFromUrl = packUrl => {
     const url = absoluteUrl(packUrl);
@@ -129,14 +132,16 @@ const fetchPackFromUrl = packUrl => {
             pack.icon ? fetchImage(resolveUrl(pack.icon, url), 'icon') : Promise.resolve(null),
             pack.driver ? fetchText(resolveUrl(pack.driver, url), 'driver') : Promise.resolve(null),
             fetchPackTranslations(pack, url),
-            fetchTargetDrivers(pack, url)
-        ]).then(([blocks, icon, driver, translations, targetDrivers]) => toRecord(pack, blocks, {
+            fetchTargetDrivers(pack, url),
+            fetchPackLibraries(pack)
+        ]).then(([blocks, icon, driver, translations, targetDrivers, libraries]) => toRecord(pack, blocks, {
             baseUrl: manifestFolder(url),
             url,
             icon,
             driver,
             targetDrivers,
             translations,
+            libraries,
             source: 'url'
         }));
     });
@@ -180,19 +185,21 @@ const fetchPacksFromUrl = anyUrl => {
 };
 
 /**
- * The record of a bundled pack (served from `static/packs/<id>/`).
+ * The record of a bundled pack (served from `static/packs/<id>/`). A pack that fetches its driver gets the files
+ * from their repository (or from this browser, once fetched).
  * @param {string} id - the pack id
  * @returns {Promise<object>} the record
  */
 const bundledPackRecord = id => {
     const bundled = getBundledPack(id);
-    return toRecord(bundled.pack, bundled.blocks, {
+    return fetchPackLibraries(bundled.pack).then(libraries => toRecord(bundled.pack, bundled.blocks, {
         baseUrl: `static/packs/${id}/`,
         url: `static/packs/${id}/pack.json`,
         icon: bundled.icon ? svgDataUrl(bundled.icon) : null,
         driver: bundled.driver,
+        libraries,
         source: 'bundled'
-    });
+    }));
 };
 
 /**
@@ -214,7 +221,8 @@ const registerPackInVM = (vm, record) => {
         nativeBlocks: record.nativeBlocks || [],
         unbuiltBlocks: record.unbuiltBlocks || [],
         translations: record.translations || {},
-        targetDrivers: record.targetDrivers || {}
+        targetDrivers: record.targetDrivers || {},
+        libraries: record.libraries || []
     });
     return true;
 };

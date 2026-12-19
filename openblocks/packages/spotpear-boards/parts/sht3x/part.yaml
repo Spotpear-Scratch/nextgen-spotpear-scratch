@@ -1,0 +1,42 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# An SHT30 / SHT31 / SHT35 breakout: temperature and humidity over I2C, with pull-ups on the board. Its blocks
+# come from the drv-sht3x pack, which fetches Adafruit's CircuitPython SHT31-D driver at a pinned version.
+# SHT3x: 2.15 to 5.5 V, under 1.5 mA while measuring, address 0x44 or 0x45 (the ADDR pin, low on the module).
+part: 1
+id: sht3x
+name: SHT3x
+kind: module
+category: sensors
+description: Temperature and humidity over I2C (SHT30, SHT31, SHT35).
+art: art.svg
+pack: drv-sht3x
+onboard: [i2c-pullups]
+i2c:
+  addresses: [0x44, 0x45]
+headers:
+  - { id: J1, side: left, pins: [VIN, GND, SCL, SDA] }
+pins:
+  VIN: { type: power-in, needs: [2.4, 5.5], current: 1.5 }
+  GND: { type: ground }
+  SCL: { type: open-drain, role: i2c.scl, tolerates: 5.5 }
+  SDA: { type: open-drain, role: i2c.sda, tolerates: 5.5 }
+# The part in other languages. Machine-drafted on 2026-12-19 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'SHT3x'
+    description: 'Temperatur und Luftfeuchtigkeit über I2C (SHT30, SHT31, SHT35).'
+  es:
+    name: 'SHT3x'
+    description: 'Temperatura y humedad por I2C (SHT30, SHT31, SHT35).'
+  ja:
+    name: 'SHT3x'
+    description: '温度と湿度をI2Cで測ります（SHT30、SHT31、SHT35）。'
+  ko:
+    name: 'SHT3x'
+    description: 'I2C로 온도와 습도를 측정해요(SHT30, SHT31, SHT35).'
+  zh-cn:
+    name: 'SHT3x'
+    description: '通过 I2C 测量温度和湿度（SHT30、SHT31、SHT35）。'
+  zh-tw:
+    name: 'SHT3x'
+    description: '透過 I2C 測量溫度和濕度（SHT30、SHT31、SHT35）。'

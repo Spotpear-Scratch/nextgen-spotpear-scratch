@@ -3,6 +3,7 @@
  * board it applies to) resolves against the board's frozen API (`boards/<id>/api.json`, staged by the firmware
  * build). A board with firmware must have an api.json, and so must a work-in-progress board (`status: "wip"`), whose
  * firmware is built but not released; a demo board without firmware (example-blink) is skipped.
+ * A pack that fetches its driver is audited against our compatibility layer; the fetched modules count as external.
  * A board that runs someone else's MicroPython (the micro:bit) has an api.json written by hand from that
  * firmware's documentation, and its templates are held to it the same way.
  */
@@ -11,7 +12,10 @@ import path from 'node:path'
 import { describe, expect, test } from 'vitest'
 import {
   auditBlocks,
+  compatModules,
   driverModuleName,
+  EXTERNAL_MODULES,
+  fetchedModuleNames,
   formatProblems,
   loadBundledBoards,
   loadBundledPacks,
@@ -66,7 +70,17 @@ describe('bundled packs against the boards they apply to', () => {
           pack.driver && pack.pack.driver
             ? { [driverModuleName(pack.pack.driver)]: moduleFromPython(pack.driver) }
             : {}
-        const problems = auditBlocks(pack.blocks, api, { module: board.manifest.python.module, modules })
+        // A pack that fetches its driver: calls into our compatibility layer are audited against its source; the
+        // fetched modules are not in the repository, so calls into them are not checked here (the driver
+        // importer's draft step reads them).
+        const compat = compatModules()
+        for (const name of pack.pack.fetch?.compat ?? []) modules[name] = moduleFromPython(compat[name])
+        const externalModules = [...EXTERNAL_MODULES, ...fetchedModuleNames(pack.pack)]
+        const problems = auditBlocks(pack.blocks, api, {
+          module: board.manifest.python.module,
+          modules,
+          externalModules,
+        })
         expect(formatProblems(problems)).toBe('')
       })
     }

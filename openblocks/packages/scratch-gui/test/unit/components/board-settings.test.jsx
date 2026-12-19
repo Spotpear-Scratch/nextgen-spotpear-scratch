@@ -181,6 +181,7 @@ describe('the Board settings dialog', () => {
         });
         expect(screen.getByTestId('board-setting-matrix-size')).toBeTruthy();
         expect(screen.getByTestId('board-setting-matrix-color')).toBeTruthy();
+        expect(screen.getByTestId('board-setting-primary-display')).toBeTruthy();
         expect(screen.queryByTestId('board-setting-ble-security')).toBeNull();
         vm.device = 'bbcmicrobit';
         act(() => {

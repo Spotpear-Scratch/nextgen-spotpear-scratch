@@ -1,0 +1,38 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# A one-cell lithium-polymer battery: 3.7 V nominal, 4.2 V full, empty at about 3.0 V. Its + states the full 4.2 V,
+# so the checker refuses it on a 3.6 V pin and on 3.3 V-only parts. Wires as in fritzing-parts 27535f2
+# core/sparkfun-electromechanical-battery-1100.fzp (+, -). A bare cell needs a protection circuit and a proper
+# charger (TP4056 module); never short it, bend or puncture it.
+part: 1
+id: battery-lipo-1s
+name: LiPo battery (1 cell)
+kind: module
+category: power
+description: "A rechargeable cell: 3.7 V, 4.2 V when full. Through a regulator for 3.3 V parts. Join its - to the board's ground."
+art: art.svg
+outline: { shape: rect, width: 7, height: 4 }
+headers:
+  - { id: out, side: left, pins: ['V+', GND] }
+pins:
+  'V+': { type: power-out, volts: 4.2, label: '+' }
+  GND: { type: ground, label: '-' }
+# The part in other languages. Machine-drafted on 2026-12-20 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'LiPo-Akku (1 Zelle)'
+    description: 'Ein Akku: 3,7 V, voll geladen 4,2 V. Für 3,3-V-Bauteile über einen Spannungsregler. Verbinde ihren Minuspol mit der Masse (GND) des Boards.'
+  es:
+    name: 'Batería LiPo (1 celda)'
+    description: 'Una batería recargable: 3.7 V, 4.2 V cuando está llena. Para piezas de 3.3 V, a través de un regulador. Une su polo negativo con la tierra (GND) de la placa.'
+  ja:
+    name: 'LiPoバッテリー（1セル）'
+    description: '充電式の電池で3.7 V、満充電で4.2 Vです。3.3 Vの部品にはレギュレーターを通してください。マイナス側をボードのGNDにつないでください。'
+  ko:
+    name: 'LiPo 배터리(1셀)'
+    description: '충전식 전지로 3.7 V, 완충 시 4.2 V예요. 3.3 V 부품에는 레귤레이터를 거치세요. - 극을 보드의 GND에 연결하세요.'
+  zh-cn:
+    name: '锂聚合物电池（单节）'
+    description: '可充电电池：3.7 V，充满时 4.2 V。给 3.3 V 元件供电要经过稳压器。把它的负极接到开发板的地线（GND）。'
+  zh-tw:
+    name: '鋰聚合物電池（單顆）'
+    description: '可充電電池：3.7 V，充滿時 4.2 V。給 3.3 V 元件供電要經過穩壓器。把它的負極接到開發板的地線（GND）。'

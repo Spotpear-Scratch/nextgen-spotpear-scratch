@@ -1,0 +1,39 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# A TTP223 capacitive touch module. TTP223 figures: 2.0 to 5.5 V, a few µA. Its output is a CMOS (push-pull)
+# output at the chip's supply, high while touched (pads A and B on the board change it to active low or to a
+# toggle). Fed 5 V it drives 5 V, so feed it 3.3 V for a 3.3 V pin. The order of the three pads differs between
+# boards: wire by the printed names.
+part: 1
+id: ttp223-touch
+name: TTP223 touch sensor
+kind: module
+category: input
+description: A touch pad. I/O goes high while a finger touches it.
+art: art.svg
+onboard: [supply-level]
+headers:
+  - { id: J1, side: left, pins: [GND, VCC, IO] }
+pins:
+  GND: { type: ground }
+  VCC: { type: power-in, needs: [2.0, 5.5], current: 2 }
+  IO: { type: out, role: digital.out, label: I/O }
+# The part in other languages. Machine-drafted on 2026-12-19 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'TTP223-Berührungssensor'
+    description: 'Eine Berührungsfläche. I/O geht auf HIGH, solange ein Finger sie berührt.'
+  es:
+    name: 'Sensor táctil TTP223'
+    description: 'Un botón táctil. I/O pasa a nivel alto mientras un dedo lo toca.'
+  ja:
+    name: 'TTP223タッチセンサー'
+    description: 'タッチパッドです。指でふれている間、I/OがHIGHになります。'
+  ko:
+    name: 'TTP223 터치 센서'
+    description: '터치 패드예요. 손가락이 닿아 있는 동안 I/O가 HIGH가 돼요.'
+  zh-cn:
+    name: 'TTP223 触摸传感器'
+    description: '一个触摸按键。手指触摸时 I/O 输出高电平。'
+  zh-tw:
+    name: 'TTP223 觸控感測器'
+    description: '一個觸控按鍵。手指觸摸時 I/O 輸出高電位。'

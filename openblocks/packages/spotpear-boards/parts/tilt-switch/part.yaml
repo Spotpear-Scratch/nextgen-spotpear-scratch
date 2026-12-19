@@ -1,0 +1,39 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# A ball tilt switch (SW-520D and alike): two legs, joined by a metal ball while the switch stands upright and
+# apart when it is tipped over. The legs are the same; S names the one that goes to the pin, so a block can name
+# the switch. Read it with the pin's pull-up on: low while upright. A ball switch bounces when it moves.
+part: 1
+id: tilt-switch
+name: Tilt switch (SW-520D)
+kind: passive
+category: sensors
+description: A ball switch, closed upright and open when tipped. S to the pin, the other leg to ground; use the pull-up.
+art: art.svg
+element: switch
+outline: { shape: rect, width: 5, height: 2 }
+headers:
+  - { id: s, side: left, pins: [S] }
+  - { id: g, side: right, pins: [G] }
+pins:
+  S: { type: passive, role: digital.out }
+  G: { type: passive, label: '-' }
+# The part in other languages. Machine-drafted on 2026-12-19 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Neigungsschalter (SW-520D)'
+    description: 'Ein Kugelschalter: aufrecht geschlossen, gekippt offen. S an den Pin, das andere Bein an Masse (GND); Pull-up verwenden.'
+  es:
+    name: 'Interruptor de inclinación (SW-520D)'
+    description: 'Un interruptor de bola: cerrado en vertical y abierto al inclinarlo. S al pin y la otra pata a tierra (GND); usa la resistencia pull-up.'
+  ja:
+    name: '傾きスイッチ（SW-520D）'
+    description: '玉の入ったスイッチで、立てるとつながり、傾けると切れます。Sをピンに、もう一方の足をGNDにつなぎ、プルアップを使ってください。'
+  ko:
+    name: '기울기 스위치(SW-520D)'
+    description: '구슬 스위치예요. 세우면 연결되고 기울이면 끊어져요. S는 핀에, 다른 다리는 GND에 연결하고 풀업을 사용하세요.'
+  zh-cn:
+    name: '倾斜开关（SW-520D）'
+    description: '滚珠开关：竖直时接通，倾倒时断开。S 接引脚，另一脚接地线；请打开上拉。'
+  zh-tw:
+    name: '傾斜開關（SW-520D）'
+    description: '滾珠開關：豎直時接通，傾倒時斷開。S 接腳位，另一腳接地線；請開啟上拉。'

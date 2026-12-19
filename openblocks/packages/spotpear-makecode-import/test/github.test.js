@@ -6,7 +6,7 @@ import { readFixture } from './helpers.js'
 /**
  * A fetch that serves fixture folders as GitHub would: raw files and the git tree API.
  * @param {Record<string, Record<string, string>>} repos - `owner/repo` -> files
- * @param {object} [options] - `status`: a status to answer every request with
+ * @param {object} [options] - `status`: a status to answer every request with; `anyRef`: serve the files at any ref
  * @returns {((url: string) => Promise<Response>) & {calls: string[]}} the fetch, with the URLs it was asked for
  */
 const fakeGitHub = (repos, options = {}) => {
@@ -17,7 +17,7 @@ const fakeGitHub = (repos, options = {}) => {
     const raw = /^https:\/\/raw\.githubusercontent\.com\/([^/]+\/[^/]+)\/([^/]+)\/(.+)$/.exec(url)
     if (raw) {
       const files = repos[raw[1]]
-      const body = files && raw[2] === 'HEAD' ? files[decodeURIComponent(raw[3])] : undefined
+      const body = files && (raw[2] === 'HEAD' || options.anyRef) ? files[decodeURIComponent(raw[3])] : undefined
       return body === undefined ? new Response('404: Not Found', { status: 404 }) : new Response(body)
     }
     const tree = /^https:\/\/api\.github\.com\/repos\/([^/]+\/[^/]+)\/git\/trees\/HEAD\?recursive=1$/.exec(url)
@@ -128,6 +128,43 @@ describe('fetchExtension', () => {
     await expect(fetchExtension('https://github.com/a/b', { fetch: offline })).rejects.toThrow(
       /Could not reach GitHub .*Failed to fetch/,
     )
+  })
+
+  test("reports its progress: pxt.json, then each file of the total, with the extension's name and version", async () => {
+    const fetch = fakeGitHub({ 'siyeenove/pxt_pybit': pybit })
+    const events = []
+    await fetchExtension('https://github.com/siyeenove/pxt_pybit', { fetch, onProgress: (p) => events.push(p) })
+    const repo = 'siyeenove/pxt_pybit'
+    expect(events[0]).toEqual({ stage: 'fetch', repo, ref: null, done: 0, total: 0 })
+    expect(events[1]).toEqual({
+      stage: 'fetch',
+      repo,
+      ref: null,
+      done: 1,
+      total: 6,
+      path: 'pxt.json',
+      name: 'pxt-pybit',
+      version: '1.0.2',
+    })
+    expect(events.map((e) => e.done)).toEqual([0, 1, 2, 3, 4, 5, 6])
+    expect(
+      events
+        .slice(2)
+        .map((e) => e.path)
+        .sort(),
+    ).toEqual(['IR.cpp', '_locales/zh-cn/pxt-pybit-strings.json', 'enums.d.ts', 'main.ts', 'shims.d.ts'])
+    // A file listed but missing still counts as done.
+    const pxt = { name: 'x', version: '0.1.0', files: ['main.ts', 'gone.ts'] }
+    const gone = []
+    await fetchExtension('https://github.com/a/b/tree/abc123', {
+      fetch: fakeGitHub(
+        { 'a/b': { 'pxt.json': JSON.stringify(pxt), 'main.ts': 'namespace x {}' } },
+        { anyRef: true },
+      ),
+      listLocales: false,
+      onProgress: (p) => gone.push(p),
+    })
+    expect(gone.at(-1)).toMatchObject({ repo: 'a/b', ref: 'abc123', done: 3, total: 3 })
   })
 
   test('a listed file that is missing is a note; paths out of the extension are never requested', async () => {

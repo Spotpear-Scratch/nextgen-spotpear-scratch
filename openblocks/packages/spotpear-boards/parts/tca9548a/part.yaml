@@ -1,0 +1,66 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# The TCA9548A 8-channel I2C multiplexer breakout (Adafruit #2717; the purple look-alikes copy it, from memory).
+# Read from Adafruit's Eagle board: VIN, GND, SDA, SCL, RST, A0, A1, A2, SD0, SC0, SD1, SC1 on one side, SD2-SC7
+# on the other; 10 kΩ pull-ups on the upstream SDA and SCL, on RST, and 10 kΩ pull-downs on A0-A2; 1.8-5 V
+# (silkscreen); address 0x70-0x77. It joins the board's bus to one of eight buses at a time, so two sensors
+# with the same address can sit on different buses. The downstream buses have no pull-ups on Adafruit's
+# board; the checker reads "i2c-pullups" for the whole part, so it does not ask for them there. Choosing a
+# bus needs its driver.
+part: 1
+id: tca9548a
+name: TCA9548A I2C multiplexer
+kind: module
+category: communication
+description: 'Lets the board reach eight I2C buses through one, for sensors that share an address. Needs its driver.'
+art: art.svg
+onboard: [i2c-pullups]
+i2c:
+  addresses: [0x70, 0x71, 0x72, 0x73, 0x74, 0x75, 0x76, 0x77]
+headers:
+  - { id: left, side: left, pins: [VIN, GND, SDA, SCL, RST, A0, A1, A2, SD0, SC0, SD1, SC1] }
+  - { id: right, side: right, pins: [SD2, SC2, SD3, SC3, SD4, SC4, SD5, SC5, SD6, SC6, SD7, SC7] }
+pins:
+  VIN: { type: power-in, needs: [1.65, 5.5], current: 1 }
+  GND: { type: ground }
+  SDA: { type: open-drain, role: i2c.sda }
+  SCL: { type: open-drain, role: i2c.scl }
+  RST: { type: in, mustConnect: false, note: 'Low resets it; pulled up on the board.' }
+  A0: { type: in, mustConnect: false, note: 'Address bit: to VIN for 1 (pulled down to 0 on the board).' }
+  A1: { type: in, mustConnect: false, note: 'Address bit: to VIN for 1 (pulled down to 0 on the board).' }
+  A2: { type: in, mustConnect: false, note: 'Address bit: to VIN for 1 (pulled down to 0 on the board).' }
+  SD0: { type: open-drain, role: i2c.sda, mustConnect: false, note: SDA of bus 0. }
+  SC0: { type: open-drain, role: i2c.scl, mustConnect: false, note: SCL of bus 0. }
+  SD1: { type: open-drain, role: i2c.sda, mustConnect: false, note: SDA of bus 1. }
+  SC1: { type: open-drain, role: i2c.scl, mustConnect: false, note: SCL of bus 1. }
+  SD2: { type: open-drain, role: i2c.sda, mustConnect: false, note: SDA of bus 2. }
+  SC2: { type: open-drain, role: i2c.scl, mustConnect: false, note: SCL of bus 2. }
+  SD3: { type: open-drain, role: i2c.sda, mustConnect: false, note: SDA of bus 3. }
+  SC3: { type: open-drain, role: i2c.scl, mustConnect: false, note: SCL of bus 3. }
+  SD4: { type: open-drain, role: i2c.sda, mustConnect: false, note: SDA of bus 4. }
+  SC4: { type: open-drain, role: i2c.scl, mustConnect: false, note: SCL of bus 4. }
+  SD5: { type: open-drain, role: i2c.sda, mustConnect: false, note: SDA of bus 5. }
+  SC5: { type: open-drain, role: i2c.scl, mustConnect: false, note: SCL of bus 5. }
+  SD6: { type: open-drain, role: i2c.sda, mustConnect: false, note: SDA of bus 6. }
+  SC6: { type: open-drain, role: i2c.scl, mustConnect: false, note: SCL of bus 6. }
+  SD7: { type: open-drain, role: i2c.sda, mustConnect: false, note: SDA of bus 7. }
+  SC7: { type: open-drain, role: i2c.scl, mustConnect: false, note: SCL of bus 7. }
+# The part in other languages. Machine-drafted on 2026-12-20 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'I2C-Multiplexer TCA9548A'
+    description: 'Lässt das Board über einen Bus acht I2C-Busse erreichen, für Sensoren mit derselben Adresse. Braucht seinen Treiber.'
+  es:
+    name: 'Multiplexor I2C TCA9548A'
+    description: 'Permite a la placa llegar a ocho buses I2C a través de uno, para sensores con la misma dirección. Necesita su driver.'
+  ja:
+    name: 'I2Cマルチプレクサー TCA9548A'
+    description: '1本のバスから8本のI2Cバスにつなぎかえられるので、同じアドレスのセンサーを使えます。ドライバーが必要です。'
+  ko:
+    name: 'I2C 멀티플렉서 TCA9548A'
+    description: '버스 하나로 I2C 버스 여덟 개에 닿을 수 있어 주소가 같은 센서를 함께 쓸 수 있어요. 드라이버가 필요해요.'
+  zh-cn:
+    name: 'I2C 多路复用器 TCA9548A'
+    description: '让开发板通过一条总线访问八条 I2C 总线，用于地址相同的传感器。需要驱动程序。'
+  zh-tw:
+    name: 'I2C 多工器 TCA9548A'
+    description: '讓開發板透過一條匯流排存取八條 I2C 匯流排，用於位址相同的感測器。需要驅動程式。'

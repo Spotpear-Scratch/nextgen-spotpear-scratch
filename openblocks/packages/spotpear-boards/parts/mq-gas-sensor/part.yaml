@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# An MQ gas sensor on the usual module (MQ-2 for smoke and flammable gas; MQ-3, MQ-7, MQ-135 alike): a heated
+# tin-oxide element, a load resistor and an LM393 comparator. MQ-2 figures (Hanwei datasheet): heater 5.0 V ± 0.1 V,
+# 33 Ω, at most 800 mW, so about 150 mA. A0 is the element and its load as a divider across the 5 V supply and can
+# rise to nearly 5 V in gas; D0 is pulled up to VCC by 10 kΩ. Both need a divider before a 3.3 V pin.
+part: 1
+id: mq-gas-sensor
+name: MQ gas sensor (MQ-2)
+kind: module
+category: sensors
+description: Smoke and gas sensor with a heater that needs 5 V. A0 gives the amount; D0 switches at the screw's level.
+art: art.svg
+onboard: [pullup, supply-level]
+headers:
+  - { id: J1, side: left, pins: [VCC, GND, DO, AO] }
+pins:
+  VCC: { type: power-in, needs: [4.9, 5.1], current: 160 }
+  GND: { type: ground }
+  DO: { type: open-drain, role: digital.out, label: D0, mustConnect: false }
+  AO: { type: out, role: analog.out, label: A0, mustConnect: false }
+# The part in other languages. Machine-drafted on 2026-12-19 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'MQ-Gassensor (MQ-2)'
+    description: 'Rauch- und Gassensor mit einer Heizung, die 5 V braucht. A0 liefert die Menge, D0 schaltet bei der mit der Schraube eingestellten Schwelle.'
+  es:
+    name: 'Sensor de gas MQ (MQ-2)'
+    description: 'Sensor de humo y gas con un calentador que necesita 5 V. A0 da la cantidad; D0 cambia en el nivel ajustado con el tornillo.'
+  ja:
+    name: 'MQガスセンサー（MQ-2）'
+    description: '5 Vが必要なヒーター付きの煙・ガスセンサーです。A0は量を出し、D0はねじで決めたレベルで切り替わります。'
+  ko:
+    name: 'MQ 가스 센서(MQ-2)'
+    description: '5 V가 필요한 히터가 달린 연기·가스 센서예요. A0은 양을 알려 주고, D0은 나사로 정한 기준에서 바뀌어요.'
+  zh-cn:
+    name: 'MQ 气体传感器（MQ-2）'
+    description: '带加热器的烟雾和气体传感器，加热器需要 5 V。A0 输出浓度，D0 在螺丝设定的阈值处切换。'
+  zh-tw:
+    name: 'MQ 氣體感測器（MQ-2）'
+    description: '帶加熱器的煙霧和氣體感測器，加熱器需要 5 V。A0 輸出濃度，D0 在螺絲設定的門檻切換。'

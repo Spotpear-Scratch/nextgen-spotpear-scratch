@@ -171,26 +171,62 @@ const draftOf = async (result, fetched, options) => {
 };
 
 /**
+ * The error a cancelled import rejects with.
+ * @returns {Error} an `AbortError`
+ */
+const abortError = () => {
+    const error = new Error('The import was cancelled.');
+    error.name = 'AbortError';
+    return error;
+};
+
+/**
+ * A fetch that stops with the signal: a request after the cancel is not made, one under way is aborted.
+ * @param {?Function} doFetch - the fetch to use, the browser's when not given
+ * @param {?AbortSignal} signal - the import's
+ * @returns {?Function} the fetch; `doFetch` itself without a signal
+ */
+const abortableFetch = (doFetch, signal) => {
+    if (!signal) return doFetch;
+    const inner = doFetch || ((input, init) => fetch(input, init));
+    return (input, init) => (signal.aborted ? Promise.reject(abortError()) :
+        inner(input, Object.assign({}, init, {signal})));
+};
+
+/**
  * Fetch and import a MakeCode extension, with the GitHub extensions it depends on as draft packs of their own.
  * @param {string} url - its GitHub URL
- * @param {object} [options] - `fetch` (defaults to the browser's); for the C++: `target` (`nativeTarget` of
- * firmware-abi.js), `board` (the selected board's registry entry), `onProgress`, `buildNative` (tests)
+ * @param {object} [options] - `fetch` (defaults to the browser's); `signal` (an AbortSignal: cancels the import);
+ * `onProgress`, called with the importer's progress (`{stage: 'fetch', repo, done, total, ...}`, then
+ * `{stage: 'translate', repo, ...}`; `@spotpear/makecode-import`'s ImportProgress) and then the C++ build's
+ * (`{stage: 'download', ...}`, `{stage: 'build', ...}`; native-modules.js); for the C++: `target` (`nativeTarget`
+ * of firmware-abi.js), `board` (the selected board's registry entry), `buildNative` (tests)
  * @returns {Promise<{record: object, report: object, fetched: object, native: ?object, requests: number,
  * dependencies: Array<{record: object, report: object, native: ?object}>}>} the draft's pack record (not
  * registered), the import report, what was fetched (the API's rate limit, notes), the C++ part (`nativePart`),
- * the GitHub requests made in all and the dependencies' drafts, each before the drafts that need it
+ * the GitHub requests made in all and the dependencies' drafts, each before the drafts that need it; rejects with
+ * an `AbortError` once cancelled (a C++ build under way finishes in its worker, and its result is dropped)
  */
-const importMakeCodeExtension = (url, options = {}) => importFromGitHub(url, {fetch: options.fetch})
+const importMakeCodeExtension = (url, options = {}) => importFromGitHub(url, {
+    fetch: abortableFetch(options.fetch, options.signal),
+    onProgress: options.onProgress
+})
     .then(async ({main, dependencies, requests}) => {
+        const stopIfCancelled = () => {
+            if (options.signal && options.signal.aborted) throw abortError();
+        };
+        stopIfCancelled();
         if (!main.report.blockCount) {
             throw new PackLoadError(`No block of ${main.fetched.source.url} could be imported.`);
         }
         const drafts = [];
         for (const dependency of dependencies) {
             const draft = await draftOf(dependency, dependency.fetched, options);
+            stopIfCancelled();
             drafts.push({...draft, report: dependency.report});
         }
         const {record, native} = await draftOf(main, main.fetched, options);
+        stopIfCancelled();
         return {
             record,
             report: main.report,
@@ -201,6 +237,8 @@ const importMakeCodeExtension = (url, options = {}) => importFromGitHub(url, {fe
         };
     })
     .catch(err => {
+        // A cancelled fetch reaches here as the importer's "could not reach GitHub".
+        if (options.signal && options.signal.aborted) throw abortError();
         // FetchError and ImportError carry messages meant for the user.
         if (err && (err.name === 'FetchError' || err.name === 'ImportError')) throw new PackLoadError(err.message);
         throw err;

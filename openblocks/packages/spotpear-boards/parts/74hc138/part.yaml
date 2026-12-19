@@ -1,0 +1,57 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# The 74HC138 3-line to 8-line decoder, DIP-16. Read in the TI datasheet SN74HC138 (SCLS107G): 1 A, 2 B, 3 C, 4 G2A, 5 G2B
+# (both low enable), 6 G1 (high enables), 7 Y7, 8 GND, 9 Y6, 10 Y5, 11 Y4, 12 Y3, 13 Y2, 14 Y1, 15 Y0, 16 VCC. The
+# output numbered by C B A goes low; the others stay high (every output high while not enabled).
+# A 74HC chip runs from 2-6 V; fed 5 V, it sees a high input only from about 3.5 V (0.7 × VCC), so a 3.3 V
+# pin is not a sure high: feed it 3.3 V from the board, or use the 74HCT version at 5 V. Its outputs swing to
+# its supply (supply-level) and give about 4-6 mA each. Unused inputs go to GND or VCC, never left open (the
+# checker asks only for the control pins).
+part: 1
+id: 74hc138
+name: '74HC138 decoder (3 to 8)'
+kind: module
+category: basics
+description: 'Three pins pick one of 8 outputs, which goes low. G1 to VCC, /G2A and /G2B to GND. Feed it 3.3 V from the board.'
+art: art.svg
+onboard: [supply-level]
+outline: { shape: rect, width: 8, height: 9 }
+headers:
+  - { id: left, side: left, pins: [A, B, C, G2A, G2B, G1, Y7, GND] }
+  - { id: right, side: right, pins: [VCC, Y0, Y1, Y2, Y3, Y4, Y5, Y6] }
+pins:
+  A: { type: in, note: Select bit 0. }
+  B: { type: in, note: Select bit 1. }
+  C: { type: in, note: Select bit 2. }
+  G2A: { type: in, label: '/G2A', mustConnect: true, note: 'Low enables: to GND.' }
+  G2B: { type: in, label: '/G2B', mustConnect: true, note: 'Low enables: to GND.' }
+  G1: { type: in, mustConnect: true, note: 'High enables: to VCC.' }
+  Y7: { type: out, note: Low when selected. }
+  GND: { type: ground }
+  Y6: { type: out, note: Low when selected. }
+  Y5: { type: out, note: Low when selected. }
+  Y4: { type: out, note: Low when selected. }
+  Y3: { type: out, note: Low when selected. }
+  Y2: { type: out, note: Low when selected. }
+  Y1: { type: out, note: Low when selected. }
+  Y0: { type: out, note: Low when selected. }
+  VCC: { type: power-in, needs: [2.0, 6.0] }
+# The part in other languages. Machine-drafted on 2026-12-20 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Decoder 74HC138 (3 zu 8)'
+    description: 'Drei Pins wählen einen von 8 Ausgängen, der auf LOW geht. G1 an VCC, /G2A und /G2B an GND. Mit 3,3 V vom Board versorgen.'
+  es:
+    name: 'Decodificador 74HC138 (3 a 8)'
+    description: 'Tres pines eligen una de 8 salidas, que se pone en bajo. G1 a VCC; /G2A y /G2B a GND. Aliméntalo con 3.3 V de la placa.'
+  ja:
+    name: 'デコーダー 74HC138（3→8）'
+    description: '3本のピンで8本の出力から1本を選び、それがLOWになります。G1はVCCに、/G2Aと/G2BはGNDに。 ボードの3.3 Vで動かしてください。'
+  ko:
+    name: '디코더 74HC138(3→8)'
+    description: '핀 3개로 출력 8개 중 하나를 고르면 그 출력이 LOW가 돼요. G1은 VCC, /G2A와 /G2B는 GND에 연결해요. 보드의 3.3 V로 전원을 주세요.'
+  zh-cn:
+    name: '74HC138 译码器（3 线-8 线）'
+    description: '用三个引脚从 8 路输出中选一路，被选中的输出为低电平。G1 接 VCC，/G2A 和 /G2B 接 GND。 用开发板的 3.3 V 供电。'
+  zh-tw:
+    name: '74HC138 解碼器（3 對 8）'
+    description: '用三個腳位從 8 路輸出中選一路，被選中的輸出為低電位。G1 接 VCC，/G2A 和 /G2B 接 GND。 用開發板的 3.3 V 供電。'

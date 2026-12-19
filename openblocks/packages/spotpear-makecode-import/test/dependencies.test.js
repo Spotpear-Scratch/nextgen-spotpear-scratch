@@ -88,6 +88,30 @@ describe('importFromGitHub', () => {
     expect(formatReport(result.main.report)).toContain('clock: github:me/clock#v1: imported as the draft pack')
   })
 
+  test("reports what it fetches and translates; the dependencies' progress is marked as theirs", async () => {
+    const fetch = fakeGitHub({ 'me/alarm': alarm, 'me/clock': clock })
+    const events = []
+    await importFromGitHub('https://github.com/me/alarm', {
+      fetch,
+      typescript: ts,
+      listLocales: false,
+      onProgress: (p) => events.push(p),
+    })
+    const line = (e) =>
+      `${e.stage} ${e.repo}${e.ref ? `#${e.ref}` : ''}${e.dependency ? ' (dependency)' : ''}` +
+      (e.stage === 'fetch' ? ` ${e.done}/${e.total}` : '')
+    expect(events.map(line)).toEqual([
+      'fetch me/alarm 0/0',
+      'fetch me/alarm 1/2',
+      'fetch me/alarm 2/2',
+      'fetch me/clock#v1 (dependency) 0/0',
+      'fetch me/clock#v1 (dependency) 1/2',
+      'fetch me/clock#v1 (dependency) 2/2',
+      'translate me/clock#v1 (dependency)',
+      'translate me/alarm',
+    ])
+  })
+
   test('says why a dependency was not imported, and the driver call is left for a person', async () => {
     const fetch = fakeGitHub({ 'me/alarm': alarm })
     const result = await importFromGitHub('me/alarm', { fetch, typescript: ts, listLocales: false })

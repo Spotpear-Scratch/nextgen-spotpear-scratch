@@ -33,7 +33,10 @@ const initialState = {
     [MODAL_DEVICE_LIBRARY]: false,
     [MODAL_FILE_MANAGER]: false,
     // OpenBlock / SpotPear: the install the upload window shows (lib/boards/firmware-install.js), null for a program
-    uploadProgressFirmware: null
+    uploadProgressFirmware: null,
+    // OpenBlock / SpotPear: the MakeCode extension the pack library imports as it opens (`makecodeImport` of
+    // lib/wiring/parts-search.js: `{url, repo, commit, licence, name}`)
+    extensionLibraryImport: null
 };
 
 const reducer = function (state, action) {
@@ -42,11 +45,13 @@ const reducer = function (state, action) {
     case OPEN_MODAL:
         return Object.assign({}, state, {
             [action.modal]: true
-        }, action.modal === MODAL_UPLOAD_PROGRESS ? {uploadProgressFirmware: action.firmware || null} : {});
+        }, action.modal === MODAL_UPLOAD_PROGRESS ? {uploadProgressFirmware: action.firmware || null} : {},
+        action.modal === MODAL_EXTENSION_LIBRARY ? {extensionLibraryImport: action.importRequest || null} : {});
     case CLOSE_MODAL:
+        // The import address goes with the library: a modal state that is set counts as a modal shown.
         return Object.assign({}, state, {
             [action.modal]: false
-        });
+        }, action.modal === MODAL_EXTENSION_LIBRARY ? {extensionLibraryImport: null} : {});
     default:
         return state;
     }
@@ -72,8 +77,14 @@ const openCostumeLibrary = function () {
 const openDebugModal = function () {
     return openModal(MODAL_DEBUG);
 };
-const openExtensionLibrary = function () {
-    return openModal(MODAL_EXTENSION_LIBRARY);
+/**
+ * Open the extension library.
+ * @param {?object} [importRequest] - OpenBlock / SpotPear: a MakeCode extension the pack library imports as it
+ * opens (the parts library's "Import this extension"; `makecodeImport` of lib/wiring/parts-search.js)
+ * @returns {object} the action
+ */
+const openExtensionLibrary = function (importRequest = null) {
+    return Object.assign(openModal(MODAL_EXTENSION_LIBRARY), {importRequest});
 };
 const openLoadingProject = function () {
     return openModal(MODAL_LOADING_PROJECT);

@@ -1,0 +1,18 @@
+display 128 64 partial True
+board stays default True canvas 128 64
+white 8x8 [255, 255, 255, 255, 255, 255, 255, 255, 0] cmds [33, 0, 7, 34, 0, 0] data [8]
+red lit True cmds [33, 120, 127, 34, 1, 2] bytes 16
+dark blue 0x003a57 unlit [0, 0, 0, 0, 0, 0, 0, 0]
+blue at half lit 1
+clipped to the panel 15 ready 5 flushes 5
+-- primary
+default True board canvas routed True
+back True True
+-- additional
+refreshed True
+contrast [127] invert [1]
+-- 128x32
+centred columns [33, 32, 95, 34, 0, 3] bytes 256
+-- byte order
+swapped 0x1084 nothing sent [] [] frame clear True
+swapped dark 0 swapped red 1

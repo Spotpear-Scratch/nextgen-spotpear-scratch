@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 40">
+  <path d="M10 24V27" stroke="#c1ccda" stroke-width="2" stroke-linecap="round"/>
+  <path d="M30 24V27" stroke="#c1ccda" stroke-width="2" stroke-linecap="round"/>
+  <path d="M50 24V27" stroke="#c1ccda" stroke-width="2" stroke-linecap="round"/>
+  <rect x="18" y="2" width="24" height="7" rx="1" fill="#c1ccda" stroke="#122338" stroke-width="1"/>
+  <rect x="7" y="8" width="46" height="17" rx="2" fill="#20252e" stroke="rgba(255,255,255,0.75)" stroke-width="1.5"/>
+  <text x="30" y="19" font-family="sans-serif" font-size="5.5" font-weight="bold" fill="#c1ccda" text-anchor="middle">AMS1117</text>
+</svg>

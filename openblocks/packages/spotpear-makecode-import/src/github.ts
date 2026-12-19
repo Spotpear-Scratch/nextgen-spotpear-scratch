@@ -5,7 +5,7 @@
  * lists none. Nothing fetched is run.
  */
 import { dependenciesOf, parsePxtJson } from './import-extension'
-import type { ExtensionDependency, ExtensionFiles, ExtensionSource } from './types'
+import type { ExtensionDependency, ExtensionFiles, ExtensionSource, ImportProgress } from './types'
 
 export interface GitHubRepo {
   owner: string
@@ -19,6 +19,8 @@ export interface FetchOptions {
   fetch?: typeof fetch
   /** Ask the GitHub API for `_locales` files when `pxt.json` lists none (one API request). Default true. */
   listLocales?: boolean
+  /** Called as the files arrive: `{stage: 'fetch', done, total, ...}` (ImportProgress). */
+  onProgress?: (progress: ImportProgress) => void
 }
 
 export interface FetchedExtension {
@@ -148,6 +150,17 @@ export async function fetchExtension(url: string, options: FetchOptions = {}): P
     return body
   }
 
+  const progress = (fields: Partial<Extract<ImportProgress, { stage: 'fetch' }>>): void =>
+    options.onProgress?.({
+      stage: 'fetch',
+      repo: `${repo.owner}/${repo.repo}`,
+      ref: repo.ref,
+      done: 0,
+      total: 0,
+      ...fields,
+    })
+  progress({})
+
   const files: ExtensionFiles = {}
   try {
     files['pxt.json'] = await text('pxt.json')
@@ -193,6 +206,9 @@ export async function fetchExtension(url: string, options: FetchOptions = {}): P
   }
   const all = [...new Set([...wanted, ...locales])]
   if (all.length > MAX_FILES) throw new FetchError(`pxt.json lists more than ${MAX_FILES} files.`, rawBase)
+  const about = { total: all.length + 1, name: pxt.name, ...(pxt.version ? { version: pxt.version } : {}) }
+  let done = 1
+  progress({ ...about, done, path: 'pxt.json' })
 
   // A few at a time, to be gentle with GitHub.
   const queue = [...all]
@@ -204,6 +220,7 @@ export async function fetchExtension(url: string, options: FetchOptions = {}): P
         if (!(e instanceof FetchError) || e.status !== 404) throw e
         notes.push(`${path} is listed in pxt.json but not in the repository`)
       }
+      progress({ ...about, done: ++done, path })
     }
   }
   await Promise.all([1, 2, 3, 4].map(worker))

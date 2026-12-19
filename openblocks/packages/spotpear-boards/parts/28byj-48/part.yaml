@@ -1,0 +1,45 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# The 28BYJ-48 5 V geared stepper on its ULN2003 driver board: IN1-IN4 on one header, - and + on the power
+# header (the motor plugs into its keyed socket, so it is part of this part). The ULN2003A (fritzing-parts 27535f2
+# core/ULN2003A.fzp) switches the four coils from the four inputs, each with an LED. About 240 mA at 5 V; 64:1
+# gearbox, 2048 steps a turn in full steps (some sources say 512 or 4096, depending on how a step is counted).
+# Header order IN1-IN4 then - + from the lastminuteengineers.com tutorial and memory; a 12 V motor version
+# exists with the same board. The inputs work at 3.3 V.
+part: 1
+id: 28byj-48
+name: '28BYJ-48 stepper with ULN2003 board'
+kind: module
+category: motors
+description: 'A slow, precise motor that turns step by step. IN1-IN4 to four pins, + to 5 V; it draws too much for the 3V3 pad.'
+art: art.svg
+outline: { shape: rect, width: 10, height: 8 }
+headers:
+  - { id: J1, side: left, pins: [IN1, IN2, IN3, IN4] }
+  - { id: power, side: left, offset: 1, pins: [GND, VCC] }
+pins:
+  IN1: { type: in, role: digital.in }
+  IN2: { type: in, role: digital.in }
+  IN3: { type: in, role: digital.in }
+  IN4: { type: in, role: digital.in }
+  GND: { type: ground, label: '-' }
+  VCC: { type: power-in, needs: [4.5, 5.5], current: 240, label: '+' }
+# The part in other languages. Machine-drafted on 2026-12-20 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Schrittmotor 28BYJ-48 mit ULN2003-Platine'
+    description: 'Ein langsamer, genauer Motor, der sich schrittweise dreht. IN1–IN4 an vier Pins, + an 5 V; für den 3V3-Pin braucht er zu viel Strom.'
+  es:
+    name: 'Motor paso a paso 28BYJ-48 con placa ULN2003'
+    description: 'Un motor lento y preciso que gira paso a paso. IN1-IN4 a cuatro pines y + a 5 V; consume demasiado para el pin 3V3.'
+  ja:
+    name: 'ステッピングモーター 28BYJ-48（ULN2003ボード付き）'
+    description: '1ステップずつ正確に回るゆっくりしたモーターです。IN1〜IN4を4本のピンに、＋を5 Vにつなぎます。3V3ピンでは電流が足りません。'
+  ko:
+    name: '스테핑 모터 28BYJ-48(ULN2003 보드)'
+    description: '한 단계씩 정확하게 도는 느린 모터예요. IN1~IN4는 핀 네 개에, +는 5 V에 연결해요. 3V3 핀으로는 전류가 부족해요.'
+  zh-cn:
+    name: '步进电机 28BYJ-48（带 ULN2003 驱动板）'
+    description: '一步一步精确转动的慢速电机。IN1–IN4 接四个引脚，+ 接 5 V；3V3 引脚供不了这么大电流。'
+  zh-tw:
+    name: '步進馬達 28BYJ-48（附 ULN2003 驅動板）'
+    description: '一步一步精確轉動的慢速馬達。IN1–IN4 接四個腳位，+ 接 5 V；3V3 腳位供不了這麼大電流。'

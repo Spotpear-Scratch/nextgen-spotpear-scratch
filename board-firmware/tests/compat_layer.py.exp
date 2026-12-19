@@ -1,0 +1,40 @@
+-- time
+monotonic True True
+not negative True float True
+rest of time kept True
+-- busio.I2C
+lock True False
+lock again True
+scan ['0x77']
+chip id 0x60 repeated start True
+slices [0, 0, 1, 2, 3, 0] b'\x88'
+write end 0x27 0x0
+read start [0, 39, 0, 0]
+absent device OSError 19
+context unlocks True
+-- spotpear_parts
+one wrapper per bus True
+address 0x77
+no OLED at 0x3c or 0x3d on this I2C bus (found: 0x77)
+no VL53L0X at 0x29 on this I2C bus (found: nothing)
+measured once 1
+measured again 2
+no answer from the DHT22
+-- spotpear_parts.i2c(n): an engine's number
+engine #1 is its bus True True
+engine #2 True []
+address on #1 0x76
+-- busio.SPI
+inits 2 [('baudrate', 500000), ('bits', 8), ('phase', 1), ('polarity', 1)] 500000
+write b'\x02\x03'
+readinto [16, 17, 18]
+write_readinto [0, 240, 15, 85]
+-- digitalio
+input INPUT False
+output OUTPUT True 1
+low 0
+pull UP True
+open drain True
+-- board
+names 6 7 20
+unknown name SCL

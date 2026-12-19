@@ -1,0 +1,56 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# A small trimmer potentiometer, set with a screwdriver: the wiper W gives a voltage between the two ends.
+# Pins as in fritzing-parts 27535f2 core/potentiometer_trimmer_6mm_5.fzp (leg1, wiper, leg2).
+part: 1
+id: trimmer-potentiometer
+name: Trimmer potentiometer
+kind: passive
+category: input
+description: 'A small knob turned with a screwdriver. Ends to 3.3 V and ground, W to an analog input.'
+art: art.svg
+outline: { shape: rect, width: 6, height: 4 }
+params:
+  resistance:
+    type: number
+    label: Resistance
+    default: 10000
+    min: 0
+    units: { 'Ω': 1, 'kΩ': 1000, 'MΩ': 1000000 }
+headers:
+  - { id: legs, side: bottom, step: 2, pins: [A, W, B] }
+pins:
+  A: { type: passive, label: '1' }
+  W: { type: passive, role: analog.out, label: W }
+  B: { type: passive, label: '2' }
+# The part in other languages. Machine-drafted on 2026-12-20 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Trimmpotentiometer'
+    description: 'Ein kleiner Drehregler für den Schraubendreher. Die Enden an 3,3 V und Masse (GND), W an einen Analogeingang.'
+    params:
+      resistance: 'Widerstand'
+  es:
+    name: 'Potenciómetro trimmer'
+    description: 'Un pequeño mando que se gira con un destornillador. Los extremos a 3.3 V y a tierra (GND), W a una entrada analógica.'
+    params:
+      resistance: 'Resistencia'
+  ja:
+    name: '半固定抵抗'
+    description: 'ドライバーで回す小さなつまみです。両はしを3.3 VとGNDに、Wをアナログ入力につなぎます。'
+    params:
+      resistance: '抵抗値'
+  ko:
+    name: '반고정 가변저항'
+    description: '드라이버로 돌리는 작은 손잡이예요. 양 끝은 3.3 V와 GND에, W는 아날로그 입력에 연결해요.'
+    params:
+      resistance: '저항값'
+  zh-cn:
+    name: '微调电位器'
+    description: '用螺丝刀调节的小旋钮。两端分别接 3.3 V 和地线，W 接模拟输入。'
+    params:
+      resistance: '阻值'
+  zh-tw:
+    name: '微調可變電阻'
+    description: '用螺絲起子調整的小旋鈕。兩端分別接 3.3 V 和地線，W 接類比輸入。'
+    params:
+      resistance: '電阻值'

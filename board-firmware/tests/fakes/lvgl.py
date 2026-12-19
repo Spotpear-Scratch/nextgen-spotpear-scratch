@@ -72,6 +72,8 @@ class Widget:
         self.children = []
         if parent is not None:
             parent.children.append(self)
+        else:
+            self.disp = _default_display  # a screen belongs to the default display (lv_obj_create(NULL))
         created.append(self)
 
     def __getattr__(self, name):
@@ -401,6 +403,10 @@ class display_t:
     def flush_ready(self):
         self.ready += 1
 
+    def set_default(self):
+        global _default_display
+        _default_display = self
+
     # test helpers
     def invalidate(self, x1, y1, x2, y2):
         a = area_t(x1, y1, x2, y2)
@@ -416,8 +422,26 @@ class display_t:
         return a
 
 
+_default_display = None  # the first display created, until set_default() names another (as in LVGL 9)
+
+
 def display_create(w, h):
-    return display_t(w, h)
+    global _default_display
+    d = display_t(w, h)
+    if _default_display is None:
+        _default_display = d
+    return d
+
+
+def display_get_default():
+    return _default_display
+
+
+refreshed = []  # displays refr_now() was called for
+
+
+def refr_now(d):
+    refreshed.append(d)
 
 
 class _IndevData:

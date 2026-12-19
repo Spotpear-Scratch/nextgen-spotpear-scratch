@@ -111,6 +111,39 @@ describe('importMakeCodeExtension', () => {
     });
 });
 
+describe('the progress of an import, and cancelling it', () => {
+    const url = 'https://github.com/siyeenove/pxt_pybit';
+
+    test('the files fetched, then the translation, by repository', async () => {
+        const events = [];
+        await importMakeCodeExtension(url, {
+            fetch: fakeGitHub('siyeenove/pxt_pybit', 'siyeenove_pxt_pybit'),
+            onProgress: progress => events.push(progress)
+        });
+        const fetches = events.filter(event => event.stage === 'fetch');
+        expect(fetches[0]).toMatchObject({repo: 'siyeenove/pxt_pybit', done: 0, total: 0});
+        expect(fetches[fetches.length - 1]).toMatchObject({name: 'pxt-pybit', version: '1.0.2', done: 6, total: 6});
+        expect(events[events.length - 1]).toEqual({stage: 'translate', repo: 'siyeenove/pxt_pybit', ref: null});
+    });
+
+    test('a cancelled import stops fetching and rejects with an AbortError', async () => {
+        const controller = new AbortController();
+        const fetch = fakeGitHub('siyeenove/pxt_pybit', 'siyeenove_pxt_pybit');
+        const run = importMakeCodeExtension(url, {
+            fetch,
+            signal: controller.signal,
+            onProgress: progress => {
+                if (progress.stage === 'fetch' && progress.done === 1) controller.abort();
+            }
+        });
+        await expect(run).rejects.toMatchObject({name: 'AbortError'});
+        // pxt.json only: what was asked after the abort was refused before it reached GitHub.
+        expect(fetch.mock.calls.map(call => call[0])).toEqual([
+            'https://raw.githubusercontent.com/siyeenove/pxt_pybit/HEAD/pxt.json'
+        ]);
+    });
+});
+
 describe('importMakeCodeExtension with C++', () => {
     const url = 'https://github.com/siyeenove/pxt_pybit';
     const board = {id: 'bbc-microbit', variant: 'v2', manifest: {firmware: {}}, baseUrl: 'static/boards/bbc-microbit/'};

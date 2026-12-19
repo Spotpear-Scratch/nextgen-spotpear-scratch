@@ -120,6 +120,12 @@ describe('upload step', () => {
         expect(screen.getByText(/needs a newer firmware than the board has, so nothing was sent/)).toBeTruthy();
     });
 
+    test('a pack driver that cannot go to the board says nothing was sent and opens the log, which says why', () => {
+        step({cause: 'driver', phase: 'error', stage: 'send'});
+        expect(screen.getByText(/A pack's driver cannot go to this board as it is, so nothing was sent/)).toBeTruthy();
+        expect(screen.getByTestId('upload-log')).toBeTruthy();
+    });
+
     test('an unknown failure says something went wrong and opens the log by itself', () => {
         step({cause: 'other', phase: 'error', stage: 'send'});
         expect(screen.getByText(/Something went wrong/)).toBeTruthy();
@@ -136,6 +142,7 @@ describe('upload step', () => {
     test('uploadCause reads the link\'s error into a known cause', () => {
         expect(uploadCause({kind: 'check', message: 'main.py on the board has 1 bytes'})).toBe('check');
         expect(uploadCause({kind: 'firmware', message: 'x.mpy needs a newer firmware'})).toBe('firmware');
+        expect(uploadCause({kind: 'driver', message: 'x.py has to go to this board compiled'})).toBe('driver');
         expect(uploadCause({message: 'timeout waiting for the raw REPL prompt'})).toBe('noAnswer');
         expect(uploadCause({message: 'the board did not answer (no reply in 5 s)'})).toBe('noAnswer');
         expect(uploadCause({message: 'The device has been lost.'})).toBe('portLost');

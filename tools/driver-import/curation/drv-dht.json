@@ -1,0 +1,134 @@
+{
+  "category": {
+    "name": "DHT11 / DHT22",
+    "color1": "#0FBD8C",
+    "color2": "#0DA57A",
+    "color3": "#0B8E69"
+  },
+  "hide": [
+    "humidity",
+    "temperature",
+    "measure"
+  ],
+  "add": [
+    {
+      "opcode": "dht22Temperature",
+      "blockType": "reporter",
+      "text": "DHT22 on pin [PIN] temperature (°C)",
+      "arguments": {
+        "PIN": {
+          "type": "number",
+          "menu": "pins",
+          "default": "1"
+        }
+      },
+      "engine": {
+        "number": "PIN"
+      },
+      "python": {
+        "code": "spotpear_parts.measured(${INSTANCE}, 2000, \"DHT22\").temperature()",
+        "order": "ATOMIC",
+        "imports": [
+          "import spotpear_parts",
+          "import machine",
+          "import dht"
+        ],
+        "instance": {
+          "name": "dht22",
+          "code": "dht.DHT22(machine.Pin(pin_gpio(${PIN=1})))"
+        }
+      }
+    },
+    {
+      "opcode": "dht22Humidity",
+      "blockType": "reporter",
+      "text": "DHT22 on pin [PIN] humidity (%)",
+      "arguments": {
+        "PIN": {
+          "type": "number",
+          "menu": "pins",
+          "default": "1"
+        }
+      },
+      "engine": {
+        "number": "PIN"
+      },
+      "python": {
+        "code": "spotpear_parts.measured(${INSTANCE}, 2000, \"DHT22\").humidity()",
+        "order": "ATOMIC",
+        "imports": [
+          "import spotpear_parts",
+          "import machine",
+          "import dht"
+        ],
+        "instance": {
+          "name": "dht22",
+          "code": "dht.DHT22(machine.Pin(pin_gpio(${PIN=1})))"
+        }
+      }
+    },
+    {
+      "opcode": "dht11Temperature",
+      "blockType": "reporter",
+      "text": "DHT11 on pin [PIN] temperature (°C)",
+      "arguments": {
+        "PIN": {
+          "type": "number",
+          "menu": "pins",
+          "default": "1"
+        }
+      },
+      "engine": {
+        "number": "PIN"
+      },
+      "python": {
+        "code": "spotpear_parts.measured(${INSTANCE}, 2000, \"DHT11\").temperature()",
+        "order": "ATOMIC",
+        "imports": [
+          "import spotpear_parts",
+          "import machine",
+          "import dht"
+        ],
+        "instance": {
+          "name": "dht11",
+          "code": "dht.DHT11(machine.Pin(pin_gpio(${PIN=1})))"
+        }
+      }
+    },
+    {
+      "opcode": "dht11Humidity",
+      "blockType": "reporter",
+      "text": "DHT11 on pin [PIN] humidity (%)",
+      "arguments": {
+        "PIN": {
+          "type": "number",
+          "menu": "pins",
+          "default": "1"
+        }
+      },
+      "engine": {
+        "number": "PIN"
+      },
+      "python": {
+        "code": "spotpear_parts.measured(${INSTANCE}, 2000, \"DHT11\").humidity()",
+        "order": "ATOMIC",
+        "imports": [
+          "import spotpear_parts",
+          "import machine",
+          "import dht"
+        ],
+        "instance": {
+          "name": "dht11",
+          "code": "dht.DHT11(machine.Pin(pin_gpio(${PIN=1})))"
+        }
+      }
+    }
+  ],
+  "order": [
+    "dht22Temperature",
+    "dht22Humidity",
+    "---",
+    "dht11Temperature",
+    "dht11Humidity"
+  ]
+}

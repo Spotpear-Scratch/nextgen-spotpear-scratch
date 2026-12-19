@@ -1,0 +1,44 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# The common microSD card board with an AMS1117 regulator and a 74LVC125A buffer (Catalex style): GND, VCC, MISO,
+# MOSI, SCK, CS, as in fritzing-parts 27535f2 core/microsdmodule.fzp; on-board parts read on circuitstate.com. VCC wants
+# 5 V (4.5-5.5 V, components101); the card itself runs at 3.3 V, MISO comes back at 3.3 V and the inputs take
+# 5 V. Its buffer never lets go of MISO, so other SPI parts cannot share that line. Up to about 100 mA while
+# writing (from memory). Reading files needs its driver.
+part: 1
+id: sdcard
+name: microSD card module (SPI)
+kind: module
+category: communication
+description: 'Stores files on a microSD card, over SPI: MOSI, MISO, SCK, and CS to any pin. VCC to 5 V. Needs its driver.'
+art: art.svg
+onboard: [regulator, level-shifter]
+outline: { shape: rect, width: 9, height: 7 }
+headers:
+  - { id: J1, side: left, pins: [GND, VCC, MISO, MOSI, SCK, CS] }
+pins:
+  GND: { type: ground }
+  VCC: { type: power-in, needs: [4.5, 5.5], current: 100 }
+  MISO: { type: out, role: spi.miso, volts: 3.3 }
+  MOSI: { type: in, role: spi.mosi, tolerates: 5.5 }
+  SCK: { type: in, role: spi.sck, tolerates: 5.5 }
+  CS: { type: in, role: spi.cs, tolerates: 5.5 }
+# The part in other languages. Machine-drafted on 2026-12-20 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'microSD-Kartenmodul (SPI)'
+    description: 'Speichert Dateien auf einer microSD-Karte, über SPI: MOSI, MISO, SCK und CS an einen beliebigen Pin. VCC an 5 V. Braucht seinen Treiber.'
+  es:
+    name: 'Módulo de tarjeta microSD (SPI)'
+    description: 'Guarda archivos en una tarjeta microSD por SPI: MOSI, MISO, SCK y CS a cualquier pin. VCC a 5 V. Necesita su driver.'
+  ja:
+    name: 'microSDカードモジュール（SPI）'
+    description: 'microSDカードにファイルを保存します。SPIでMOSI、MISO、SCKを、CSは好きなピンにつなぎます。VCCは5 V。ドライバーが必要です。'
+  ko:
+    name: 'microSD 카드 모듈(SPI)'
+    description: 'microSD 카드에 파일을 저장해요. SPI로 MOSI, MISO, SCK를 연결하고 CS는 아무 핀에나 연결해요. VCC는 5 V. 드라이버가 필요해요.'
+  zh-cn:
+    name: 'microSD 卡模块（SPI）'
+    description: '把文件存到 microSD 卡上，使用 SPI：MOSI、MISO、SCK，CS 接任意引脚。VCC 接 5 V。需要驱动程序。'
+  zh-tw:
+    name: 'microSD 卡模組（SPI）'
+    description: '把檔案存到 microSD 卡上，使用 SPI：MOSI、MISO、SCK，CS 接任意腳位。VCC 接 5 V。需要驅動程式。'

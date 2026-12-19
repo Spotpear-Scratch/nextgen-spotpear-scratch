@@ -153,18 +153,82 @@
     },
     "targets": {
       "type": "object",
-      "description": "what differs on some of the pack's boards (each one in boards): board id -> its own driver (the same module name as driver, another file) and the blocks that do not work there (opcode -> why), and the board settings the pack needs (setting id -> option value, manifest.settings)",
+      "description": "what differs on some of the pack's boards (each one in boards): board id -> its own driver (the same module name as driver, another file) and the blocks that do not work there (opcode -> why), the board settings the pack needs (setting id -> option value, manifest.settings) and the API version it needs there (in place of requires.api)",
       "additionalProperties": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
           "driver": { "type": "string", "pattern": "(?:^|/)[A-Za-z_][A-Za-z0-9_]*\\.py$" },
           "unavailable": { "type": "object", "additionalProperties": { "type": "string" } },
+          "api": {
+            "type": "string",
+            "pattern": "^(>=|\\^|=)?\\d+(?:\\.\\d+){0,2}$",
+            "description": "the board API version the pack needs on this board, in place of requires.api"
+          },
           "settings": {
             "type": "object",
             "propertyNames": { "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
             "additionalProperties": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" }
           }
+        }
+      }
+    },
+    "fetch": {
+      "type": "object",
+      "description": "a driver fetched from its own repository at a pinned version when the pack is added (docs/design-driver-import.md); its files are never part of the pack",
+      "additionalProperties": false,
+      "required": ["module", "sources"],
+      "properties": {
+        "module": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+          "description": "the module (or package) the blocks import: a program that imports it gets every file uploaded to /lib"
+        },
+        "sources": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "repo", "version", "licence", "files"],
+            "properties": {
+              "name": { "type": "string", "minLength": 1 },
+              "repo": { "type": "string", "pattern": "^https://", "description": "the repository's address" },
+              "version": {
+                "type": "string",
+                "minLength": 1,
+                "description": "a tag or a commit, never a branch; the files' URLs are at it"
+              },
+              "licence": { "type": "string", "minLength": 1, "description": "SPDX licence id of the files" },
+              "files": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["url", "sha256", "as"],
+                  "properties": {
+                    "url": { "type": "string", "pattern": "^https://\\S+$" },
+                    "sha256": {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{64}$",
+                      "description": "of the file's bytes: a file that differs is refused"
+                    },
+                    "as": {
+                      "type": "string",
+                      "pattern": "^(?:[A-Za-z_][A-Za-z0-9_]*/)*[A-Za-z_][A-Za-z0-9_]*\\.py$",
+                      "description": "its path under /lib on the board"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "compat": {
+          "type": "array",
+          "description": "modules of the compatibility layer (compat/) uploaded with the files",
+          "items": { "enum": ["spotpear_time", "spotpear_parts", "busio", "digitalio", "board", "spotpear_screens"] }
         }
       }
     }

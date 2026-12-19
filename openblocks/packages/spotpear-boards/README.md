@@ -596,6 +596,25 @@ the same bytes (one read per driver; no hash sidecar). A board without folders (
 `require_api("<major.minor>")` of the manifest's `firmware.apiVersion` only when the board's `api.json` lists
 `require_api` in its main module (`requireApiVersion` in the generator); a board API without it gets no such line.
 
+### Fetched drivers (`fetch`) and the compatibility layer
+
+A format-2 pack may name a driver that lives in its own repository instead of shipping one
+(docs/design-driver-import.md): `fetch: {module, sources: [{name, repo, version, licence, files: [{url, sha256,
+as}]}], compat}`. The editor fetches every file when the pack is added, refuses one whose sha256 differs, and the
+VM uploads them to `/lib/<as>` (folders made as needed) when the program imports `module` (or another of the
+fetched top-level modules), together with the named modules of the compatibility layer. `version` is a tag or a
+commit and a `raw.githubusercontent.com` URL must be at it; `as` paths are unique. None of the fetched code is in
+this package. `fetchedModuleNames(pack)` lists the top-level modules a fetch list provides.
+
+The compatibility layer is ours, in `compat/` (`compatModules()`, `COMPAT_MODULES`): `busio` (I2C and SPI over
+`machine.I2C` / `machine.SPI`), `digitalio` (over `machine.Pin`), `board` (engine #1 buses, pin names),
+`spotpear_time` (`time` plus `monotonic()`) and `spotpear_parts` (installs `spotpear_time` as `time` when the
+built-in has no `monotonic`, finds an I2C address with a clear error, throttles `measure()`), and
+`spotpear_screens` (an attached display as an LVGL screen of its own, for the drawing blocks or beside the board's
+screen). A pack that lists one module lists the modules it imports too (`COMPAT_NEEDS`: `spotpear_parts` needs
+`spotpear_time` and `busio`). Its host tests are `board-firmware/tests/compat_layer.py` and `compat_screens.py`;
+`tools/driver-import/boardcheck` runs the curated packs on a board against fake devices.
+
 ### Engines: how a pack borrows a bus, and how it adds a sound output (format 2)
 
 `docs/design-engines-and-packs.md`. A program creates numbered **engines** with the common Engines
@@ -930,7 +949,8 @@ i18n:
 - `element` (`resistor`, `capacitor`, `diode`, `switch`) and `polarity` (`plus`, `minus`, optional `when` and
   `seriesResistor`) say what a two-pin part is where a check depends on it.
 - `i2c` lists the addresses of an I2C part (`addresses`, the first is the default, and `fixed`); `onboard` says
-  what a module carries (`i2c-pullups`).
+  what a module carries (`i2c-pullups`; `pullup` on its open-drain pins; `supply-level`: its `out` pins that
+  state no `volts` follow its supply, as a sensor module's analog output does).
 - `controls` lists keys and lamps that cannot be wired (`kind`: `button`, `switch`, `led`, `knob`; `at`;
   optional `label`, `gpio`, `note`).
 - `profiles` names bundled rule sets the part asks for besides the default one.
@@ -1146,6 +1166,25 @@ descriptions as hover text.
   offers (`partReference` / `parsePartReference`: a block stores `@<instance>:<pin>`), the buses, the pins that
   are spoken for and the packs. `wiringMenuItems` and `computeWiredPinPlan` build the menus and the pin plan
   from it.
+
+### The parts listing (`parts/listing.json`)
+
+Every part found in the driver and extension ecosystems (the Adafruit CircuitPython bundle, micropython-lib,
+MakeCode extensions) besides our own, with its status (`ready`, `driver`, `makecode`, `unsupported`), its
+support per target and where it comes from (docs/design-parts-catalogue.md; the working list is
+docs/parts-catalogue.md). `tools/parts-survey/survey.py` writes the file from pinned inputs; it is never edited
+by hand (corrections go in `tools/parts-survey/overrides.json`) and is not formatted by Prettier.
+
+- `loadPartsListing()` loads and checks it on demand. The file is a dynamic import, so the build puts it in a
+  chunk of its own that a bundler fetches only when the function is called: the editor does not carry it until
+  the parts library opens. The raw file is also exported as `@spotpear/boards/parts-listing.json`.
+- `validatePartsListing` / `assertPartsListing` check a listing the way `schema/parts-listing.schema.json`
+  describes it, and what the schema cannot say: ids are unique, `part` is given only with status `ready`, every
+  source's kind is declared in `sources`, and a description says where it came from.
+- Titles and keywords are the survey's own words. A `description` is extracted text; its `descriptionFrom`
+  names the source it came from (an index into `sources`), the field (`pyproject.description`, `docstring`,
+  `manifest.description`, `pxt.description`, `readme`, `part.yaml`, or `ours`) and the raw file at the source's
+  pinned version, so the editor can fetch it from there instead.
 
 ## API
 

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 186" width="300" height="186">
+  <title>DHT11 / DHT22</title>
+  <rect width="300" height="186" rx="12" fill="#2b2f3a"/>
+  <g transform="translate(52.0 13.0) scale(2.800)">
+  <rect x="24" y="6" width="22" height="30" rx="3" fill="#4285fa" stroke="rgba(255,255,255,0.75)" stroke-width="1.5"/>
+  <path d="M29 12H41M29 17H41M29 22H41M29 27H41" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M29 36V45M35 36V45M41 36V45" fill="none" stroke="#c1ccda" stroke-width="2.2" stroke-linecap="round"/>
+  </g>
+  <text x="150" y="176" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#e8ebf2" text-anchor="middle">DHT11 / DHT22</text>
+</svg>

@@ -1,0 +1,38 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# A small 8 Ω loudspeaker (0.5 W to 3 W). Pins as in fritzing-parts 27535f2 core/loudspeaker.fzp (Pin 1, Pin 2) and
+# sparkfun-electromechanical-speaker-.fzp (+, -). 8 Ω straight on a 3.3 V pin would ask for 400 mA, far more than
+# a pin gives (about 20-40 mA): drive it through a transistor or an amplifier module (PAM8403, LM386), or use
+# the passive buzzer. The pins are passive, so the checker does not catch a speaker wired straight to a pin.
+part: 1
+id: speaker
+name: 'Loudspeaker (8 Ω)'
+kind: passive
+category: sound
+description: 'Plays sound louder than a buzzer. Never straight from a pin: use a transistor or an amplifier.'
+art: art.svg
+outline: { shape: rect, width: 6, height: 4 }
+headers:
+  - { id: legs, side: left, pins: [P, 'N'] }
+pins:
+  P: { type: passive, label: '+' }
+  'N': { type: passive, label: '-' }
+# The part in other languages. Machine-drafted on 2026-12-20 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Lautsprecher (8 Ω)'
+    description: 'Spielt Töne lauter als ein Summer. Nie direkt an einen Pin: über einen Transistor oder einen Verstärker.'
+  es:
+    name: 'Altavoz (8 Ω)'
+    description: 'Suena más fuerte que un zumbador. Nunca directamente a un pin: usa un transistor o un amplificador.'
+  ja:
+    name: 'スピーカー（8 Ω）'
+    description: 'ブザーより大きな音を出します。ピンに直接つながず、トランジスターかアンプを通してください。'
+  ko:
+    name: '스피커(8 Ω)'
+    description: '부저보다 큰 소리를 내요. 핀에 바로 연결하지 말고 트랜지스터나 증폭기를 거치세요.'
+  zh-cn:
+    name: '扬声器（8 Ω）'
+    description: '比蜂鸣器声音更大。切勿直接接引脚：要经过三极管或功放模块。'
+  zh-tw:
+    name: '喇叭（8 Ω）'
+    description: '比蜂鳴器聲音更大。切勿直接接腳位：要經過電晶體或放大器模組。'

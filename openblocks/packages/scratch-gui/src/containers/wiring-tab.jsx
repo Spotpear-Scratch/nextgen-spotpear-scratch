@@ -15,8 +15,9 @@ import {useBoardVariant} from '../lib/boards/variants';
 import errorBoundaryHOC from '../lib/error-boundary-hoc.jsx';
 import {diagramToSave, ensureBoard} from '../lib/wiring/diagram';
 import {CATALOGUES_KEY, buildLibrary, syncDefinitions} from '../lib/wiring/library';
+import {targetOfBoard} from '../lib/wiring/parts-search';
 import {usePreference} from '../lib/wiring/preferences';
-import {openDeviceLibrary} from '../reducers/modals';
+import {openDeviceLibrary, openExtensionLibrary} from '../reducers/modals';
 import {changeWiring, redoWiring, settleWiring, undoWiring} from '../reducers/wiring';
 
 const messages = defineMessages({
@@ -32,8 +33,10 @@ const WiringTab = props => {
         deviceId,
         diagram,
         future,
+        isRealtimeMode,
         onChange,
         onChooseBoard,
+        onImportExtension,
         onRedo,
         onSettle,
         onUndo,
@@ -97,6 +100,8 @@ const WiringTab = props => {
         <WiringTabComponent
             boardName={board ? board.manifest.name : null}
             boardState={boardState}
+            // The MakeCode importer is the pack library's, which upload mode opens from Extensions.
+            canImport={!isRealtimeMode}
             canRedo={future.length > 0}
             canUndo={past.length > 0}
             catalogue={catalogue}
@@ -105,10 +110,12 @@ const WiringTab = props => {
             library={library}
             projectTitle={projectTitle}
             rules={rules}
+            target={targetOfBoard(manifestInForce)}
             onBeforeRemovePart={handleBeforeRemovePart}
             onChange={handleChange}
             onChangeCatalogues={setCatalogues}
             onChooseBoard={onChooseBoard}
+            onImportExtension={onImportExtension}
             onRedo={onRedo}
             onUndo={onUndo}
         />
@@ -123,8 +130,10 @@ WiringTab.propTypes = {
         wires: PropTypes.arrayOf(PropTypes.object)
     }).isRequired,
     future: PropTypes.arrayOf(PropTypes.object).isRequired,
+    isRealtimeMode: PropTypes.bool,
     onChange: PropTypes.func.isRequired,
     onChooseBoard: PropTypes.func.isRequired,
+    onImportExtension: PropTypes.func.isRequired,
     onRedo: PropTypes.func.isRequired,
     onSettle: PropTypes.func.isRequired,
     onUndo: PropTypes.func.isRequired,
@@ -138,6 +147,7 @@ const mapStateToProps = state => ({
     deviceId: state.scratchGui.device.deviceId,
     diagram: state.scratchGui.wiring.diagram,
     future: state.scratchGui.wiring.future,
+    isRealtimeMode: state.scratchGui.programMode ? state.scratchGui.programMode.isRealtimeMode : false,
     past: state.scratchGui.wiring.past,
     projectTitle: state.scratchGui.projectTitle,
     source: state.scratchGui.wiring.source
@@ -146,6 +156,7 @@ const mapStateToProps = state => ({
 const mapDispatchToProps = dispatch => ({
     onChange: diagram => dispatch(changeWiring(diagram)),
     onChooseBoard: () => dispatch(openDeviceLibrary()),
+    onImportExtension: request => dispatch(openExtensionLibrary(request)),
     onRedo: () => dispatch(redoWiring()),
     onSettle: diagram => dispatch(settleWiring(diagram)),
     onUndo: () => dispatch(undoWiring())

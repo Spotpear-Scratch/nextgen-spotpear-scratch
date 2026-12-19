@@ -1,0 +1,62 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# The red L298N dual H-bridge module with its heatsink: motor A on OUT1/OUT2, motor B on OUT3/OUT4; the power
+# terminal +12V (the motor supply), GND, +5V; the header ENA, IN1, IN2, IN3, IN4, ENB. Names and the jumper rule
+# read on lastminuteengineers.com (L298N tutorial); the left-to-right order of the terminal is from memory.
+# With the 5 V jumper on (as sold), a 78M05 on the board makes 5 V for the chip from +12V, and +5V is a 5 V
+# output: +12V then needs at least 7 V and at most 35 V (remove the jumper above 12 V, from the tutorial; the 35 V
+# is from memory). Do not join +5V to the board's 5V pad: two supplies. ENA/ENB carry jumpers to 5 V: remove
+# them to set the speed with PWM. The bridge loses about 2 V; inputs are high from 2.3 V, so 3.3 V pins drive
+# it. The chip's pins are in fritzing-parts 27535f2 core/sparkfun-poweric-l298-.fzp. The outputs swing to +12V.
+part: 1
+id: l298n
+name: L298N motor driver module
+kind: module
+category: motors
+description: "Drives two DC motors from its own supply. IN1-IN4 set the direction, ENA/ENB the speed (PWM). +12V to the motor battery, GND to the board's ground."
+art: art.svg
+onboard: [regulator, supply-level]
+outline: { shape: rect, width: 10, height: 7 }
+headers:
+  - { id: A, side: left, offset: 1, pins: [OUT1, OUT2] }
+  - { id: B, side: right, offset: 1, pins: [OUT3, OUT4] }
+  - { id: power, side: bottom, pins: [VS, GND, '5V', ENA, IN1, IN2, IN3, IN4, ENB] }
+pins:
+  OUT1: { type: out, note: Motor A. }
+  OUT2: { type: out, note: Motor A. }
+  OUT3: { type: out, note: Motor B. }
+  OUT4: { type: out, note: Motor B. }
+  VS:
+    {
+      type: power-in,
+      needs: [7, 35],
+      label: '12V',
+      note: 'The motor supply (printed +12V): 7 to 35 V with the 5 V jumper on.',
+    }
+  GND: { type: ground }
+  '5V': { type: power-out, volts: 5, note: 'A 5 V output while the 5 V jumper is on; with it off, 5 V goes in here.' }
+  ENA: { type: in, role: pwm.in, mustConnect: false, note: "Remove its jumper to set motor A's speed with PWM." }
+  IN1: { type: in, role: digital.in, mustConnect: false }
+  IN2: { type: in, role: digital.in, mustConnect: false }
+  IN3: { type: in, role: digital.in, mustConnect: false }
+  IN4: { type: in, role: digital.in, mustConnect: false }
+  ENB: { type: in, role: pwm.in, mustConnect: false, note: "Remove its jumper to set motor B's speed with PWM." }
+# The part in other languages. Machine-drafted on 2026-12-20 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Motortreiber-Modul L298N'
+    description: 'Steuert zwei Gleichstrommotoren mit eigener Stromversorgung. IN1–IN4 legen die Richtung fest, ENA/ENB die Geschwindigkeit (PWM). +12V an die Motorbatterie, GND an die Masse des Boards.'
+  es:
+    name: 'Módulo driver de motores L298N'
+    description: 'Controla dos motores de continua con su propia alimentación. IN1-IN4 fijan el sentido y ENA/ENB la velocidad (PWM). +12V a la batería de los motores y GND a la tierra de la placa.'
+  ja:
+    name: 'モータードライバーモジュール L298N'
+    description: '別の電源で2個のDCモーターを動かします。IN1〜IN4で向き、ENA/ENBで速さ（PWM）を決めます。+12Vをモーター用電池に、GNDをボードのGNDにつなぎます。'
+  ko:
+    name: '모터 드라이버 모듈 L298N'
+    description: '별도 전원으로 DC 모터 두 개를 구동해요. IN1~IN4는 방향, ENA/ENB는 속도(PWM)를 정해요. +12V는 모터용 배터리에, GND는 보드의 GND에 연결해요.'
+  zh-cn:
+    name: '电机驱动模块 L298N'
+    description: '用单独电源驱动两个直流电机。IN1–IN4 决定方向，ENA/ENB 控制速度（PWM）。+12V 接电机电池，GND 接开发板的地线。'
+  zh-tw:
+    name: '馬達驅動模組 L298N'
+    description: '用獨立電源驅動兩個直流馬達。IN1–IN4 決定方向，ENA/ENB 控制速度（PWM）。+12V 接馬達電池，GND 接開發板的地線。'

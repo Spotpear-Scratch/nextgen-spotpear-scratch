@@ -1,0 +1,56 @@
+{
+  "category": {
+    "name": "BME280",
+    "color1": "#0FBD8C",
+    "color2": "#0DA57A",
+    "color3": "#0B8E69"
+  },
+  "texts": {
+    "temperature": "BME280 on I2C [ENGINE] temperature (°C)",
+    "relativeHumidity": "BME280 on I2C [ENGINE] humidity (%)",
+    "pressure": "BME280 on I2C [ENGINE] air pressure (hPa)",
+    "altitude": "BME280 on I2C [ENGINE] altitude (m)"
+  },
+  "hide": [
+    "mode",
+    "setMode",
+    "humidity"
+  ],
+  "add": [
+    {
+      "opcode": "setSeaLevelPressure",
+      "blockType": "command",
+      "text": "set BME280 on I2C [ENGINE] sea level pressure to [HPA] hPa",
+      "arguments": {
+        "ENGINE": {
+          "type": "string",
+          "menu": "i2c",
+          "default": "1"
+        },
+        "HPA": {
+          "type": "number",
+          "default": "1013.25"
+        }
+      },
+      "python": {
+        "code": "${INSTANCE}.sea_level_pressure = ${HPA=1013.25}\n",
+        "imports": [
+          "import spotpear_parts",
+          "import adafruit_bme280.basic"
+        ],
+        "instance": {
+          "name": "adafruitBme280I2c",
+          "code": "adafruit_bme280.basic.Adafruit_BME280_I2C(spotpear_parts.i2c(${ENGINE:field}), spotpear_parts.address(spotpear_parts.i2c(${ENGINE:field}), (0x77, 0x76), \"BME280\"))"
+        }
+      }
+    }
+  ],
+  "order": [
+    "temperature",
+    "relativeHumidity",
+    "pressure",
+    "altitude",
+    "---",
+    "setSeaLevelPressure"
+  ]
+}
