@@ -97,12 +97,15 @@ describe("the ESP32 boards' settings for the micro:bit's LED matrix and buttons"
     const settings = settingsOf(board)
     const round = board !== 'spotpear-c3-minitv-144'
     expect(settings.map((s) => s.id)).toEqual(
-      round ? ['matrix-size', 'matrix-color', 'button-b'] : ['matrix-size', 'matrix-color'],
+      round
+        ? ['matrix-size', 'matrix-color', 'button-b', 'primary-display']
+        : ['matrix-size', 'matrix-color', 'primary-display'],
     )
     expect(settings.map((s) => [s.id, s.default, s.options.map((o) => o.value)])).toEqual([
       ['matrix-size', 'full', ['full', 'corner']],
       ['matrix-color', 'red', ['red', 'white']],
       ...(round ? [['button-b', 'touch', ['touch', 'none']]] : []),
+      ['primary-display', 'board', ['board', 'attached']],
     ])
     expect(validateManifest(readBoardFile(board, 'manifest.json')).errors).toEqual([])
     expect(settingModules({ settings })).toEqual(['spotpear_settings'])
@@ -131,9 +134,40 @@ describe("the ESP32 boards' settings for the micro:bit's LED matrix and buttons"
       ['matrix-size', 'full', true, 'spotpear_settings'],
       ['matrix-color', 'white', false, 'spotpear_settings'],
       ['button-b', 'touch', true, 'spotpear_settings'],
+      ['primary-display', 'board', true, 'spotpear_settings'],
     ])
     expect(settingsToStore(resolved)).toEqual({ 'matrix-color': { value: 'white', source: 'user' } })
     expect(settingTexts({ settings })).toContain('LED matrix size')
+  })
+})
+
+describe("the ESP32 boards' primary display (spotpear_screens reads it when an attached display is set up)", () => {
+  const primaryOf = (board) => readBoardFile(board, 'manifest.json').settings.find((s) => s.id === 'primary-display')
+
+  test.each(ESP32_BOARDS)("%s: the board's screen by default, or the first attached display", (board) => {
+    const setting = primaryOf(board)
+    expect(setting).toMatchObject({
+      type: 'choice',
+      label: 'Primary display',
+      default: 'board',
+      requires: { module: 'spotpear_settings' },
+    })
+    expect(setting.options.map((o) => [o.value, o.label, o.python])).toEqual([
+      ['board', "The board's screen", 'import spotpear_settings\nspotpear_settings.reset("primary-display")'],
+      [
+        'attached',
+        'An attached display',
+        'import spotpear_settings\nspotpear_settings.set("primary-display", "attached")',
+      ],
+    ])
+    const texts = settingTexts({ settings: [setting] })
+    expect(texts).toContain('Primary display')
+    expect(texts).toContain(setting.description)
+    expect(texts).toContain(setting.options[1].description)
+  })
+
+  test('the AI Dog has none: its own screen is an OLED, and its firmware has no spotpear_settings', () => {
+    expect(readBoardFile('spotpear-s3-ai-dog', 'manifest.json').settings ?? []).toEqual([])
   })
 })
 
