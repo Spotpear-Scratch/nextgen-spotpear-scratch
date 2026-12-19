@@ -1,0 +1,39 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# A photoresistor (LDR) module (KY-018 and look-alikes): the light-dependent resistor and a 10 kΩ resistor as a
+# divider between + and -, S at their middle. No chip, so it works from any supply up to 5 V; S stays between
+# ground and that supply. Whether S rises or falls with light depends on which way round the board puts the two
+# resistors: try it with a torch.
+part: 1
+id: photoresistor
+name: Photoresistor module (LDR)
+kind: module
+category: sensors
+description: A light sensor. S gives a voltage that changes with the light, for an analog pin.
+art: art.svg
+onboard: [resistor, supply-level]
+headers:
+  - { id: J1, side: left, pins: [S, VCC, GND] }
+pins:
+  S: { type: out, role: analog.out }
+  VCC: { type: power-in, current: 0.5, label: + }
+  GND: { type: ground, label: '-' }
+# The part in other languages. Machine-drafted on 2026-12-19 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Fotowiderstand-Modul (LDR)'
+    description: 'Ein Lichtsensor. S liefert eine Spannung, die sich mit dem Licht ändert, für einen Analogeingang.'
+  es:
+    name: 'Módulo fotorresistencia (LDR)'
+    description: 'Un sensor de luz. S da una tensión que cambia con la luz, para una entrada analógica.'
+  ja:
+    name: '光センサーモジュール（CdS/LDR）'
+    description: '明るさのセンサーです。Sから明るさで変わる電圧が出るので、アナログ入力で読みます。'
+  ko:
+    name: '조도 센서 모듈(LDR)'
+    description: '빛 센서예요. S에서 빛에 따라 바뀌는 전압이 나오니 아날로그 입력으로 읽어요.'
+  zh-cn:
+    name: '光敏电阻模块（LDR）'
+    description: '光线传感器。S 输出随光线变化的电压，接模拟输入读取。'
+  zh-tw:
+    name: '光敏電阻模組（LDR）'
+    description: '光線感測器。S 輸出隨光線變化的電壓，接類比輸入讀取。'

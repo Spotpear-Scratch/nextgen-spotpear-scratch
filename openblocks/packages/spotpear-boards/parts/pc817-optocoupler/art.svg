@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 70 40">
+  <rect x="14.4" y="5" width="41.2" height="30" rx="2" fill="#20252e" stroke="rgba(255,255,255,0.75)" stroke-width="1.5"/>
+  <path d="M31 5A4 4 0 0 0 39 5" fill="#c1ccda" stroke="rgba(255,255,255,0.75)" stroke-width="1"/>
+  <circle cx="18.9" cy="10" r="1.6" fill="#c1ccda"/>
+  <text x="35" y="22.4" font-family="sans-serif" font-size="7" font-weight="bold" fill="#c1ccda" text-anchor="middle" transform="rotate(-90 35 20)">PC817</text>
+</svg>

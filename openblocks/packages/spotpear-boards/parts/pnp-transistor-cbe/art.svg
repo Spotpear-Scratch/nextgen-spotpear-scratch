@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 40">
+  <path d="M10 21V26" stroke="#c1ccda" stroke-width="2" stroke-linecap="round"/>
+  <path d="M30 21V26" stroke="#c1ccda" stroke-width="2" stroke-linecap="round"/>
+  <path d="M50 21V26" stroke="#c1ccda" stroke-width="2" stroke-linecap="round"/>
+  <path d="M14 22V11A16 9 0 0 1 46 11V22Z" fill="#20252e" stroke="rgba(255,255,255,0.75)" stroke-width="1.5"/>
+  <text x="30" y="18.5" font-family="sans-serif" font-size="6" font-weight="bold" fill="#c1ccda" text-anchor="middle">PNP</text>
+</svg>

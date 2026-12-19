@@ -1,0 +1,64 @@
+{
+  "packVersion": 2,
+  "id": "drv-vl53l0x",
+  "name": "VL53L0X",
+  "description": "The VL53L0X time-of-flight distance sensor on an I2C engine of the board, with Adafruit's CircuitPython driver fetched from its repository.",
+  "version": "1.0.0",
+  "icon": "icon.svg",
+  "boards": ["spotpear-c3-minitv-144"],
+  "requires": {
+    "api": ">=1.5",
+    "features": ["i2c"]
+  },
+  "peripherals": [
+    {
+      "id": "vl53l0x",
+      "name": "VL53L0X",
+      "bus": "i2c",
+      "addresses": ["0x29"]
+    }
+  ],
+  "blocks": "blocks.json",
+  "fetch": {
+    "module": "adafruit_vl53l0x",
+    "sources": [
+      {
+        "name": "Adafruit CircuitPython VL53L0X",
+        "repo": "https://github.com/adafruit/Adafruit_CircuitPython_VL53L0X",
+        "version": "3.6.19",
+        "licence": "MIT",
+        "files": [
+          {
+            "url": "https://raw.githubusercontent.com/adafruit/Adafruit_CircuitPython_VL53L0X/3.6.19/adafruit_vl53l0x.py",
+            "sha256": "fc355da4fe4263b42229a7cf933c3d22aa1748abb6c566d2c02818aaa42d6f15",
+            "as": "adafruit_vl53l0x.py"
+          }
+        ]
+      },
+      {
+        "name": "Adafruit CircuitPython BusDevice",
+        "repo": "https://github.com/adafruit/Adafruit_CircuitPython_BusDevice",
+        "version": "5.2.17",
+        "licence": "MIT",
+        "files": [
+          {
+            "url": "https://raw.githubusercontent.com/adafruit/Adafruit_CircuitPython_BusDevice/5.2.17/adafruit_bus_device/__init__.py",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "as": "adafruit_bus_device/__init__.py"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/adafruit/Adafruit_CircuitPython_BusDevice/5.2.17/adafruit_bus_device/i2c_device.py",
+            "sha256": "51e2664266e3061eb18b5fd6e386d08cce70685d870dca8950e4735724272bc7",
+            "as": "adafruit_bus_device/i2c_device.py"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/adafruit/Adafruit_CircuitPython_BusDevice/5.2.17/adafruit_bus_device/spi_device.py",
+            "sha256": "fd85f9b62bc1618aa4ee1ac61613c6a214f159ee422919dca3c4039f13b30978",
+            "as": "adafruit_bus_device/spi_device.py"
+          }
+        ]
+      }
+    ],
+    "compat": ["spotpear_time", "spotpear_parts", "busio"]
+  }
+}

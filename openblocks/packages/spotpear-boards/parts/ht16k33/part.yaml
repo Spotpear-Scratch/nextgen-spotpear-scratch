@@ -1,0 +1,45 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# An HT16K33 LED backpack (Adafruit's 8×8 matrix and 0.56" 4-digit 7-segment backpacks and look-alikes): four
+# pins, printed + - D C on the back; seen from the display side C (SCL), D (SDA), - (GND), + (VCC). Read from
+# Adafruit's Eagle boards (Adafruit-LED-Backpacks): 10 kΩ pull-ups from SDA and SCL to + on every board; address
+# 0x70-0x77 by solder jumpers (the mini 8×8 has two, 0x70-0x73). Holtek's datasheet gives 4.5-5.5 V; Adafruit
+# says 3 V "seems to work". Fed 5 V, its pull-ups hold the bus at 5 V. The 1.2" 4-digit backpack has a fifth
+# pin (IO) and is not this part. Needs its driver or a MakeCode extension.
+part: 1
+id: ht16k33
+name: HT16K33 LED backpack
+kind: module
+category: displays
+description: 'Drives an 8×8 matrix or 4 digits over I2C. + to 5 V, D to SDA, C to SCL. Needs its blocks from an extension.'
+art: art.svg
+onboard: [i2c-pullups]
+i2c:
+  addresses: [0x70, 0x71, 0x72, 0x73, 0x74, 0x75, 0x76, 0x77]
+outline: { shape: rect, width: 8, height: 8 }
+headers:
+  - { id: J1, side: bottom, offset: 1, pins: [SCL, SDA, GND, VCC] }
+pins:
+  SCL: { type: open-drain, role: i2c.scl, silk: C }
+  SDA: { type: open-drain, role: i2c.sda, silk: D }
+  GND: { type: ground, silk: '-' }
+  VCC: { type: power-in, needs: [4.5, 5.5], current: 150, silk: '+' }
+# The part in other languages. Machine-drafted on 2026-12-20 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'HT16K33-LED-Backpack'
+    description: 'Steuert eine 8×8-Matrix oder 4 Ziffern über I2C. + an 5 V, D an SDA, C an SCL. Braucht Blöcke aus einer Erweiterung.'
+  es:
+    name: 'Backpack LED HT16K33'
+    description: 'Controla una matriz de 8×8 o 4 dígitos por I2C. + a 5 V, D a SDA y C a SCL. Necesita los bloques de una extensión.'
+  ja:
+    name: 'HT16K33 LEDバックパック'
+    description: 'I2Cで8×8マトリクスや4けた表示を動かします。＋を5 V、DをSDA、CをSCLにつなぎます。拡張機能のブロックが必要です。'
+  ko:
+    name: 'HT16K33 LED 백팩'
+    description: 'I2C로 8×8 매트릭스나 4자리 숫자를 구동해요. +는 5 V, D는 SDA, C는 SCL에 연결해요. 확장 기능의 블록이 필요해요.'
+  zh-cn:
+    name: 'HT16K33 LED 驱动背板'
+    description: '通过 I2C 驱动 8×8 点阵或四位数码管。+ 接 5 V，D 接 SDA，C 接 SCL。需要扩展里的积木。'
+  zh-tw:
+    name: 'HT16K33 LED 驅動背板'
+    description: '透過 I2C 驅動 8×8 點陣或四位數字顯示器。+ 接 5 V，D 接 SDA，C 接 SCL。需要擴充功能裡的積木。'

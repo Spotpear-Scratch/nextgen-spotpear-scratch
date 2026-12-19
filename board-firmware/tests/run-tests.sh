@@ -8,7 +8,8 @@
 #   tests/run-tests.sh name...    run only the named tests
 #
 # A test picks its board with a "# board: <BOARD>" line in its first three lines (default
-# SPOTPEARS3AMOLED143); MICROPYPATH = tests/fakes : boards/<BOARD>/modules : boards/<BOARD>.
+# SPOTPEARS3AMOLED143); MICROPYPATH = tests/fakes : boards/<BOARD>/modules : boards/<BOARD> : the driver
+# importer's compatibility layer (openblocks/packages/spotpear-boards/compat), last so the board's modules win.
 # Tests run with cwd = tests/.work so file-system tests cannot touch the repo.
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -17,6 +18,7 @@ LVMP=${LVMP:-$ROOT/../.tools/micropython}
 MP=${MICROPYTHON:-$LVMP/ports/unix/build-standard/micropython}
 export SPOTPEAR_PROFILE_JSON=${SPOTPEAR_PROFILE_JSON:-$ROOT/../ble-bridge/docs/profile.json}
 export SPOTPEAR_BOARDS_DIR=$ROOT/boards
+COMPAT=$ROOT/../openblocks/packages/spotpear-boards/compat
 
 if [ ! -x "$MP" ]; then
     echo "no micropython binary at $MP (run: make unix)"; exit 2
@@ -41,7 +43,7 @@ for t in "${tests[@]}"; do
     exp=$t.exp
     out=$HERE/$name.out
     (cd "$WORK" && rm -rf ./* && SPOTPEAR_BOARD=$board SPOTPEAR_BOARD_DIR=$ROOT/boards/$board \
-        MICROPYPATH="$HERE/fakes:$mods:$ROOT/boards/$board" "$MP" -X heapsize=8M "$t" > "$out" 2>&1)
+        MICROPYPATH="$HERE/fakes:$mods:$ROOT/boards/$board:$COMPAT" "$MP" -X heapsize=8M "$t" > "$out" 2>&1)
     if [ "${UPDATE:-0}" = 1 ]; then
         cp "$out" "$exp"; echo "updated $name.py.exp"; continue
     fi

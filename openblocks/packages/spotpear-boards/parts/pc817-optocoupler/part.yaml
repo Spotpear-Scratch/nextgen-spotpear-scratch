@@ -1,0 +1,41 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# A PC817 optocoupler (DIP-4): an LED (pins 1 A, 2 K) shines on a phototransistor (pins 4 C, 3 E), so one circuit
+# switches another without a wire between them. Read in the Sharp PC817X datasheet: LED 1.2 V at 20 mA (50 mA
+# max), CTR 50-600 %, 80 V, 5 kV isolation. Pins also in fritzing-parts 27535f2 core/Sharp-PC817.fzp. The LED needs a
+# resistor in its line (about 220 Ω from 3.3 V); the transistor side is passive, like a switch.
+part: 1
+id: pc817-optocoupler
+name: Optocoupler (PC817)
+kind: passive
+category: basics
+description: 'Switches a separate circuit with light. A through a resistor to the pin, K to ground; C and E act as a switch.'
+art: art.svg
+polarity: { plus: A, minus: K, seriesResistor: true }
+headers:
+  - { id: led, side: left, pins: [A, K] }
+  - { id: out, side: right, pins: [C, E] }
+pins:
+  A: { type: passive, note: "Pin 1, the LED's anode." }
+  K: { type: passive, note: "Pin 2, the LED's cathode." }
+  C: { type: passive, note: 'Pin 4, the collector.' }
+  E: { type: passive, note: 'Pin 3, the emitter.' }
+# The part in other languages. Machine-drafted on 2026-12-20 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Optokoppler (PC817)'
+    description: 'Schaltet einen getrennten Stromkreis mit Licht. A über einen Widerstand an den Pin, K an Masse (GND); C und E wirken wie ein Schalter.'
+  es:
+    name: 'Optoacoplador (PC817)'
+    description: 'Conmuta un circuito separado con luz. A al pin a través de una resistencia y K a tierra (GND); C y E actúan como un interruptor.'
+  ja:
+    name: 'フォトカプラー（PC817）'
+    description: '光を使って別の回路を切り替えます。Aを抵抗を通してピンに、KをGNDにつなぎます。CとEがスイッチになります。'
+  ko:
+    name: '포토커플러(PC817)'
+    description: '빛으로 분리된 회로를 켜고 꺼요. A는 저항을 거쳐 핀에, K는 GND에 연결하고 C와 E가 스위치 역할을 해요.'
+  zh-cn:
+    name: '光耦（PC817）'
+    description: '用光来控制另一个独立电路。A 经电阻接引脚，K 接地；C 和 E 相当于一个开关。'
+  zh-tw:
+    name: '光耦合器（PC817）'
+    description: '用光來控制另一個獨立電路。A 經電阻接腳位，K 接地；C 和 E 相當於一個開關。'

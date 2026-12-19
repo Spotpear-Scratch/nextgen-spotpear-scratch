@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# The KY-037 / KY-038 sound sensor (KY-037 has the larger microphone): an electret microphone and an LM393
+# comparator, 3.3 to 5 V. D0 is pulled up to VCC by 10 kΩ and switches on sounds louder than the screw's level; A0
+# is the microphone's signal around a resting level, taken across the supply. A0 is not a loudness: a program has
+# to read it quickly and look at how far it swings.
+part: 1
+id: sound-sensor
+name: Sound sensor (KY-037, KY-038)
+kind: module
+category: sensors
+description: A microphone. D0 switches on sounds louder than the screw's level; A0 is the microphone's signal.
+art: art.svg
+onboard: [pullup, supply-level]
+headers:
+  - { id: J1, side: left, pins: [AO, GND, VCC, DO] }
+pins:
+  AO: { type: out, role: analog.out, label: A0, mustConnect: false }
+  GND: { type: ground, label: G }
+  VCC: { type: power-in, needs: [3.3, 5.5], current: 5, label: + }
+  DO: { type: open-drain, role: digital.out, label: D0, mustConnect: false }
+# The part in other languages. Machine-drafted on 2026-12-19 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Geräuschsensor (KY-037, KY-038)'
+    description: 'Ein Mikrofon. D0 schaltet bei Geräuschen, die lauter sind als die mit der Schraube eingestellte Schwelle; A0 ist das Signal des Mikrofons.'
+  es:
+    name: 'Sensor de sonido (KY-037, KY-038)'
+    description: 'Un micrófono. D0 cambia con sonidos más fuertes que el nivel ajustado con el tornillo; A0 es la señal del micrófono.'
+  ja:
+    name: '音センサー（KY-037、KY-038）'
+    description: 'マイクです。D0はねじで決めたレベルより大きい音で切り替わり、A0はマイクの信号です。'
+  ko:
+    name: '소리 센서(KY-037, KY-038)'
+    description: '마이크예요. D0은 나사로 정한 기준보다 큰 소리에서 바뀌고, A0은 마이크 신호예요.'
+  zh-cn:
+    name: '声音传感器（KY-037、KY-038）'
+    description: '一个麦克风。声音超过螺丝设定的阈值时 D0 切换；A0 是麦克风的信号。'
+  zh-tw:
+    name: '聲音感測器（KY-037、KY-038）'
+    description: '一個麥克風。聲音超過螺絲設定的門檻時 D0 切換；A0 是麥克風的訊號。'

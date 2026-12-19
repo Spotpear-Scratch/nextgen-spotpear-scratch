@@ -18,6 +18,7 @@ export type {
   ExtensionSource,
   FlaggedItem,
   ImportOptions,
+  ImportProgress,
   ImportReport,
   ImportResult,
   NativeFunction,

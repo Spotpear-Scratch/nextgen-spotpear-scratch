@@ -36,6 +36,7 @@ import Hardware from '../../containers/hardware.jsx';
 import {uploadLayout} from '../../lib/spotpear-upload-layout'; // OpenBlock / SpotPear: costumes in upload mode
 import HardwareHeader from '../../containers/hardware-header.jsx';
 import UploadProgress from '../../containers/upload-progress.jsx';
+import DriverFetchStatus from '../driver-fetch-status/driver-fetch-status.jsx'; // OpenBlock / SpotPear
 import DeviceLibrary from '../../containers/device-library.jsx';
 import TelemetryModal from '../telemetry-modal/telemetry-modal.jsx';
 
@@ -330,6 +331,7 @@ const GUIComponent = props => {
                     {alertsVisible ? (
                         <Alerts className={styles.alertsContainer} />
                     ) : null}
+                    <DriverFetchStatus />
                     {connectionModalVisible ? (
                         <ConnectionModal
                             useExternalPeripheralList={useExternalPeripheralList}

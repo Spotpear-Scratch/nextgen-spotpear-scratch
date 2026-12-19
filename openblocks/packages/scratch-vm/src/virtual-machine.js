@@ -2330,6 +2330,18 @@ class VirtualMachine extends EventEmitter {
     }
 
     /**
+     * OpenBlock / SpotPear: what joins a fetched pack's package into one module, for a board whose file system has
+     * no folders (the micro:bit; docs/design-driver-import-microbit.md). The editor provides it
+     * (`flattenLibraries` of `@spotpear/driver-import`).
+     * @param {?function(object, Array.<{as: string, text: string}>): Array.<{as: string, text: string}>} flattener -
+     * called with the pack's `fetch` and its fetched files; returns the joined files or throws with the reason. Null
+     * means such a pack cannot go to such a board.
+     */
+    setPackageFlattener (flattener) {
+        this.runtime.packageFlattener = flattener || null;
+    }
+
+    /**
      * Allow VM consumer to configure the ScratchLink socket creator.
      * @param {Function} factory The custom ScratchLink socket factory.
      */

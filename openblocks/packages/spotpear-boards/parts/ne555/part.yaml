@@ -1,0 +1,48 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# The NE555 timer in DIP-8. Read in the TI NE555 datasheet (SLFS022K): 1 GND, 2 TRIG, 3 OUT, 4 RESET, 5 CONT,
+# 6 THRES, 7 DISCH, 8 VCC; the same in fritzing-parts 27535f2 core/555timer.fzp. VCC 4.5-16 V; OUT sources or sinks up to
+# 200 mA and swings to about 1.7 V under VCC (supply-level is the safe side); DISCH is an open collector.
+# RESET low stops it: to VCC. CONT gets 10 nF to GND, or is left open. Below 4.5 V use the CMOS TLC555 or
+# LMC555 (2 V and up, from memory), which has the same pins. With a resistor and a capacitor it blinks an LED
+# (astable) or makes one pulse (monostable) without a program.
+part: 1
+id: ne555
+name: '555 timer (NE555)'
+kind: module
+category: basics
+description: 'Blinks or makes pulses with two resistors and a capacitor, without a program. VCC 5-15 V, RESET to VCC. At 3.3 V use a TLC555.'
+art: art.svg
+onboard: [supply-level]
+outline: { shape: rect, width: 9, height: 5 }
+headers:
+  - { id: left, side: left, pins: [GND, TRIG, OUT, RESET] }
+  - { id: right, side: right, pins: [VCC, DISCH, THRES, CONT] }
+pins:
+  GND: { type: ground }
+  TRIG: { type: in, note: Below a third of VCC starts the output. }
+  OUT: { type: out, note: Up to 200 mA. }
+  RESET: { type: in, mustConnect: true, note: 'Low stops the timer: to VCC.' }
+  CONT: { type: passive, note: '10 nF to GND, or open.' }
+  THRES: { type: in, note: Above two thirds of VCC ends the output. }
+  DISCH: { type: open-drain, note: Empties the timing capacitor. }
+  VCC: { type: power-in, needs: [4.5, 16], current: 10 }
+# The part in other languages. Machine-drafted on 2026-12-20 and not yet read by a native speaker.
+i18n:
+  de:
+    name: '555-Timer (NE555)'
+    description: 'Blinkt oder erzeugt Impulse mit zwei Widerständen und einem Kondensator, ohne Programm. VCC 5–15 V, RESET an VCC. Bei 3,3 V einen TLC555 nehmen.'
+  es:
+    name: 'Temporizador 555 (NE555)'
+    description: 'Parpadea o genera pulsos con dos resistencias y un condensador, sin programa. VCC de 5 a 15 V y RESET a VCC. A 3.3 V usa un TLC555.'
+  ja:
+    name: '555タイマー（NE555）'
+    description: '抵抗2本とコンデンサー1個で、プログラムなしに点滅やパルスを作ります。VCCは5〜15 V、RESETはVCCに。3.3 VならTLC555を使います。'
+  ko:
+    name: '555 타이머(NE555)'
+    description: '저항 두 개와 커패시터 하나로 프로그램 없이 깜빡임이나 펄스를 만들어요. VCC는 5~15 V, RESET은 VCC에 연결해요. 3.3 V에서는 TLC555를 쓰세요.'
+  zh-cn:
+    name: '555 定时器（NE555）'
+    description: '用两个电阻和一个电容，无需程序就能闪烁或产生脉冲。VCC 5–15 V，RESET 接 VCC。3.3 V 时请用 TLC555。'
+  zh-tw:
+    name: '555 計時器（NE555）'
+    description: '用兩個電阻和一個電容，不需程式就能閃爍或產生脈衝。VCC 5–15 V，RESET 接 VCC。3.3 V 時請用 TLC555。'

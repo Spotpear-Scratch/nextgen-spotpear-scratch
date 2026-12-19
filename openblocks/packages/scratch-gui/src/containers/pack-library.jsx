@@ -17,6 +17,7 @@ import {connect} from 'react-redux';
 
 import PackLibraryComponent from '../components/pack-library/pack-library.jsx';
 import AddPackModal from '../components/pack-library/add-pack-modal.jsx';
+import MakeCodeImportWindow, {importStageOf} from '../components/pack-library/makecode-import-window.jsx';
 import {pearAddIcon as packIcon} from '../components/spotpear-branding'; // OpenBlock / SpotPear
 
 /**
@@ -24,16 +25,54 @@ import {pearAddIcon as packIcon} from '../components/spotpear-branding'; // Open
  * the bundled packs that apply to the selected board and for the packs added this session; selecting a card adds
  * the pack to the palette (and remembers it in this browser), "Add from URL" fetches a pack or an index of packs,
  * "Remove" forgets a pack. A GitHub URL is a MakeCode extension: it is imported into a draft pack, its report is
- * shown, and "Add as draft" adds it with source `makecode` (marked "imported, not checked").
+ * shown, and "Add as draft" adds it with source `makecode` (marked "imported, not checked"). Opened with an
+ * `importRequest` (the parts library's "Import this extension"), the library imports that extension at once in
+ * the import window (makecode-import-window.jsx: where from, the stages, one bar) and adds its drafts when done.
  */
+
+/**
+ * The import window's state as an import starts.
+ * @param {object} request - what is imported (`makecodeImport` of lib/wiring/parts-search.js)
+ * @returns {object} the state: `phase`, `stage`, `progress`, `extension`, `error`, `result`
+ */
+const startedRun = request => ({
+    phase: 'running',
+    stage: 0,
+    progress: {stage: 'fetch', repo: request.repo, ref: request.commit, done: 0, total: 0},
+    extension: null,
+    error: null,
+    result: null
+});
+
+/**
+ * What the report of an import shows.
+ * @param {object} imported - what `importMakeCodeExtension` resolves to
+ * @returns {object} the report's props: `report`, `native`, `requests`, `rateLimit`, `dependencies`
+ */
+const importResultOf = ({report, fetched, native, requests, dependencies}) => ({
+    report,
+    native,
+    requests,
+    rateLimit: fetched.rateLimit,
+    dependencies: dependencies.map(dependency => ({
+        name: dependency.record.pack.name,
+        id: dependency.record.id,
+        report: dependency.report,
+        native: dependency.native
+    }))
+});
+
 class PackLibrary extends React.Component {
     constructor (props) {
         super(props);
         bindAll(this, [
             'handleAddDraft',
             'handleAddFromUrl',
+            'handleCancelImport',
             'handleChangeUrl',
             'handleCloseAddPack',
+            'handleCloseImport',
+            'handleRetryImport',
             'handleItemSelect',
             'handleRemovePack',
             'handleSubmitUrl',
@@ -44,6 +83,8 @@ class PackLibrary extends React.Component {
             loaded: false,
             addPackVisible: false,
             url: '',
+            // the import window of an `importRequest` (startedRun)
+            importRun: props.importRequest ? startedRun(props.importRequest) : null,
             busy: false,
             error: null,
             notice: null,
@@ -57,9 +98,11 @@ class PackLibrary extends React.Component {
     componentDidMount () {
         // Let the modal paint before the cards are computed (the bundled index is synchronous but not free).
         setTimeout(this.refresh);
+        if (this.props.importRequest) this.runImport();
     }
     componentWillUnmount () {
         this.unmounted = true;
+        if (this.importController) this.importController.abort();
     }
     refresh (notice = null) {
         if (this.unmounted) return;
@@ -165,25 +208,14 @@ class PackLibrary extends React.Component {
                 if (!this.unmounted) this.setState({importProgress: progress});
             }
         })
-            .then(({record, report, fetched, native, requests, dependencies}) => {
+            .then(imported => {
                 if (this.unmounted) return;
                 this.setState({
                     busy: false,
                     importProgress: null,
-                    importRecord: record,
-                    importDependencies: dependencies.map(dependency => dependency.record),
-                    importResult: {
-                        report,
-                        native,
-                        requests,
-                        rateLimit: fetched.rateLimit,
-                        dependencies: dependencies.map(dependency => ({
-                            name: dependency.record.pack.name,
-                            id: dependency.record.id,
-                            report: dependency.report,
-                            native: dependency.native
-                        }))
-                    }
+                    importRecord: imported.record,
+                    importDependencies: imported.dependencies.map(dependency => dependency.record),
+                    importResult: importResultOf(imported)
                 });
             })
             .catch(err => {
@@ -192,19 +224,79 @@ class PackLibrary extends React.Component {
                 this.setState({busy: false, importProgress: null, error: err.message || String(err)});
             });
     }
-    handleAddDraft () {
-        const record = this.state.importRecord;
-        if (!record) return;
+    /**
+     * Add an import's drafts: the extensions it depends on first, each a draft of its own. Importing the same
+     * extension again replaces the earlier drafts.
+     * @param {Array<object>} records - the drafts, each after the drafts it needs
+     * @returns {Promise<void>} resolves once all are added
+     */
+    addDrafts (records) {
         const vm = this.props.vm;
-        // The extensions it depends on first, each a draft of its own. Importing the same extension again
-        // replaces the earlier drafts.
-        const records = (this.state.importDependencies || []).concat(record);
         records.forEach(each => {
             const existing = vm.runtime.packs.get(each.id);
             if (existing && existing.source === MAKECODE_SOURCE) vm.removeBlockPack(each.id);
         });
+        return records.reduce((chain, each) => chain.then(() => this.addRecord(each)), Promise.resolve());
+    }
+    /**
+     * Import the `importRequest` in the import window and add its drafts; a new run replaces one under way.
+     */
+    runImport () {
+        const request = this.props.importRequest;
+        if (this.importController) this.importController.abort();
+        const controller = new AbortController();
+        this.importController = controller;
+        const update = change => {
+            if (this.unmounted || this.importController !== controller) return;
+            this.setState(state => ({importRun: Object.assign({}, state.importRun,
+                typeof change === 'function' ? change(state.importRun) : change)}));
+        };
+        this.setState({importRun: startedRun(request)});
+        const vm = this.props.vm;
+        const board = selectedBoard(vm);
+        importMakeCodeExtension(request.url, {
+            board,
+            target: nativeTarget(board, board ? firmwareOf(vm, board.id) : null),
+            signal: controller.signal,
+            onProgress: progress => update(run => ({
+                progress,
+                // Stages only move on: a dependency fetched after a translation stays under the later stage.
+                stage: Math.max(run.stage, importStageOf(progress)),
+                extension: progress.stage === 'fetch' && !progress.dependency && progress.name ?
+                    {name: progress.name, version: progress.version || null} : run.extension
+            }))
+        })
+            .then(imported => {
+                if (controller.signal.aborted) return;
+                update({stage: 3, progress: {stage: 'add'}});
+                return this.addDrafts(imported.dependencies.map(dependency => dependency.record)
+                    .concat(imported.record))
+                    .then(() => {
+                        update({phase: 'done', result: importResultOf(imported)});
+                        this.refresh();
+                    });
+            })
+            .catch(err => {
+                if (err && err.name === 'AbortError') return;
+                log.warn('Importing a MakeCode extension failed', err);
+                update({phase: 'failed', error: err.message || String(err)});
+            });
+    }
+    handleCancelImport () {
+        if (this.importController) this.importController.abort();
+        this.props.onRequestClose();
+    }
+    handleCloseImport () {
+        this.props.onRequestClose();
+    }
+    handleRetryImport () {
+        this.runImport();
+    }
+    handleAddDraft () {
+        const record = this.state.importRecord;
+        if (!record) return;
         this.setState({busy: true, error: null});
-        records.reduce((chain, each) => chain.then(() => this.addRecord(each)), Promise.resolve())
+        this.addDrafts((this.state.importDependencies || []).concat(record))
             .then(() => {
                 if (this.unmounted) return;
                 this.setState({busy: false, addPackVisible: false, url: '', importRecord: null, importResult: null});
@@ -262,7 +354,20 @@ class PackLibrary extends React.Component {
         const board = selectedBoard(this.props.vm);
         return (
             <PackLibraryComponent
-                addPackModal={this.state.addPackVisible ? (
+                addPackModal={this.state.importRun ? (
+                    <MakeCodeImportWindow
+                        error={this.state.importRun.error}
+                        extension={this.state.importRun.extension}
+                        phase={this.state.importRun.phase}
+                        progress={this.state.importRun.progress}
+                        request={this.props.importRequest}
+                        result={this.state.importRun.result}
+                        stage={this.state.importRun.stage}
+                        onCancel={this.handleCancelImport}
+                        onClose={this.handleCloseImport}
+                        onRetry={this.handleRetryImport}
+                    />
+                ) : (this.state.addPackVisible ? (
                     <AddPackModal
                         busy={this.state.busy}
                         error={this.state.error}
@@ -275,7 +380,7 @@ class PackLibrary extends React.Component {
                         onRequestClose={this.handleCloseAddPack}
                         onSubmit={this.handleSubmitUrl}
                     />
-                ) : null}
+                ) : null)}
                 data={this.state.data}
                 loaded={this.state.loaded}
                 notice={this.state.notice || (board ? null : (
@@ -297,6 +402,14 @@ class PackLibrary extends React.Component {
 PackLibrary.propTypes = {
     /** Asks the user to confirm a new origin (defaults to window.confirm); injectable for tests. */
     confirm: PropTypes.func,
+    /** A MakeCode extension to import as the library opens (`makecodeImport` of lib/wiring/parts-search.js). */
+    importRequest: PropTypes.shape({
+        commit: PropTypes.string,
+        licence: PropTypes.string,
+        name: PropTypes.string,
+        repo: PropTypes.string.isRequired,
+        url: PropTypes.string.isRequired
+    }),
     onCategorySelected: PropTypes.func,
     onRequestClose: PropTypes.func.isRequired,
     onSetDeviceData: PropTypes.func.isRequired,

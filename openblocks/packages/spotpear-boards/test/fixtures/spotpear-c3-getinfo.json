@@ -554,7 +554,9 @@
           "GREEN": { "type": "uint8_number", "defaultValue": 128 },
           "BLUE": { "type": "uint8_number", "defaultValue": 128 }
         }
-      }
+      },
+      { "opcode": "screenWidth", "text": "screen width", "blockType": "reporter", "disableMonitor": true },
+      { "opcode": "screenHeight", "text": "screen height", "blockType": "reporter", "disableMonitor": true }
     ],
     "menus": {
       "ledStatus": {

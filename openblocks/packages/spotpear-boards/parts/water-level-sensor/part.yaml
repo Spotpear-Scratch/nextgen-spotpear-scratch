@@ -1,0 +1,38 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# The red "Water Level Sensor" board: exposed tracks that drive an S8050 transistor as a follower, 3 to 5 V, under
+# 20 mA. S rises the deeper the tracks stand in water, up to a little below the supply. Powering it only while
+# reading slows the corrosion of the tracks.
+part: 1
+id: water-level-sensor
+name: Water level sensor
+kind: module
+category: sensors
+description: Tracks that conduct more the deeper they stand in water. S gives an analog value.
+art: art.svg
+onboard: [supply-level]
+headers:
+  - { id: J1, side: left, pins: [S, VCC, GND] }
+pins:
+  S: { type: out, role: analog.out }
+  VCC: { type: power-in, needs: [3.0, 5.5], current: 20, label: + }
+  GND: { type: ground, label: '-' }
+# The part in other languages. Machine-drafted on 2026-12-19 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Wasserstandssensor'
+    description: 'Leiterbahnen, die umso besser leiten, je tiefer sie im Wasser stehen. S liefert einen Analogwert.'
+  es:
+    name: 'Sensor de nivel de agua'
+    description: 'Pistas que conducen más cuanto más hundidas están en el agua. S da un valor analógico.'
+  ja:
+    name: '水位センサー'
+    description: '水に深くつかるほど電気をよく通す配線です。Sからアナログ値が出ます。'
+  ko:
+    name: '수위 센서'
+    description: '물에 깊이 잠길수록 전기가 더 잘 통하는 선들이에요. S에서 아날로그 값이 나와요.'
+  zh-cn:
+    name: '水位传感器'
+    description: '浸入水中越深，导电越好的金属走线。S 输出模拟值。'
+  zh-tw:
+    name: '水位感測器'
+    description: '浸入水中越深，導電越好的金屬走線。S 輸出類比值。'

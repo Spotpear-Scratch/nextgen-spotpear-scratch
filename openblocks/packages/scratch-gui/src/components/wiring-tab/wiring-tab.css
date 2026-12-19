@@ -1000,3 +1000,366 @@ button.problem-row:hover {
 .primary-button:hover {
     background: $motion-tertiary;
 }
+
+/* The search of the parts library: the box, the filters and how many parts they find. */
+.library-search {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+}
+
+.library-search .library-status {
+    font-size: 0.75rem;
+}
+
+.library-filters {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.filter-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.filter-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin-right: 0.25rem;
+    color: $text-primary-transparent;
+    font-weight: bold;
+}
+
+.filter-chip {
+    padding: 0.2rem 0.6rem;
+    border: 1px solid $ui-black-transparent;
+    border-radius: 1rem;
+    background: $ui-white;
+    color: $text-primary;
+    font: inherit;
+    cursor: pointer;
+}
+
+.filter-chip:hover:not(:disabled) {
+    border-color: $motion-primary;
+}
+
+.filter-chip:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+.filter-chip-on {
+    border-color: $motion-primary;
+    background: $motion-primary;
+    color: $ui-white;
+}
+
+.filter-select {
+    padding: 0.2rem 0.4rem;
+    border: 1px solid $ui-black-transparent;
+    border-radius: $form-radius;
+    background: $ui-white;
+    color: $text-primary;
+    font: inherit;
+    font-weight: normal;
+}
+
+/* The results of a search: one part per row, a page at a time. */
+.library-results {
+    display: flex;
+    flex-direction: column;
+    gap: $space;
+}
+
+.library-results .library-part {
+    align-items: flex-start;
+}
+
+.result-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.result-icon {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: $space;
+    background: $ui-secondary;
+    color: $text-primary-transparent;
+}
+
+.result-missing {
+    flex-shrink: 0;
+    max-width: 9rem;
+    font-style: italic;
+    text-align: right;
+}
+
+.show-more {
+    align-self: center;
+}
+
+/* Badges: what can be done with a part, and where it works. */
+.status-badge,
+.target-badge {
+    display: inline-block;
+    padding: 0.05rem 0.4rem;
+    border: 1px solid transparent;
+    border-radius: 0.6rem;
+    font-size: 0.65rem;
+    font-weight: bold;
+    line-height: 1.3;
+    white-space: nowrap;
+}
+
+.status-ready {
+    background: $pen-primary;
+    color: $ui-white;
+}
+
+/* Teal: works today with the pin blocks, apart from Ready's green. */
+.status-pins {
+    background: hsla(185, 70%, 30%, 1);
+    color: $ui-white;
+}
+
+.status-driver {
+    background: $data-primary;
+    color: $ui-white;
+}
+
+.status-makecode {
+    background: $looks-secondary;
+    color: $ui-white;
+}
+
+.status-unsupported {
+    background: $ui-secondary;
+    color: $text-primary;
+}
+
+.target-badges {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+}
+
+.target-badge {
+    border-color: $ui-black-transparent;
+    font-weight: normal;
+}
+
+.target-badge-current {
+    font-weight: bold;
+}
+
+.support-yes {
+    border-color: $pen-primary;
+}
+
+.support-maybe {
+    border-style: dashed;
+    border-color: $data-primary;
+}
+
+.support-no {
+    border-color: $wiring-refuse;
+    color: $wiring-refuse;
+}
+
+.support-unknown {
+    color: $text-primary-transparent;
+}
+
+/* The ⓘ of a part: in the library beside its button, on the parts list in the card's corner. */
+.info-button {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 1.6rem;
+    height: 1.6rem;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 50%;
+    background: transparent;
+    color: $motion-primary;
+    cursor: pointer;
+}
+
+.info-button:hover,
+.info-button:focus-visible {
+    border-color: $motion-primary;
+}
+
+/* On a card of the parts list: in the right-hand margin the card keeps free for it. */
+.catalogue-card .catalogue-item {
+    padding-right: 1.6rem;
+}
+
+.card-info {
+    position: absolute;
+    top: 50%;
+    right: 0.2rem;
+    display: flex;
+    transform: translateY(calc(-50% - 0.175rem));
+}
+
+.card-info .info-button {
+    width: 1.3rem;
+    height: 1.3rem;
+}
+
+/* The details of a part, over the library or the tab. */
+.details-backdrop {
+    position: fixed;
+    /* above the modals ($z-index-modal), the parts library among them */
+    z-index: 600;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    background: hsla(215, 100%, 65%, 0.35);
+}
+
+.details {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    width: 34rem;
+    max-width: 100%;
+    max-height: calc(100vh - 4rem);
+    padding: 1rem 1.25rem;
+    overflow-y: auto;
+    border-radius: $space;
+    background: $ui-white;
+    box-shadow: 0 4px 16px $ui-black-transparent;
+    color: $text-primary;
+    font-size: 0.8rem;
+    overflow-wrap: anywhere;
+}
+
+.details-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: $space;
+}
+
+.details-status {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.details-description {
+    margin: 0;
+    font-size: 0.8rem;
+    line-height: 1.4;
+}
+
+/* The Translate button of the details, or the note that marks a machine translation. */
+.details-translation {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+    margin: 0;
+    font-size: 0.75rem;
+}
+
+.link-button {
+    padding: 0;
+    border: none;
+    background: none;
+    color: $motion-primary;
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.details-facts {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.3rem 0.75rem;
+    margin: 0;
+}
+
+.details-facts dt {
+    color: $text-primary-transparent;
+    font-weight: bold;
+}
+
+.details-facts dd {
+    margin: 0;
+}
+
+.details-heading {
+    margin: 0.25rem 0 0;
+    font-size: 0.85rem;
+}
+
+.details-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.details-source {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.1rem 0.4rem;
+}
+
+.details-actions {
+    display: flex;
+    justify-content: flex-end;
+}
+
+/* The MakeCode extensions to choose from in the details of a part, then the import button. */
+.import-choices {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.5rem;
+}
+
+.import-choice-list {
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    margin: 0;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid $ui-black-transparent;
+    border-radius: 0.5rem;
+}
+
+.import-choice-list legend {
+    padding: 0 0.25rem;
+    font-weight: bold;
+}
+
+.import-choice {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.5rem;
+    cursor: pointer;
+}

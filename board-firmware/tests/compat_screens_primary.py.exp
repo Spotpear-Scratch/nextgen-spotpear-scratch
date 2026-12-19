@@ -1,0 +1,15 @@
+-- attached, the screen made before init_display()
+waits for the board True True
+board canvas on the board's display True
+primary True True True
+a second one stays additional True True
+use(None) gives the board back True True
+-- attached, a switch block before the screen is set up
+the board stays primary True True True
+-- attached, a screen method before init_display()
+the board came up True True
+-- board (the default), the screen made before init_display()
+board primary True True True
+use(s) still works True True
+-- board, the screen made after init_display()
+board primary True True True

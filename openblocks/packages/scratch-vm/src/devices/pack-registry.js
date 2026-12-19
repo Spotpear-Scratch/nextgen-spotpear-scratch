@@ -8,8 +8,27 @@
  * `<deviceId>_<categoryId>_<opcode>` like the board's own.
  */
 const {
-    assertPack, assertBlocks, clashingCategoryIds, driverModuleName, makeTranslator, toDeviceInfo
+    assertPack, assertBlocks, clashingCategoryIds, driverModuleName, fetchedModuleNames, makeTranslator, toDeviceInfo
 } = require('@spotpear/boards');
+
+/**
+ * The fetched files of a pack (`pack.fetch`) in the order it lists them, each with its text.
+ * @param {object} pack - the validated pack
+ * @param {Array.<{as: string, text: string}>} libraries - the texts the editor fetched and checked
+ * @returns {Array.<{as: string, text: string}>} one per listed file
+ * @throws {Error} when a listed file has no text: a pack whose driver was not fetched cannot run
+ */
+const fetchedLibraries = (pack, libraries) => {
+    if (!pack.fetch) return [];
+    const byPath = new Map((libraries || []).map(library => [library.as, library.text]));
+    return pack.fetch.sources.flatMap(source => source.files).map(file => {
+        const text = byPath.get(file.as);
+        if (typeof text !== 'string') {
+            throw new Error(`Block pack "${pack.id}": ${file.as} was not fetched (${file.url})`);
+        }
+        return {as: file.as, text};
+    });
+};
 const log = require('../util/log');
 
 const SAY_AS_IS = text => text;
@@ -36,7 +55,9 @@ class PackRegistry {
      * MakeCode extension's C++: `[{module, abi, mpy}]`), `nativeBlocks` (the opcodes that reach them),
      * `unbuiltBlocks` (those of them that reach a module whose C++ did not compile while others did),
      * `translations` (the pack's own texts in other languages, by lower-case language: `{zh-cn: {texts}}`),
-     * `targetDrivers` (the drivers `pack.targets` names, by file: `{'esp32/mc_x.py': text}`)
+     * `targetDrivers` (the drivers `pack.targets` names, by file: `{'esp32/mc_x.py': text}`), `libraries` (the
+     * texts of the files `pack.fetch` lists, fetched and checked by the editor: `[{as, text}]`; required for every
+     * listed file)
      * @returns {object} the registry entry
      */
     add (pack, blocks, options = {}) {
@@ -61,6 +82,8 @@ class PackRegistry {
             unbuiltBlocks: options.unbuiltBlocks || [],
             translations: options.translations || {},
             targetDrivers: options.targetDrivers || {},
+            libraries: fetchedLibraries(validPack, options.libraries),
+            fetchModules: fetchedModuleNames(validPack),
             placeholder: null,
             recorded: null,
             categoryIds: validBlocks.categories.map(category => category.id),
@@ -118,6 +141,8 @@ class PackRegistry {
             nativeBlocks: [],
             translations: {},
             targetDrivers: {},
+            libraries: [],
+            fetchModules: [],
             placeholder: {reason, tooltip},
             recorded: record,
             categoryIds: validBlocks.categories.map(category => category.id),

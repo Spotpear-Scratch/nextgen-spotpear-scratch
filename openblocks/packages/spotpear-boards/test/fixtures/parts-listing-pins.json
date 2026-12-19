@@ -1,0 +1,87 @@
+{
+  "listing": 1,
+  "generated": "2026-12-19",
+  "sources": {
+    "spotpear": { "name": "SpotPear Blocks" },
+    "makecode": { "name": "MakeCode extensions", "version": "2026-12-17" }
+  },
+  "entries": [
+    {
+      "id": "reed-switch",
+      "name": "Reed switch",
+      "title": "Magnet switch",
+      "description": "Two contacts in a glass tube that close near a magnet.",
+      "descriptionFrom": { "field": "ours" },
+      "category": "sensors",
+      "kind": "part",
+      "chips": [],
+      "bus": ["gpio"],
+      "i2cAddresses": [],
+      "keywords": ["magnet", "switch"],
+      "status": "pins",
+      "pinLevel": true,
+      "boards": { "bbc-microbit": "maybe", "esp32": "maybe" },
+      "reason": "Works today with the pin blocks (read a digital pin with the pull-up on); no part to wire yet.",
+      "sources": [],
+      "routes": []
+    },
+    {
+      "id": "slide-switch",
+      "name": "Slide switch",
+      "title": "Slide switch",
+      "description": "A switch that stays where it is slid.",
+      "descriptionFrom": { "field": "ours" },
+      "category": "input",
+      "kind": "part",
+      "chips": [],
+      "bus": ["gpio"],
+      "i2cAddresses": [],
+      "keywords": ["switch"],
+      "status": "pins",
+      "pinLevel": true,
+      "boards": { "bbc-microbit": "yes", "esp32": "yes" },
+      "reason": "Works today with the pin blocks; no part to wire yet. An extension also has blocks for it.",
+      "sources": [
+        {
+          "kind": "makecode",
+          "repo": "acme/pxt-slide",
+          "licence": "MIT",
+          "url": "https://github.com/acme/pxt-slide",
+          "approved": true,
+          "import": { "outcome": "valid", "blocks": 2, "bbc-microbit": "all", "esp32": "all" }
+        }
+      ],
+      "routes": [{ "kind": "makecode", "source": 0, "targets": ["bbc-microbit", "esp32"] }]
+    },
+    {
+      "id": "tilt-switch",
+      "name": "Tilt switch (SW-520D)",
+      "title": "Tilt switch",
+      "description": "A ball switch, closed upright and open when tipped.",
+      "descriptionFrom": {
+        "source": 0,
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/Spotpear-Scratch/nextgen-spotpear-scratch/main/openblocks/packages/spotpear-boards/parts/tilt-switch/part.yaml"
+      },
+      "category": "sensors",
+      "kind": "part",
+      "chips": ["SW-520D"],
+      "bus": ["gpio"],
+      "i2cAddresses": [],
+      "keywords": ["tilt"],
+      "status": "ready",
+      "part": "tilt-switch",
+      "pinLevel": true,
+      "boards": { "bbc-microbit": "yes", "esp32": "yes" },
+      "sources": [
+        {
+          "kind": "spotpear",
+          "part": "tilt-switch",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/tilt-switch"
+        }
+      ],
+      "routes": [{ "kind": "part", "source": 0, "targets": ["bbc-microbit", "esp32"] }]
+    }
+  ]
+}

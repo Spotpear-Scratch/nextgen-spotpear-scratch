@@ -1,0 +1,60 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# A Zener diode, used the other way round from a plain diode: K (the band) to the higher voltage, through a
+# resistor, holds the voltage across it at its Zener voltage. Pins from fritzing-parts 27535f2 core/diode_zener_0_5w_3_6v_300mil.fzp
+# (cathode, anode). It states no polarity, as its usual use is reversed; a 0.5 W part (1N47xx, BZX55) takes
+# about 100 mA at 5 V (from memory). The voltage setting is shown on the drawing; the checker does not use it.
+part: 1
+id: zener-diode
+name: Zener diode
+kind: passive
+category: basics
+description: 'Holds a voltage: K (band) to + through a resistor, A to ground. Set its Zener voltage.'
+art: art.svg
+element: diode
+outline: { shape: rect, width: 5, height: 2 }
+params:
+  voltage:
+    type: number
+    label: Zener voltage
+    default: 5.1
+    min: 0
+    units: { V: 1 }
+    presets: [3.3, 5.1, 12]
+headers:
+  - { id: a, side: left, pins: [A] }
+  - { id: k, side: right, pins: [K] }
+pins:
+  A: { type: passive }
+  K: { type: passive }
+# The part in other languages. Machine-drafted on 2026-12-20 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Zenerdiode'
+    description: 'Hält eine Spannung fest: K (Ring) über einen Widerstand an +, A an Masse (GND). Stell ihre Zenerspannung ein.'
+    params:
+      voltage: 'Zenerspannung'
+  es:
+    name: 'Diodo Zener'
+    description: 'Mantiene una tensión fija: K (banda) a + a través de una resistencia y A a tierra (GND). Ajusta su tensión Zener.'
+    params:
+      voltage: 'Tensión Zener'
+  ja:
+    name: 'ツェナーダイオード'
+    description: '電圧を一定に保ちます。K（帯）を抵抗を通して＋に、AをGNDにつなぎます。ツェナー電圧を設定してください。'
+    params:
+      voltage: 'ツェナー電圧'
+  ko:
+    name: '제너 다이오드'
+    description: '전압을 일정하게 붙잡아요. K(띠)는 저항을 거쳐 +에, A는 GND에 연결해요. 제너 전압을 설정하세요.'
+    params:
+      voltage: '제너 전압'
+  zh-cn:
+    name: '稳压二极管'
+    description: '把电压稳定在一个值：K（色环端）经电阻接 +，A 接地。请设置它的稳压值。'
+    params:
+      voltage: '稳压值'
+  zh-tw:
+    name: '稽納二極體'
+    description: '把電壓穩定在一個值：K（色環端）經電阻接 +，A 接地。請設定它的稽納電壓。'
+    params:
+      voltage: '穩壓值'

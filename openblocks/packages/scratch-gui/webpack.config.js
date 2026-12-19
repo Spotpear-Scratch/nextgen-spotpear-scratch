@@ -43,6 +43,14 @@ const espToolchains = ['xtensa', 'riscv'].map(backend => {
     return {backend, pin, dir, dev};
 });
 
+// OpenBlock / SpotPear: the parts listing (docs/design-parts-catalogue.md) that src/lib/wiring/listing.js loads as a
+// chunk of its own under the name `spotpear-parts-listing`: `parts/listing.json` of @spotpear/boards, or an empty
+// listing in a checkout without that file. SPOTPEAR_PARTS_LISTING names another file (a listing being made).
+const partsListingFile = process.env.SPOTPEAR_PARTS_LISTING ||
+    path.join(path.dirname(require.resolve('@spotpear/boards/package.json')), 'parts', 'listing.json');
+const partsListing = fs.existsSync(partsListingFile) ?
+    path.resolve(partsListingFile) : path.resolve(__dirname, 'src/lib/wiring/listing-empty.json');
+
 const cssModuleExceptions = [
     /\.raw\.css$/, // Allow for overriding CSS classes from libraries
     /[\\/]driver\.js[\\/].*\.css$/ // driver.js CSS
@@ -69,6 +77,9 @@ const baseConfig = new ScratchWebpackConfigBuilder(
             clean: false
         },
         resolve: {
+            alias: {
+                'spotpear-parts-listing$': partsListing
+            },
             fallback: {
                 Buffer: require.resolve('buffer/'),
                 stream: require.resolve('stream-browserify')

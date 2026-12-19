@@ -1,0 +1,57 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# An inductor (a coil). Its two ends are different wires. Pins from fritzing-parts 27535f2 core/inductor.fzp (pin 0, pin 1).
+# The inductance setting is shown on the drawing; the checker does not use it.
+part: 1
+id: inductor
+name: Inductor
+kind: passive
+category: basics
+description: 'A coil that resists changes of current: in filters and in switching supplies.'
+art: art.svg
+outline: { shape: rect, width: 5, height: 2 }
+params:
+  inductance:
+    type: number
+    label: Inductance
+    default: 100000
+    min: 0
+    units: { nH: 1, 'µH': 1000, mH: 1000000 }
+    presets: [10000, 100000, 1000000]
+headers:
+  - { id: a, side: left, unlabelled: true, pins: [A] }
+  - { id: b, side: right, unlabelled: true, pins: [B] }
+pins:
+  A: { type: passive }
+  B: { type: passive }
+# The part in other languages. Machine-drafted on 2026-12-20 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Spule (Induktivität)'
+    description: 'Eine Spule, die sich Stromänderungen widersetzt: in Filtern und Schaltnetzteilen.'
+    params:
+      inductance: 'Induktivität'
+  es:
+    name: 'Bobina (inductor)'
+    description: 'Una bobina que se opone a los cambios de corriente: en filtros y fuentes conmutadas.'
+    params:
+      inductance: 'Inductancia'
+  ja:
+    name: 'コイル（インダクター）'
+    description: '電流の変化をさまたげるコイルです。フィルターやスイッチング電源で使います。'
+    params:
+      inductance: 'インダクタンス'
+  ko:
+    name: '코일(인덕터)'
+    description: '전류 변화를 막는 코일이에요. 필터와 스위칭 전원에 써요.'
+    params:
+      inductance: '인덕턴스'
+  zh-cn:
+    name: '电感'
+    description: '阻碍电流变化的线圈：用在滤波电路和开关电源中。'
+    params:
+      inductance: '电感量'
+  zh-tw:
+    name: '電感'
+    description: '阻礙電流變化的線圈：用在濾波電路和交換式電源中。'
+    params:
+      inductance: '電感值'

@@ -6,3 +6,5 @@
 # written by board-firmware/tools/stage.py, not formatted here
 /boards/*/manifest.json
 /boards/*/api.json
+# written by tools/parts-survey/survey.py, not formatted here
+/parts/listing.json

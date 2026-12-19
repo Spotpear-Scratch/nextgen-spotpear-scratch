@@ -1,0 +1,56 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# The CD4017B decade counter with ten decoded outputs, DIP-16 (the "LED chaser" chip). Read in the TI datasheet CD4017B
+# (SCHS027C): 1 Q5, 2 Q1, 3 Q0, 4 Q2, 5 Q6, 6 Q7, 7 Q3, 8 VSS, 9 Q8, 10 Q4, 11 Q9, 12 CO (carry out), 13 CLK INH,
+# 14 CLK, 15 RST, 16 VDD; also fritzing-parts 27535f2 core/CD4017.fzp. 3-18 V. Each CLK rise moves the single high output
+# one on; RST high goes back to Q0. Its outputs are weak (about 1 mA at 5 V, less at 3.3 V, from memory): an LED
+# straight on an output is dim; a transistor drives more. VDD follows the board's supply, so feed it 3.3 V
+# when its outputs go to pins.
+part: 1
+id: cd4017
+name: CD4017 decade counter
+kind: module
+category: basics
+description: 'Counts pulses on CLK: one of ten outputs Q0-Q9 is high at a time. RST and CLKINH to ground (VSS). Feed it 3.3 V from the board.'
+art: art.svg
+onboard: [supply-level]
+outline: { shape: rect, width: 8, height: 9 }
+headers:
+  - { id: left, side: left, pins: [Q5, Q1, Q0, Q2, Q6, Q7, Q3, VSS] }
+  - { id: right, side: right, pins: [VDD, RST, CLK, CLKINH, CO, Q9, Q4, Q8] }
+pins:
+  Q5: { type: out, note: High at count 5. }
+  Q1: { type: out, note: High at count 1. }
+  Q0: { type: out, note: High at count 0. }
+  Q2: { type: out, note: High at count 2. }
+  Q6: { type: out, note: High at count 6. }
+  Q7: { type: out, note: High at count 7. }
+  Q3: { type: out, note: High at count 3. }
+  VSS: { type: ground, label: VSS }
+  Q8: { type: out, note: High at count 8. }
+  Q4: { type: out, note: High at count 4. }
+  Q9: { type: out, note: High at count 9. }
+  CO: { type: out, note: 'Carry out: high for counts 0-4, to the next counter.' }
+  CLKINH: { type: in, mustConnect: true, note: 'High stops the count: to VSS.' }
+  CLK: { type: in, note: Each rise counts one. }
+  RST: { type: in, mustConnect: true, note: 'High resets to Q0: to VSS, or a pin.' }
+  VDD: { type: power-in, needs: [3, 18], label: VDD }
+# The part in other languages. Machine-drafted on 2026-12-20 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Dekadenzähler CD4017'
+    description: 'Zählt Impulse an CLK: immer ist einer der zehn Ausgänge Q0–Q9 HIGH. RST und CLKINH an Masse (VSS). Mit 3,3 V vom Board versorgen.'
+  es:
+    name: 'Contador de décadas CD4017'
+    description: 'Cuenta pulsos en CLK: en cada momento una de las diez salidas Q0-Q9 está en alto. RST y CLKINH a tierra (VSS). Aliméntalo con 3.3 V de la placa.'
+  ja:
+    name: '10進カウンター CD4017'
+    description: 'CLKのパルスを数え、10本の出力Q0〜Q9のうち1本だけがHIGHになります。RSTとCLKINHはGND（VSS）に。 ボードの3.3 Vで動かしてください。'
+  ko:
+    name: '10진 카운터 CD4017'
+    description: 'CLK의 펄스를 세요. 출력 열 개 Q0~Q9 중 하나만 HIGH가 돼요. RST와 CLKINH는 GND(VSS)에 연결해요. 보드의 3.3 V로 전원을 주세요.'
+  zh-cn:
+    name: 'CD4017 十进制计数器'
+    description: '对 CLK 上的脉冲计数：十路输出 Q0–Q9 中每次只有一路为高电平。RST 和 CLKINH 接地（VSS）。 用开发板的 3.3 V 供电。'
+  zh-tw:
+    name: 'CD4017 十進位計數器'
+    description: '對 CLK 上的脈衝計數：十路輸出 Q0–Q9 中每次只有一路為高電位。RST 和 CLKINH 接地（VSS）。 用開發板的 3.3 V 供電。'

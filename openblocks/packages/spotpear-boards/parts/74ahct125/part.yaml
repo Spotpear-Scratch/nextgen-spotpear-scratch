@@ -1,0 +1,53 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# The 74AHCT125 quadruple buffer with 3-state outputs, DIP-14: the usual way to turn a 3.3 V pin into a 5 V
+# signal (NeoPixel data). Read in the TI datasheet SN74AHCT125 (SCLS264R): 1 1OE, 2 1A, 3 1Y, 4 2OE, 5 2A, 6 2Y, 7 GND, 8 3Y,
+# 9 3A, 10 3OE, 11 4Y, 12 4A, 13 4OE, 14 VCC; OE low turns its buffer on. VCC 4.5-5.5 V; inputs are TTL
+# level (high from 2 V) and take up to 5.5 V; outputs swing to VCC (supply-level), ±8 mA. One way only: A
+# to Y. The 74HCT125 has the same pins and levels.
+part: 1
+id: 74ahct125
+name: '74AHCT125 level-shifting buffer'
+kind: module
+category: basics
+description: "Turns 3.3 V pins into 5 V signals, for NeoPixels and 5 V parts. VCC to 5 V; a buffer's /OE to GND turns it on."
+art: art.svg
+onboard: [supply-level]
+outline: { shape: rect, width: 8, height: 8 }
+headers:
+  - { id: left, side: left, pins: ['1OE', '1A', '1Y', '2OE', '2A', '2Y', GND] }
+  - { id: right, side: right, pins: [VCC, '4OE', '4A', '4Y', '3OE', '3A', '3Y'] }
+pins:
+  '1OE': { type: in, label: '/1OE', tolerates: 5.5, note: 'Low turns buffer 1 on: to GND (to VCC when unused).' }
+  '1A': { type: in, tolerates: 5.5, note: 'Input of buffer 1: high from 2 V.' }
+  '1Y': { type: out, note: 'Output of buffer 1, at 5 V.' }
+  '2OE': { type: in, label: '/2OE', tolerates: 5.5, note: 'Low turns buffer 2 on: to GND (to VCC when unused).' }
+  '2A': { type: in, tolerates: 5.5, note: 'Input of buffer 2: high from 2 V.' }
+  '2Y': { type: out, note: 'Output of buffer 2, at 5 V.' }
+  GND: { type: ground }
+  '3Y': { type: out, note: 'Output of buffer 3, at 5 V.' }
+  '3A': { type: in, tolerates: 5.5, note: 'Input of buffer 3: high from 2 V.' }
+  '3OE': { type: in, label: '/3OE', tolerates: 5.5, note: 'Low turns buffer 3 on: to GND (to VCC when unused).' }
+  '4Y': { type: out, note: 'Output of buffer 4, at 5 V.' }
+  '4A': { type: in, tolerates: 5.5, note: 'Input of buffer 4: high from 2 V.' }
+  '4OE': { type: in, label: '/4OE', tolerates: 5.5, note: 'Low turns buffer 4 on: to GND (to VCC when unused).' }
+  VCC: { type: power-in, needs: [4.5, 5.5] }
+# The part in other languages. Machine-drafted on 2026-12-20 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Pegelwandler-Puffer 74AHCT125'
+    description: 'Macht aus 3,3-V-Pins 5-V-Signale, für NeoPixel und 5-V-Bauteile. VCC an 5 V; /OE eines Puffers an GND schaltet ihn ein.'
+  es:
+    name: 'Búfer conversor de nivel 74AHCT125'
+    description: 'Convierte pines de 3.3 V en señales de 5 V, para NeoPixel y piezas de 5 V. VCC a 5 V; /OE de un búfer a GND lo activa.'
+  ja:
+    name: 'レベル変換バッファー 74AHCT125'
+    description: '3.3 Vのピンを5 Vの信号に変えます。NeoPixelや5 Vの部品に。VCCを5 Vに。各バッファーの/OEをGNDにすると動きます。'
+  ko:
+    name: '레벨 변환 버퍼 74AHCT125'
+    description: '3.3 V 핀을 5 V 신호로 바꿔요. NeoPixel과 5 V 부품에 써요. VCC는 5 V에, 버퍼의 /OE를 GND에 연결하면 켜져요.'
+  zh-cn:
+    name: '74AHCT125 电平转换缓冲器'
+    description: '把 3.3 V 引脚变成 5 V 信号，用于 NeoPixel 和 5 V 元件。VCC 接 5 V；某个缓冲器的 /OE 接 GND 即打开它。'
+  zh-tw:
+    name: '74AHCT125 電位轉換緩衝器'
+    description: '把 3.3 V 腳位變成 5 V 訊號，用於 NeoPixel 和 5 V 元件。VCC 接 5 V；某個緩衝器的 /OE 接 GND 即打開它。'

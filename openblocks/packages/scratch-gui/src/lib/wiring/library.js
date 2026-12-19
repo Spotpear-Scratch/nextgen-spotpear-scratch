@@ -273,19 +273,6 @@ const applyUpdate = (diagram, update) => Object.assign({}, diagram, {
 });
 
 /**
- * Whether a part answers a search: every word typed is in its name, its description, its id or its category.
- * @param {object} part - a part definition
- * @param {string} categoryName - the name of its category as shown
- * @param {string} query - what was typed
- * @returns {boolean} true when it does, and for an empty search
- */
-const partMatches = (part, categoryName, query) => {
-    const text = [part.name, part.description, part.id, categoryName].join(' ').toLocaleLowerCase();
-    return query.toLocaleLowerCase().split(/\s+/)
-        .every(word => text.includes(word));
-};
-
-/**
  * Keeps a diagram's `definitions` to the parts it has placed that do not come with the editor.
  * @param {object} diagram - the diagram
  * @param {object} sources - the text of every part that is not bundled, by part id (`buildLibrary`)
@@ -307,5 +294,5 @@ const syncDefinitions = (diagram, sources) => {
 };
 
 export {
-    CATALOGUES_KEY, HIDDEN_KEY, applyUpdate, buildLibrary, fetchCatalogue, indexAddress, partMatches, syncDefinitions
+    CATALOGUES_KEY, HIDDEN_KEY, applyUpdate, buildLibrary, fetchCatalogue, indexAddress, syncDefinitions
 };

@@ -58,6 +58,7 @@
   ],
   "tap": {
     "allow-incomplete-coverage": true,
+    "timeout": 60,
     "type-strip-only": true
   },
   "dependencies": {

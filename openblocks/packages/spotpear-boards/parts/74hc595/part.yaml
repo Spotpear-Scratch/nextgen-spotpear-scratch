@@ -1,0 +1,59 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# The 74HC595 8-bit shift register with output latches, DIP-16. Read in the TI datasheet SN74HC595 (SCLS041J): 1 QB, 2 QC,
+# 3 QD, 4 QE, 5 QF, 6 QG, 7 QH, 8 GND, 9 QH', 10 SRCLR (low clears), 11 SRCLK, 12 RCLK, 13 OE (low enables), 14
+# SER, 15 QA, 16 VCC; also fritzing-parts 27535f2 core/74HC595.fzp. Bits go in on SER at each SRCLK rise and reach QA-QH
+# at the RCLK rise; QH' passes them on to the next chip's SER. 70 mA at most through VCC or GND, so eight
+# LEDs want about 5 mA each.
+# A 74HC chip runs from 2-6 V; fed 5 V, it sees a high input only from about 3.5 V (0.7 × VCC), so a 3.3 V
+# pin is not a sure high: feed it 3.3 V from the board, or use the 74HCT version at 5 V. Its outputs swing to
+# its supply (supply-level) and give about 4-6 mA each. Unused inputs go to GND or VCC, never left open (the
+# checker asks only for the control pins).
+part: 1
+id: 74hc595
+name: '74HC595 shift register (8 outputs)'
+kind: module
+category: basics
+description: "Gives 8 outputs from 3 pins: SER (data), SRCLK (clock), RCLK (latch). /OE to GND, /SRCLR to VCC; QH' feeds the next chip. Feed it 3.3 V from the board."
+art: art.svg
+onboard: [supply-level]
+outline: { shape: rect, width: 8, height: 9 }
+headers:
+  - { id: left, side: left, pins: [QB, QC, QD, QE, QF, QG, QH, GND] }
+  - { id: right, side: right, pins: [VCC, QA, SER, OE, RCLK, SRCLK, SRCLR, QHS] }
+pins:
+  QB: { type: out }
+  QC: { type: out }
+  QD: { type: out }
+  QE: { type: out }
+  QF: { type: out }
+  QG: { type: out }
+  QH: { type: out }
+  GND: { type: ground }
+  QHS: { type: out, label: "QH'", note: To SER of the next chip. }
+  SRCLR: { type: in, label: '/SRCLR', mustConnect: true, note: 'Low clears the register: to VCC.' }
+  SRCLK: { type: in, note: Shift clock. }
+  RCLK: { type: in, note: 'Latch: a rise copies the register to the outputs.' }
+  OE: { type: in, label: '/OE', mustConnect: true, note: 'Low turns the outputs on: to GND, or a PWM pin to dim.' }
+  SER: { type: in, note: Serial data in. }
+  QA: { type: out }
+  VCC: { type: power-in, needs: [2.0, 6.0], current: 70 }
+# The part in other languages. Machine-drafted on 2026-12-20 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Schieberegister 74HC595 (8 Ausgänge)'
+    description: "Macht aus 3 Pins 8 Ausgänge: SER (Daten), SRCLK (Takt), RCLK (Übernahme). /OE an GND, /SRCLR an VCC; QH' führt zum nächsten Chip. Mit 3,3 V vom Board versorgen."
+  es:
+    name: 'Registro de desplazamiento 74HC595 (8 salidas)'
+    description: "Da 8 salidas con 3 pines: SER (datos), SRCLK (reloj) y RCLK (cerrojo). /OE a GND y /SRCLR a VCC; QH' va al siguiente chip. Aliméntalo con 3.3 V de la placa."
+  ja:
+    name: 'シフトレジスター 74HC595（出力8本）'
+    description: "3本のピンで8本の出力を作ります。SER（データ）、SRCLK（クロック）、RCLK（ラッチ）。/OEはGNDに、/SRCLRはVCCに。QH'は次のチップへ。 ボードの3.3 Vで動かしてください。"
+  ko:
+    name: '시프트 레지스터 74HC595(출력 8개)'
+    description: "핀 3개로 출력 8개를 만들어요. SER(데이터), SRCLK(클럭), RCLK(래치). /OE는 GND, /SRCLR은 VCC에 연결하고 QH'는 다음 칩으로 이어요. 보드의 3.3 V로 전원을 주세요."
+  zh-cn:
+    name: '74HC595 移位寄存器（8 路输出）'
+    description: "用 3 个引脚得到 8 路输出：SER（数据）、SRCLK（时钟）、RCLK（锁存）。/OE 接 GND，/SRCLR 接 VCC；QH' 接下一片芯片。 用开发板的 3.3 V 供电。"
+  zh-tw:
+    name: '74HC595 移位暫存器（8 路輸出）'
+    description: "用 3 個腳位得到 8 路輸出：SER（資料）、SRCLK（時脈）、RCLK（鎖存）。/OE 接 GND，/SRCLR 接 VCC；QH' 接下一顆晶片。 用開發板的 3.3 V 供電。"

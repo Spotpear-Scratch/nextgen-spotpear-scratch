@@ -422,19 +422,20 @@ export function checkCapabilities(input: CapabilityInput): CapabilityReport {
       packState = 'missing'
       packReasons.push({ kind: 'pack', text: entry.placeholder.reason })
     } else {
-      if (pack.requires?.api) {
-        const satisfied = apiSatisfies(pack.requires.api, apiVersionInForce)
+      const apiSpec = pack.targets?.[board.id]?.api ?? pack.requires?.api
+      if (apiSpec) {
+        const satisfied = apiSatisfies(apiSpec, apiVersionInForce)
         if (satisfied === false) {
           packState = worstState(packState, 'missing')
           packReasons.push({
             kind: 'api',
-            text: `needs API ${pack.requires.api}, the board ${liveApi ? 'has' : 'manifest says'} ${apiVersionInForce}`,
+            text: `needs API ${apiSpec}, the board ${liveApi ? 'has' : 'manifest says'} ${apiVersionInForce}`,
           })
         } else if (satisfied === null) {
           packState = worstState(packState, 'unknown')
           packReasons.push({
             kind: 'api',
-            text: `needs API ${pack.requires.api}; the board's API version is not known`,
+            text: `needs API ${apiSpec}; the board's API version is not known`,
           })
         }
       }

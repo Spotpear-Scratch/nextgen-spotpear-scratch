@@ -419,6 +419,13 @@ class Runtime extends EventEmitter {
         this.moduleCompiler = null;
 
         /**
+         * OpenBlock / SpotPear: joins a fetched pack's package into one module for a board without folders
+         * (devices/drivers.js); the editor sets it (`vm.setPackageFlattener`), null means such packs cannot go there.
+         * @type {?function(object, Array.<{as: string, text: string}>): Array.<{as: string, text: string}>}
+         */
+        this.packageFlattener = null;
+
+        /**
          * OpenBlock / SpotPear: the project's wiring diagram (see devices/wiring), or null when it has none.
          * @type {?object}
          */

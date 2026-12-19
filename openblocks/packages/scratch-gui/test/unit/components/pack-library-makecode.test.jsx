@@ -195,6 +195,26 @@ describe('the C++ part of the report', () => {
         expect(progress({stage: 'build', module: 'pybit_infrared', index: 0, count: 2}))
             .toBe('Building the C++ (1 of 2): pybit_infrared');
     });
+
+    test('the fetch from GitHub and the translation while they run', () => {
+        const progress = p => renderWithIntl(<AddPackModal
+            busy
+            makecode
+            importProgress={p}
+            url="https://github.com/siyeenove/pxt_pybit"
+            onChangeUrl={noop}
+            onRequestClose={noop}
+            onSubmit={noop}
+        />).container.querySelector('#addPackProgress').textContent;
+        expect(progress({stage: 'fetch', repo: 'siyeenove/pxt_pybit', done: 0, total: 0}))
+            .toBe('Asking GitHub for siyeenove/pxt_pybit…');
+        expect(progress({stage: 'fetch', repo: 'siyeenove/pxt_pybit', done: 3, total: 6}))
+            .toBe('Fetching siyeenove/pxt_pybit: 3 of 6 files');
+        expect(progress({stage: 'fetch', repo: 'me/clock', done: 1, total: 2, dependency: true}))
+            .toBe('Fetching me/clock, which it needs: 1 of 2 files');
+        expect(progress({stage: 'translate', repo: 'siyeenove/pxt_pybit'}))
+            .toBe('Translating siyeenove/pxt_pybit into MicroPython');
+    });
 });
 
 describe('PackLibraryItem', () => {

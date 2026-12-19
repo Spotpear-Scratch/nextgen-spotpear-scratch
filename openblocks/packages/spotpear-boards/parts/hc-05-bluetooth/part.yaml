@@ -1,0 +1,42 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# The HC-05 Bluetooth Classic serial module on its usual breakout (ZS-040: EN, VCC, GND, TXD, RXD, STATE). The
+# breakout's regulator takes 3.6 to 6 V on VCC; the module itself and its pins run at 3.3 V (RXD is not 5 V
+# tolerant). About 40 mA while pairing, less once connected. 9600 baud by default (38400 in AT mode, entered with EN
+# held high at power-on). The HC-06 has only VCC, GND, TXD and RXD. iPhones do not pair with Bluetooth Classic
+# serial modules. The micro:bit's pins have no UART in the editor (MicroPython would take it away from USB).
+part: 1
+id: hc-05-bluetooth
+name: HC-05 / HC-06 Bluetooth
+kind: module
+category: communication
+description: A wireless serial link to a phone or computer, on the UART blocks. TXD to the board's RX, RXD to its TX.
+art: art.svg
+headers:
+  - { id: J1, side: left, pins: [EN, VCC, GND, TXD, RXD, STATE] }
+pins:
+  EN: { type: in, role: digital.in, tolerates: 3.6, mustConnect: false }
+  VCC: { type: power-in, needs: [3.6, 6], current: 40 }
+  GND: { type: ground }
+  TXD: { type: out, role: uart.tx, volts: 3.3 }
+  RXD: { type: in, role: uart.rx, tolerates: 3.6 }
+  STATE: { type: out, role: digital.out, volts: 3.3, mustConnect: false }
+# The part in other languages. Machine-drafted on 2026-12-19 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'HC-05 / HC-06 Bluetooth'
+    description: 'Eine drahtlose serielle Verbindung zu einem Handy oder Computer, mit den UART-Blöcken. TXD an RX des Boards, RXD an dessen TX.'
+  es:
+    name: 'Bluetooth HC-05 / HC-06'
+    description: 'Un enlace serie inalámbrico con un móvil o un ordenador, con los bloques UART. TXD al RX de la placa y RXD a su TX.'
+  ja:
+    name: 'HC-05 / HC-06 Bluetooth'
+    description: 'スマホやパソコンと無線でシリアル通信します（UARTブロックを使います）。TXDはボードのRXに、RXDはボードのTXにつなぎます。'
+  ko:
+    name: 'HC-05 / HC-06 블루투스'
+    description: '휴대폰이나 컴퓨터와 무선으로 시리얼 통신해요(UART 블록 사용). TXD는 보드의 RX에, RXD는 보드의 TX에 연결해요.'
+  zh-cn:
+    name: 'HC-05 / HC-06 蓝牙模块'
+    description: '与手机或电脑的无线串口连接，使用 UART 积木。TXD 接开发板的 RX，RXD 接开发板的 TX。'
+  zh-tw:
+    name: 'HC-05 / HC-06 藍牙模組'
+    description: '與手機或電腦的無線序列埠連線，使用 UART 積木。TXD 接開發板的 RX，RXD 接開發板的 TX。'

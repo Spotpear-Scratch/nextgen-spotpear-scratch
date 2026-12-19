@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# A reed switch: two metal reeds in a glass tube, joined while a magnet is near. The legs are the same; S names
+# the one that goes to the pin, so a block can name the switch. Read it with the pin's pull-up on: low while a
+# magnet is near. Pins as in fritzing-parts 27535f2 core/reedSwitch_500mil.fzp (Pin 1, Pin 2). The glass breaks easily
+# where the legs leave it: bend them with pliers, not at the glass.
+part: 1
+id: reed-switch
+name: Reed switch
+kind: passive
+category: sensors
+description: 'A switch closed by a magnet. S to the pin, the other leg to ground; use the pull-up.'
+art: art.svg
+element: switch
+outline: { shape: rect, width: 6, height: 2 }
+headers:
+  - { id: s, side: left, pins: [S] }
+  - { id: g, side: right, pins: [G] }
+pins:
+  S: { type: passive, role: digital.out }
+  G: { type: passive, label: '-' }
+# The part in other languages. Machine-drafted on 2026-12-20 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Reedschalter'
+    description: 'Ein Schalter, den ein Magnet schließt. S an den Pin, das andere Bein an Masse (GND); Pull-up verwenden.'
+  es:
+    name: 'Interruptor reed'
+    description: 'Un interruptor que se cierra con un imán. S al pin y la otra pata a tierra (GND); usa la resistencia pull-up.'
+  ja:
+    name: 'リードスイッチ'
+    description: '磁石を近づけるとつながるスイッチです。Sをピンに、もう片方の足をGNDにつなぎ、プルアップを使います。'
+  ko:
+    name: '리드 스위치'
+    description: '자석을 가까이 대면 닫히는 스위치예요. S는 핀에, 다른 다리는 GND에 연결하고 풀업을 써요.'
+  zh-cn:
+    name: '干簧管'
+    description: '靠近磁铁就闭合的开关。S 接引脚，另一只脚接地；使用上拉。'
+  zh-tw:
+    name: '磁簧開關'
+    description: '靠近磁鐵就閉合的開關。S 接腳位，另一隻腳接地；使用上拉。'

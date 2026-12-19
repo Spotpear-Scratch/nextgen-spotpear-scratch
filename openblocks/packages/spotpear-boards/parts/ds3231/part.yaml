@@ -1,0 +1,54 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# The ZS-042 DS3231 real-time clock board with an AT24C32 EEPROM and a coin-cell holder: 32K, SQW, SCL, SDA, VCC,
+# GND on its 6-pin header (and SCL, SDA, VCC, GND passed through at the other end, from memory; not drawn).
+# Read on protosupplies.com and in the forum.arduino.cc ZS-042 thread: 2.3-5.5 V, 4.7 kΩ pull-ups on SDA, SCL,
+# SQW and 32K, the clock at 0x68 and the EEPROM at 0x57 (0x50-0x57 by its jumpers). Its charging circuit (about
+# 200 Ω and a diode from VCC) is meant for an LIR2032: with a CR2032, remove the resistor or the diode. Also in
+# fritzing-parts 27535f2 core/rtc_ds3231_breakout.fzp. Reading the time needs its driver or a MakeCode extension.
+part: 1
+id: ds3231
+name: DS3231 real-time clock (ZS-042)
+kind: module
+category: sensors
+description: 'Keeps the date and time, also while the board is off. I2C: SDA and SCL. Remove its charging resistor when it holds a CR2032. Needs its blocks from an extension.'
+art: art.svg
+onboard: [i2c-pullups, pullup]
+i2c:
+  addresses: [0x68]
+  fixed: [0x57]
+outline: { shape: rect, width: 9, height: 7 }
+headers:
+  - { id: J1, side: left, pins: ['32K', SQW, SCL, SDA, VCC, GND] }
+pins:
+  '32K': { type: open-drain, mustConnect: false, note: A 32 kHz square wave. }
+  SQW:
+    {
+      type: open-drain,
+      role: digital.out,
+      mustConnect: false,
+      note: 'A square wave or the alarm, low when it goes off.',
+    }
+  SCL: { type: open-drain, role: i2c.scl }
+  SDA: { type: open-drain, role: i2c.sda }
+  VCC: { type: power-in, needs: [2.3, 5.5], current: 4 }
+  GND: { type: ground }
+# The part in other languages. Machine-drafted on 2026-12-20 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Echtzeituhr DS3231 (ZS-042)'
+    description: 'Behält Datum und Uhrzeit, auch wenn das Board aus ist. I2C: SDA und SCL. Bei einer CR2032 den Ladewiderstand entfernen. Braucht Blöcke aus einer Erweiterung.'
+  es:
+    name: 'Reloj de tiempo real DS3231 (ZS-042)'
+    description: 'Guarda la fecha y la hora, también con la placa apagada. I2C: SDA y SCL. Quita su resistencia de carga si lleva una CR2032. Necesita los bloques de una extensión.'
+  ja:
+    name: 'リアルタイムクロック DS3231（ZS-042）'
+    description: 'ボードの電源が切れていても日付と時刻を覚えています。I2CのSDAとSCLでつなぎます。CR2032を入れるときは充電用の抵抗を外してください。拡張機能のブロックが必要です。'
+  ko:
+    name: '실시간 시계 DS3231(ZS-042)'
+    description: '보드가 꺼져 있어도 날짜와 시간을 기억해요. I2C의 SDA와 SCL로 연결해요. CR2032를 넣을 때는 충전 저항을 떼어 내세요. 확장 기능의 블록이 필요해요.'
+  zh-cn:
+    name: '实时时钟 DS3231（ZS-042）'
+    description: '断电时也能保存日期和时间。I2C：SDA 和 SCL。装 CR2032 时要拆掉充电电阻。需要扩展里的积木。'
+  zh-tw:
+    name: '即時時鐘 DS3231（ZS-042）'
+    description: '斷電時也能保存日期和時間。I2C：SDA 和 SCL。裝 CR2032 時要拆掉充電電阻。需要擴充功能裡的積木。'

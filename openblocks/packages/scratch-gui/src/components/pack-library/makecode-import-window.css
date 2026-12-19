@@ -1,0 +1,94 @@
+@import "../../css/colors.css";
+@import "../../css/units.css";
+
+/* The window of an import started from the parts library: the upload window's frame (upload-progress.css). */
+
+.backdrop {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: $ui-modal-overlay;
+}
+
+.dialog {
+    width: min(35rem, calc(100% - 2rem));
+    max-height: calc(100% - 2rem);
+    overflow: auto;
+    border-radius: $space;
+    background: $ui-white;
+    box-shadow: 0 0 0 4px $ui-black-transparent;
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+
+.header {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 3.125rem;
+    margin: 0;
+    background-color: $pen-tertiary;
+    color: $ui-white;
+    font-size: 1rem;
+    font-weight: bold;
+}
+
+/* Where the extension comes from: repository, version, licence. */
+.source {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.25rem 0.75rem;
+    margin: 0;
+    padding: 0.625rem 0.875rem;
+    border: 1px solid hsla(260, 45%, 90%, 1);
+    border-radius: 0.5rem;
+    background: hsla(260, 45%, 98%, 1);
+    font-size: 0.8125rem;
+}
+
+.source dt {
+    font-weight: bold;
+    color: hsla(225, 15%, 40%, 1);
+}
+
+.source dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.source a {
+    color: #6B45BF;
+}
+
+.muted {
+    color: hsla(225, 15%, 40%, 1);
+}
+
+/* A stage without a measure (the translation, adding the blocks): a short fill that sweeps across the bar. */
+.indeterminate {
+    width: 30% !important;
+    animation: sweep 1.4s ease-in-out infinite;
+}
+
+@keyframes sweep {
+    from {
+        margin-left: -30%;
+    }
+    to {
+        margin-left: 100%;
+    }
+}
+
+.error {
+    margin: 0;
+    padding: 0.5rem 0.75rem;
+    max-height: 10rem;
+    overflow: auto;
+    white-space: pre-wrap;
+    border-radius: $form-radius;
+    background: $error-light;
+    color: $text-primary;
+    font-size: 0.75rem;
+}

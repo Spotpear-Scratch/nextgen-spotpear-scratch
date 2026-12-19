@@ -1,0 +1,36 @@
+{
+  "id": "drv-ssd1306",
+  "name": "OLED SSD1306",
+  "category": "displays",
+  "description": "A 128x64 SSD1306 OLED on an I2C engine of the board, as a second screen or as the screen of the drawing blocks, with micropython-lib's driver fetched from its repository.",
+  "boards": ["spotpear-c3-minitv-144"],
+  "bus": "i2c",
+  "part": "i2c",
+  "module": "ssd1306",
+  "className": "SSD1306_I2C",
+  "classFile": "ssd1306.py",
+  "addresses": ["0x3C", "0x3D"],
+  "args": {
+    "width": "128",
+    "height": "64"
+  },
+  "fetch": {
+    "module": "ssd1306",
+    "sources": [
+      {
+        "name": "micropython-lib",
+        "repo": "https://github.com/micropython/micropython-lib",
+        "version": "0fe96b4d29c5efcc6044a6b0d6aa1fc530b7ce9a",
+        "licence": "MIT",
+        "files": [
+          {
+            "url": "https://raw.githubusercontent.com/micropython/micropython-lib/0fe96b4d29c5efcc6044a6b0d6aa1fc530b7ce9a/micropython/drivers/display/ssd1306/ssd1306.py",
+            "sha256": "b9f5331c75297774bced61bdfd12c37d4363336d064d7cf58967c88d807efbe5",
+            "as": "ssd1306.py"
+          }
+        ]
+      }
+    ],
+    "compat": ["spotpear_time", "spotpear_parts", "busio", "spotpear_screens"]
+  }
+}

@@ -96,8 +96,8 @@ const GOLDEN = {
   display_setBackgroundColor: { code: 'set_screen_background_color(0xff8800)\n' },
   display_setBrightness: { code: 'set_brightness(80)\n' },
   display_rgb: { code: 'rgb(128, 128, 128)' },
-  display_screenWidth: { code: 'SCREEN_WIDTH' },
-  display_screenHeight: { code: 'SCREEN_HEIGHT' },
+  display_screenWidth: { code: 'screen_size()[0]', definitions: ['screen_size'] },
+  display_screenHeight: { code: 'screen_size()[1]', definitions: ['screen_size'] },
   // Animation
   animation_createShape: { code: "shape_create('ball', 'circle', 100, 100, 40, 40, 0xff8800)\n" },
   animation_createText: { code: "shape_text('label', 'Hello', 80, 50, 0xff8800, 24, 'Montserrat')\n" },
@@ -316,12 +316,12 @@ describe('AMOLED blocks with expression inputs', () => {
         `</block></next></block></next></block></next></block>`,
     )
     const code = generate(boardGenerator(BOARD_ID), program)
-    expect(code).toContain('draw_arc(touch_get()[1], SCREEN_HEIGHT, 100, 0, (90 + 45), rgb(255, (1 + 2), 0), 3)\n')
+    expect(code).toContain('draw_arc(touch_get()[1], screen_size()[1], 100, 0, (90 + 45), rgb(255, (1 + 2), 0), 3)\n')
     expect(code).toContain("shape_text('t', (str('bat ') + str('x')), 1, 2, 0x00ff00, 16, 'Montserrat')\n")
     expect(code).toContain('play_note((400 + 40), 100)\n')
     expect(code).toContain('set_volume(25)\n')
-    // Shapes are firmware functions since API 1.4: the program defines nothing of its own.
-    expect([...code.matchAll(/^def ([a-z_]+)\(/gm)]).toEqual([])
+    // Shapes are firmware functions since API 1.4: the program's only helper is the screen size reporter's.
+    expect([...code.matchAll(/^def ([a-z_]+)\(/gm)].map((m) => m[1])).toEqual(['screen_size'])
     expect(code).not.toContain('_shapes = {}')
   })
 })

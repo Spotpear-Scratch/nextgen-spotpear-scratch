@@ -13,18 +13,107 @@ groups:
     parts: [led, resistor, push-button, buzzer, breadboard, junction]
   - id: sensors
     name: Sensors
-    description: Temperature, pressure and humidity.
-    parts: [bmp280-aht20, ds18b20]
+    description: Temperature, pressure, humidity and distance.
+    parts: [bmp280-aht20, ds18b20, lm35-tmp36, bme280, sht3x, dht, vl53l0x]
   - id: modules
     name: Ready-made modules
     description: Parts with their resistors already on the board.
     parts: [led-module, button-module, neopixel, servo]
+  - id: sensor-kit
+    name: Sensor kit modules
+    description: The modules of the usual sensor kits, read with the pin blocks.
+    parts:
+      [
+        pir-motion-sensor,
+        flame-sensor,
+        mq-gas-sensor,
+        raindrop-sensor,
+        sound-sensor,
+        photoresistor,
+        water-level-sensor,
+        tcrt5000,
+        tilt-switch,
+        ttp223-touch,
+        joystick-module,
+      ]
+  - id: switch-and-serial
+    name: Relay and Bluetooth
+    description: Switch another circuit, or talk to a phone over a serial link.
+    parts: [relay, hc-05-bluetooth]
   - id: robots
     name: Robot cars
     description: Car bases the board plugs into.
     parts: [siyeenove-pybit]
-# The catalogue in other languages. Machine-drafted on 2026-12-14 (the robots group on 2026-12-17) and not yet read
-# by a native speaker.
+  - id: components
+    name: Components
+    description: Diodes, transistors and other single parts for your own circuits.
+    parts:
+      [
+        diode,
+        zener-diode,
+        npn-transistor-ebc,
+        npn-transistor-cbe,
+        pnp-transistor-ebc,
+        pnp-transistor-cbe,
+        n-mosfet,
+        inductor,
+        pc817-optocoupler,
+        ne555,
+        lm358,
+      ]
+  - id: knobs-and-switches
+    name: Knobs and switches
+    description: Inputs read with the pin blocks.
+    parts: [slide-potentiometer, trimmer-potentiometer, slide-switch, toggle-switch, dip-switch-4, dip-switch-8]
+  - id: simple-sensors
+    name: Simple sensors
+    description: Sensors that are a single part, read on a pin with a resistor.
+    parts: [force-sensing-resistor, flex-sensor, ntc-thermistor, reed-switch, hall-sensor-a3144]
+  - id: lights-and-sound
+    name: Lights and sound
+    description: Colour light and a loudspeaker.
+    parts: [rgbled, speaker]
+  - id: power
+    name: Batteries and regulators
+    description: Power for a circuit away from USB, and steady voltages from it.
+    parts:
+      [battery-2aa, battery-4aa, battery-9v, battery-lipo-1s, battery-cr2032, regulator-7805, regulator-ams1117-3v3]
+  - id: motors
+    name: Motors and drivers
+    description: Things that move, and the boards that give them their current.
+    parts: [dc-motor, vibration-motor, solenoid, 28byj-48, l293d, l298n, tb6612, drv8833]
+  - id: displays
+    name: Displays
+    description: Small screens to draw on, number displays and LED matrices.
+    parts: [ssd1306, seven-segment-digit, seven-segment-4digit, tm1637, max7219, ht16k33]
+  - id: more-modules
+    name: More modules
+    description: Remote control, soil, current, a knob and a keypad.
+    parts:
+      [
+        ir-receiver,
+        ir-transmitter,
+        soil-moisture-sensor,
+        capacitive-soil-moisture-sensor,
+        acs712,
+        ky-040,
+        matrix-keypad,
+      ]
+  - id: clocks-and-storage
+    name: Clocks and storage
+    description: Keep the time and save files.
+    parts: [ds3231, ds1307, sdcard]
+  - id: bus-helpers
+    name: Bus helpers
+    description: More I2C buses, and 3.3 V pins meeting 5 V parts.
+    parts: [tca9548a, level-shifter]
+  - id: logic-chips
+    name: Logic chips
+    description: 'The 74 and 4000 series: more outputs and inputs, gates and counters.'
+    parts: [74hc595, 74hc165, 74hc4051, cd74hc4067, 74hc138, quad-gate, 74hc02, hex-inverter, 74ahct125, cd4017]
+# The catalogue in other languages. Machine-drafted on 2026-12-14 (the robots group on 2026-12-17, the sensor-kit and
+# switch-and-serial groups on 2026-12-19, the displays group and the sensors' longer description on 2026-12-19, the groups from components on 2026-12-20) and not yet read by a native
+# speaker.
 i18n:
   de:
     name: 'SpotPear-Bauteile'
@@ -35,13 +124,52 @@ i18n:
         description: 'Was du für die ersten Schaltungen brauchst.'
       sensors:
         name: 'Sensoren'
-        description: 'Temperatur, Druck und Luftfeuchtigkeit.'
+        description: 'Temperatur, Druck, Luftfeuchtigkeit und Entfernung.'
+      displays:
+        name: 'Anzeigen'
+        description: 'Kleine Bildschirme zum Zeichnen, Zahlenanzeigen und LED-Matrizen.'
       modules:
         name: 'Fertige Module'
         description: 'Bauteile, bei denen die Widerstände schon eingebaut sind.'
       robots:
         name: 'Roboterautos'
         description: 'Fahrgestelle, in die das Board gesteckt wird.'
+      sensor-kit:
+        name: 'Sensor-Set-Module'
+        description: 'Die Module der üblichen Sensor-Sets, gelesen mit den Pin-Blöcken.'
+      switch-and-serial:
+        name: 'Relais und Bluetooth'
+        description: 'Einen anderen Stromkreis schalten oder über eine serielle Verbindung mit einem Handy sprechen.'
+      components:
+        name: 'Bauelemente'
+        description: 'Dioden, Transistoren und andere einzelne Bauteile für eigene Schaltungen.'
+      knobs-and-switches:
+        name: 'Regler und Schalter'
+        description: 'Eingaben, gelesen mit den Pin-Blöcken.'
+      simple-sensors:
+        name: 'Einfache Sensoren'
+        description: 'Sensoren aus einem einzigen Bauteil, gelesen an einem Pin mit einem Widerstand.'
+      lights-and-sound:
+        name: 'Licht und Ton'
+        description: 'Farbiges Licht und ein Lautsprecher.'
+      power:
+        name: 'Batterien und Spannungsregler'
+        description: 'Strom für eine Schaltung ohne USB und stabile Spannungen daraus.'
+      motors:
+        name: 'Motoren und Treiber'
+        description: 'Was sich bewegt, und die Platinen, die ihm seinen Strom geben.'
+      more-modules:
+        name: 'Weitere Module'
+        description: 'Fernbedienung, Erde, Strom, ein Drehknopf und eine Tastatur.'
+      clocks-and-storage:
+        name: 'Uhren und Speicher'
+        description: 'Die Uhrzeit behalten und Dateien speichern.'
+      bus-helpers:
+        name: 'Bus-Helfer'
+        description: 'Mehr I2C-Busse und 3,3-V-Pins, die auf 5-V-Bauteile treffen.'
+      logic-chips:
+        name: 'Logik-Chips'
+        description: 'Chips der 74er- und 4000er-Reihe: mehr Aus- und Eingänge, Gatter und Zähler.'
   es:
     name: 'Componentes SpotPear'
     description: 'Los componentes que vienen con el editor.'
@@ -51,13 +179,52 @@ i18n:
         description: 'Lo que necesitan los primeros circuitos.'
       sensors:
         name: 'Sensores'
-        description: 'Temperatura, presión y humedad.'
+        description: 'Temperatura, presión, humedad y distancia.'
+      displays:
+        name: 'Pantallas'
+        description: 'Pantallas pequeñas para dibujar, displays de números y matrices de LED.'
       modules:
         name: 'Módulos listos para usar'
         description: 'Componentes que ya traen sus resistencias incluidas.'
       robots:
         name: 'Coches robot'
         description: 'Bases de coche en las que se enchufa la placa.'
+      sensor-kit:
+        name: 'Módulos de kits de sensores'
+        description: 'Los módulos de los kits de sensores habituales, que se leen con los bloques de pines.'
+      switch-and-serial:
+        name: 'Relé y Bluetooth'
+        description: 'Conmuta otro circuito o comunícate con un móvil por un enlace serie.'
+      components:
+        name: 'Componentes'
+        description: 'Diodos, transistores y otras piezas sueltas para tus propios circuitos.'
+      knobs-and-switches:
+        name: 'Mandos e interruptores'
+        description: 'Entradas que se leen con los bloques de pines.'
+      simple-sensors:
+        name: 'Sensores sencillos'
+        description: 'Sensores de una sola pieza, que se leen en un pin con una resistencia.'
+      lights-and-sound:
+        name: 'Luz y sonido'
+        description: 'Luz de colores y un altavoz.'
+      power:
+        name: 'Pilas y reguladores'
+        description: 'Alimentación para un circuito lejos del USB y tensiones estables a partir de ella.'
+      motors:
+        name: 'Motores y drivers'
+        description: 'Lo que se mueve y las placas que le dan su corriente.'
+      more-modules:
+        name: 'Más módulos'
+        description: 'Mando a distancia, tierra, corriente, un mando giratorio y un teclado.'
+      clocks-and-storage:
+        name: 'Relojes y almacenamiento'
+        description: 'Guardar la hora y archivos.'
+      bus-helpers:
+        name: 'Ayudantes de bus'
+        description: 'Más buses I2C, y pines de 3.3 V que se unen a piezas de 5 V.'
+      logic-chips:
+        name: 'Chips lógicos'
+        description: 'Chips de las series 74 y 4000: más salidas y entradas, puertas y contadores.'
   ja:
     name: 'SpotPearのパーツ'
     description: 'エディターに付属するパーツです。'
@@ -67,13 +234,52 @@ i18n:
         description: '最初の回路に必要なものです。'
       sensors:
         name: 'センサー'
-        description: '温度・気圧・湿度。'
+        description: '温度・気圧・湿度・距離。'
+      displays:
+        name: 'ディスプレイ'
+        description: '絵や文字をかける小さな画面、数字の表示器、LEDマトリクスです。'
       modules:
         name: 'すぐ使えるモジュール'
         description: '抵抗がはじめからついているパーツです。'
       robots:
         name: 'ロボットカー'
         description: 'ボードを差し込んで使う車体です。'
+      sensor-kit:
+        name: 'センサーキットのモジュール'
+        description: 'よくあるセンサーキットのモジュールで、ピンのブロックで読みます。'
+      switch-and-serial:
+        name: 'リレーとBluetooth'
+        description: '別の回路を切り替えたり、シリアル通信でスマホとやりとりしたりします。'
+      components:
+        name: '電子部品'
+        description: 'ダイオードやトランジスターなど、自分で回路を作るための部品です。'
+      knobs-and-switches:
+        name: 'つまみとスイッチ'
+        description: 'ピンのブロックで読む入力です。'
+      simple-sensors:
+        name: 'シンプルなセンサー'
+        description: '部品1つだけのセンサーで、抵抗といっしょにピンで読みます。'
+      lights-and-sound:
+        name: '光と音'
+        description: 'カラーの光とスピーカーです。'
+      power:
+        name: '電池とレギュレーター'
+        description: 'USBなしで回路を動かす電源と、そこから作る安定した電圧です。'
+      motors:
+        name: 'モーターとドライバー'
+        description: '動くものと、それに電流を送るボードです。'
+      more-modules:
+        name: 'そのほかのモジュール'
+        description: 'リモコン、土、電流、回すつまみ、キーパッドです。'
+      clocks-and-storage:
+        name: '時計と記録'
+        description: '時刻を覚え、ファイルを保存します。'
+      bus-helpers:
+        name: 'バスの助っ人'
+        description: 'I2Cバスを増やし、3.3 Vのピンを5 Vの部品につなぎます。'
+      logic-chips:
+        name: 'ロジックIC'
+        description: '74シリーズと4000シリーズのICです。出力や入力を増やし、ゲートやカウンターに使います。'
   ko:
     name: 'SpotPear 부품'
     description: '편집기에 기본으로 들어 있는 부품이에요.'
@@ -83,13 +289,52 @@ i18n:
         description: '첫 회로에 필요한 것들이에요.'
       sensors:
         name: '센서'
-        description: '온도, 기압, 습도.'
+        description: '온도, 기압, 습도, 거리.'
+      displays:
+        name: '디스플레이'
+        description: '그림을 그리는 작은 화면, 숫자 디스플레이, LED 매트릭스예요.'
       modules:
         name: '완성형 모듈'
         description: '저항이 이미 달려 있는 부품이에요.'
       robots:
         name: '로봇 자동차'
         description: '보드를 꽂아서 쓰는 자동차 몸체예요.'
+      sensor-kit:
+        name: '센서 키트 모듈'
+        description: '흔한 센서 키트에 들어 있는 모듈로, 핀 블록으로 읽어요.'
+      switch-and-serial:
+        name: '릴레이와 블루투스'
+        description: '다른 회로를 켜고 끄거나, 시리얼 연결로 휴대폰과 통신해요.'
+      components:
+        name: '전자 부품'
+        description: '다이오드, 트랜지스터 등 직접 회로를 만들 때 쓰는 낱개 부품이에요.'
+      knobs-and-switches:
+        name: '손잡이와 스위치'
+        description: '핀 블록으로 읽는 입력이에요.'
+      simple-sensors:
+        name: '간단한 센서'
+        description: '부품 하나로 된 센서로, 저항과 함께 핀으로 읽어요.'
+      lights-and-sound:
+        name: '빛과 소리'
+        description: '색깔 빛과 스피커예요.'
+      power:
+        name: '배터리와 레귤레이터'
+        description: 'USB 없이 회로를 움직이는 전원과, 거기서 만드는 안정된 전압이에요.'
+      motors:
+        name: '모터와 드라이버'
+        description: '움직이는 부품과, 거기에 전류를 주는 보드예요.'
+      more-modules:
+        name: '그 밖의 모듈'
+        description: '리모컨, 흙, 전류, 돌리는 손잡이, 키패드예요.'
+      clocks-and-storage:
+        name: '시계와 저장'
+        description: '시간을 기억하고 파일을 저장해요.'
+      bus-helpers:
+        name: '버스 도우미'
+        description: 'I2C 버스를 늘리고 3.3 V 핀을 5 V 부품과 이어 줘요.'
+      logic-chips:
+        name: '로직 칩'
+        description: '74 시리즈와 4000 시리즈 칩이에요. 출력과 입력 늘리기, 게이트, 카운터에 써요.'
   zh-cn:
     name: 'SpotPear 元件'
     description: '编辑器自带的元件。'
@@ -99,13 +344,52 @@ i18n:
         description: '搭建最初几个电路要用的元件。'
       sensors:
         name: '传感器'
-        description: '温度、气压和湿度。'
+        description: '温度、气压、湿度和距离。'
+      displays:
+        name: '显示屏'
+        description: '可以画图的小屏幕、数码管和 LED 点阵。'
       modules:
         name: '成品模块'
         description: '已经自带电阻的元件。'
       robots:
         name: '机器人小车'
         description: '插上开发板就能用的小车底盘。'
+      sensor-kit:
+        name: '传感器套件模块'
+        description: '常见传感器套件里的模块，用引脚积木读取。'
+      switch-and-serial:
+        name: '继电器和蓝牙'
+        description: '控制另一个电路的通断，或通过串口连接与手机通信。'
+      components:
+        name: '电子元件'
+        description: '二极管、三极管等单个元件，用来搭建自己的电路。'
+      knobs-and-switches:
+        name: '旋钮和开关'
+        description: '用引脚积木读取的输入。'
+      simple-sensors:
+        name: '简单传感器'
+        description: '只有一个元件的传感器，配合电阻用引脚读取。'
+      lights-and-sound:
+        name: '灯光和声音'
+        description: '彩色灯光和扬声器。'
+      power:
+        name: '电池和稳压器'
+        description: '脱离 USB 给电路供电，并由此得到稳定的电压。'
+      motors:
+        name: '电机和驱动'
+        description: '会动的东西，以及给它们供电流的驱动板。'
+      more-modules:
+        name: '更多模块'
+        description: '遥控、土壤、电流、旋钮和键盘。'
+      clocks-and-storage:
+        name: '时钟和存储'
+        description: '记住时间、保存文件。'
+      bus-helpers:
+        name: '总线助手'
+        description: '更多 I2C 总线，以及让 3.3 V 引脚连接 5 V 元件。'
+      logic-chips:
+        name: '逻辑芯片'
+        description: '74 系列和 4000 系列芯片：扩展输出和输入、逻辑门和计数器。'
   zh-tw:
     name: 'SpotPear 元件'
     description: '編輯器內建的元件。'
@@ -115,10 +399,53 @@ i18n:
         description: '製作最初幾個電路要用的元件。'
       sensors:
         name: '感測器'
-        description: '溫度、氣壓和濕度。'
+        description: '溫度、氣壓、濕度和距離。'
+      displays:
+        name: '顯示器'
+        description: '可以畫圖的小螢幕、七段顯示器和 LED 點陣。'
       modules:
         name: '現成模組'
         description: '已經內建電阻的元件。'
       robots:
         name: '機器人小車'
         description: '插上開發板就能用的小車底盤。'
+      sensor-kit:
+        name: '感測器套件模組'
+        description: '常見感測器套件裡的模組，用腳位積木讀取。'
+      switch-and-serial:
+        name: '繼電器和藍牙'
+        description: '控制另一個電路的通斷，或透過序列埠連線與手機通訊。'
+
+      components:
+        name: '電子元件'
+        description: '二極體、電晶體等單個元件，用來搭建自己的電路。'
+      knobs-and-switches:
+        name: '旋鈕和開關'
+        description: '用腳位積木讀取的輸入。'
+      simple-sensors:
+        name: '簡單感測器'
+        description: '只有一個元件的感測器，搭配電阻用腳位讀取。'
+      lights-and-sound:
+        name: '燈光和聲音'
+        description: '彩色燈光和喇叭。'
+
+      power:
+        name: '電池和穩壓器'
+        description: '脫離 USB 給電路供電，並由此得到穩定的電壓。'
+      motors:
+        name: '馬達和驅動'
+        description: '會動的東西，以及給它們供電流的驅動板。'
+
+      more-modules:
+        name: '更多模組'
+        description: '遙控、土壤、電流、旋鈕和鍵盤。'
+      clocks-and-storage:
+        name: '時鐘和儲存'
+        description: '記住時間、儲存檔案。'
+      bus-helpers:
+        name: '匯流排幫手'
+        description: '更多 I2C 匯流排，以及讓 3.3 V 腳位連接 5 V 元件。'
+
+      logic-chips:
+        name: '邏輯晶片'
+        description: '74 系列和 4000 系列晶片：擴充輸出和輸入、邏輯閘和計數器。'

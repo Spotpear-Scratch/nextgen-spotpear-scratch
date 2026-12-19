@@ -1,0 +1,39 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# The AMS1117-3.3 low-dropout regulator in SOT-223 (on an adapter or a small module): pin 1 GND, 2 OUT, 3 IN,
+# the tab joined to OUT. Read in the Advanced Monolithic Systems AMS1117 datasheet: dropout 1.1 V typical,
+# 1.3 V at full load, so IN needs about 4.6 V; 15 V in at most; 800 mA out in that revision (1 A in later ones).
+# It needs a capacitor on OUT (22 µF tantalum or ceramic) to stay stable. Fritzing has no AMS1117 part.
+part: 1
+id: regulator-ams1117-3v3
+name: Voltage regulator AMS1117-3.3
+kind: module
+category: power
+description: 'Makes 3.3 V from 4.6 to 15 V (5 V, USB). Pins GND, OUT, IN; the tab is OUT. Put a capacitor on OUT.'
+art: art.svg
+outline: { shape: rect, width: 6, height: 4 }
+headers:
+  - { id: legs, side: bottom, step: 2, pins: [GND, OUT, IN] }
+pins:
+  GND: { type: ground }
+  OUT: { type: power-out, volts: 3.3, current: 800 }
+  IN: { type: power-in, needs: [4.6, 15] }
+# The part in other languages. Machine-drafted on 2026-12-20 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Spannungsregler AMS1117-3.3'
+    description: 'Macht aus 4,6 bis 15 V (5 V, USB) 3,3 V. Pins GND, OUT, IN; die Lasche ist OUT. Setze einen Kondensator an OUT.'
+  es:
+    name: 'Regulador de tensión AMS1117-3.3'
+    description: 'Da 3.3 V a partir de 4.6 a 15 V (5 V, USB). Pines GND, OUT, IN; la pestaña es OUT. Pon un condensador en OUT.'
+  ja:
+    name: 'レギュレーター AMS1117-3.3'
+    description: '4.6〜15 V（5 V、USB）から3.3 Vを作ります。ピンはGND、OUT、IN、放熱タブはOUTです。OUTにコンデンサーをつけてください。'
+  ko:
+    name: '레귤레이터 AMS1117-3.3'
+    description: '4.6~15 V(5 V, USB)에서 3.3 V를 만들어요. 핀은 GND, OUT, IN이고 탭은 OUT이에요. OUT에 커패시터를 달아 주세요.'
+  zh-cn:
+    name: '稳压器 AMS1117-3.3'
+    description: '把 4.6 到 15 V（5 V、USB）变成 3.3 V。引脚为 GND、OUT、IN，散热片是 OUT。OUT 上要接电容。'
+  zh-tw:
+    name: '穩壓器 AMS1117-3.3'
+    description: '把 4.6 到 15 V（5 V、USB）變成 3.3 V。接腳為 GND、OUT、IN，散熱片是 OUT。OUT 上要接電容。'

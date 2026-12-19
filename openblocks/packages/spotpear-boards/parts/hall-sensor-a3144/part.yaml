@@ -1,0 +1,41 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# A bare A3144 hall-effect switch (and its clones), legs VCC, GND, OUT from the left with the printed face
+# towards you. Read in the Allegro A3141-A3144 datasheet (27621.6A): 4.5 to 24 V, open-collector output that
+# sinks up to 25 mA and goes low near a magnet's south pole (BOP 70-350 G), so it needs a pull-up: the pin's
+# own pull-up keeps OUT at the board's level. Many work from 3.3 V, but it is below the rated minimum.
+# Allegro has discontinued it (the A1104 replaces it). The KY-003 module carries the same chip with a pull-up
+# and an LED.
+part: 1
+id: hall-sensor-a3144
+name: Hall-effect sensor (A3144)
+kind: module
+category: sensors
+description: 'Senses a magnet. VCC to 5 V, OUT to a pin with its pull-up on: low while a magnet is near.'
+art: art.svg
+outline: { shape: rect, width: 6, height: 4 }
+headers:
+  - { id: legs, side: bottom, step: 2, pins: [VCC, GND, OUT] }
+pins:
+  VCC: { type: power-in, needs: [4.5, 24], current: 4.4 }
+  GND: { type: ground }
+  OUT: { type: open-drain, role: digital.out, note: 'Open collector: needs a pull-up.' }
+# The part in other languages. Machine-drafted on 2026-12-20 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Hall-Sensor (A3144)'
+    description: 'Erkennt einen Magneten. VCC an 5 V, OUT an einen Pin mit Pull-up: LOW, solange ein Magnet in der Nähe ist.'
+  es:
+    name: 'Sensor de efecto Hall (A3144)'
+    description: 'Detecta un imán. VCC a 5 V y OUT a un pin con la resistencia pull-up activada: en bajo mientras hay un imán cerca.'
+  ja:
+    name: 'ホールセンサー（A3144）'
+    description: '磁石を感じます。VCCを5 Vに、OUTをプルアップしたピンにつなぎます。磁石が近いあいだLOWになります。'
+  ko:
+    name: '홀 센서(A3144)'
+    description: '자석을 감지해요. VCC는 5 V에, OUT은 풀업을 켠 핀에 연결해요. 자석이 가까이 있으면 LOW가 돼요.'
+  zh-cn:
+    name: '霍尔传感器（A3144）'
+    description: '感应磁铁。VCC 接 5 V，OUT 接开启上拉的引脚：磁铁靠近时为低电平。'
+  zh-tw:
+    name: '霍爾感測器（A3144）'
+    description: '感應磁鐵。VCC 接 5 V，OUT 接開啟上拉的腳位：磁鐵靠近時為低電位。'

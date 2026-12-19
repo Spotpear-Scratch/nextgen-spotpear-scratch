@@ -8,6 +8,7 @@ import React from 'react';
 import configureStore from 'redux-mock-store';
 import {render} from '@testing-library/react';
 import VM from '@scratch/scratch-vm';
+import {flattenLibraries} from '@spotpear/driver-import';
 import {LoadingState} from '../../../src/reducers/project-state';
 
 import vmManagerHOC from '../../../src/lib/vm-manager-hoc.jsx';
@@ -34,6 +35,7 @@ describe('VMManagerHOC', () => {
         vm.setCompatibilityMode = jest.fn();
         vm.setLocale = jest.fn();
         vm.setModuleCompiler = jest.fn();
+        vm.setPackageFlattener = jest.fn();
         vm.start = jest.fn();
     });
     test('when it mounts in player mode, the vm is initialized but not started', () => {
@@ -51,6 +53,7 @@ describe('VMManagerHOC', () => {
         expect(vm.setCompatibilityMode.mock.calls.length).toBe(1);
         expect(vm.setLocale.mock.calls.length).toBe(1);
         expect(vm.setModuleCompiler).toHaveBeenCalledWith(expect.any(Function));
+        expect(vm.setPackageFlattener).toHaveBeenCalledWith(flattenLibraries);
         expect(vm.initialized).toBe(true);
 
         // But vm should not be started automatically

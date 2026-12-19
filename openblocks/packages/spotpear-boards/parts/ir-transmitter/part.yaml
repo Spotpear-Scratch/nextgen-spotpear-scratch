@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# The KY-005 infrared transmitter module: an IR LED between S (anode) and - (cathode). The middle pin is not
+# connected on most boards unless its resistor pad is fitted (sensorkit.joy-it.net calls it +V and suggests
+# 120 Ω at 3.3 V; its tables disagree with each other; the rest from memory). Treated as the bare LED it is: S
+# through a resistor (about 100 Ω) to the pin, - to ground; the checker asks for that resistor. A bare 940 nm IR
+# LED is the LED part. Sending remote-control codes needs a 38 kHz carrier from a driver or an extension.
+part: 1
+id: ir-transmitter
+name: IR transmitter module (KY-005)
+kind: passive
+category: communication
+description: 'An infrared LED for sending remote-control codes. S through about 100 Ω to a pin, - to ground. Needs its blocks from an extension.'
+art: art.svg
+polarity: { plus: S, minus: GND, seriesResistor: true }
+headers:
+  - { id: J1, side: left, pins: [S, MID, GND] }
+pins:
+  S: { type: passive, note: "The LED's anode." }
+  MID: { type: passive, label: '+', note: Not connected on most boards. }
+  GND: { type: passive, label: '-', note: "The LED's cathode." }
+# The part in other languages. Machine-drafted on 2026-12-20 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'IR-Sendermodul (KY-005)'
+    description: 'Eine Infrarot-LED zum Senden von Fernbedienungscodes. S über etwa 100 Ω an einen Pin, - an Masse (GND). Braucht Blöcke aus einer Erweiterung.'
+  es:
+    name: 'Módulo emisor IR (KY-005)'
+    description: 'Un LED infrarrojo para enviar códigos de mando a distancia. S a un pin a través de unos 100 Ω y - a tierra (GND). Necesita los bloques de una extensión.'
+  ja:
+    name: '赤外線送信モジュール（KY-005）'
+    description: 'リモコンの信号を送る赤外線LEDです。Sを約100 Ωを通してピンに、−をGNDにつなぎます。拡張機能のブロックが必要です。'
+  ko:
+    name: '적외선 송신 모듈(KY-005)'
+    description: '리모컨 신호를 보내는 적외선 LED예요. S는 약 100 Ω을 거쳐 핀에, -는 GND에 연결해요. 확장 기능의 블록이 필요해요.'
+  zh-cn:
+    name: '红外发射模块（KY-005）'
+    description: '发送遥控码的红外 LED。S 经约 100 Ω 接引脚，- 接地。需要扩展里的积木。'
+  zh-tw:
+    name: '紅外線發射模組（KY-005）'
+    description: '發送遙控碼的紅外線 LED。S 經約 100 Ω 接腳位，- 接地。需要擴充功能裡的積木。'

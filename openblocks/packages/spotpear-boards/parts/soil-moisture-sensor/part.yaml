@@ -1,0 +1,41 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# The resistive soil moisture sensor: a two-pronged fork (YL-69, FC-28 probe) on a cable to an LM393 comparator
+# board (YL-38) with VCC, GND, DO, AO. All from memory (pins, 3.3-5 V, the comparator's open-collector DO
+# with its pull-up). AO is taken across the supply: fed 5 V it reaches 5 V. DO switches at the level set by
+# the screw. The fork corrodes when it is powered all the time: power it from a pin only while reading, or
+# use the capacitive sensor.
+part: 1
+id: soil-moisture-sensor
+name: Soil moisture sensor (resistive)
+kind: module
+category: sensors
+description: "Senses how wet the soil is. AO to an analog pin; D0 switches at the screw's level. Feed it 3.3 V."
+art: art.svg
+onboard: [pullup, supply-level]
+headers:
+  - { id: J1, side: left, pins: [VCC, GND, DO, AO] }
+pins:
+  VCC: { type: power-in, needs: [3.3, 5.5], current: 5 }
+  GND: { type: ground }
+  DO: { type: open-drain, role: digital.out, label: D0, mustConnect: false }
+  AO: { type: out, role: analog.out, label: A0, mustConnect: false }
+# The part in other languages. Machine-drafted on 2026-12-20 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Bodenfeuchtesensor (resistiv)'
+    description: 'Misst, wie feucht die Erde ist. A0 an einen Analogeingang; D0 schaltet bei der mit der Schraube eingestellten Schwelle. Mit 3,3 V versorgen.'
+  es:
+    name: 'Sensor de humedad del suelo (resistivo)'
+    description: 'Mide la humedad de la tierra. A0 a una entrada analógica; D0 conmuta al nivel del tornillo. Aliméntalo con 3.3 V.'
+  ja:
+    name: '土壌水分センサー（抵抗式）'
+    description: '土のしめり具合を測ります。A0をアナログ入力に。D0はネジで決めたところで切り替わります。3.3 Vで動かしてください。'
+  ko:
+    name: '토양 수분 센서(저항식)'
+    description: '흙이 얼마나 젖었는지 재요. A0은 아날로그 입력에 연결하고, D0은 나사로 정한 값에서 바뀌어요. 3.3 V로 전원을 주세요.'
+  zh-cn:
+    name: '土壤湿度传感器（电阻式）'
+    description: '检测土壤的湿度。A0 接模拟输入；D0 在螺丝设定的阈值处切换。用 3.3 V 供电。'
+  zh-tw:
+    name: '土壤濕度感測器（電阻式）'
+    description: '偵測土壤的濕度。A0 接類比輸入；D0 在螺絲設定的門檻切換。用 3.3 V 供電。'

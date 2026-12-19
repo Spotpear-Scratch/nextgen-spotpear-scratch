@@ -1,0 +1,43 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# The usual 4-digit 7-segment display board with a TM1637 chip and a colon (0.36" or 0.56"), four pins CLK,
+# DIO, VCC, GND. Names and 3.3-5 V read on lastminuteengineers.com (TM1637 tutorial); the order on the header
+# and the 10 kΩ pull-ups on CLK and DIO (to VCC) are from memory. The TM1637 datasheet (Titan Micro V2.4) gives
+# VDD 5 V typical and VIH 0.7 × VDD: fed 5 V, a 3.3 V pin is not a sure high and the pull-ups raise the lines
+# to 5 V, so feed it 3.3 V from an ESP32 board. Its protocol is like I2C but has no address: it needs its
+# driver or a MakeCode extension, not the pin blocks.
+part: 1
+id: tm1637
+name: TM1637 4-digit display
+kind: module
+category: displays
+description: 'Shows numbers and a colon (a clock). CLK and DIO to two pins; feed it 3.3 V so its lines stay at 3.3 V. Needs its blocks from an extension.'
+art: art.svg
+onboard: [pullup]
+outline: { shape: rect, width: 12, height: 5 }
+headers:
+  - { id: J1, side: left, pins: [CLK, DIO, VCC, GND] }
+pins:
+  CLK: { type: open-drain, role: digital.in }
+  DIO: { type: open-drain, role: digital.in }
+  VCC: { type: power-in, needs: [3.0, 5.5], current: 80 }
+  GND: { type: ground }
+# The part in other languages. Machine-drafted on 2026-12-20 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'TM1637 4-stellige Anzeige'
+    description: 'Zeigt Zahlen und einen Doppelpunkt (eine Uhr). CLK und DIO an zwei Pins; mit 3,3 V versorgen, damit die Leitungen bei 3,3 V bleiben. Braucht Blöcke aus einer Erweiterung.'
+  es:
+    name: 'Display de 4 dígitos TM1637'
+    description: 'Muestra números y dos puntos (un reloj). CLK y DIO a dos pines; aliméntalo con 3.3 V para que sus líneas queden a 3.3 V. Necesita los bloques de una extensión.'
+  ja:
+    name: 'TM1637 4けた表示器'
+    description: '数字とコロンを表示します（時計など）。CLKとDIOを2本のピンにつなぎます。線が3.3 Vのままになるよう3.3 Vで動かしてください。拡張機能のブロックが必要です。'
+  ko:
+    name: 'TM1637 4자리 디스플레이'
+    description: '숫자와 콜론을 보여 줘요(시계 등). CLK와 DIO를 핀 두 개에 연결하고, 선이 3.3 V로 유지되도록 3.3 V로 전원을 주세요. 확장 기능의 블록이 필요해요.'
+  zh-cn:
+    name: 'TM1637 四位数码管模块'
+    description: '显示数字和冒号（如时钟）。CLK 和 DIO 接两个引脚；用 3.3 V 供电，让信号线保持在 3.3 V。需要扩展里的积木。'
+  zh-tw:
+    name: 'TM1637 四位數字顯示模組'
+    description: '顯示數字和冒號（如時鐘）。CLK 和 DIO 接兩個腳位；用 3.3 V 供電，讓訊號線保持在 3.3 V。需要擴充功能裡的積木。'

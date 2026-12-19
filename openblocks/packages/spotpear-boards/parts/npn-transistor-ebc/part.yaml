@@ -1,0 +1,59 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# A small NPN transistor in TO-92 whose legs are E-B-C from the left, flat face towards you, legs down.
+# Order as in fritzing-parts 27535f2 core/transistor_signal_NPN_TO92_EBC.fzp (type "NPN (EBC)").
+# Part numbers read in their datasheets: onsemi 2N3903-D (2N3904) and PN2222A-D, MCC S8050 (TO-92), all E-B-C.
+# The same name can come in either order (onsemi P2N2222A is C-B-E, PN2222A is E-B-C), so the description
+# asks to check the printed number. 2N3904 40 V 200 mA; PN2222A 40 V 600 mA; S8050 25 V 500 mA.
+# All three pins are passive: the checker knows no transistor behaviour.
+part: 1
+id: npn-transistor-ebc
+name: 'NPN transistor (E-B-C: 2N3904, PN2222A)'
+kind: passive
+category: basics
+description: 'A switch or amplifier for small loads. Legs E-B-C from the left, flat face to you: check the printed number. E to ground, C to the load, B to the pin through 1 kΩ.'
+art: art.svg
+outline: { shape: rect, width: 6, height: 4 }
+params:
+  type:
+    type: choice
+    label: Type
+    default: '2N3904'
+    options: ['2N3904', PN2222A, S8050]
+headers:
+  - { id: legs, side: bottom, step: 2, pins: [E, B, C] }
+pins:
+  E: { type: passive, note: The emitter. }
+  B: { type: passive, note: The base. }
+  C: { type: passive, note: The collector. }
+# The part in other languages. Machine-drafted on 2026-12-20 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'NPN-Transistor (E-B-C: 2N3904, PN2222A)'
+    description: 'Beine E-B-C von links, flache Seite zu dir: prüfe die aufgedruckte Nummer. E an Masse, C an die Last, B über 1 kΩ an den Pin.'
+    params:
+      type: 'Typ'
+  es:
+    name: 'Transistor NPN (E-B-C: 2N3904, PN2222A)'
+    description: 'Patas E-B-C desde la izquierda con la cara plana hacia ti: comprueba el número impreso. E a tierra, C a la carga y B al pin a través de 1 kΩ.'
+    params:
+      type: 'Tipo'
+  ja:
+    name: 'NPNトランジスター（E-B-C：2N3904、PN2222A）'
+    description: '平らな面を手前にして左からE-B-Cの順です。印刷された型番を確かめてください。EをGND、Cを負荷、Bを1 kΩを通してピンにつなぎます。'
+    params:
+      type: '型番'
+  ko:
+    name: 'NPN 트랜지스터(E-B-C: 2N3904, PN2222A)'
+    description: '평평한 면을 앞으로 두고 왼쪽부터 E-B-C 순서예요. 찍힌 모델 번호를 확인하세요. E는 GND, C는 부하, B는 1 kΩ을 거쳐 핀에 연결해요.'
+    params:
+      type: '모델'
+  zh-cn:
+    name: 'NPN 三极管（E-B-C：2N3904、PN2222A）'
+    description: '平面朝向自己，从左到右为 E-B-C：请核对印刷的型号。E 接地，C 接负载，B 经 1 kΩ 接引脚。'
+    params:
+      type: '型号'
+  zh-tw:
+    name: 'NPN 電晶體（E-B-C：2N3904、PN2222A）'
+    description: '平面朝向自己，從左到右為 E-B-C：請核對印刷的型號。E 接地，C 接負載，B 經 1 kΩ 接腳位。'
+    params:
+      type: '型號'

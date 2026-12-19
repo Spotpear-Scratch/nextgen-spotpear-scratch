@@ -1,0 +1,39 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# The capacitive soil moisture sensor v1.2 (after DFRobot's SEN0193): a black blade with GND, VCC, AOUT on a
+# 3-pin connector. DFRobot's wiki (read): 3.3-5.5 V, output 0-3.0 V, with a regulator; so AOUT states its own
+# 3 V. The pin order and the clones without the regulator (or with an NE555, which does not work at 3.3 V) are
+# from memory. The reading falls as the soil gets wetter. Nothing metal touches the soil, so it does not
+# corrode.
+part: 1
+id: capacitive-soil-moisture-sensor
+name: Capacitive soil moisture sensor (v1.2)
+kind: module
+category: sensors
+description: 'Senses how wet the soil is, without bare metal in it. AOUT to an analog pin; the reading falls as the soil gets wetter.'
+art: art.svg
+headers:
+  - { id: J1, side: left, pins: [GND, VCC, AOUT] }
+pins:
+  GND: { type: ground }
+  VCC: { type: power-in, needs: [3.3, 5.5], current: 5 }
+  AOUT: { type: out, role: analog.out, volts: 3 }
+# The part in other languages. Machine-drafted on 2026-12-20 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Kapazitiver Bodenfeuchtesensor (v1.2)'
+    description: 'Misst die Bodenfeuchte ohne blankes Metall in der Erde. AOUT an einen Analogeingang; der Wert sinkt, je feuchter die Erde ist.'
+  es:
+    name: 'Sensor capacitivo de humedad del suelo (v1.2)'
+    description: 'Mide la humedad del suelo sin metal desnudo en la tierra. AOUT a una entrada analógica; el valor baja cuanto más húmeda está la tierra.'
+  ja:
+    name: '静電容量式土壌水分センサー（v1.2）'
+    description: '金属を土に出さずに土のしめり具合を測ります。AOUTをアナログ入力に。土がしめるほど値が下がります。'
+  ko:
+    name: '정전용량식 토양 수분 센서(v1.2)'
+    description: '금속을 흙에 드러내지 않고 흙의 수분을 재요. AOUT은 아날로그 입력에 연결해요. 흙이 젖을수록 값이 내려가요.'
+  zh-cn:
+    name: '电容式土壤湿度传感器（v1.2）'
+    description: '不让金属裸露在土里也能测土壤湿度。AOUT 接模拟输入；土壤越湿读数越低。'
+  zh-tw:
+    name: '電容式土壤濕度感測器（v1.2）'
+    description: '不讓金屬裸露在土裡也能測土壤濕度。AOUT 接類比輸入；土壤越濕讀數越低。'

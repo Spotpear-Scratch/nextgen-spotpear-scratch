@@ -1,8 +1,9 @@
 /**
- * The bundled block packs (packs/c3-header-*, example-led-strip) on the C3: every pack's blocks get a generator
- * handler, a fixture program per pack (test/fixtures/packs/<id>.xml, built from the palette defaults of every
- * block of the pack) produces the checked-in Python (<id>.expected.py) byte for byte, and the driver module each
- * block imports is the pack's. Set WRITE_PACK_FIXTURES=1 to (re)write the fixtures, then review the diff by eye.
+ * The bundled block packs (packs/c3-header-*, packs/drv-*, example-led-strip) on the C3: every pack's blocks get a
+ * generator handler, a fixture program per pack (test/fixtures/packs/<id>.xml, built from the palette defaults of
+ * every block of the pack) produces the checked-in Python (<id>.expected.py) byte for byte, and the driver module
+ * each block imports is the pack's: its own driver.py, or the module it fetches (`fetch.module`), which it may
+ * reach through our compatibility layer (`fetch.compat`). Set WRITE_PACK_FIXTURES=1 to (re)write the fixtures, then review the diff by eye.
  *
  * The `require_api("<major.minor>")` line (docs section 1) is covered here too: the C3's api.json has
  * `require_api`, so the GUI asks for it; a board API without it gets nothing.
@@ -76,7 +77,7 @@ const programOf = (categories) => {
 }
 
 describe('bundled packs on the C3', () => {
-  test('the six header packs and the example are bundled', () => {
+  test('the six header packs, the five fetched-driver packs and the example are bundled', () => {
     expect(packs.map((pack) => pack.id)).toEqual([
       'c3-header-bmp280-aht20',
       'c3-header-buzzer',
@@ -84,6 +85,11 @@ describe('bundled packs on the C3', () => {
       'c3-header-gpio',
       'c3-header-neopixel',
       'c3-header-servo',
+      'drv-bme280',
+      'drv-dht',
+      'drv-sht3x',
+      'drv-ssd1306',
+      'drv-vl53l0x',
       'example-led-strip',
     ])
   })
@@ -92,7 +98,8 @@ describe('bundled packs on the C3', () => {
     test(`${pack.id}: every block generates through its driver; the fixture program matches`, () => {
       const categories = definePacks().get(pack.id)
       const generator = packGenerator()
-      const module = pack.pack.driver.replace(/\.py$/, '')
+      const module = pack.pack.driver ? pack.pack.driver.replace(/\.py$/, '') : pack.pack.fetch.module
+      const compat = pack.pack.fetch?.compat ?? []
       for (const category of categories) {
         for (const entry of category.blocks) {
           if (entry === '---') continue
@@ -109,7 +116,7 @@ describe('bundled packs on the C3', () => {
       expect(fs.existsSync(xmlFile), `${xmlFile} is missing (WRITE_PACK_FIXTURES=1 writes it)`).toBe(true)
       const code = generate(generator, fs.readFileSync(xmlFile, 'utf8'))
       expect(code).toBe(fs.readFileSync(expectedFile, 'utf8'))
-      expect(code).toContain(`\nimport ${module}\n`)
+      expect(code).toMatch(new RegExp(`\\nimport ${module}(\\.\\w+)*\\n`))
       expect(code).toContain(`${module}.`)
       // One line per block of the pack at least (the print wrappers count as the reporters' lines). Blocks bound
       // to an engine call their driver object (`_env_1.`), constructed once from the module in setup.
@@ -121,12 +128,15 @@ describe('bundled packs on the C3', () => {
       }
       const blockCount = categories.reduce((n, c) => n + c.blocks.filter((b) => b !== '---').length, 0)
       const usesDriver = (line) =>
-        line.includes(`${module}.`) ||
+        (line.includes(`${module}.`) && !line.startsWith('import ')) ||
+        compat.some((name) => line.includes(`${name}.`)) ||
         [...instanceNames].some((name) => line.includes(`${name}_`) || line.includes(`${name}.`))
-      const driverLines = code.split('\n').filter(usesDriver).length
-      expect(driverLines).toBe(
-        blockCount + (instanceNames.size ? code.split('\n').filter((l) => l.includes(` = ${module}.`)).length : 0),
-      )
+      const lines = code.split('\n')
+      // the driver objects constructed in setup: `_env_1 = envsensor.EnvSensor(i2c(1))`
+      const constructions = lines.filter((l) =>
+        [...instanceNames].some((name) => new RegExp(`^${name}_\\w+ = `).test(l)),
+      ).length
+      expect(lines.filter(usesDriver).length).toBe(blockCount + constructions)
     })
   }
 })

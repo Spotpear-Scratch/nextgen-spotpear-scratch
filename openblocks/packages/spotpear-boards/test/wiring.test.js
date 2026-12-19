@@ -417,6 +417,47 @@ pins:
     const off = mergeRuleSets([RULES, assertRules({ rules: 1, id: 'quiet', checks: { 'pullup-voltage': 'off' } })])
     expect(checkDiagram(sensor('5V'), CATALOGUE, off).map((v) => v.code)).not.toContain('PULLUP-VOLTAGE')
   })
+  test("a module whose outputs follow its supply raises them to that supply's voltage", () => {
+    const LEVEL = part(`
+part: 1
+id: level-module
+name: Level module
+kind: module
+onboard: [supply-level]
+headers:
+  - { id: J1, side: left, pins: [VCC, GND, AO, DO, OUT3] }
+pins:
+  VCC: { type: power-in, needs: [3.3, 5.5] }
+  GND: { type: ground }
+  AO: { type: out, role: analog.out }
+  DO: { type: open-drain, role: digital.out }
+  OUT3: { type: out, role: digital.out, volts: 3.3 }
+`)
+    const catalogue = { ...CATALOGUE, [LEVEL.id]: LEVEL }
+    const pull = (d) => checkDiagram(d, catalogue, RULES).filter((v) => v.code === 'PULLUP-VOLTAGE')
+    const module = (supply, pin) =>
+      diagram({ b: 'test-board', m: 'level-module' }, [
+        [`b:${supply}`, 'm:VCC'],
+        ['b:GND', 'm:GND'],
+        [`m:${pin}`, 'b:IO1'],
+      ])
+    // An analog output taken across the supply reaches 5 V when the module is fed 5 V.
+    const found = pull(module('5V', 'AO'))
+    expect(found).toHaveLength(1)
+    expect(found[0]).toMatchObject({ level: 'warning', pins: ['m:AO', 'b:IO1'] })
+    expect(found[0].message).toBe(
+      'm pulls this wire up to 5 V, but b IO1 only tolerates 3.6 V. Feed m from a supply of 3.6 V or less.',
+    )
+    expect(pull(module('3V3', 'AO'))).toEqual([])
+    // An open-drain pin is not an output that follows the supply, and an output that states its level keeps it.
+    expect(pull(module('5V', 'DO'))).toEqual([])
+    expect(pull(module('5V', 'OUT3'))).toEqual([])
+    // A divider on the line brings it down: nothing is said.
+    const divided = module('5V', 'AO')
+    divided.parts.push({ id: 'r2', part: 'resistor', name: 'r2', x: 30, y: 0 })
+    divided.wires.push({ id: 'd1', from: 'b:IO1', to: 'r2:A' }, { id: 'd2', from: 'r2:B', to: 'b:GND' })
+    expect(pull(divided)).toEqual([])
+  })
   test('a supply set to 12 V is refused on a 3.3 V pin; a junction joins what is wired to it', () => {
     const d = diagram({ b: 'test-board', psu: 'power-supply', j: 'junction', s: 'servo' }, [['psu:V+', 'j:J']])
     d.parts[1].config = { voltage: 12 }

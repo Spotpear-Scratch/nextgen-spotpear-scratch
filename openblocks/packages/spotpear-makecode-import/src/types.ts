@@ -28,6 +28,28 @@ export interface ExtensionSource {
   ref?: string
 }
 
+/**
+ * How far an import from GitHub has got. `fetch`: the files of one repository, `done` of `total` (`total` is 0
+ * until pxt.json is read and the files it lists are known; `name` and `version` are pxt.json's). `translate`: the
+ * fetched TypeScript of one repository is being translated. `dependency` marks a repository the extension depends on.
+ */
+export type ImportProgress =
+  | {
+      stage: 'fetch'
+      /** `owner/repo` */
+      repo: string
+      /** Branch, tag or commit; null for the default branch. */
+      ref: string | null
+      done: number
+      total: number
+      /** The file just fetched. */
+      path?: string
+      name?: string
+      version?: string
+      dependency?: boolean
+    }
+  | { stage: 'translate'; repo: string; ref: string | null; dependency?: boolean }
+
 export interface ImportOptions {
   /** The TypeScript compiler; loaded with `import('typescript')` when not given. */
   typescript?: TypeScriptModule

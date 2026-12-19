@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 170">
+  <rect x="21.2" y="6" width="37.6" height="158" rx="3.5" fill="#c0392b" stroke="rgba(255,255,255,0.75)" stroke-width="1.5"/>
+  <rect x="35" y="80" width="10" height="10" rx="1" fill="#20252e" stroke="#c1ccda" stroke-width="1"/>
+  <path d="M35 85L25.2 11" stroke="#36dcb4" stroke-width="0.9"/>
+  <path d="M35 85L25.2 20.9" stroke="#36dcb4" stroke-width="0.9"/>
+  <path d="M35 85L25.2 30.7" stroke="#36dcb4" stroke-width="0.9"/>
+  <path d="M35 85L25.2 40.6" stroke="#36dcb4" stroke-width="0.9"/>
+  <path d="M35 85L25.2 50.5" stroke="#36dcb4" stroke-width="0.9"/>
+  <path d="M35 85L25.2 60.3" stroke="#36dcb4" stroke-width="0.9"/>
+  <path d="M35 85L25.2 70.2" stroke="#36dcb4" stroke-width="0.9"/>
+  <path d="M35 85L25.2 80.1" stroke="#36dcb4" stroke-width="0.9"/>
+  <path d="M35 85L25.2 89.9" stroke="#36dcb4" stroke-width="0.9"/>
+  <path d="M35 85L25.2 99.8" stroke="#36dcb4" stroke-width="0.9"/>
+  <path d="M35 85L25.2 109.7" stroke="#36dcb4" stroke-width="0.9"/>
+  <path d="M35 85L25.2 119.5" stroke="#36dcb4" stroke-width="0.9"/>
+  <path d="M35 85L25.2 129.4" stroke="#36dcb4" stroke-width="0.9"/>
+  <path d="M35 85L25.2 139.3" stroke="#36dcb4" stroke-width="0.9"/>
+  <path d="M35 85L25.2 149.1" stroke="#36dcb4" stroke-width="0.9"/>
+  <path d="M35 85L25.2 159" stroke="#36dcb4" stroke-width="0.9"/>
+  <path d="M45 85H54.8" stroke="#36dcb4" stroke-width="1.6"/>
+</svg>

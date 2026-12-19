@@ -240,7 +240,7 @@ export interface BoardEngine {
   audio?: boolean
   /** Plays project sounds (sampled), not only tones: the PDM output, the AMOLED codec. */
   sampled?: boolean
-  /** Built into the board (the AMOLED codec): needs no pins and no enable block. */
+  /** Built into the board (the AMOLED codec, the micro:bit's I2C bus on P19/P20): needs no enable block. */
   builtin?: boolean
   /** Instances that exist without an enable block (the C3's I2C #1 on the header default pins). */
   implicit?: number[]
@@ -729,6 +729,42 @@ export interface BlockPack {
    * An imported MakeCode extension has a micro:bit driver (`driver`) and one for the SpotPear ESP32 boards.
    */
   targets?: Record<string, PackTarget>
+  /**
+   * A driver fetched from its own repository at a pinned version when the pack is added
+   * (docs/design-driver-import.md); its files are never part of the pack.
+   */
+  fetch?: PackFetch
+}
+
+/** `pack.fetch`: the files of a driver that lives in another repository. */
+export interface PackFetch {
+  /** The module (or package) the blocks import; a program that imports it gets every file uploaded. */
+  module: string
+  sources: PackFetchSource[]
+  /** Modules of the compatibility layer (`compat/`) uploaded with the files. */
+  compat?: string[]
+}
+
+/** One repository of `pack.fetch`, at one version. */
+export interface PackFetchSource {
+  name: string
+  /** The repository's address, shown with the pack. */
+  repo: string
+  /** A tag or a commit: the files' URLs are at this version. */
+  version: string
+  /** SPDX licence id of the files. */
+  licence: string
+  files: PackFetchFile[]
+}
+
+/** One file of a fetched driver. */
+export interface PackFetchFile {
+  /** Where to fetch it (the raw file at the source's version). */
+  url: string
+  /** The sha256 of its bytes: a file that differs is refused. */
+  sha256: string
+  /** Its path under `/lib` on the board. */
+  as: string
 }
 
 /** One board's part of `pack.targets`. */
@@ -739,6 +775,11 @@ export interface PackTarget {
   unavailable?: Record<string, string>
   /** The board's settings the pack needs (`manifest.settings`): setting id -> option value. */
   settings?: Record<string, string>
+  /**
+   * The board API version the pack needs on this board, in place of `requires.api` (boards number their APIs
+   * apart: the micro:bit's is not the ESP32 boards').
+   */
+  api?: string
 }
 
 /** `index.json`: a list of packs at URLs, added all at once. */

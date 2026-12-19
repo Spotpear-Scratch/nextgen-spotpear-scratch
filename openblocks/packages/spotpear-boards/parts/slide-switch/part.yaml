@@ -1,0 +1,44 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# A small slide switch with three legs in a row (SS12D00 and alike): the middle leg C is joined to leg 1 or to leg
+# 2. Pins as in fritzing-parts 27535f2 core/basic-toggle-switch.fzp (L1, COM, L2; same SPDT layout). C carries the switch
+# role so a block can name it: C to the pin, one outer leg to ground, and the pin's pull-up on.
+part: 1
+id: slide-switch
+name: Slide switch
+kind: passive
+category: input
+description: 'A two-position switch. Middle leg to the pin, an outer leg to ground; use the pull-up.'
+art: art.svg
+outline: { shape: rect, width: 6, height: 4 }
+headers:
+  - { id: legs, side: bottom, step: 2, pins: [L1, COM, L2] }
+pins:
+  L1: { type: passive, label: '1' }
+  COM:
+    {
+      type: passive,
+      role: digital.out,
+      label: C,
+      note: 'The middle leg: joined to 1 or to 2, depending on the position.',
+    }
+  L2: { type: passive, label: '2' }
+# The part in other languages. Machine-drafted on 2026-12-20 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Schiebeschalter'
+    description: 'Ein Schalter mit zwei Stellungen. Mittleres Bein an den Pin, ein äußeres an Masse (GND); Pull-up verwenden.'
+  es:
+    name: 'Interruptor deslizante'
+    description: 'Un interruptor de dos posiciones. La pata central al pin y una de los extremos a tierra (GND); usa la resistencia pull-up.'
+  ja:
+    name: 'スライドスイッチ'
+    description: '2つの位置がある切り替えスイッチです。真ん中の足をピンに、はしの足の1本をGNDにつなぎ、プルアップを使います。'
+  ko:
+    name: '슬라이드 스위치'
+    description: '두 위치로 바꾸는 스위치예요. 가운데 다리는 핀에, 바깥 다리 하나는 GND에 연결하고 풀업을 써요.'
+  zh-cn:
+    name: '拨动开关'
+    description: '两档切换开关。中间的脚接引脚，一侧的脚接地；使用上拉。'
+  zh-tw:
+    name: '滑動開關'
+    description: '兩段切換開關。中間的腳接腳位，一側的腳接地；使用上拉。'

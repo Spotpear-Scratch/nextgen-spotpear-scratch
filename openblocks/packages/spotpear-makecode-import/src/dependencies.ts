@@ -52,8 +52,13 @@ export async function importFromGitHub(
     requests[target.startsWith('https://api.github.com/') ? 'api' : 'raw']++
     return doFetch(input, init)
   }
-  const fetchCounted = (target: string): Promise<FetchedExtension> =>
-    fetchExtension(target, { ...options, fetch: countingFetch })
+  const onProgress = options.onProgress
+  const fetchCounted = (target: string, dependency: boolean): Promise<FetchedExtension> =>
+    fetchExtension(target, {
+      ...options,
+      fetch: countingFetch,
+      onProgress: onProgress && dependency ? (p) => onProgress({ ...p, dependency }) : onProgress,
+    })
 
   const visit = async (fetched: FetchedExtension, depth: number): Promise<ImportResult> => {
     const packs: DependencyPack[] = []
@@ -85,7 +90,7 @@ export async function importFromGitHub(
       fetchedPackages++
       seen.set(key, null)
       try {
-        const depFetched = await fetchCounted(dep.spec)
+        const depFetched = await fetchCounted(dep.spec, true)
         const result = { ...(await visit(depFetched, depth + 1)), fetched: depFetched }
         seen.set(key, result)
         dependencies.push(result)
@@ -96,6 +101,12 @@ export async function importFromGitHub(
         notes[dep.name] = `could not be imported: ${e.message}`
       }
     }
+    onProgress?.({
+      stage: 'translate',
+      repo: `${fetched.source.owner}/${fetched.source.repo}`,
+      ref: fetched.source.ref ?? null,
+      ...(depth > 0 ? { dependency: true } : {}),
+    })
     return importExtension(fetched.files, {
       typescript: ts,
       source: fetched.source,
@@ -104,7 +115,7 @@ export async function importFromGitHub(
     })
   }
 
-  const fetched = await fetchCounted(url)
+  const fetched = await fetchCounted(url, false)
   const repo = parseGitHubUrl(url)
   if (repo) seen.set(`${repo.owner}/${repo.repo}#${repo.ref ?? ''}`.toLowerCase(), null)
   const main = { ...(await visit(fetched, 0)), fetched }

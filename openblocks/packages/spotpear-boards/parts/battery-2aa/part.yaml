@@ -1,0 +1,37 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# Two AA cells in series: 3 V (about 3.2 V fresh, 2.4 V from NiMH cells). Wires as in fritzing-parts 27535f2 core/battery-AA.fzp
+# (- and +). Enough for 3.3 V parts and the micro:bit's 3V pad; most 5 V modules do not work from it. The current
+# is not stated: alkaline AA cells give some hundreds of mA.
+part: 1
+id: battery-2aa
+name: 'Battery holder (2 × AA)'
+kind: module
+category: power
+description: "Two AA cells: about 3 V. Join its - to the board's ground."
+art: art.svg
+outline: { shape: rect, width: 7, height: 4 }
+headers:
+  - { id: out, side: left, pins: ['V+', GND] }
+pins:
+  'V+': { type: power-out, volts: 3, label: '+' }
+  GND: { type: ground, label: '-' }
+# The part in other languages. Machine-drafted on 2026-12-20 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Batteriehalter (2 × AA)'
+    description: 'Zwei AA-Zellen: etwa 3 V. Verbinde ihren Minuspol mit der Masse (GND) des Boards.'
+  es:
+    name: 'Portapilas (2 × AA)'
+    description: 'Dos pilas AA: unos 3 V. Une su polo negativo con la tierra (GND) de la placa.'
+  ja:
+    name: '電池ボックス（単3×2）'
+    description: '単3電池2本で約3 Vです。マイナス側をボードのGNDにつないでください。'
+  ko:
+    name: '배터리 홀더(AA × 2)'
+    description: 'AA 전지 두 개로 약 3 V예요. - 극을 보드의 GND에 연결하세요.'
+  zh-cn:
+    name: '电池盒（2 节 AA）'
+    description: '两节 AA 电池：约 3 V。把它的负极接到开发板的地线（GND）。'
+  zh-tw:
+    name: '電池盒（2 顆 AA）'
+    description: '兩顆 AA 電池：約 3 V。把它的負極接到開發板的地線（GND）。'
