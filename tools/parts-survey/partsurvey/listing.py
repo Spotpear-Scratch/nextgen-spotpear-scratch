@@ -1,6 +1,7 @@
 """From the source records to listing.json: classify each record (helper or hardware; id, name, chips, kind,
-category), merge records that are the same chip or product into one entry, decide the entry's status and support
-per target, and write the file sorted and stably formatted (docs/design-parts-catalogue.md).
+category), merge records that are the same chip or product into one entry, decide the entry's status, support
+per target and the routes that work today, and write the file sorted and stably formatted
+(docs/design-parts-catalogue.md).
 
 Order of the sources, best first: SpotPear's parts, micropython-lib, the Adafruit bundle, MakeCode. A record joins
 an entry when it names a chip the entry already has (or an alias the overrides give it), or when the overrides
@@ -17,6 +18,9 @@ SOURCE_ORDER = ("spotpear", "micropython-lib", "adafruit", "makecode")
 STATUS_RANK = {s: i for i, s in enumerate(common.STATUSES)}
 SUPPORT_RANK = {"yes": 0, "maybe": 1, "no": 2, "unknown": 3}
 IMPORT_SUPPORT = {"all": "yes", "some": "maybe", "none": "no"}
+# The routes that work today, by source kind: a bundled part is added to the parts list, a MakeCode extension is
+# imported. Drivers are no route yet: they need the driver importer.
+ROUTE_KINDS = {"spotpear": "part", "makecode": "makecode"}
 
 # A kit (robot, car, set of modules) and an expansion board (the micro:bit plugs into it), from the words of an
 # extension's name and description once its owner's and brands' names are taken out ("DFRobot" is no robot).
@@ -475,19 +479,38 @@ def _best(values, rank):
     return min(values, key=lambda v: rank[v]) if values else None
 
 
+def routes_of(records):
+    """The routes that work today among an entry's sources (in the entry's source order): a bundled part on the
+    targets it is for, and each MakeCode extension that imports with blocks working on a target (its record's
+    answer there is yes or maybe). Whatever the entry's status: a driver entry may have a MakeCode route."""
+    out = []
+    for i, r in enumerate(records):
+        kind = ROUTE_KINDS.get(r["source"]["kind"])
+        if not kind or r["status"] not in ("ready", "makecode"):
+            continue
+        targets = [t for t in common.TARGETS if r["boards"][t] in ("yes", "maybe")]
+        if targets:
+            out.append({"kind": kind, "source": i, "targets": targets})
+    return out
+
+
 def finish_entry(entry, overrides):
-    """The listing's entry for an Entry: fields from its best record (by source order), curated fields on top."""
+    """The listing's entry for an Entry: fields from its best record (by source order), curated fields on top.
+
+    A curated entry that no source covers is listed as unsupported, with no sources, when the overrides give its
+    reason (and, for a part the board's own pin blocks already drive, its answer per target)."""
     records = sorted(entry.records, key=lambda r: (SOURCE_ORDER.index(r["source"]["kind"]),
                                                    r["source"].get("module") or r["source"].get("repo") or
                                                    r["source"].get("part") or ""))
     cur = entry.curated
-    first = records[0]
+    if not records and not cur.get("reason"):
+        raise ValueError(f"entry {entry.id}: no source covers it and the overrides give no reason")
     own = [r for r in records if r.get("name")]  # records that describe the entry (not only "join" it)
-    lead = own[0] if own else first
-    status = _best([r["status"] for r in records], STATUS_RANK)
+    lead = own[0] if own else (records[0] if records else {})
+    status = _best([r["status"] for r in records], STATUS_RANK) or "unsupported"
     boards = {}
     for t in common.TARGETS:
-        boards[t] = _best([r["boards"][t] for r in records], SUPPORT_RANK) or "unknown"
+        boards[t] = _best([r["boards"][t] for r in records], SUPPORT_RANK) or cur.get("boards", {}).get(t, "no")
     chips = []
     for r in records:
         for c in r.get("chips", []):
@@ -550,6 +573,7 @@ def finish_entry(entry, overrides):
     if reason:
         out["reason"] = reason
     out["sources"] = [r["source"] for r in records]
+    out["routes"] = routes_of(records)
     return out
 
 
@@ -600,7 +624,7 @@ def build(spotpear_parts, mplib_drivers, mplib_commit, adafruit_libs, adafruit_t
     stats["makecode"] = len(mc_records)
     stats["makecode software"] = mc_left["software"]
     stats["makecode forks"] = forks
-    entries = [finish_entry(e, overrides) for e in registry.entries.values() if e.records]
+    entries = [finish_entry(e, overrides) for e in registry.entries.values() if e.records or e.curated]
     entries.sort(key=lambda e: e["id"])
     return entries, stats
 

@@ -3,6 +3,8 @@ import json
 import os
 import re
 
+import pytest
+
 from conftest import FIXTURES
 from partsurvey import adafruit, listing, mplib
 
@@ -162,3 +164,55 @@ def test_generated_is_a_date():
     import survey  # importing the command runs nothing: main() runs only as a script
 
     assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", survey.GENERATED)
+
+
+def test_a_curated_entry_no_source_covers_is_unsupported_with_its_reason():
+    overrides = dict(OVERRIDES, entries={"gx1234": {
+        "name": "GX1234", "title": "Gesture sensor", "chips": ["GX1234"], "category": "sensors", "kind": "chip",
+        "bus": ["i2c"], "i2cAddresses": ["0x73"], "description": "Our words.", "reason": "No driver yet."}})
+    entries, _ = run(overrides=overrides, with_sources=False)
+    gx = entries["gx1234"]
+    assert gx["status"] == "unsupported" and gx["sources"] == [] and gx["routes"] == []
+    assert gx["reason"] == "No driver yet."
+    assert gx["boards"] == {"bbc-microbit": "no", "esp32": "no"}
+    assert gx["descriptionFrom"] == {"field": "ours"}
+    assert gx["i2cAddresses"] == ["0x73"] and gx["bus"] == ["i2c"]
+
+
+def test_a_pin_level_part_no_source_covers_keeps_its_curated_boards():
+    overrides = dict(OVERRIDES, entries={"relay": {
+        "name": "Relay module", "title": "Relay", "category": "motors", "kind": "module", "bus": ["gpio"],
+        "description": "Our words.", "reason": "Needs no driver.",
+        "boards": {"bbc-microbit": "maybe", "esp32": "maybe"}}})
+    entries, _ = run(overrides=overrides, with_sources=False)
+    assert entries["relay"]["status"] == "unsupported"
+    assert entries["relay"]["boards"] == {"bbc-microbit": "maybe", "esp32": "maybe"}
+
+
+def test_a_curated_entry_without_a_source_or_a_reason_is_an_error():
+    overrides = dict(OVERRIDES, entries={"gx1234": {"name": "GX1234", "title": "Gesture sensor"}})
+    with pytest.raises(ValueError, match="gx1234"):
+        run(overrides=overrides, with_sources=False)
+
+
+def test_routes_name_the_sources_that_work_today_whatever_the_status():
+    exts = {"acme/pxt-ts1234": ext("acme/pxt-ts1234", description="Blocks for the TS1234",
+                                   targets={"bbc-microbit": "all", "esp32": "none"})}
+    entries, _ = run(extensions=exts)
+    ts = entries["ts1234"]
+    assert ts["status"] == "driver"  # the status rules are unchanged
+    assert [s["kind"] for s in ts["sources"]] == ["micropython-lib", "adafruit", "makecode"]
+    assert ts["routes"] == [{"kind": "makecode", "source": 2, "targets": ["bbc-microbit"]}]
+
+
+def test_a_bundled_part_is_a_route_on_its_boards():
+    entries, _ = run(parts={"ts1234": part("ts1234", packs=["p"], boards=["bbc-microbit"])})
+    assert entries["ts1234"]["routes"][0] == {"kind": "part", "source": 0, "targets": ["bbc-microbit"]}
+
+
+def test_an_extension_that_does_not_import_is_no_route():
+    exts = {"acme/pxt-bad-board": ext("acme/pxt-bad-board", description="Expansion board for servos",
+                                      outcome="not imported", error="unsupported syntax", blocks=0,
+                                      targets={"bbc-microbit": "none", "esp32": "none"})}
+    entries, _ = run(extensions=exts, with_sources=False)
+    assert entries["acme-bad-board"]["routes"] == []

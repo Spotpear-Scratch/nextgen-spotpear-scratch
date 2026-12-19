@@ -12,6 +12,7 @@ import {
   LISTING_BUSES,
   LISTING_CATEGORIES,
   LISTING_KINDS,
+  LISTING_ROUTE_KINDS,
   LISTING_SOURCE_KINDS,
   LISTING_STATUSES,
   loadBundledParts,
@@ -74,6 +75,32 @@ describe('the bundled listing', () => {
     }
   })
 
+  test('gives every entry its routes, each to a source of the kind that route takes', () => {
+    const takes = { part: 'spotpear', makecode: 'makecode' }
+    for (const entry of LISTING.entries) {
+      expect(Array.isArray(entry.routes), entry.id).toBe(true)
+      for (const route of entry.routes) {
+        expect(entry.sources[route.source].kind, entry.id).toBe(takes[route.kind])
+        for (const t of route.targets) expect(entry.boards[t], `${entry.id} ${t}`).not.toBe('no')
+      }
+    }
+    // An entry whose status is driver may still be imported as a MakeCode extension today.
+    const ssd1306 = LISTING.entries.find((e) => e.id === 'ssd1306')
+    expect(ssd1306.status).toBe('driver')
+    expect(ssd1306.routes.some((r) => r.kind === 'makecode')).toBe(true)
+  })
+
+  test('lists the parts no source covers as unsupported, with a reason', () => {
+    const unsourced = LISTING.entries.filter((e) => e.sources.length === 0)
+    expect(unsourced.map((e) => e.id)).toEqual(expect.arrayContaining(['max30102', 'paj7620', 'relay']))
+    for (const entry of unsourced) {
+      expect(entry.status, entry.id).toBe('unsupported')
+      expect(entry.reason, entry.id).toBeTruthy()
+      expect(entry.routes, entry.id).toEqual([])
+      expect(entry.descriptionFrom, entry.id).toEqual({ field: 'ours' })
+    }
+  })
+
   test('loads on demand', async () => {
     const listing = await loadPartsListing()
     expect(listing.entries.length).toBe(LISTING.entries.length)
@@ -91,6 +118,7 @@ describe('the schema says what the code says', () => {
     expect(values('sourceKind')).toEqual([...LISTING_SOURCE_KINDS])
     expect(SCHEMA.$defs.adafruitSource.properties.tier.enum).toEqual([...ADAFRUIT_TIERS])
     expect(values('descriptionField')).toEqual([...DESCRIPTION_FIELDS])
+    expect(SCHEMA.$defs.route.properties.kind.enum).toEqual([...LISTING_ROUTE_KINDS])
   })
 })
 
@@ -99,7 +127,11 @@ describe('wrong listings', () => {
   const GOOD = {
     listing: 1,
     generated: '2026-12-19',
-    sources: { adafruit: { name: 'Adafruit CircuitPython bundle', version: '20261219' }, spotpear: { name: 'S' } },
+    sources: {
+      adafruit: { name: 'Adafruit CircuitPython bundle', version: '20261219' },
+      makecode: { name: 'MakeCode extensions' },
+      spotpear: { name: 'S' },
+    },
     entries: [
       {
         id: 'ts1234',
@@ -130,13 +162,35 @@ describe('wrong listings', () => {
             needs: [],
             lines: 100,
           },
+          {
+            kind: 'makecode',
+            repo: 'acme/pxt-ts1234',
+            licence: 'MIT',
+            url: 'https://github.com/acme/pxt-ts1234',
+            approved: true,
+            import: { outcome: 'valid', blocks: 5, 'bbc-microbit': 'all', esp32: 'none' },
+          },
         ],
+        routes: [{ kind: 'makecode', source: 1, targets: ['bbc-microbit'] }],
       },
     ],
   }
 
   test('the small listing is accepted', () => {
     expect(problems(GOOD)).toEqual({ validator: [], schema: [] })
+  })
+
+  test('an unsupported entry no source covers is accepted, with its reason', () => {
+    const doc = clone(GOOD)
+    Object.assign(doc.entries[0], { status: 'unsupported', sources: [], routes: [] })
+    doc.entries[0].descriptionFrom = { field: 'ours' }
+    expect(problems(doc)).toEqual({ validator: [], schema: [] })
+  })
+
+  test('an entry without routes is accepted (the field is optional for readers)', () => {
+    const doc = clone(GOOD)
+    delete doc.entries[0].routes
+    expect(problems(doc)).toEqual({ validator: [], schema: [] })
   })
 
   const BOTH = { validator: true, schema: true }
@@ -156,6 +210,24 @@ describe('wrong listings', () => {
     'a description without its origin': [(d) => delete d.entries[0].descriptionFrom, VALIDATOR_ONLY],
     'an origin that is not a source': [(d) => (d.entries[0].descriptionFrom.source = 3), VALIDATOR_ONLY],
     'an unknown description field': [(d) => (d.entries[0].descriptionFrom.field = 'blog'), BOTH],
+    'no sources and no reason': [
+      (d) => {
+        Object.assign(d.entries[0], { status: 'unsupported', sources: [], routes: [] })
+        d.entries[0].descriptionFrom = { field: 'ours' }
+        delete d.entries[0].reason
+      },
+      VALIDATOR_ONLY,
+    ],
+    'an unknown route kind': [(d) => (d.entries[0].routes[0].kind = 'magic'), BOTH],
+    'an unknown target in a route': [(d) => (d.entries[0].routes[0].targets = ['arduino']), BOTH],
+    'a route with no target': [(d) => (d.entries[0].routes[0].targets = []), BOTH],
+    'a route to a source that is not there': [(d) => (d.entries[0].routes[0].source = 5), VALIDATOR_ONLY],
+    'a route of the wrong kind for its source': [(d) => (d.entries[0].routes[0].source = 0), VALIDATOR_ONLY],
+    'a route to an extension that did not import': [
+      (d) => (d.entries[0].sources[1].import.outcome = 'not imported'),
+      VALIDATOR_ONLY,
+    ],
+    'a route on a target answered no': [(d) => (d.entries[0].boards['bbc-microbit'] = 'no'), VALIDATOR_ONLY],
   }
   for (const [what, [change, expected]] of Object.entries(CHANGES)) {
     test(`refuses ${what}`, () => {

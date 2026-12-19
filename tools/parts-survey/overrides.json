@@ -1,5 +1,5 @@
 {
-  "_comment": "Hand corrections for tools/parts-survey (never edit listing.json). spotpear: per bundled part (title, chips the part carries, kind). micropython-lib / adafruit.libraries: per module (id, name, chips, aliases, kind, category, title, bus; attach = one entry per chip; exclude = not a part). adafruit.helpers: libraries that are not parts, grouped by why. entries: curated entries by id (name, title, description, category, kind, chips, aliases matched in MakeCode texts, keywords, bus, i2cAddresses); a record whose id or chip matches joins them. chipFamilies: a family name and the chips it stands for. makecode.brands: owner -> brand printed on products; makecode.extensions: per lower-case owner/repo (exclude = why it is not a part, join = an entry id, kind, id, name, title, category, chips, aliases).",
+  "_comment": "Hand corrections for tools/parts-survey (never edit listing.json). spotpear: per bundled part (title, chips the part carries, kind). micropython-lib / adafruit.libraries: per module (id, name, chips, aliases, kind, category, title, bus; attach = one entry per chip; exclude = not a part). adafruit.helpers: libraries that are not parts, grouped by why. entries: curated entries by id (name, title, description, category, kind, chips, aliases matched in MakeCode texts, keywords, bus, i2cAddresses, reason); a record whose id or chip matches joins them. A curated entry no source covers is listed as unsupported with no sources when it gives a reason (else the build stops), with boards (its answer per target, no by default) for a part the editor's pin blocks already drive. chipFamilies: a family name and the chips it stands for. makecode.brands: owner -> brand printed on products; makecode.extensions: per lower-case owner/repo (exclude = why it is not a part, join = an entry id, kind, id, name, title, category, chips, aliases).",
   "spotpear": {
     "bmp280-aht20": {
       "chips": [
@@ -1288,7 +1288,14 @@
       ],
       "i2cAddresses": [
         "0x73"
-      ]
+      ],
+      "description": "A sensor that recognises hand gestures made in front of it (up, down, left, right, towards, away, circles) and reports them over I2C.",
+      "keywords": [
+        "gesture",
+        "hand",
+        "motion"
+      ],
+      "reason": "No MicroPython or CircuitPython driver and no MakeCode extension was found in the surveyed sources. The chip has to be set up with a long list of register writes at power-on, so a driver has to be written for it."
     },
     "max30102": {
       "name": "MAX30102",
@@ -1308,7 +1315,16 @@
       ],
       "i2cAddresses": [
         "0x57"
-      ]
+      ],
+      "description": "A sensor that shines red and infrared light into a fingertip and measures the light that comes back, from which the heart rate and the blood oxygen level (SpO2) are worked out. It talks over I2C.",
+      "keywords": [
+        "heart rate",
+        "pulse",
+        "oxygen",
+        "spo2",
+        "health"
+      ],
+      "reason": "No MicroPython or CircuitPython driver and no MakeCode extension was found in the surveyed sources. A driver would read the raw light values; turning them into a heart rate and SpO2 needs signal processing on top."
     },
     "l298n": {
       "name": "L298N",
@@ -1390,7 +1406,18 @@
       "kind": "module",
       "bus": [
         "gpio"
-      ]
+      ],
+      "description": "An electrically operated switch: a small signal from a pin turns on or off a separate circuit, such as a lamp, a pump or a fan, that the board could not power itself.",
+      "keywords": [
+        "switch",
+        "relay",
+        "on off"
+      ],
+      "boards": {
+        "bbc-microbit": "maybe",
+        "esp32": "maybe"
+      },
+      "reason": "Needs no driver: one digital output switches it, so the editor's own pin blocks can use it today. What is missing is a bundled part to place and wire it in the Wiring tab. Many relay modules need 5 V on VCC and some need more current than a pin gives; choose a 3 V module or one with its own supply. Never switch mains voltage in a classroom."
     },
     "dfplayer-mini": {
       "name": "DFPlayer Mini",
@@ -1705,6 +1732,361 @@
         "APA102",
         "dotstar"
       ]
+    },
+    "pir-motion-sensor": {
+      "name": "PIR motion sensor (HC-SR501)",
+      "title": "Motion sensor for people and animals",
+      "aliases": [
+        "HC-SR501",
+        "HCSR501",
+        "PIR sensor",
+        "PIR motion"
+      ],
+      "category": "sensors",
+      "kind": "module",
+      "bus": [
+        "gpio"
+      ],
+      "keywords": [
+        "motion",
+        "pir",
+        "infrared",
+        "people",
+        "alarm"
+      ],
+      "description": "A passive infrared sensor that notices warm bodies moving in front of it and sets its output pin high for a while when it does.",
+      "boards": {
+        "bbc-microbit": "maybe",
+        "esp32": "maybe"
+      },
+      "reason": "Needs no driver: it gives one digital output, so the editor's own pin blocks can use it today. What is missing is a bundled part to place and wire it in the Wiring tab. The HC-SR501 needs 5 V or more on VCC (its output stays at 3.3 V)."
+    },
+    "flame-sensor": {
+      "name": "Flame sensor module",
+      "title": "Flame sensor",
+      "aliases": [
+        "flame sensor"
+      ],
+      "category": "sensors",
+      "kind": "module",
+      "bus": [
+        "gpio",
+        "adc"
+      ],
+      "keywords": [
+        "flame",
+        "fire",
+        "infrared"
+      ],
+      "description": "An infrared light sensor tuned to the light of a flame, with a digital output that switches at a level set by a small screw and an analog output for the strength.",
+      "boards": {
+        "bbc-microbit": "maybe",
+        "esp32": "maybe"
+      },
+      "reason": "Needs no driver: it gives a digital and an analog output, so the editor's own pin blocks can use it today. What is missing is a bundled part to place and wire it in the Wiring tab."
+    },
+    "mq-gas-sensor": {
+      "name": "MQ gas sensor (MQ-2, MQ-135 and others)",
+      "title": "Gas and smoke sensor",
+      "chips": [
+        "MQ-2",
+        "MQ-3",
+        "MQ-7",
+        "MQ-135"
+      ],
+      "aliases": [
+        "MQ-2",
+        "MQ-3",
+        "MQ-7",
+        "MQ-135",
+        "MQ2",
+        "MQ135"
+      ],
+      "category": "sensors",
+      "kind": "module",
+      "bus": [
+        "adc",
+        "gpio"
+      ],
+      "keywords": [
+        "gas",
+        "smoke",
+        "air quality",
+        "alcohol"
+      ],
+      "description": "A heated sensing element whose resistance changes with gases in the air (smoke and flammable gas for the MQ-2, alcohol for the MQ-3, air quality for the MQ-135), with an analog output and a digital threshold output.",
+      "boards": {
+        "bbc-microbit": "maybe",
+        "esp32": "maybe"
+      },
+      "reason": "Needs no driver: it gives an analog and a digital output, so the editor's own pin blocks can use it today. What is missing is a bundled part to place and wire it in the Wiring tab. Its heater needs 5 V and about 150 mA, more than the micro:bit can supply, and on 5 V its analog output can go above 3.3 V: use a voltage divider."
+    },
+    "raindrop-sensor": {
+      "name": "Raindrop sensor",
+      "title": "Rain sensor",
+      "aliases": [
+        "raindrop sensor",
+        "rain sensor"
+      ],
+      "category": "sensors",
+      "kind": "module",
+      "bus": [
+        "adc",
+        "gpio"
+      ],
+      "keywords": [
+        "rain",
+        "water",
+        "weather"
+      ],
+      "description": "A board of interleaved tracks that conducts when water drops land on it, with a comparator module giving an analog level and a digital threshold output.",
+      "boards": {
+        "bbc-microbit": "maybe",
+        "esp32": "maybe"
+      },
+      "reason": "Needs no driver: it gives an analog and a digital output, so the editor's own pin blocks can use it today. What is missing is a bundled part to place and wire it in the Wiring tab."
+    },
+    "ttp223-touch": {
+      "name": "TTP223 touch sensor",
+      "title": "Touch button",
+      "chips": [
+        "TTP223"
+      ],
+      "aliases": [
+        "TTP223"
+      ],
+      "category": "input",
+      "kind": "module",
+      "bus": [
+        "gpio"
+      ],
+      "keywords": [
+        "touch",
+        "button",
+        "capacitive"
+      ],
+      "description": "A capacitive touch pad that sets its output pin high while a finger touches it.",
+      "boards": {
+        "bbc-microbit": "maybe",
+        "esp32": "maybe"
+      },
+      "reason": "Needs no driver: it gives one digital output, so the editor's own pin blocks can use it today. What is missing is a bundled part to place and wire it in the Wiring tab."
+    },
+    "tcrt5000": {
+      "name": "TCRT5000 line and obstacle sensor",
+      "title": "Infrared line-tracking and obstacle sensor",
+      "chips": [
+        "TCRT5000"
+      ],
+      "aliases": [
+        "TCRT5000"
+      ],
+      "category": "sensors",
+      "kind": "module",
+      "bus": [
+        "gpio",
+        "adc"
+      ],
+      "keywords": [
+        "line",
+        "obstacle",
+        "infrared",
+        "reflection",
+        "robot"
+      ],
+      "description": "An infrared LED and a light sensor side by side: it tells a dark line from a light floor, or notices something close in front of it, with a digital output and on some modules an analog one.",
+      "boards": {
+        "bbc-microbit": "maybe",
+        "esp32": "maybe"
+      },
+      "reason": "Needs no driver: it gives a digital output (and on some modules an analog one), so the editor's own pin blocks can use it today. What is missing is a bundled part to place and wire it in the Wiring tab."
+    },
+    "sound-sensor": {
+      "name": "Sound sensor module (KY-037, KY-038)",
+      "title": "Sound level sensor",
+      "aliases": [
+        "KY-037",
+        "KY-038",
+        "sound sensor"
+      ],
+      "category": "sensors",
+      "kind": "module",
+      "bus": [
+        "adc",
+        "gpio"
+      ],
+      "keywords": [
+        "sound",
+        "microphone",
+        "noise",
+        "clap"
+      ],
+      "description": "A microphone with a comparator: a digital output that switches when the sound is louder than a level set by a small screw, and an analog output of the microphone's signal.",
+      "boards": {
+        "bbc-microbit": "maybe",
+        "esp32": "maybe"
+      },
+      "reason": "Needs no driver: it gives a digital and an analog output, so the editor's own pin blocks can use it today. What is missing is a bundled part to place and wire it in the Wiring tab. The analog output is the raw signal, not a sound level: reading it fast enough to measure loudness is left to the program."
+    },
+    "photoresistor": {
+      "name": "Photoresistor (LDR)",
+      "title": "Light-dependent resistor",
+      "aliases": [
+        "photoresistor",
+        "LDR"
+      ],
+      "category": "sensors",
+      "kind": "part",
+      "bus": [
+        "adc"
+      ],
+      "keywords": [
+        "light",
+        "brightness",
+        "ldr"
+      ],
+      "description": "A resistor whose resistance falls as more light falls on it; with a fixed resistor it makes a voltage that an analog pin reads as brightness.",
+      "boards": {
+        "bbc-microbit": "maybe",
+        "esp32": "maybe"
+      },
+      "reason": "Needs no driver: it is read on one analog pin, in a divider with a fixed resistor, so the editor's own pin blocks can use it today. What is missing is a bundled part to place and wire it in the Wiring tab."
+    },
+    "tilt-switch": {
+      "name": "Tilt switch (SW-520D)",
+      "title": "Tilt switch",
+      "chips": [
+        "SW-520D"
+      ],
+      "aliases": [
+        "SW-520D",
+        "tilt switch"
+      ],
+      "category": "sensors",
+      "kind": "part",
+      "bus": [
+        "gpio"
+      ],
+      "keywords": [
+        "tilt",
+        "switch",
+        "angle",
+        "ball"
+      ],
+      "description": "A small tube with a metal ball inside that closes a contact when it is upright and opens it when it is tipped over.",
+      "boards": {
+        "bbc-microbit": "maybe",
+        "esp32": "maybe"
+      },
+      "reason": "Needs no driver: it is a switch read on one digital pin with a pull-up, so the editor's own pin blocks can use it today. What is missing is a bundled part to place and wire it in the Wiring tab."
+    },
+    "water-level-sensor": {
+      "name": "Water level sensor",
+      "title": "Water level sensor",
+      "aliases": [
+        "water level sensor"
+      ],
+      "category": "sensors",
+      "kind": "module",
+      "bus": [
+        "adc"
+      ],
+      "keywords": [
+        "water",
+        "level",
+        "liquid"
+      ],
+      "description": "A strip of exposed tracks that conducts more the deeper it stands in water, read as an analog value.",
+      "boards": {
+        "bbc-microbit": "maybe",
+        "esp32": "maybe"
+      },
+      "reason": "Needs no driver: it is read on one analog pin, so the editor's own pin blocks can use it today. What is missing is a bundled part to place and wire it in the Wiring tab. Powering it only while reading slows the corrosion of its tracks."
+    },
+    "lm35-tmp36": {
+      "name": "LM35 / TMP36",
+      "title": "Analog temperature sensor",
+      "chips": [
+        "LM35",
+        "TMP36"
+      ],
+      "aliases": [
+        "LM35",
+        "TMP36"
+      ],
+      "category": "sensors",
+      "kind": "chip",
+      "bus": [
+        "adc"
+      ],
+      "keywords": [
+        "temperature",
+        "thermometer",
+        "analog"
+      ],
+      "description": "Temperature sensors with three legs whose output voltage rises in a straight line with the temperature (10 mV per degree Celsius), read on an analog pin.",
+      "boards": {
+        "bbc-microbit": "maybe",
+        "esp32": "maybe"
+      },
+      "reason": "Needs no driver: it is read on one analog pin, so the editor's own pin blocks can use it today. What is missing is a bundled part to place and wire it in the Wiring tab. The LM35 needs at least 4 V on its supply pin; the TMP36 works from 3 V."
+    },
+    "hc-05-bluetooth": {
+      "name": "HC-05 / HC-06 Bluetooth serial module",
+      "title": "Bluetooth serial module",
+      "chips": [
+        "HC-05",
+        "HC-06"
+      ],
+      "aliases": [
+        "HC-05",
+        "HC-06",
+        "HC05",
+        "HC06"
+      ],
+      "category": "communication",
+      "kind": "module",
+      "bus": [
+        "uart"
+      ],
+      "keywords": [
+        "bluetooth",
+        "serial",
+        "wireless",
+        "phone"
+      ],
+      "description": "A Bluetooth Classic module that acts as a wireless serial cable: text sent to its serial pins comes out on a paired phone or computer, and back.",
+      "boards": {
+        "bbc-microbit": "maybe",
+        "esp32": "maybe"
+      },
+      "reason": "Needs no driver: it is a serial port (UART) on two pins, set up with AT commands. What is missing is a bundled part with blocks to send and receive text on those pins. On the micro:bit, moving the serial port to pins takes it away from USB while the program runs; iPhones do not pair with Bluetooth Classic modules."
+    },
+    "joystick-module": {
+      "name": "Joystick module (KY-023)",
+      "title": "Two-axis joystick with push button",
+      "aliases": [
+        "KY-023",
+        "KY023"
+      ],
+      "category": "input",
+      "kind": "module",
+      "bus": [
+        "adc",
+        "gpio"
+      ],
+      "keywords": [
+        "joystick",
+        "thumbstick",
+        "game",
+        "controller"
+      ],
+      "description": "A thumb joystick made of two potentiometers, one per axis, read on two analog pins, and a push button pressed by pushing the stick down.",
+      "boards": {
+        "bbc-microbit": "maybe",
+        "esp32": "maybe"
+      },
+      "reason": "Needs no driver: it is two analog pins and one digital pin, so the editor's own pin blocks can use it today. What is missing is a bundled part to place and wire it in the Wiring tab."
     }
   },
   "makecode": {

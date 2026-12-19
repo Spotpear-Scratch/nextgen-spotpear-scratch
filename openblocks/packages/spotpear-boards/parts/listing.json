@@ -67,7 +67,8 @@
           "lines": 287,
           "version": "1.2.6"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "28byj-48",
@@ -117,6 +118,16 @@
             "esp32": "some"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -165,6 +176,16 @@
             "esp32": "some"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -211,6 +232,16 @@
             "esp32": "linked"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -252,6 +283,16 @@
             "bbc-microbit": "some",
             "esp32": "some"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -295,6 +336,16 @@
             "esp32": "some"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -335,6 +386,16 @@
             "bbc-microbit": "some",
             "esp32": "some"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -380,6 +441,16 @@
             "esp32": "some"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -422,6 +493,16 @@
             "esp32": "some"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -463,6 +544,16 @@
             "bbc-microbit": "some",
             "esp32": "some"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -508,6 +599,16 @@
             "esp32": "some"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -551,6 +652,16 @@
             "bbc-microbit": "some",
             "esp32": "some"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -600,6 +711,16 @@
             "esp32": "some"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -642,6 +763,16 @@
             "esp32": "some"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -683,6 +814,16 @@
             "bbc-microbit": "all",
             "esp32": "all"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -728,7 +869,8 @@
           "lines": 199,
           "version": "1.5.2"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "acep7in",
@@ -767,7 +909,8 @@
           "lines": 91,
           "version": "1.0.6"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "ad569x",
@@ -820,7 +963,8 @@
           "lines": 203,
           "version": "2.0.12"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "adafruit-crickit",
@@ -883,6 +1027,16 @@
             "esp32": "some"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 1,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -930,7 +1084,8 @@
           "lines": 119,
           "version": "1.0.7"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "ads122c04",
@@ -975,7 +1130,8 @@
           "lines": 578,
           "version": "1.0.2"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "ads1x15",
@@ -1044,6 +1200,16 @@
             "esp32": "all"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 1,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -1091,7 +1257,8 @@
           "lines": 950,
           "version": "1.0.1"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "ads7830",
@@ -1136,7 +1303,8 @@
           "lines": 153,
           "version": "1.0.8"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "adt7410",
@@ -1182,7 +1350,8 @@
           "lines": 405,
           "version": "2.0.8"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "adxl34x",
@@ -1235,7 +1404,8 @@
           "lines": 462,
           "version": "1.12.20"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "adxl37x",
@@ -1282,7 +1452,8 @@
           "lines": 239,
           "version": "1.2.8"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "ags02ma",
@@ -1333,7 +1504,8 @@
           "lines": 192,
           "version": "1.0.15"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "airlift",
@@ -1389,7 +1561,8 @@
           "lines": 2148,
           "version": "11.2.0"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "aitosee-sengo1-vision-sensor",
@@ -1434,6 +1607,16 @@
             "esp32": "linked"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -1476,6 +1659,16 @@
             "bbc-microbit": "linked",
             "esp32": "linked"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -1522,6 +1715,16 @@
             "esp32": "linked"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -1565,6 +1768,16 @@
             "bbc-microbit": "some",
             "esp32": "some"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -1618,6 +1831,16 @@
             "esp32": "linked"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -1661,6 +1884,16 @@
             "bbc-microbit": "some",
             "esp32": "some"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -1706,6 +1939,16 @@
             "esp32": "all"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -1748,6 +1991,16 @@
             "bbc-microbit": "all",
             "esp32": "all"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -1793,6 +2046,16 @@
             "bbc-microbit": "all",
             "esp32": "some"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -1860,6 +2123,16 @@
             "esp32": "all"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 1,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -1914,7 +2187,8 @@
           "lines": 171,
           "version": "1.2.28"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "apds9930",
@@ -1961,6 +2235,16 @@
             "bbc-microbit": "all",
             "esp32": "all"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -2011,7 +2295,8 @@
           "lines": 917,
           "version": "3.1.20"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "apds9999",
@@ -2060,7 +2345,8 @@
           "lines": 926,
           "version": "1.2.1"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "artecrobo",
@@ -2104,6 +2390,16 @@
             "bbc-microbit": "all",
             "esp32": "some"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -2149,7 +2445,8 @@
           "lines": 289,
           "version": "1.0.3"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "as726x",
@@ -2203,7 +2500,8 @@
           "lines": 600,
           "version": "2.0.25"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "as7331",
@@ -2249,7 +2547,8 @@
           "lines": 467,
           "version": "1.0.2"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "as7341",
@@ -2295,7 +2594,8 @@
           "lines": 741,
           "version": "1.2.27"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "as7343",
@@ -2348,7 +2648,8 @@
           "lines": 864,
           "version": "1.0.3"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "aspara-smart-grower",
@@ -2390,6 +2691,15 @@
             "bbc-microbit": "link-error",
             "esp32": "compile-error"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit"
+          ]
         }
       ]
     },
@@ -2438,6 +2748,16 @@
             "bbc-microbit": "all",
             "esp32": "all"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -2490,7 +2810,8 @@
           "lines": 1112,
           "version": "1.3.2"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "aw9523",
@@ -2538,7 +2859,8 @@
           "lines": 266,
           "version": "1.1.16"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "backyard-brains-spiker-bit",
@@ -2579,6 +2901,16 @@
             "bbc-microbit": "all",
             "esp32": "some"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -2624,7 +2956,8 @@
           "lines": 235,
           "version": "1.1.24"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "bestmodules-bmduino",
@@ -2673,6 +3006,16 @@
             "esp32": "some"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -2714,6 +3057,16 @@
             "bbc-microbit": "some",
             "esp32": "some"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -2790,6 +3143,24 @@
             "esp32": "all"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 1,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 2,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -2833,6 +3204,15 @@
             "bbc-microbit": "some",
             "esp32": "none"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit"
+          ]
         }
       ]
     },
@@ -2881,6 +3261,15 @@
             "esp32": "none"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit"
+          ]
+        }
       ]
     },
     {
@@ -2924,6 +3313,16 @@
             "bbc-microbit": "some",
             "esp32": "some"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -2970,7 +3369,8 @@
           "lines": 403,
           "version": "1.1.26"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "bme280",
@@ -3057,6 +3457,24 @@
             "esp32": "all"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 1,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 2,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -3113,7 +3531,8 @@
           "lines": 765,
           "version": "3.7.16"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "bmi270",
@@ -3157,7 +3576,8 @@
           "url": "https://github.com/micropython/micropython-lib/tree/0fe96b4d29c5efcc6044a6b0d6aa1fc530b7ce9a/micropython/drivers/imu/bmi270",
           "lines": 636
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "bmm150",
@@ -3199,7 +3619,8 @@
           "url": "https://github.com/micropython/micropython-lib/tree/0fe96b4d29c5efcc6044a6b0d6aa1fc530b7ce9a/micropython/drivers/imu/bmm150",
           "lines": 184
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "bmp180",
@@ -3246,6 +3667,16 @@
             "bbc-microbit": "all",
             "esp32": "all"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -3356,6 +3787,31 @@
             "esp32": "linked"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "esp32"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 3,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 4,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -3411,7 +3867,8 @@
           "lines": 331,
           "version": "1.3.27"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "bmp5xx",
@@ -3463,7 +3920,8 @@
           "lines": 416,
           "version": "1.1.4"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "bno055",
@@ -3518,7 +3976,8 @@
           "lines": 966,
           "version": "6.0.0"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "bno08x",
@@ -3578,7 +4037,8 @@
           "lines": 138,
           "version": "1.0.24"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "bouw-je-bep",
@@ -3624,6 +4084,16 @@
             "esp32": "some"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -3666,6 +4136,15 @@
             "esp32": "none"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit"
+          ]
+        }
       ]
     },
     {
@@ -3697,6 +4176,16 @@
           "licence": "Apache-2.0",
           "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/breadboard"
         }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -3727,6 +4216,16 @@
           "part": "breadboard-rails",
           "licence": "Apache-2.0",
           "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/breadboard-rails"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -3770,6 +4269,16 @@
             "bbc-microbit": "linked",
             "esp32": "linked"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -3816,6 +4325,16 @@
             "esp32": "compile-error"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -3848,6 +4367,16 @@
           "part": "button-module",
           "licence": "Apache-2.0",
           "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/button-module"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -3885,6 +4414,15 @@
           "part": "buzzer",
           "licence": "Apache-2.0",
           "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/buzzer"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "esp32"
+          ]
         }
       ]
     },
@@ -3933,7 +4471,8 @@
           "lines": 465,
           "version": "1.3.19"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "capacitor",
@@ -3963,6 +4502,16 @@
           "part": "capacitor",
           "licence": "Apache-2.0",
           "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/capacitor"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -4016,7 +4565,8 @@
           "lines": 297,
           "version": "1.3.24"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "ch9328",
@@ -4057,7 +4607,8 @@
           "lines": 280,
           "version": "1.0.8"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "character-lcd",
@@ -4113,7 +4664,8 @@
           "lines": 1155,
           "version": "3.5.7"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "chevyng-ucl-junkrobot",
@@ -4159,6 +4711,16 @@
             "esp32": "some"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -4197,6 +4759,16 @@
             "bbc-microbit": "all",
             "esp32": "all"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -4240,6 +4812,16 @@
             "esp32": "some"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -4278,6 +4860,16 @@
             "bbc-microbit": "all",
             "esp32": "some"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -4325,6 +4917,16 @@
             "esp32": "some"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -4363,6 +4965,15 @@
             "bbc-microbit": "some",
             "esp32": "none"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit"
+          ]
         }
       ]
     },
@@ -4408,6 +5019,16 @@
             "bbc-microbit": "all",
             "esp32": "all"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -4459,7 +5080,8 @@
           "lines": 1430,
           "version": "1.0.0"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "cst8xx",
@@ -4503,7 +5125,8 @@
           "lines": 171,
           "version": "1.1.4"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "cytron-edubit",
@@ -4548,6 +5171,16 @@
             "bbc-microbit": "some",
             "esp32": "some"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -4601,6 +5234,16 @@
             "esp32": "unknown"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -4647,6 +5290,16 @@
             "esp32": "all"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -4688,6 +5341,16 @@
             "bbc-microbit": "some",
             "esp32": "some"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -4735,6 +5398,16 @@
             "esp32": "some"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -4778,6 +5451,16 @@
             "bbc-microbit": "some",
             "esp32": "some"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -4825,7 +5508,8 @@
           "lines": 225,
           "version": "1.0.3"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "data-streamer",
@@ -4863,6 +5547,16 @@
             "bbc-microbit": "all",
             "esp32": "all"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -4908,6 +5602,16 @@
             "bbc-microbit": "some",
             "esp32": "some"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -4972,6 +5676,24 @@
             "esp32": "some"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 1,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -5014,6 +5736,15 @@
             "bbc-microbit": "all",
             "esp32": "none"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit"
+          ]
         }
       ]
     },
@@ -5066,6 +5797,16 @@
             "esp32": "linked"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -5116,6 +5857,16 @@
             "esp32": "some"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -5165,6 +5916,16 @@
             "bbc-microbit": "linked",
             "esp32": "linked"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -5231,6 +5992,23 @@
             "esp32": "some"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 1,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -5285,6 +6063,16 @@
             "esp32": "linked"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -5329,6 +6117,16 @@
             "bbc-microbit": "some",
             "esp32": "some"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -5385,6 +6183,16 @@
             "esp32": "linked"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -5429,6 +6237,15 @@
             "bbc-microbit": "linked",
             "esp32": "linked"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit"
+          ]
         }
       ]
     },
@@ -5477,6 +6294,16 @@
             "bbc-microbit": "all",
             "esp32": "some"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -5527,6 +6354,16 @@
             "esp32": "some"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -5575,6 +6412,16 @@
             "esp32": "some"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -5618,6 +6465,15 @@
             "bbc-microbit": "linked",
             "esp32": "linked"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit"
+          ]
         }
       ]
     },
@@ -5667,6 +6523,16 @@
             "bbc-microbit": "some",
             "esp32": "some"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -5734,6 +6600,16 @@
             "esp32": "linked"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -5781,6 +6657,16 @@
             "bbc-microbit": "linked",
             "esp32": "linked"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -5845,6 +6731,24 @@
             "esp32": "linked"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 1,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -5893,6 +6797,16 @@
             "esp32": "some"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -5937,6 +6851,16 @@
             "bbc-microbit": "unknown",
             "esp32": "unknown"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -5985,6 +6909,16 @@
             "bbc-microbit": "linked",
             "esp32": "linked"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -6054,6 +6988,16 @@
             "esp32": "all"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 2,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -6113,7 +7057,8 @@
             "esp32": "none"
           }
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "dps310",
@@ -6159,7 +7104,8 @@
           "lines": 640,
           "version": "2.1.22"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "drv2605",
@@ -6212,7 +7158,8 @@
           "lines": 374,
           "version": "1.3.10"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "drv8833",
@@ -6254,7 +7201,8 @@
           "lines": 545,
           "version": "3.5.0"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "ds1302",
@@ -6298,6 +7246,16 @@
             "bbc-microbit": "some",
             "esp32": "some"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -6379,6 +7337,24 @@
             "esp32": "all"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 1,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 2,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -6429,7 +7405,8 @@
           "lines": 183,
           "version": "1.0.25"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "ds18b20",
@@ -6587,6 +7564,55 @@
             "esp32": "linked"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "esp32"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 3,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 4,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 5,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 6,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 7,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -6639,7 +7665,8 @@
           "lines": 143,
           "version": "1.2.24"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "ds248x",
@@ -6682,7 +7709,8 @@
           "lines": 453,
           "version": "1.2.7"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "ds3231",
@@ -6767,6 +7795,24 @@
             "esp32": "all"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 1,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 2,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -6811,7 +7857,8 @@
           "lines": 94,
           "version": "1.1.27"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "dymoscale",
@@ -6850,7 +7897,8 @@
           "lines": 151,
           "version": "2.0.14"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "eboticsmibo",
@@ -6891,6 +7939,15 @@
             "bbc-microbit": "all",
             "esp32": "none"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit"
+          ]
         }
       ]
     },
@@ -6948,7 +8005,8 @@
           "lines": 4930,
           "version": "2.20.0"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "elecfreaks-cutebot",
@@ -6999,6 +8057,16 @@
             "bbc-microbit": "linked",
             "esp32": "linked"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -7052,6 +8120,16 @@
             "esp32": "unknown"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -7090,6 +8168,16 @@
             "bbc-microbit": "some",
             "esp32": "some"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -7136,6 +8224,16 @@
             "esp32": "some"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -7176,6 +8274,16 @@
             "bbc-microbit": "all",
             "esp32": "some"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -7219,6 +8327,16 @@
             "esp32": "some"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -7259,6 +8377,15 @@
             "bbc-microbit": "all",
             "esp32": "none"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit"
+          ]
         }
       ]
     },
@@ -7307,6 +8434,16 @@
             "esp32": "all"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -7352,6 +8489,16 @@
             "bbc-microbit": "all",
             "esp32": "all"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -7400,6 +8547,16 @@
             "bbc-microbit": "some",
             "esp32": "some"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -7464,6 +8621,16 @@
             "esp32": "linked"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -7511,6 +8678,16 @@
             "esp32": "some"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -7557,6 +8734,16 @@
             "esp32": "some"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -7597,6 +8784,15 @@
             "bbc-microbit": "all",
             "esp32": "none"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit"
+          ]
         }
       ]
     },
@@ -7641,6 +8837,16 @@
             "esp32": "some"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -7679,6 +8885,16 @@
             "bbc-microbit": "all",
             "esp32": "some"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -7728,6 +8944,16 @@
             "esp32": "some"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -7774,6 +9000,16 @@
             "esp32": "all"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -7814,6 +9050,16 @@
             "bbc-microbit": "all",
             "esp32": "all"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -7860,6 +9106,15 @@
             "esp32": "compile-error"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit"
+          ]
+        }
       ]
     },
     {
@@ -7904,7 +9159,8 @@
           "lines": 1532,
           "version": "1.2.15"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "emwta-ibit",
@@ -7949,6 +9205,16 @@
             "bbc-microbit": "all",
             "esp32": "some"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -7996,7 +9262,8 @@
           "lines": 222,
           "version": "1.1.2"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "esp8266-wifi",
@@ -8117,6 +9384,38 @@
             "esp32": "unknown"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 1,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 2,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 3,
+          "targets": [
+            "bbc-microbit"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 4,
+          "targets": [
+            "bbc-microbit"
+          ]
+        }
       ]
     },
     {
@@ -8164,7 +9463,8 @@
           "lines": 510,
           "version": "2.2.25"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "fisica-bit-physics-sensors",
@@ -8217,7 +9517,48 @@
             "esp32": "compile-error"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
+    },
+    {
+      "id": "flame-sensor",
+      "name": "Flame sensor module",
+      "title": "Flame sensor",
+      "description": "An infrared light sensor tuned to the light of a flame, with a digital output that switches at a level set by a small screw and an analog output for the strength.",
+      "descriptionFrom": {
+        "field": "ours"
+      },
+      "category": "sensors",
+      "kind": "module",
+      "chips": [],
+      "bus": [
+        "gpio",
+        "adc"
+      ],
+      "i2cAddresses": [],
+      "keywords": [
+        "fire",
+        "flame",
+        "infrared",
+        "light"
+      ],
+      "status": "unsupported",
+      "boards": {
+        "bbc-microbit": "maybe",
+        "esp32": "maybe"
+      },
+      "reason": "Needs no driver: it gives a digital and an analog output, so the editor's own pin blocks can use it today. What is missing is a bundled part to place and wire it in the Wiring tab.",
+      "sources": [],
+      "routes": []
     },
     {
       "id": "floppy",
@@ -8262,7 +9603,8 @@
           "lines": 481,
           "version": "3.0.6"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "focaltouch",
@@ -8316,7 +9658,8 @@
           "lines": 169,
           "version": "1.5.10"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "fona",
@@ -8360,7 +9703,8 @@
           "lines": 1656,
           "version": "3.0.12"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "forward-education-dep-mauritania",
@@ -8412,6 +9756,16 @@
             "esp32": "some"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -8454,7 +9808,8 @@
             "esp32": "none"
           }
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "forward-education-fwd-coding-for-good",
@@ -8496,7 +9851,8 @@
             "esp32": "none"
           }
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "forward-education-fwd-edu",
@@ -8535,7 +9891,8 @@
             "esp32": "none"
           }
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "forward-education-fwd-smart-hydroponics",
@@ -8577,7 +9934,8 @@
             "esp32": "none"
           }
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "forward-education-fwd-smart-solar",
@@ -8619,7 +9977,8 @@
             "esp32": "none"
           }
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "forward-education-fwd-smart-soldering",
@@ -8661,7 +10020,8 @@
             "esp32": "none"
           }
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "forward-education-fwd-vision-ai-kit",
@@ -8705,7 +10065,8 @@
             "esp32": "none"
           }
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "forward-education-fwd-voice-ai-kit",
@@ -8747,7 +10108,8 @@
             "esp32": "none"
           }
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "forward-education-kits-all-blocks",
@@ -8789,7 +10151,8 @@
             "esp32": "none"
           }
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "fram",
@@ -8834,7 +10197,8 @@
           "lines": 422,
           "version": "1.3.29"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "freenove",
@@ -8875,6 +10239,16 @@
             "bbc-microbit": "all",
             "esp32": "all"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -8923,6 +10297,16 @@
             "bbc-microbit": "some",
             "esp32": "some"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -8977,7 +10361,8 @@
           "lines": 195,
           "version": "1.1.9"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "fuzzy-makers-kit",
@@ -9021,6 +10406,16 @@
             "bbc-microbit": "linked",
             "esp32": "linked"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -9074,7 +10469,8 @@
           "lines": 201,
           "version": "3.0.10"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "fxos8700",
@@ -9127,7 +10523,8 @@
           "lines": 238,
           "version": "3.0.9"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "gc9a01a",
@@ -9181,7 +10578,8 @@
           "lines": 1634,
           "version": "3.14.6"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "gomakekit-hoverbit",
@@ -9224,6 +10622,15 @@
             "bbc-microbit": "all",
             "esp32": "none"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit"
+          ]
         }
       ]
     },
@@ -9272,7 +10679,8 @@
           "lines": 405,
           "version": "1.0.0"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "gps",
@@ -9322,7 +10730,8 @@
           "lines": 944,
           "version": "4.0.0"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "grove-6-position-dip-switch",
@@ -9364,6 +10773,16 @@
             "bbc-microbit": "linked",
             "esp32": "linked"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -9413,7 +10832,8 @@
           "lines": 194,
           "version": "1.0.0"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "guvx-i2c",
@@ -9460,7 +10880,8 @@
           "lines": 246,
           "version": "1.0.14"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "hackids-hack-bit",
@@ -9508,7 +10929,50 @@
             "esp32": "some"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
+    },
+    {
+      "id": "hc-05-bluetooth",
+      "name": "HC-05 / HC-06 Bluetooth serial module",
+      "title": "Bluetooth serial module",
+      "description": "A Bluetooth Classic module that acts as a wireless serial cable: text sent to its serial pins comes out on a paired phone or computer, and back.",
+      "descriptionFrom": {
+        "field": "ours"
+      },
+      "category": "communication",
+      "kind": "module",
+      "chips": [
+        "HC-05",
+        "HC-06"
+      ],
+      "bus": [
+        "uart"
+      ],
+      "i2cAddresses": [],
+      "keywords": [
+        "bluetooth",
+        "phone",
+        "serial",
+        "wireless"
+      ],
+      "status": "unsupported",
+      "boards": {
+        "bbc-microbit": "maybe",
+        "esp32": "maybe"
+      },
+      "reason": "Needs no driver: it is a serial port (UART) on two pins, set up with AT commands. What is missing is a bundled part with blocks to send and receive text on those pins. On the micro:bit, moving the serial port to pins takes it away from USB while the program runs; iPhones do not pair with Bluetooth Classic modules.",
+      "sources": [],
+      "routes": []
     },
     {
       "id": "hcsr04",
@@ -9638,6 +11102,48 @@
             "esp32": "all"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 1,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 2,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 3,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 4,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 5,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -9686,7 +11192,8 @@
           "lines": 438,
           "version": "1.0.10"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "hs3003",
@@ -9728,7 +11235,8 @@
           "url": "https://github.com/micropython/micropython-lib/tree/0fe96b4d29c5efcc6044a6b0d6aa1fc530b7ce9a/micropython/drivers/sensor/hs3003",
           "lines": 66
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "ht16k33",
@@ -9789,6 +11297,16 @@
             "bbc-microbit": "some",
             "esp32": "some"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 1,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -9862,6 +11380,16 @@
             "esp32": "all"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 2,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -9914,7 +11442,8 @@
           "lines": 213,
           "version": "0.11.23"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "htu31d",
@@ -9961,7 +11490,8 @@
           "lines": 256,
           "version": "1.1.22"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "husb238",
@@ -10005,7 +11535,8 @@
           "lines": 218,
           "version": "1.0.8"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "hx711",
@@ -10070,6 +11601,16 @@
             "esp32": "some"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 1,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -10114,7 +11655,8 @@
           "lines": 1634,
           "version": "3.14.6"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "hx8357",
@@ -10175,7 +11717,8 @@
           "lines": 1634,
           "version": "3.14.6"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "ibuilds-ptkidsbit",
@@ -10222,6 +11765,16 @@
             "esp32": "some"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -10267,6 +11820,16 @@
             "bbc-microbit": "some",
             "esp32": "some"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -10317,6 +11880,16 @@
             "esp32": "some"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -10360,6 +11933,16 @@
             "bbc-microbit": "all",
             "esp32": "all"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -10408,6 +11991,16 @@
             "bbc-microbit": "linked",
             "esp32": "linked"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -10467,7 +12060,8 @@
           "lines": 850,
           "version": "2.1.11"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "icreate-robot",
@@ -10511,6 +12105,16 @@
             "bbc-microbit": "some",
             "esp32": "some"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -10565,6 +12169,16 @@
             "bbc-microbit": "unknown",
             "esp32": "unknown"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -10628,7 +12242,8 @@
           "lines": 197,
           "version": "2.0.6"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "il0398",
@@ -10690,7 +12305,8 @@
           "lines": 91,
           "version": "2.0.6"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "il91874",
@@ -10752,7 +12368,8 @@
           "lines": 105,
           "version": "2.0.6"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "ili9341",
@@ -10813,7 +12430,8 @@
           "lines": 1634,
           "version": "3.14.6"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "ili9881",
@@ -10859,7 +12477,8 @@
           "lines": 320,
           "version": "1.0.2"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "imagimaker-magibit",
@@ -10902,6 +12521,15 @@
             "bbc-microbit": "linked",
             "esp32": "linked"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit"
+          ]
         }
       ]
     },
@@ -10955,7 +12583,8 @@
           "lines": 737,
           "version": "3.5.2"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "ina228",
@@ -11001,7 +12630,8 @@
           "lines": 658,
           "version": "2.0.5"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "ina23x",
@@ -11049,7 +12679,8 @@
           "lines": 171,
           "version": "1.0.4"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "ina260",
@@ -11095,7 +12726,8 @@
           "lines": 305,
           "version": "1.3.22"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "ina3221",
@@ -11140,7 +12772,8 @@
           "lines": 506,
           "version": "1.2.3"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "ines-hpmm-luma-matrix",
@@ -11188,6 +12821,15 @@
             "bbc-microbit": "unknown",
             "esp32": "unknown"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit"
+          ]
         }
       ]
     },
@@ -11532,6 +13174,140 @@
             "esp32": "compile-error"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 1,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 2,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 3,
+          "targets": [
+            "bbc-microbit"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 4,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 5,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 6,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 7,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 8,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 9,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 10,
+          "targets": [
+            "bbc-microbit"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 11,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 12,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 13,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 14,
+          "targets": [
+            "bbc-microbit"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 15,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 16,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 17,
+          "targets": [
+            "bbc-microbit"
+          ]
+        }
       ]
     },
     {
@@ -11585,7 +13361,8 @@
           "lines": 1018,
           "version": "3.4.8"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "is31fl3741",
@@ -11640,7 +13417,8 @@
           "lines": 1926,
           "version": "1.5.9"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "jcubuntu-ikb1",
@@ -11681,6 +13459,16 @@
             "bbc-microbit": "all",
             "esp32": "all"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -11744,7 +13532,8 @@
           "lines": 137,
           "version": "1.0.5"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "jd79667",
@@ -11806,7 +13595,8 @@
           "lines": 144,
           "version": "1.0.5"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "jellystem-kit",
@@ -11857,6 +13647,16 @@
             "esp32": "unknown"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -11898,6 +13698,15 @@
             "bbc-microbit": "all",
             "esp32": "none"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit"
+          ]
         }
       ]
     },
@@ -11947,6 +13756,16 @@
             "esp32": "linked"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -11990,6 +13809,16 @@
             "bbc-microbit": "all",
             "esp32": "some"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -12049,7 +13878,49 @@
             "esp32": "linked"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
+    },
+    {
+      "id": "joystick-module",
+      "name": "Joystick module (KY-023)",
+      "title": "Two-axis joystick with push button",
+      "description": "A thumb joystick made of two potentiometers, one per axis, read on two analog pins, and a push button pressed by pushing the stick down.",
+      "descriptionFrom": {
+        "field": "ours"
+      },
+      "category": "input",
+      "kind": "module",
+      "chips": [],
+      "bus": [
+        "gpio",
+        "adc"
+      ],
+      "i2cAddresses": [],
+      "keywords": [
+        "button",
+        "controller",
+        "game",
+        "joystick",
+        "thumbstick"
+      ],
+      "status": "unsupported",
+      "boards": {
+        "bbc-microbit": "maybe",
+        "esp32": "maybe"
+      },
+      "reason": "Needs no driver: it is two analog pins and one digital pin, so the editor's own pin blocks can use it today. What is missing is a bundled part to place and wire it in the Wiring tab.",
+      "sources": [],
+      "routes": []
     },
     {
       "id": "junction",
@@ -12079,6 +13950,16 @@
           "part": "junction",
           "licence": "Apache-2.0",
           "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/junction"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -12124,6 +14005,16 @@
             "esp32": "all"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -12165,6 +14056,15 @@
             "bbc-microbit": "all",
             "esp32": "none"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit"
+          ]
         }
       ]
     },
@@ -12209,6 +14109,16 @@
             "bbc-microbit": "some",
             "esp32": "some"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -12258,6 +14168,16 @@
             "esp32": "all"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -12299,6 +14219,15 @@
             "bbc-microbit": "all",
             "esp32": "none"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit"
+          ]
         }
       ]
     },
@@ -12364,6 +14293,24 @@
             "esp32": "some"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 1,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -12408,6 +14355,16 @@
             "esp32": "all"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -12449,6 +14406,16 @@
             "bbc-microbit": "all",
             "esp32": "some"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -12492,6 +14459,15 @@
             "esp32": "none"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit"
+          ]
+        }
       ]
     },
     {
@@ -12533,6 +14509,15 @@
             "bbc-microbit": "all",
             "esp32": "none"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit"
+          ]
         }
       ]
     },
@@ -12579,6 +14564,15 @@
             "bbc-microbit": "linked",
             "esp32": "linked"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit"
+          ]
         }
       ]
     },
@@ -12628,6 +14622,16 @@
             "esp32": "linked"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -12676,6 +14680,16 @@
             "esp32": "all"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -12718,6 +14732,16 @@
             "bbc-microbit": "some",
             "esp32": "some"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -12765,6 +14789,16 @@
             "esp32": "all"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -12808,6 +14842,16 @@
             "bbc-microbit": "some",
             "esp32": "some"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -12855,6 +14899,15 @@
             "esp32": "none"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit"
+          ]
+        }
       ]
     },
     {
@@ -12897,6 +14950,16 @@
             "esp32": "some"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -12938,6 +15001,16 @@
             "bbc-microbit": "some",
             "esp32": "some"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -12982,6 +15055,16 @@
             "bbc-microbit": "all",
             "esp32": "some"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -13032,6 +15115,16 @@
             "esp32": "some"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -13077,6 +15170,16 @@
             "esp32": "all"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -13120,6 +15223,16 @@
             "bbc-microbit": "all",
             "esp32": "some"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -13165,6 +15278,15 @@
             "esp32": "none"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit"
+          ]
+        }
       ]
     },
     {
@@ -13209,6 +15331,16 @@
             "esp32": "some"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -13250,6 +15382,15 @@
             "bbc-microbit": "all",
             "esp32": "none"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit"
+          ]
         }
       ]
     },
@@ -13293,6 +15434,16 @@
             "esp32": "some"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -13334,6 +15485,16 @@
             "bbc-microbit": "all",
             "esp32": "some"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -13381,6 +15542,16 @@
             "esp32": "linked"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -13426,6 +15597,16 @@
             "bbc-microbit": "linked",
             "esp32": "linked"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -13476,6 +15657,16 @@
             "esp32": "unknown"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -13518,6 +15709,16 @@
             "bbc-microbit": "linked",
             "esp32": "linked"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -13567,6 +15768,16 @@
             "esp32": "unknown"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -13611,6 +15822,16 @@
             "esp32": "some"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -13652,6 +15873,16 @@
             "bbc-microbit": "some",
             "esp32": "some"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -13695,6 +15926,16 @@
             "esp32": "some"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -13736,6 +15977,16 @@
             "bbc-microbit": "some",
             "esp32": "some"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -13791,6 +16042,16 @@
             "esp32": "unknown"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -13839,6 +16100,16 @@
             "bbc-microbit": "all",
             "esp32": "some"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -13896,6 +16167,16 @@
             "esp32": "some"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -13944,6 +16225,16 @@
             "esp32": "some"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -13991,6 +16282,16 @@
             "esp32": "unknown"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -14037,6 +16338,16 @@
             "bbc-microbit": "some",
             "esp32": "some"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -14101,6 +16412,24 @@
             "esp32": "all"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 1,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -14143,7 +16472,8 @@
           "lines": 545,
           "version": "3.5.0"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "l3gd20",
@@ -14197,7 +16527,8 @@
           "lines": 378,
           "version": "2.3.27"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "labplus-blue-bit-kit",
@@ -14245,6 +16576,16 @@
             "esp32": "linked"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -14291,7 +16632,8 @@
           "lines": 299,
           "version": "2.3.10"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "lcd1602-i2c",
@@ -14369,6 +16711,32 @@
             "esp32": "all"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 1,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 2,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -14409,7 +16777,8 @@
           "url": "https://github.com/micropython/micropython-lib/tree/0fe96b4d29c5efcc6044a6b0d6aa1fc530b7ce9a/micropython/drivers/display/lcd160cr",
           "lines": 672
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "led",
@@ -14441,6 +16810,16 @@
           "part": "led",
           "licence": "Apache-2.0",
           "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/led"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -14474,6 +16853,16 @@
           "part": "led-module",
           "licence": "Apache-2.0",
           "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/led-module"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -14561,6 +16950,40 @@
             "esp32": "some"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 1,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 2,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 3,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -14605,7 +17028,8 @@
           "lines": 287,
           "version": "1.3.14"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "lis2dw12",
@@ -14650,6 +17074,16 @@
             "bbc-microbit": "all",
             "esp32": "all"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -14721,6 +17155,16 @@
             "esp32": "all"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 1,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -14769,7 +17213,8 @@
           "lines": 472,
           "version": "1.1.0"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "lis3dh",
@@ -14823,7 +17268,8 @@
           "lines": 500,
           "version": "5.2.10"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "lis3mdl",
@@ -14870,7 +17316,40 @@
           "lines": 334,
           "version": "1.2.8"
         }
-      ]
+      ],
+      "routes": []
+    },
+    {
+      "id": "lm35-tmp36",
+      "name": "LM35 / TMP36",
+      "title": "Analog temperature sensor",
+      "description": "Temperature sensors with three legs whose output voltage rises in a straight line with the temperature (10 mV per degree Celsius), read on an analog pin.",
+      "descriptionFrom": {
+        "field": "ours"
+      },
+      "category": "sensors",
+      "kind": "chip",
+      "chips": [
+        "LM35",
+        "TMP36"
+      ],
+      "bus": [
+        "adc"
+      ],
+      "i2cAddresses": [],
+      "keywords": [
+        "analog",
+        "temperature",
+        "thermometer"
+      ],
+      "status": "unsupported",
+      "boards": {
+        "bbc-microbit": "maybe",
+        "esp32": "maybe"
+      },
+      "reason": "Needs no driver: it is read on one analog pin, so the editor's own pin blocks can use it today. What is missing is a bundled part to place and wire it in the Wiring tab. The LM35 needs at least 4 V on its supply pin; the TMP36 works from 3 V.",
+      "sources": [],
+      "routes": []
     },
     {
       "id": "longanbit",
@@ -14916,6 +17395,16 @@
             "bbc-microbit": "all",
             "esp32": "some"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -14992,6 +17481,16 @@
             "esp32": "all"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 2,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -15039,7 +17538,8 @@
           "lines": 330,
           "version": "1.0.4"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "lps35hw",
@@ -15086,7 +17586,8 @@
           "lines": 299,
           "version": "1.2.26"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "lsm303",
@@ -15155,7 +17656,8 @@
           "lines": 244,
           "version": "1.1.28"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "lsm6dso",
@@ -15202,6 +17704,16 @@
             "bbc-microbit": "all",
             "esp32": "all"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -15264,7 +17776,8 @@
           "lines": 824,
           "version": "4.6.3"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "lsm9ds0",
@@ -15321,7 +17834,8 @@
           "lines": 410,
           "version": "2.2.24"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "lsm9ds1",
@@ -15379,7 +17893,8 @@
           "lines": 529,
           "version": "2.1.29"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "lt8912b",
@@ -15424,7 +17939,8 @@
           "lines": 410,
           "version": "1.1.2"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "ltr329-ltr303",
@@ -15477,7 +17993,8 @@
           "lines": 238,
           "version": "3.0.14"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "ltr390",
@@ -15523,7 +18040,8 @@
           "lines": 451,
           "version": "1.1.25"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "magiceco-fine-dust-sensor",
@@ -15563,6 +18081,16 @@
             "bbc-microbit": "all",
             "esp32": "all"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -15610,6 +18138,16 @@
             "esp32": "all"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -15655,6 +18193,16 @@
             "bbc-microbit": "all",
             "esp32": "all"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -15709,6 +18257,16 @@
             "bbc-microbit": "some",
             "esp32": "some"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -15788,6 +18346,24 @@
             "esp32": "some"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 1,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 2,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -15826,6 +18402,16 @@
             "bbc-microbit": "all",
             "esp32": "all"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -15873,7 +18459,8 @@
           "lines": 95,
           "version": "1.2.23"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "matrix-micro-controller",
@@ -15919,6 +18506,15 @@
             "bbc-microbit": "some",
             "esp32": "none"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit"
+          ]
         }
       ]
     },
@@ -15967,7 +18563,45 @@
           "lines": 249,
           "version": "1.1.0"
         }
-      ]
+      ],
+      "routes": []
+    },
+    {
+      "id": "max30102",
+      "name": "MAX30102",
+      "title": "Heart rate and blood oxygen sensor",
+      "description": "A sensor that shines red and infrared light into a fingertip and measures the light that comes back, from which the heart rate and the blood oxygen level (SpO2) are worked out. It talks over I2C.",
+      "descriptionFrom": {
+        "field": "ours"
+      },
+      "category": "sensors",
+      "kind": "chip",
+      "chips": [
+        "MAX30102",
+        "MAX30100"
+      ],
+      "bus": [
+        "i2c"
+      ],
+      "i2cAddresses": [
+        "0x57"
+      ],
+      "keywords": [
+        "health",
+        "heart rate",
+        "infrared",
+        "oxygen",
+        "pulse",
+        "spo2"
+      ],
+      "status": "unsupported",
+      "boards": {
+        "bbc-microbit": "no",
+        "esp32": "no"
+      },
+      "reason": "No MicroPython or CircuitPython driver and no MakeCode extension was found in the surveyed sources. A driver would read the raw light values; turning them into a heart rate and SpO2 needs signal processing on top.",
+      "sources": [],
+      "routes": []
     },
     {
       "id": "max31855",
@@ -16019,7 +18653,8 @@
           "lines": 201,
           "version": "3.3.0"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "max31856",
@@ -16071,7 +18706,8 @@
           "lines": 445,
           "version": "0.12.7"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "max31865",
@@ -16122,7 +18758,8 @@
           "lines": 305,
           "version": "2.2.28"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "max44009",
@@ -16169,7 +18806,8 @@
           "lines": 317,
           "version": "1.0.1"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "max6675",
@@ -16231,6 +18869,24 @@
             "bbc-microbit": "all",
             "esp32": "all"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 1,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -16303,6 +18959,16 @@
             "esp32": "some"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 1,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -16351,7 +19017,8 @@
           "lines": 106,
           "version": "1.2.24"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "mcp230xx",
@@ -16405,7 +19072,8 @@
           "lines": 1471,
           "version": "2.6.2"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "mcp2515",
@@ -16446,7 +19114,8 @@
           "lines": 1205,
           "version": "1.1.13"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "mcp3421",
@@ -16497,7 +19166,8 @@
           "lines": 248,
           "version": "1.1.7"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "mcp3xxx",
@@ -16549,7 +19219,8 @@
           "lines": 556,
           "version": "1.5.2"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "mcp4725",
@@ -16598,7 +19269,8 @@
           "lines": 151,
           "version": "1.4.21"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "mcp4728",
@@ -16650,7 +19322,8 @@
           "lines": 369,
           "version": "1.3.16"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "mcp9600",
@@ -16704,7 +19377,8 @@
           "lines": 380,
           "version": "2.0.10"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "mcp9808",
@@ -16756,7 +19430,8 @@
           "lines": 255,
           "version": "3.3.33"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "mfrc522",
@@ -16802,6 +19477,15 @@
             "esp32": "none"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit"
+          ]
+        }
       ]
     },
     {
@@ -16841,7 +19525,8 @@
           "url": "https://github.com/micropython/micropython-lib/tree/0fe96b4d29c5efcc6044a6b0d6aa1fc530b7ce9a/micropython/drivers/sensor/mhz19",
           "lines": 48
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "mi-node-iot-starter-kit",
@@ -16887,6 +19572,16 @@
             "esp32": "linked"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -16931,6 +19626,16 @@
             "esp32": "all"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -16969,6 +19674,16 @@
             "bbc-microbit": "some",
             "esp32": "some"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -17021,7 +19736,8 @@
           "lines": 657,
           "version": "2.4.2"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "mlx90395",
@@ -17073,7 +19789,8 @@
           "lines": 284,
           "version": "1.0.20"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "mlx90614",
@@ -17126,7 +19843,8 @@
           "lines": 137,
           "version": "1.2.25"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "mlx90632",
@@ -17177,7 +19895,8 @@
           "lines": 459,
           "version": "1.0.4"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "mlx90640",
@@ -17224,7 +19943,8 @@
           "lines": 823,
           "version": "1.3.9"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "mma8451",
@@ -17276,7 +19996,8 @@
           "lines": 275,
           "version": "1.3.29"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "mmc56x3",
@@ -17329,7 +20050,8 @@
           "lines": 200,
           "version": "1.0.16"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "monkmakes-7-segment",
@@ -17372,6 +20094,16 @@
             "bbc-microbit": "all",
             "esp32": "some"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -17417,6 +20149,16 @@
             "esp32": "some"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -17458,6 +20200,16 @@
             "bbc-microbit": "all",
             "esp32": "all"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -17507,6 +20259,16 @@
             "esp32": "linked"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -17553,7 +20315,8 @@
           "lines": 101,
           "version": "1.1.24"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "mpl3115a2",
@@ -17605,7 +20368,8 @@
           "lines": 290,
           "version": "3.0.12"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "mpr121",
@@ -17673,6 +20437,16 @@
             "esp32": "some"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 1,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -17717,7 +20491,8 @@
           "lines": 163,
           "version": "1.2.26"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "mpu6050",
@@ -17803,7 +20578,53 @@
             "esp32": "linked"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 1,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
+    },
+    {
+      "id": "mq-gas-sensor",
+      "name": "MQ gas sensor (MQ-2, MQ-135 and others)",
+      "title": "Gas and smoke sensor",
+      "description": "A heated sensing element whose resistance changes with gases in the air (smoke and flammable gas for the MQ-2, alcohol for the MQ-3, air quality for the MQ-135), with an analog output and a digital threshold output.",
+      "descriptionFrom": {
+        "field": "ours"
+      },
+      "category": "sensors",
+      "kind": "module",
+      "chips": [
+        "MQ-2",
+        "MQ-3",
+        "MQ-7",
+        "MQ-135"
+      ],
+      "bus": [
+        "gpio",
+        "adc"
+      ],
+      "i2cAddresses": [],
+      "keywords": [
+        "air quality",
+        "alcohol",
+        "gas",
+        "smoke"
+      ],
+      "status": "unsupported",
+      "boards": {
+        "bbc-microbit": "maybe",
+        "esp32": "maybe"
+      },
+      "reason": "Needs no driver: it gives an analog and a digital output, so the editor's own pin blocks can use it today. What is missing is a bundled part to place and wire it in the Wiring tab. Its heater needs 5 V and about 150 mA, more than the micro:bit can supply, and on 5 V its analog output can go above 3.3 V: use a voltage divider.",
+      "sources": [],
+      "routes": []
     },
     {
       "id": "ms8607",
@@ -17851,7 +20672,8 @@
           "lines": 452,
           "version": "1.1.8"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "msa3xx",
@@ -17906,7 +20728,8 @@
           "lines": 376,
           "version": "1.3.13"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "muselab-wifi-shield",
@@ -17949,6 +20772,16 @@
             "bbc-microbit": "some",
             "esp32": "some"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -17996,7 +20829,8 @@
           "lines": 333,
           "version": "2.1.4"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "nau88l21",
@@ -18052,7 +20886,8 @@
           "lines": 1395,
           "version": "1.0.1"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "neokey",
@@ -18104,7 +20939,8 @@
           "lines": 85,
           "version": "1.1.9"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "neopixel",
@@ -18263,6 +21099,39 @@
             "esp32": "some"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "esp32"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 5,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 6,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 8,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -18313,7 +21182,8 @@
           ],
           "lines": 240
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "nrf24l01",
@@ -18352,7 +21222,8 @@
           "url": "https://github.com/micropython/micropython-lib/tree/0fe96b4d29c5efcc6044a6b0d6aa1fc530b7ce9a/micropython/drivers/radio/nrf24l01",
           "lines": 415
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "ntc-thermistor",
@@ -18411,6 +21282,16 @@
             "esp32": "all"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 1,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -18452,7 +21333,8 @@
           "lines": 137,
           "version": "1.1.18"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "openscied-hardware-modules",
@@ -18494,7 +21376,8 @@
             "esp32": "none"
           }
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "opt4048",
@@ -18541,7 +21424,8 @@
           "lines": 956,
           "version": "1.1.3"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "ov2640",
@@ -18588,7 +21472,8 @@
           "lines": 1364,
           "version": "1.2.12"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "ov5640",
@@ -18635,7 +21520,8 @@
           "lines": 1573,
           "version": "1.2.14"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "ov5647",
@@ -18681,7 +21567,8 @@
           "lines": 649,
           "version": "1.0.0"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "ov7670",
@@ -18727,7 +21614,41 @@
           ],
           "lines": 792
         }
-      ]
+      ],
+      "routes": []
+    },
+    {
+      "id": "paj7620",
+      "name": "PAJ7620",
+      "title": "Gesture sensor",
+      "description": "A sensor that recognises hand gestures made in front of it (up, down, left, right, towards, away, circles) and reports them over I2C.",
+      "descriptionFrom": {
+        "field": "ours"
+      },
+      "category": "sensors",
+      "kind": "chip",
+      "chips": [
+        "PAJ7620"
+      ],
+      "bus": [
+        "i2c"
+      ],
+      "i2cAddresses": [
+        "0x73"
+      ],
+      "keywords": [
+        "gesture",
+        "hand",
+        "motion"
+      ],
+      "status": "unsupported",
+      "boards": {
+        "bbc-microbit": "no",
+        "esp32": "no"
+      },
+      "reason": "No MicroPython or CircuitPython driver and no MakeCode extension was found in the surveyed sources. The chip has to be set up with a long list of register writes at power-on, so a driver has to be written for it.",
+      "sources": [],
+      "routes": []
     },
     {
       "id": "parallax-cyber-bot",
@@ -18768,6 +21689,16 @@
             "bbc-microbit": "some",
             "esp32": "some"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -18815,7 +21746,8 @@
           "lines": 205,
           "version": "1.0.9"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "pca9685",
@@ -18930,6 +21862,24 @@
             "esp32": "linked"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 3,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 4,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -18981,7 +21931,8 @@
           "lines": 171,
           "version": "1.2.23"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "pcf8523",
@@ -19031,7 +21982,8 @@
           "lines": 434,
           "version": "2.0.10"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "pcf8563",
@@ -19081,7 +22033,8 @@
           "lines": 314,
           "version": "2.0.9"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "pcf8574",
@@ -19127,7 +22080,8 @@
           "lines": 188,
           "version": "1.0.17"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "pcf8575",
@@ -19173,7 +22127,8 @@
           "lines": 213,
           "version": "1.0.14"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "pcf8591",
@@ -19226,7 +22181,8 @@
           "lines": 299,
           "version": "1.0.25"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "pcm51xx",
@@ -19271,7 +22227,8 @@
           "lines": 646,
           "version": "1.0.3"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "pct2075",
@@ -19317,7 +22274,8 @@
           "lines": 192,
           "version": "1.1.28"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "peanut-king-pks-shield-v2",
@@ -19399,7 +22357,54 @@
             "esp32": "linked"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 1,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
+    },
+    {
+      "id": "photoresistor",
+      "name": "Photoresistor (LDR)",
+      "title": "Light-dependent resistor",
+      "description": "A resistor whose resistance falls as more light falls on it; with a fixed resistor it makes a voltage that an analog pin reads as brightness.",
+      "descriptionFrom": {
+        "field": "ours"
+      },
+      "category": "sensors",
+      "kind": "part",
+      "chips": [],
+      "bus": [
+        "adc"
+      ],
+      "i2cAddresses": [],
+      "keywords": [
+        "brightness",
+        "ldr",
+        "light"
+      ],
+      "status": "unsupported",
+      "boards": {
+        "bbc-microbit": "maybe",
+        "esp32": "maybe"
+      },
+      "reason": "Needs no driver: it is read on one analog pin, in a divider with a fixed resistor, so the editor's own pin blocks can use it today. What is missing is a bundled part to place and wire it in the Wiring tab.",
+      "sources": [],
+      "routes": []
     },
     {
       "id": "pi-supply-bitbuggy",
@@ -19442,6 +22447,15 @@
             "bbc-microbit": "all",
             "esp32": "none"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit"
+          ]
         }
       ]
     },
@@ -19488,6 +22502,16 @@
             "esp32": "some"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -19529,6 +22553,16 @@
             "bbc-microbit": "all",
             "esp32": "all"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -19572,6 +22606,16 @@
             "esp32": "all"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -19613,6 +22657,16 @@
             "bbc-microbit": "some",
             "esp32": "some"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -19659,6 +22713,16 @@
             "bbc-microbit": "linked",
             "esp32": "linked"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -19710,6 +22774,16 @@
             "esp32": "linked"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -19758,7 +22832,48 @@
             "esp32": "some"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
+    },
+    {
+      "id": "pir-motion-sensor",
+      "name": "PIR motion sensor (HC-SR501)",
+      "title": "Motion sensor for people and animals",
+      "description": "A passive infrared sensor that notices warm bodies moving in front of it and sets its output pin high for a while when it does.",
+      "descriptionFrom": {
+        "field": "ours"
+      },
+      "category": "sensors",
+      "kind": "module",
+      "chips": [],
+      "bus": [
+        "gpio"
+      ],
+      "i2cAddresses": [],
+      "keywords": [
+        "alarm",
+        "infrared",
+        "motion",
+        "people",
+        "pir"
+      ],
+      "status": "unsupported",
+      "boards": {
+        "bbc-microbit": "maybe",
+        "esp32": "maybe"
+      },
+      "reason": "Needs no driver: it gives one digital output, so the editor's own pin blocks can use it today. What is missing is a bundled part to place and wire it in the Wiring tab. The HC-SR501 needs 5 V or more on VCC (its output stays at 3.3 V).",
+      "sources": [],
+      "routes": []
     },
     {
       "id": "pixie",
@@ -19797,7 +22912,8 @@
           "lines": 142,
           "version": "1.2.23"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "plenbit",
@@ -19840,6 +22956,15 @@
             "bbc-microbit": "some",
             "esp32": "none"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit"
+          ]
         }
       ]
     },
@@ -19889,6 +23014,15 @@
             "esp32": "none"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit"
+          ]
+        }
       ]
     },
     {
@@ -19937,7 +23071,8 @@
           "lines": 344,
           "version": "2.1.24"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "pn532",
@@ -19991,7 +23126,8 @@
           "lines": 1014,
           "version": "2.4.9"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "potentiometer",
@@ -20021,6 +23157,16 @@
           "part": "potentiometer",
           "licence": "Apache-2.0",
           "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/potentiometer"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -20055,6 +23201,16 @@
           "licence": "Apache-2.0",
           "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/power-supply"
         }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -20087,6 +23243,16 @@
           "part": "push-button",
           "licence": "Apache-2.0",
           "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/push-button"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -20138,6 +23304,16 @@
             "esp32": "some"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -20184,7 +23360,8 @@
           "lines": 316,
           "version": "1.0.4"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "ra8875",
@@ -20235,7 +23412,67 @@
           "lines": 1145,
           "version": "3.1.29"
         }
-      ]
+      ],
+      "routes": []
+    },
+    {
+      "id": "raindrop-sensor",
+      "name": "Raindrop sensor",
+      "title": "Rain sensor",
+      "description": "A board of interleaved tracks that conducts when water drops land on it, with a comparator module giving an analog level and a digital threshold output.",
+      "descriptionFrom": {
+        "field": "ours"
+      },
+      "category": "sensors",
+      "kind": "module",
+      "chips": [],
+      "bus": [
+        "gpio",
+        "adc"
+      ],
+      "i2cAddresses": [],
+      "keywords": [
+        "rain",
+        "water",
+        "weather"
+      ],
+      "status": "unsupported",
+      "boards": {
+        "bbc-microbit": "maybe",
+        "esp32": "maybe"
+      },
+      "reason": "Needs no driver: it gives an analog and a digital output, so the editor's own pin blocks can use it today. What is missing is a bundled part to place and wire it in the Wiring tab.",
+      "sources": [],
+      "routes": []
+    },
+    {
+      "id": "relay",
+      "name": "Relay module",
+      "title": "Relay that switches a separate circuit",
+      "description": "An electrically operated switch: a small signal from a pin turns on or off a separate circuit, such as a lamp, a pump or a fan, that the board could not power itself.",
+      "descriptionFrom": {
+        "field": "ours"
+      },
+      "category": "motors",
+      "kind": "module",
+      "chips": [],
+      "bus": [
+        "gpio"
+      ],
+      "i2cAddresses": [],
+      "keywords": [
+        "on off",
+        "relay",
+        "switch"
+      ],
+      "status": "unsupported",
+      "boards": {
+        "bbc-microbit": "maybe",
+        "esp32": "maybe"
+      },
+      "reason": "Needs no driver: one digital output switches it, so the editor's own pin blocks can use it today. What is missing is a bundled part to place and wire it in the Wiring tab. Many relay modules need 5 V on VCC and some need more current than a pin gives; choose a 3 V module or one with its own supply. Never switch mains voltage in a classroom.",
+      "sources": [],
+      "routes": []
     },
     {
       "id": "rerokit-reromicro",
@@ -20277,6 +23514,15 @@
             "esp32": "none"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit"
+          ]
+        }
       ]
     },
     {
@@ -20309,6 +23555,16 @@
           "part": "resistor",
           "licence": "Apache-2.0",
           "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/resistor"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -20357,6 +23613,16 @@
             "bbc-microbit": "all",
             "esp32": "some"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -20421,7 +23687,8 @@
           "lines": 923,
           "version": "2.1.31"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "rgbled",
@@ -20462,7 +23729,8 @@
           "lines": 174,
           "version": "1.2.7"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "robobloq",
@@ -20500,6 +23768,16 @@
             "bbc-microbit": "some",
             "esp32": "some"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -20547,6 +23825,16 @@
             "esp32": "some"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -20590,6 +23878,16 @@
             "bbc-microbit": "all",
             "esp32": "some"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -20637,6 +23935,15 @@
             "esp32": "compile-error"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit"
+          ]
+        }
       ]
     },
     {
@@ -20682,6 +23989,15 @@
             "esp32": "compile-error"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit"
+          ]
+        }
       ]
     },
     {
@@ -20721,6 +24037,16 @@
             "esp32": "some"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -20758,7 +24084,8 @@
           "lines": 456,
           "version": "1.4.3"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "roversa-robotics-roversa",
@@ -20799,6 +24126,16 @@
             "bbc-microbit": "all",
             "esp32": "some"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -20849,7 +24186,8 @@
           "lines": 569,
           "version": "1.2.21"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "rv8803",
@@ -20895,7 +24233,8 @@
           "lines": 464,
           "version": "1.0.0"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "s35710",
@@ -20938,7 +24277,8 @@
           "lines": 96,
           "version": "1.0.8"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "s6d02a1",
@@ -20982,7 +24322,8 @@
           "lines": 1634,
           "version": "3.14.6"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "scd30",
@@ -21029,7 +24370,8 @@
           "lines": 451,
           "version": "2.3.0"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "scd4x",
@@ -21078,7 +24420,8 @@
           "lines": 611,
           "version": "1.4.13"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "scrolltext",
@@ -21118,6 +24461,15 @@
             "bbc-microbit": "all",
             "esp32": "none"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit"
+          ]
         }
       ]
     },
@@ -21186,6 +24538,15 @@
             "esp32": "compile-error"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 2,
+          "targets": [
+            "bbc-microbit"
+          ]
+        }
       ]
     },
     {
@@ -21240,6 +24601,16 @@
             "esp32": "compile-error"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -21280,6 +24651,16 @@
             "bbc-microbit": "some",
             "esp32": "some"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -21345,7 +24726,8 @@
             "esp32": "none"
           }
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "sen55",
@@ -21394,6 +24776,16 @@
             "bbc-microbit": "linked",
             "esp32": "linked"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -21469,6 +24861,16 @@
             "esp32": "linked"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 1,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -21519,6 +24921,22 @@
             "esp32": "none"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "esp32"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 1,
+          "targets": [
+            "bbc-microbit"
+          ]
+        }
       ]
     },
     {
@@ -21563,6 +24981,15 @@
             "esp32": "none"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit"
+          ]
+        }
       ]
     },
     {
@@ -21601,6 +25028,16 @@
             "bbc-microbit": "all",
             "esp32": "all"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -21647,6 +25084,16 @@
             "esp32": "all"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -21689,6 +25136,16 @@
             "esp32": "all"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -21729,6 +25186,16 @@
             "bbc-microbit": "all",
             "esp32": "all"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -21771,6 +25238,15 @@
             "esp32": "none"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit"
+          ]
+        }
       ]
     },
     {
@@ -21812,6 +25288,16 @@
             "esp32": "all"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -21850,6 +25336,16 @@
             "bbc-microbit": "all",
             "esp32": "all"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -21891,6 +25387,16 @@
             "bbc-microbit": "all",
             "esp32": "all"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -21943,7 +25449,8 @@
           "lines": 232,
           "version": "3.0.16"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "sgp40",
@@ -21988,7 +25495,8 @@
           "lines": 1054,
           "version": "1.3.25"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "sgp41",
@@ -22040,7 +25548,8 @@
           "lines": 977,
           "version": "1.0.2"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "sh1106",
@@ -22080,7 +25589,8 @@
           "lines": 122,
           "version": "2.0.5"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "sh1107",
@@ -22126,7 +25636,8 @@
           "lines": 214,
           "version": "2.0.7"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "sharpmemorydisplay",
@@ -22175,7 +25686,8 @@
           "lines": 150,
           "version": "1.4.19"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "sht2x",
@@ -22224,6 +25736,16 @@
             "bbc-microbit": "all",
             "esp32": "all"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -22280,7 +25802,8 @@
           "lines": 412,
           "version": "2.3.31"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "sht4x",
@@ -22328,7 +25851,8 @@
           "lines": 244,
           "version": "1.0.27"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "shtc3",
@@ -22381,7 +25905,8 @@
           "lines": 248,
           "version": "1.1.23"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "si1145",
@@ -22429,7 +25954,8 @@
           "lines": 281,
           "version": "1.2.9"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "si4713",
@@ -22480,7 +26006,8 @@
           "lines": 560,
           "version": "1.3.21"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "si5351",
@@ -22529,7 +26056,8 @@
           "lines": 924,
           "version": "1.5.0"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "si7021",
@@ -22581,7 +26109,8 @@
           "lines": 417,
           "version": "4.1.19"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "siyeenove-mcar",
@@ -22633,6 +26162,16 @@
             "esp32": "linked"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -22682,6 +26221,16 @@
             "bbc-microbit": "linked",
             "esp32": "linked"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -22750,6 +26299,23 @@
             "esp32": "linked"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 1,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -22794,6 +26360,16 @@
             "esp32": "some"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -22836,6 +26412,16 @@
             "esp32": "all"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -22877,6 +26463,16 @@
             "bbc-microbit": "all",
             "esp32": "some"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -22922,6 +26518,15 @@
             "bbc-microbit": "all",
             "esp32": "none"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit"
+          ]
         }
       ]
     },
@@ -22983,6 +26588,16 @@
             "esp32": "all"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 1,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -23027,7 +26642,48 @@
             "esp32": "some"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
+    },
+    {
+      "id": "sound-sensor",
+      "name": "Sound sensor module (KY-037, KY-038)",
+      "title": "Sound level sensor",
+      "description": "A microphone with a comparator: a digital output that switches when the sound is louder than a level set by a small screw, and an analog output of the microphone's signal.",
+      "descriptionFrom": {
+        "field": "ours"
+      },
+      "category": "sensors",
+      "kind": "module",
+      "chips": [],
+      "bus": [
+        "gpio",
+        "adc"
+      ],
+      "i2cAddresses": [],
+      "keywords": [
+        "clap",
+        "microphone",
+        "noise",
+        "sound"
+      ],
+      "status": "unsupported",
+      "boards": {
+        "bbc-microbit": "maybe",
+        "esp32": "maybe"
+      },
+      "reason": "Needs no driver: it gives a digital and an analog output, so the editor's own pin blocks can use it today. What is missing is a bundled part to place and wire it in the Wiring tab. The analog output is the raw signal, not a sound level: reading it fast enough to measure loudness is left to the program.",
+      "sources": [],
+      "routes": []
     },
     {
       "id": "spa06-003",
@@ -23077,7 +26733,8 @@
           "lines": 563,
           "version": "1.1.2"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "sparkfun-gamer-bit",
@@ -23123,6 +26780,16 @@
             "esp32": "linked"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -23167,6 +26834,16 @@
             "bbc-microbit": "linked",
             "esp32": "linked"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -23217,6 +26894,16 @@
             "esp32": "all"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -23264,6 +26951,16 @@
             "bbc-microbit": "linked",
             "esp32": "linked"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -23314,6 +27011,16 @@
             "esp32": "linked"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -23359,6 +27066,16 @@
             "bbc-microbit": "linked",
             "esp32": "linked"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -23407,6 +27124,16 @@
             "bbc-microbit": "linked",
             "esp32": "linked"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -23458,6 +27185,16 @@
             "esp32": "all"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -23499,6 +27236,16 @@
             "bbc-microbit": "all",
             "esp32": "all"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -23543,6 +27290,16 @@
             "bbc-microbit": "all",
             "esp32": "all"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -23592,6 +27349,16 @@
             "esp32": "some"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -23633,7 +27400,8 @@
           "lines": 109,
           "version": "0.9.9"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "sphero-rvr",
@@ -23676,6 +27444,16 @@
             "bbc-microbit": "some",
             "esp32": "some"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -23736,7 +27514,8 @@
           "lines": 315,
           "version": "1.4.6"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "ssd1306",
@@ -23993,6 +27772,96 @@
             "esp32": "linked"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 3,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 4,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 5,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 6,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 7,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 8,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 9,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 10,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 11,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 12,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 13,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -24033,7 +27902,8 @@
           "lines": 130,
           "version": "1.4.11"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "ssd1325",
@@ -24073,7 +27943,8 @@
           "lines": 94,
           "version": "2.0.5"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "ssd1327",
@@ -24119,7 +27990,8 @@
           "lines": 90,
           "version": "1.4.11"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "ssd1331",
@@ -24174,7 +28046,8 @@
           "lines": 78,
           "version": "2.0.5"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "ssd1351",
@@ -24229,7 +28102,8 @@
           "lines": 77,
           "version": "1.4.10"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "ssd1608",
@@ -24291,7 +28165,8 @@
           "lines": 77,
           "version": "1.3.11"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "ssd1675",
@@ -24353,7 +28228,8 @@
           "lines": 88,
           "version": "2.0.6"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "ssd1677",
@@ -24393,7 +28269,8 @@
           "lines": 133,
           "version": "1.0.3"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "ssd1680",
@@ -24455,7 +28332,8 @@
           "lines": 370,
           "version": "2.2.1"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "ssd1681",
@@ -24517,7 +28395,8 @@
           "lines": 256,
           "version": "2.1.1"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "ssd1683",
@@ -24579,7 +28458,8 @@
           "lines": 119,
           "version": "1.0.5"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "st7565",
@@ -24630,7 +28510,8 @@
           "lines": 203,
           "version": "1.1.16"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "st7735",
@@ -24702,6 +28583,15 @@
             "esp32": "none"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 2,
+          "targets": [
+            "bbc-microbit"
+          ]
+        }
       ]
     },
     {
@@ -24748,7 +28638,8 @@
           "lines": 94,
           "version": "2.0.6"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "st7789",
@@ -24803,7 +28694,8 @@
           "lines": 82,
           "version": "2.1.6"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "stcc4",
@@ -24852,7 +28744,8 @@
           "lines": 406,
           "version": "1.2.0"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "stemhubbit",
@@ -24900,6 +28793,16 @@
             "esp32": "some"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -24941,6 +28844,16 @@
             "bbc-microbit": "some",
             "esp32": "some"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -24990,7 +28903,8 @@
           "lines": 585,
           "version": "1.0.2"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "stmpe610",
@@ -25043,7 +28957,8 @@
           "lines": 531,
           "version": "1.3.23"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "stspin",
@@ -25085,7 +29000,8 @@
           "lines": 419,
           "version": "1.0.3"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "stts751",
@@ -25135,6 +29051,16 @@
             "esp32": "all"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -25181,6 +29107,15 @@
             "esp32": "none"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit"
+          ]
+        }
       ]
     },
     {
@@ -25222,7 +29157,8 @@
             "lora"
           ]
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "sx127x",
@@ -25295,7 +29231,8 @@
           "lines": 887,
           "version": "2.2.25"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "tas2505",
@@ -25345,7 +29282,8 @@
           "lines": 2048,
           "version": "1.0.0"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "tb6612",
@@ -25387,7 +29325,8 @@
           "lines": 545,
           "version": "3.5.0"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "tc74",
@@ -25433,7 +29372,8 @@
           "lines": 102,
           "version": "1.0.24"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "tca8418",
@@ -25480,7 +29420,8 @@
           "lines": 356,
           "version": "1.0.22"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "tca9548a",
@@ -25525,7 +29466,44 @@
           "lines": 140,
           "version": "0.8.6"
         }
-      ]
+      ],
+      "routes": []
+    },
+    {
+      "id": "tcrt5000",
+      "name": "TCRT5000 line and obstacle sensor",
+      "title": "Infrared line-tracking and obstacle sensor",
+      "description": "An infrared LED and a light sensor side by side: it tells a dark line from a light floor, or notices something close in front of it, with a digital output and on some modules an analog one.",
+      "descriptionFrom": {
+        "field": "ours"
+      },
+      "category": "sensors",
+      "kind": "module",
+      "chips": [
+        "TCRT5000"
+      ],
+      "bus": [
+        "gpio",
+        "adc"
+      ],
+      "i2cAddresses": [],
+      "keywords": [
+        "infrared",
+        "led",
+        "light",
+        "line",
+        "obstacle",
+        "reflection",
+        "robot"
+      ],
+      "status": "unsupported",
+      "boards": {
+        "bbc-microbit": "maybe",
+        "esp32": "maybe"
+      },
+      "reason": "Needs no driver: it gives a digital output (and on some modules an analog one), so the editor's own pin blocks can use it today. What is missing is a bundled part to place and wire it in the Wiring tab.",
+      "sources": [],
+      "routes": []
     },
     {
       "id": "tcs3200",
@@ -25574,6 +29552,15 @@
             "esp32": "none"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit"
+          ]
+        }
       ]
     },
     {
@@ -25621,7 +29608,8 @@
           "lines": 441,
           "version": "1.0.3"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "tcs3448",
@@ -25668,7 +29656,8 @@
           "lines": 719,
           "version": "1.0.1"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "tcs34725",
@@ -25719,7 +29708,8 @@
           "lines": 404,
           "version": "3.3.29"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "team-bp-bplab",
@@ -25765,7 +29755,8 @@
             "esp32": "none"
           }
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "tfmini",
@@ -25806,7 +29797,40 @@
           "lines": 145,
           "version": "1.2.25"
         }
-      ]
+      ],
+      "routes": []
+    },
+    {
+      "id": "tilt-switch",
+      "name": "Tilt switch (SW-520D)",
+      "title": "Tilt switch",
+      "description": "A small tube with a metal ball inside that closes a contact when it is upright and opens it when it is tipped over.",
+      "descriptionFrom": {
+        "field": "ours"
+      },
+      "category": "sensors",
+      "kind": "part",
+      "chips": [
+        "SW-520D"
+      ],
+      "bus": [
+        "gpio"
+      ],
+      "i2cAddresses": [],
+      "keywords": [
+        "angle",
+        "ball",
+        "switch",
+        "tilt"
+      ],
+      "status": "unsupported",
+      "boards": {
+        "bbc-microbit": "maybe",
+        "esp32": "maybe"
+      },
+      "reason": "Needs no driver: it is a switch read on one digital pin with a pull-up, so the editor's own pin blocks can use it today. What is missing is a bundled part to place and wire it in the Wiring tab.",
+      "sources": [],
+      "routes": []
     },
     {
       "id": "tinkercademy-micro-bot-car",
@@ -25851,6 +29875,16 @@
             "esp32": "linked"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -25889,6 +29923,16 @@
             "bbc-microbit": "all",
             "esp32": "all"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -25938,7 +29982,8 @@
           "lines": 466,
           "version": "1.0.23"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "tlc5947",
@@ -25986,7 +30031,8 @@
           "lines": 255,
           "version": "1.3.23"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "tlc59711",
@@ -26033,7 +30079,8 @@
           "lines": 1079,
           "version": "2.0.20"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "tlv320",
@@ -26079,7 +30126,8 @@
           "lines": 2367,
           "version": "1.4.2"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "tlv493d",
@@ -26125,7 +30173,8 @@
           "lines": 183,
           "version": "2.0.12"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "tm1637",
@@ -26172,6 +30221,16 @@
             "esp32": "some"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -26217,6 +30276,16 @@
             "bbc-microbit": "some",
             "esp32": "some"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -26267,6 +30336,16 @@
             "esp32": "all"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -26310,7 +30389,8 @@
           "lines": 197,
           "version": "1.0.4"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "tmag5273",
@@ -26357,7 +30437,8 @@
           "lines": 398,
           "version": "1.0.2"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "tmf8801",
@@ -26403,7 +30484,8 @@
           "lines": 1409,
           "version": "1.0.0"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "tmf8806",
@@ -26449,7 +30531,8 @@
           "lines": 1164,
           "version": "1.0.0"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "tmp006",
@@ -26501,7 +30584,8 @@
           "lines": 175,
           "version": "2.1.25"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "tmp007",
@@ -26553,7 +30637,8 @@
           "lines": 197,
           "version": "2.1.22"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "tmp117",
@@ -26599,7 +30684,8 @@
           ],
           "lines": 652
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "tomato-bit",
@@ -26649,6 +30735,16 @@
             "esp32": "linked"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -26690,7 +30786,8 @@
           "lines": 174,
           "version": "1.3.8"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "tpa2016",
@@ -26735,7 +30832,8 @@
           "lines": 295,
           "version": "1.1.24"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "trellis",
@@ -26784,7 +30882,8 @@
           "lines": 295,
           "version": "1.3.26"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "tsc2007",
@@ -26831,7 +30930,8 @@
           "lines": 166,
           "version": "1.1.10"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "tsl2561",
@@ -26882,7 +30982,8 @@
           "lines": 286,
           "version": "3.3.25"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "tsl2585",
@@ -26929,7 +31030,8 @@
           "lines": 594,
           "version": "1.0.0"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "tsl2591",
@@ -26980,7 +31082,8 @@
           "lines": 455,
           "version": "1.4.8"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "tt21100",
@@ -27026,7 +31129,39 @@
           "lines": 103,
           "version": "1.0.9"
         }
-      ]
+      ],
+      "routes": []
+    },
+    {
+      "id": "ttp223-touch",
+      "name": "TTP223 touch sensor",
+      "title": "Touch button",
+      "description": "A capacitive touch pad that sets its output pin high while a finger touches it.",
+      "descriptionFrom": {
+        "field": "ours"
+      },
+      "category": "input",
+      "kind": "module",
+      "chips": [
+        "TTP223"
+      ],
+      "bus": [
+        "gpio"
+      ],
+      "i2cAddresses": [],
+      "keywords": [
+        "button",
+        "capacitive",
+        "touch"
+      ],
+      "status": "unsupported",
+      "boards": {
+        "bbc-microbit": "maybe",
+        "esp32": "maybe"
+      },
+      "reason": "Needs no driver: it gives one digital output, so the editor's own pin blocks can use it today. What is missing is a bundled part to place and wire it in the Wiring tab.",
+      "sources": [],
+      "routes": []
     },
     {
       "id": "ubit-accessibility-device",
@@ -27064,6 +31199,16 @@
             "bbc-microbit": "some",
             "esp32": "some"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -27127,7 +31272,8 @@
           "lines": 158,
           "version": "2.0.7"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "uc8179",
@@ -27189,7 +31335,8 @@
           "lines": 93,
           "version": "1.0.4"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "uc8253",
@@ -27251,7 +31398,8 @@
           "lines": 79,
           "version": "1.0.5"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "us100",
@@ -27293,7 +31441,8 @@
           "lines": 107,
           "version": "1.1.24"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "vc0706",
@@ -27343,7 +31492,8 @@
           "lines": 274,
           "version": "6.0.17"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "vcnl4010",
@@ -27395,7 +31545,8 @@
           "lines": 278,
           "version": "0.11.18"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "vcnl4020",
@@ -27442,7 +31593,8 @@
           "lines": 282,
           "version": "1.0.8"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "vcnl4030",
@@ -27489,7 +31641,8 @@
           "lines": 800,
           "version": "1.1.3"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "vcnl4040",
@@ -27537,7 +31690,8 @@
           "lines": 319,
           "version": "1.2.24"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "vcnl4200",
@@ -27586,7 +31740,8 @@
           "lines": 457,
           "version": "1.0.5"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "veilkrand-robotcar",
@@ -27628,7 +31783,8 @@
             "esp32": "none"
           }
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "veml6070",
@@ -27677,7 +31833,8 @@
           "lines": 316,
           "version": "3.1.27"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "veml6075",
@@ -27728,7 +31885,8 @@
           "lines": 187,
           "version": "1.1.25"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "veml7700",
@@ -27774,7 +31932,8 @@
           "lines": 394,
           "version": "2.2.2"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "vengit-sbrick",
@@ -27816,6 +31975,16 @@
             "bbc-microbit": "linked",
             "esp32": "linked"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -27900,6 +32069,24 @@
             "esp32": "linked"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 1,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 2,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -27943,7 +32130,8 @@
           "lines": 377,
           "version": "1.2.9"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "vl53l4cd",
@@ -27986,7 +32174,8 @@
           "lines": 455,
           "version": "1.3.6"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "vl53l5cx",
@@ -28033,7 +32222,8 @@
           "lines": 761,
           "version": "1.1.0"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "vl53l7cx",
@@ -28080,7 +32270,8 @@
           "lines": 1115,
           "version": "1.0.0"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "vl6180x",
@@ -28131,7 +32322,8 @@
           "lines": 403,
           "version": "1.4.21"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "vs1053",
@@ -28175,7 +32367,8 @@
           "lines": 251,
           "version": "1.2.26"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "wappsto-bit-iot-module",
@@ -28217,7 +32410,46 @@
             "esp32": "some"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
+    },
+    {
+      "id": "water-level-sensor",
+      "name": "Water level sensor",
+      "title": "Water level sensor",
+      "description": "A strip of exposed tracks that conducts more the deeper it stands in water, read as an analog value.",
+      "descriptionFrom": {
+        "field": "ours"
+      },
+      "category": "sensors",
+      "kind": "module",
+      "chips": [],
+      "bus": [
+        "adc"
+      ],
+      "i2cAddresses": [],
+      "keywords": [
+        "level",
+        "liquid",
+        "water"
+      ],
+      "status": "unsupported",
+      "boards": {
+        "bbc-microbit": "maybe",
+        "esp32": "maybe"
+      },
+      "reason": "Needs no driver: it is read on one analog pin, so the editor's own pin blocks can use it today. What is missing is a bundled part to place and wire it in the Wiring tab. Powering it only while reading slows the corrosion of its tracks.",
+      "sources": [],
+      "routes": []
     },
     {
       "id": "waveshare-1-8inch-lcd",
@@ -28262,6 +32494,16 @@
             "bbc-microbit": "unknown",
             "esp32": "unknown"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -28310,6 +32552,15 @@
             "esp32": "linked"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit"
+          ]
+        }
       ]
     },
     {
@@ -28351,7 +32602,8 @@
           "lines": 204,
           "version": "1.0.14"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "wiznet5k",
@@ -28396,7 +32648,8 @@
           "lines": 3270,
           "version": "7.4.6"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "wlkata-robotic-arm",
@@ -28436,6 +32689,16 @@
             "bbc-microbit": "all",
             "esp32": "all"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -28492,7 +32755,8 @@
           "lines": 2726,
           "version": "1.0.7"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "ws2801",
@@ -28537,7 +32801,8 @@
           "lines": 175,
           "version": "1.0.6"
         }
-      ]
+      ],
+      "routes": []
     },
     {
       "id": "xinabox-rl0x-relay",
@@ -28579,6 +32844,16 @@
             "bbc-microbit": "link-error",
             "esp32": "linked"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -28622,6 +32897,16 @@
             "bbc-microbit": "link-error",
             "esp32": "linked"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -28667,6 +32952,16 @@
             "bbc-microbit": "linked",
             "esp32": "linked"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -28714,6 +33009,16 @@
             "esp32": "all"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -28760,6 +33065,16 @@
             "esp32": "some"
           }
         }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
       ]
     },
     {
@@ -28801,6 +33116,16 @@
             "bbc-microbit": "some",
             "esp32": "some"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -28847,6 +33172,16 @@
             "bbc-microbit": "linked",
             "esp32": "linked"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     },
@@ -28911,6 +33246,24 @@
             "bbc-microbit": "linked",
             "esp32": "linked"
           }
+        }
+      ],
+      "routes": [
+        {
+          "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 1,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
         }
       ]
     }

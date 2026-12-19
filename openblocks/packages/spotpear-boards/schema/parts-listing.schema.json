@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://spotpear-scratch.github.io/schema/parts-listing-v1.json",
   "title": "SpotPear parts listing",
-  "description": "parts/listing.json: every part found in the driver and extension ecosystems (SpotPear's own parts, the Adafruit CircuitPython bundle, micropython-lib, MakeCode extensions), with what it takes to use it on our boards (docs/design-parts-catalogue.md). Written by tools/parts-survey/survey.py, never by hand. Documentation of the shape checked by validatePartsListing() in @spotpear/boards, which also checks that ids are unique, that \"part\" goes with status ready and that every source kind is declared in \"sources\".",
+  "description": "parts/listing.json: every part found in the driver and extension ecosystems (SpotPear's own parts, the Adafruit CircuitPython bundle, micropython-lib, MakeCode extensions), with what it takes to use it on our boards (docs/design-parts-catalogue.md). Written by tools/parts-survey/survey.py, never by hand. Documentation of the shape checked by validatePartsListing() in @spotpear/boards, which also checks that ids are unique, that \"part\" goes with status ready, that every source kind is declared in \"sources\", that an entry without sources gives its reason, and that each route points at a source of its kind that works on its targets.",
   "type": "object",
   "additionalProperties": false,
   "required": ["listing", "generated", "sources", "entries"],
@@ -200,10 +200,60 @@
         },
         "sources": {
           "type": "array",
-          "description": "Where the entry was found, best source kind first.",
-          "minItems": 1,
+          "description": "Where the entry was found, best source kind first. At least one, except for an unsupported entry no source covers (added 2026-12-19: a popular part with no driver or extension anywhere, listed with our own words and its reason).",
           "items": {
             "$ref": "#/$defs/source"
+          }
+        },
+        "routes": {
+          "type": "array",
+          "description": "Added 2026-12-19, optional for readers: the routes that work today, whatever the status (an entry whose status is driver may have a MakeCode extension that imports). Written for every entry by the survey, possibly empty.",
+          "items": {
+            "$ref": "#/$defs/route"
+          }
+        }
+      },
+      "if": {
+        "type": "object",
+        "required": ["status"],
+        "properties": {
+          "status": {
+            "const": "unsupported"
+          }
+        }
+      },
+      "else": {
+        "type": "object",
+        "properties": {
+          "sources": {
+            "type": "array",
+            "minItems": 1
+          }
+        }
+      }
+    },
+    "route": {
+      "type": "object",
+      "description": "A route that works today: add the bundled part (part, from a spotpear source) or import the MakeCode extension (makecode, from a makecode source whose import is valid), on the targets where it works (yes or maybe in that source's own answer). The details are in the source (its import result per target and its C++ coverage).",
+      "additionalProperties": false,
+      "required": ["kind", "source", "targets"],
+      "properties": {
+        "kind": {
+          "enum": ["part", "makecode"],
+          "description": "part: add the bundled part to the parts list; makecode: import the MakeCode extension."
+        },
+        "source": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The index in the entry's \"sources\" of the source the route takes."
+        },
+        "targets": {
+          "type": "array",
+          "description": "The targets the route works on.",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": ["bbc-microbit", "esp32"]
           }
         }
       }

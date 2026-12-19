@@ -66,10 +66,14 @@ hand; hand corrections go in the tool's override file), checked by `schema/parts
         { "kind": "makecode", "repo": "owner/pxt-bme280", "licence": "MIT", "approved": true,
           "url": "https://github.com/owner/pxt-bme280", "tags": ["Science"],
           "import": { "outcome": "valid", "blocks": 12, "bbc-microbit": "all", "esp32": "some" } }
-      ]                                  // added (optional): adafruit "version" (the library's release);
+      ],                                 // added (optional): adafruit "version" (the library's release);
                                          // micropython-lib { module, licence, url, lines, needs };
                                          // spotpear { part, licence, url }; makecode "commit" (the survey's
                                          // pinned commit) and "cpp" (C++ coverage per target)
+                                         // added 2026-12-19: may be empty for an unsupported entry (below)
+      "routes": [                        // added 2026-12-19, optional for readers: the routes that work today
+        { "kind": "makecode", "source": 1, "targets": ["bbc-microbit", "esp32"] }
+      ]                                  // kind part (a spotpear source) | makecode (a makecode source)
     }
   ]
 }
@@ -83,6 +87,22 @@ hand; hand corrections go in the tool's override file), checked by `schema/parts
   added through the MakeCode importer (Extensions).
 - `unsupported`: known, but none of the routes works yet; `reason` says why (needs CircuitPython's displayio, BLE,
   audio, chip-specific hardware, Linux only, the MakeCode import failed, nRF registers in its C++…).
+
+**Parts no source covers** (added 2026-12-19): a popular classroom part with no driver and no MakeCode extension
+anywhere (PAJ7620, MAX30102, relay modules, PIR and other pin-level sensor modules) is listed as `unsupported`
+with **no sources**, its name, title, keywords and description in our own words (`descriptionFrom` `ours`) and a
+`reason` that is required then. A part the editor's own pin blocks already drive (a relay, a PIR sensor, a
+photoresistor) keeps `unsupported` (there is no bundled part to wire yet, and no driver is needed), with `maybe`
+per target and a reason that says so and names its electrical limits (5 V supplies, currents). The survey
+writes these from curated entries of its overrides that give a `reason`; a curated entry with neither a source
+nor a reason stops the build.
+
+**Routes** (added 2026-12-19): `routes` lists, for every entry, the routes that work today among its sources,
+whatever its status: `part` for a bundled part (on the targets it is for), `makecode` for each MakeCode
+extension whose import is valid with blocks working on a target (its own answer there `yes` or `maybe`).
+`source` is the index in `sources`; the details (blocks per target, C++ coverage) stay in that source. Drivers
+are no route yet (they need the driver importer). The status rules do not change: an entry whose status is
+`driver` (`ssd1306`) can have `makecode` routes, so the editor can offer "Import this extension" there too.
 
 **Targets** (`boards`): `bbc-microbit` (the micro:bit V2) and `esp32` (the SpotPear C3 and S3 boards share the
 answer; a board-specific note goes in `reason`). `maybe` = should work but unchecked or tight in memory.
@@ -102,7 +122,8 @@ not hardware) are not entries.
   description, chips, bus, I2C addresses, support per target, the reason, and each source with its link and
   licence.
 - **Actions by status**: `ready` keeps today's add/remove; `makecode` offers "Import this extension", which opens
-  the MakeCode importer with the repository filled in; `driver` and `unsupported` show what is missing.
+  the MakeCode importer with the repository filled in; `driver` and `unsupported` show what is missing. Added
+  2026-12-19: any entry with a `makecode` route for the current board (`routes`) can offer the import as well.
 - The listing is loaded only when the library opens (a separate chunk), not with the editor.
 - All the editor's own text in the seven languages. The listing's titles and descriptions come from the sources
   in English.
