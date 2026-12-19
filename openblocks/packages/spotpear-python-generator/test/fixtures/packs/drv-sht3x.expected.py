@@ -3,7 +3,7 @@ from spotpear import *
 import spotpear_parts
 import adafruit_sht31d
 
-_sht31d_1 = adafruit_sht31d.SHT31D(spotpear_parts.i2c(i2c(1)), spotpear_parts.address(i2c(1), (0x44, 0x45), "SHT3x"))
+_sht31d_1 = adafruit_sht31d.SHT31D(spotpear_parts.i2c(1), spotpear_parts.address(spotpear_parts.i2c(1), (0x44, 0x45), "SHT3x"))
 
 import random
 import math

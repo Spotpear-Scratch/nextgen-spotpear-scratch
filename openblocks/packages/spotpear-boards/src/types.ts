@@ -240,7 +240,7 @@ export interface BoardEngine {
   audio?: boolean
   /** Plays project sounds (sampled), not only tones: the PDM output, the AMOLED codec. */
   sampled?: boolean
-  /** Built into the board (the AMOLED codec): needs no pins and no enable block. */
+  /** Built into the board (the AMOLED codec, the micro:bit's I2C bus on P19/P20): needs no enable block. */
   builtin?: boolean
   /** Instances that exist without an enable block (the C3's I2C #1 on the header default pins). */
   implicit?: number[]

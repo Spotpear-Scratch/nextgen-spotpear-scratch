@@ -5,10 +5,15 @@
   "description": "The BME280 temperature, humidity and air pressure sensor on an I2C engine of the board, with Adafruit's CircuitPython driver fetched from its repository.",
   "version": "1.0.0",
   "icon": "icon.svg",
-  "boards": ["spotpear-c3-minitv-144"],
+  "boards": ["spotpear-c3-minitv-144", "bbc-microbit"],
   "requires": {
     "api": ">=1.5",
     "features": ["i2c"]
+  },
+  "targets": {
+    "bbc-microbit": {
+      "api": ">=1.0"
+    }
   },
   "peripherals": [
     {

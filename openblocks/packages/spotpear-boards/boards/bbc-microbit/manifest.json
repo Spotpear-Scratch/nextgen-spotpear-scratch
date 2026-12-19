@@ -89,6 +89,12 @@
     ],
     "setup": "import random\nimport math\n\n"
   },
+  "engines": {
+    "i2c": {
+      "count": 1,
+      "builtin": true
+    }
+  },
   "pins": [
     {
       "name": "P0",
