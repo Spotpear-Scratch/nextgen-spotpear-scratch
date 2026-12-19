@@ -308,6 +308,7 @@
         "gui.stageHeader.codeStageSizeSmall": "Schalte auf kleine Bühne um",
         "gui.stageHeader.hideStage": "Bühne ausblenden",
         "gui.uploadProgress.cause.check": "Das Programm auf dem Board hat nicht die Größe, die gesendet wurde, deshalb hat das Board sein vorheriges Programm behalten. Lade noch einmal hoch.",
+        "gui.uploadProgress.cause.driver": "Ein Treiber eines Pakets kann so nicht auf dieses Board, deshalb wurde nichts gesendet. Das Protokoll unten sagt, warum und was zu tun ist.",
         "gui.uploadProgress.cause.firmware": "Der C++-Teil dieses Programms braucht eine neuere Firmware, als das Board hat, deshalb wurde nichts gesendet. Aktualisiere die Firmware des Boards und lade dann noch einmal hoch.",
         "gui.uploadProgress.cause.full": "Der Speicher des Boards ist voll. Lösche Dateien unter „Dateien auf dem Gerät“ und lade dann noch einmal hoch.",
         "gui.uploadProgress.cause.noAnswer": "Das Board hat nicht mehr geantwortet, während das Programm gesendet wurde. Sein vorheriges Programm ist noch da; zieh das Board ab, steck es wieder ein und lade noch einmal hoch.",

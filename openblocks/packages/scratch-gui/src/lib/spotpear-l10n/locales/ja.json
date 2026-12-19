@@ -308,6 +308,7 @@
         "gui.stageHeader.codeStageSizeSmall": "小さいステージに切り替える",
         "gui.stageHeader.hideStage": "ステージを隠す",
         "gui.uploadProgress.cause.check": "ボードにあるプログラムの大きさが送ったものとちがうため、ボードは前のプログラムのままです。もう一度アップロードしてください。",
+        "gui.uploadProgress.cause.driver": "パックのドライバーをこのままではこのボードに送れないため、何も送っていません。理由と対処法は下のログに書いてあります。",
         "gui.uploadProgress.cause.firmware": "このプログラムの C++ には、ボードにあるものより新しいファームウェアが必要なため、何も送っていません。ボードのファームウェアを更新してから、もう一度アップロードしてください。",
         "gui.uploadProgress.cause.full": "ボードのストレージがいっぱいです。「デバイスのファイル」でファイルを削除してから、もう一度アップロードしてください。",
         "gui.uploadProgress.cause.noAnswer": "プログラムを送っている途中で、ボードが応答しなくなりました。前のプログラムはそのまま残っています。ボードを抜いてさし直し、もう一度アップロードしてください。",
