@@ -215,11 +215,28 @@
       "title": "Bidirectional logic level converter",
       "pinLevel": true
     },
+    "lm358": {
+      "chips": [
+        "LM358"
+      ],
+      "kind": "chip",
+      "title": "Dual op-amp",
+      "pinLevel": true
+    },
     "n-mosfet": {
       "chips": [
         "IRLZ44N"
       ],
       "title": "Logic-level N-channel MOSFET"
+    },
+    "ne555": {
+      "chips": [
+        "NE555",
+        "TLC555"
+      ],
+      "kind": "chip",
+      "title": "555 timer",
+      "pinLevel": true
     },
     "neopixel": {
       "chips": [

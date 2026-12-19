@@ -71,10 +71,12 @@ describe('bundled parts', () => {
       'led-module',
       'level-shifter',
       'lm35-tmp36',
+      'lm358',
       'matrix-keypad',
       'max7219',
       'mq-gas-sensor',
       'n-mosfet',
+      'ne555',
       'neopixel',
       'npn-transistor-cbe',
       'npn-transistor-ebc',
@@ -819,5 +821,37 @@ describe('logic chips', () => {
     expect(order('74hc02')).toEqual('1Y 1A 1B 2Y 2A 2B GND 3A 3B 3Y 4A 4B 4Y VCC'.split(' '))
     expect(order('quad-gate')).toEqual('1A 1B 1Y 2A 2B 2Y GND 3Y 3A 3B 4Y 4A 4B VCC'.split(' '))
     expect(order('cd4017')).toEqual('Q5 Q1 Q0 Q2 Q6 Q7 Q3 VSS Q8 Q4 Q9 CO CLKINH CLK RST VDD'.split(' '))
+  })
+})
+
+describe('the 555 and the LM358', () => {
+  const circuit = (part, wires) => ({
+    version: 1,
+    parts: [
+      { id: 'board', part: 'spotpear-c3-minitv-144', name: 'Board', x: 0, y: 0 },
+      { id: 'u', part, name: 'U1', x: 30, y: 0 },
+    ],
+    wires: wires.map(([from, to], i) => ({ id: `w${i}`, from, to })),
+  })
+  const found = (d) => checkDiagram(d, parts, rules).map((v) => v.code)
+
+  test('the NE555 needs 4.5 V and its RESET tied; the LM358 output follows its supply', () => {
+    const timer = (supply, reset = true) =>
+      circuit('ne555', [
+        [`board:${supply}`, 'u:VCC'],
+        ['u:GND', 'board:GND'],
+        ...(reset ? [['u:RESET', 'u:VCC']] : []),
+      ])
+    expect(found(timer('5V'))).toEqual([])
+    expect(found(timer('3V3'))).toEqual(['UNDER-VOLTAGE'])
+    expect(found(timer('5V', false))).toEqual(['MUST-CONNECT'])
+    const amp = (supply) =>
+      circuit('lm358', [
+        [`board:${supply}`, 'u:VP'],
+        ['u:VM', 'board:GND'],
+        ['u:OUT1', 'board:IO1'],
+      ])
+    expect(found(amp('3V3'))).toEqual([])
+    expect(found(amp('5V'))).toEqual(['PULLUP-VOLTAGE'])
   })
 })

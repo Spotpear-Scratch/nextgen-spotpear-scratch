@@ -18708,6 +18708,53 @@
       ]
     },
     {
+      "id": "lm358",
+      "name": "LM358 dual op-amp",
+      "title": "Dual op-amp",
+      "description": "Two amplifiers for small sensor signals, or comparators. V+ to 3.3 V when an output goes to an analog pin; V- to GND.",
+      "descriptionFrom": {
+        "source": 0,
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/Spotpear-Scratch/nextgen-spotpear-scratch/main/openblocks/packages/spotpear-boards/parts/lm358/part.yaml"
+      },
+      "category": "basics",
+      "kind": "chip",
+      "chips": [
+        "LM358"
+      ],
+      "bus": [],
+      "i2cAddresses": [],
+      "keywords": [
+        "amplifier",
+        "music"
+      ],
+      "status": "ready",
+      "part": "lm358",
+      "pinLevel": true,
+      "boards": {
+        "bbc-microbit": "yes",
+        "esp32": "yes"
+      },
+      "sources": [
+        {
+          "kind": "spotpear",
+          "part": "lm358",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/lm358"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
+    },
+    {
       "id": "longanbit",
       "name": "Longanbit",
       "title": "STEM robotics kit",
@@ -22325,6 +22372,51 @@
         }
       ],
       "routes": []
+    },
+    {
+      "id": "ne555",
+      "name": "555 timer (NE555)",
+      "title": "555 timer",
+      "description": "Blinks or makes pulses with two resistors and a capacitor, without a program. VCC 5-15 V, RESET to VCC. At 3.3 V use a TLC555.",
+      "descriptionFrom": {
+        "source": 0,
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/Spotpear-Scratch/nextgen-spotpear-scratch/main/openblocks/packages/spotpear-boards/parts/ne555/part.yaml"
+      },
+      "category": "basics",
+      "kind": "chip",
+      "chips": [
+        "NE555",
+        "TLC555"
+      ],
+      "bus": [],
+      "i2cAddresses": [],
+      "keywords": [],
+      "status": "ready",
+      "part": "ne555",
+      "pinLevel": true,
+      "boards": {
+        "bbc-microbit": "yes",
+        "esp32": "yes"
+      },
+      "sources": [
+        {
+          "kind": "spotpear",
+          "part": "ne555",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/ne555"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
     },
     {
       "id": "neokey",

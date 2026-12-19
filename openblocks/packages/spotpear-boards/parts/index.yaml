@@ -58,6 +58,8 @@ groups:
         n-mosfet,
         inductor,
         pc817-optocoupler,
+        ne555,
+        lm358,
       ]
   - id: knobs-and-switches
     name: Knobs and switches
