@@ -26,7 +26,7 @@ const PACK_KEYS = [
   'targets',
   'fetch',
 ]
-const TARGET_KEYS = ['driver', 'unavailable', 'settings']
+const TARGET_KEYS = ['driver', 'unavailable', 'settings', 'api']
 const REQUIRES_KEYS = ['api', 'features']
 const PROVIDES_KEYS = ['engines']
 const ENGINE_KEYS = ['protocol', 'id', 'name', 'pins', 'sampled', 'tones', 'rates']
@@ -127,7 +127,7 @@ export function validatePack(input: unknown): ValidationResult<BlockPack> {
     'expected a "<module>.py" file name (the module uploaded to /lib/)',
   )
   c.string('pack.blocks', p.blocks)
-  checkFetch(c, p.fetch, version)
+  checkFetch(c, p.fetch, version, boards ?? [])
   const translations = c.object('pack.translations', p.translations, false)
   if (translations) {
     for (const [language, file] of Object.entries(translations)) {
@@ -149,6 +149,7 @@ export function validatePack(input: unknown): ValidationResult<BlockPack> {
       if (driver !== null && module(driver) !== module(p.driver)) {
         c.fail(`${path}.driver`, 'must have the same module name as pack.driver: the blocks import that module')
       }
+      c.string(`${path}.api`, t.api, false, API_SPEC, 'expected ">=1.0", "^1.2" or "1.0"')
       const unavailable = c.object(`${path}.unavailable`, t.unavailable, false)
       if (unavailable)
         for (const [opcode, why] of Object.entries(unavailable)) c.string(`${path}.unavailable.${opcode}`, why)

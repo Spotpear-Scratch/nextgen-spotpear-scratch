@@ -1,0 +1,54 @@
+-- the micro:bit layer is the one imported
+True True
+-- busio.I2C over microbit.i2c
+no init for the bus as it is []
+lock True False
+scan ['0x44', '0x77']
+chip id 0x60 repeated start True
+slices [0, 0, 1, 2, 3, 0] b'\x88'
+write end 0x27 0x0
+read start [0, 39, 0, 0]
+zero-length write (the probe) ('w', 119, b'', False)
+absent device OSError 19
+pins move the bus [(400000, 2, 1)] 400000
+pin numbers (100000, 12, 8)
+-- spotpear_parts on the micro:bit
+I2C #1 is microbit.i2c True True
+address 0x44
+the micro:bit has one I2C bus, I2C #1 (P19 SCL, P20 SDA), not #2
+time.monotonic True time.time counts from import True
+-- busio.SPI over microbit.spi
+set up at once [(100000, 8, 0, [])]
+configure 2 (1000000, 8, 3, []) 1000000
+write b'\x02\x03'
+readinto [0, 16, 17, 18]
+write_readinto [0, 240, 15, 85]
+pins (100000, 8, 0, [('sclk', 13), ('mosi', 15)])
+-- busio.UART over microbit.uart
+init (115200, 8, 0, 1, 1, 2)
+nothing waiting 0 None waited True
+in_waiting counts bytes 11 left on microbit.uart False
+read b'hel' readline b'lo\n' in_waiting 5
+readinto what came in time 5 b'world' waited True
+a line not finished b'$GPGGA,1' in_waiting 0
+write 3 b'abc'
+reset False
+baudrate 9600 9600
+back to USB (115200, 8, None, 1, None, None)
+-- digitalio over microbit.pinN
+input INPUT True read
+output OUTPUT True 1 write
+low 0 False
+pull UP True
+pull down True
+open drain high lets go read True True
+open drain low drives write 0
+pin number True
+-- board
+names True True True
+SDA SCK MOSI MISO 20 13 15 14
+board.I2C() is I2C #1 True
+board.SPI() True
+no P17
+no IO6
+no LED

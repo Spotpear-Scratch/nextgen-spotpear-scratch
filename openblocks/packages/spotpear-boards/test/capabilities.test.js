@@ -226,6 +226,20 @@ describe('checkCapabilities, static', () => {
     })
   })
 
+  test("a pack's target on the board replaces requires.api there", () => {
+    const packs = [
+      sensorPack({ requires: { api: '>=1.10' }, peripherals: [], targets: { [c3.id]: { api: '>=1.0' } } }),
+    ]
+    expect(checkCapabilities({ board, packs, now: NOW }).packs.sensors.state).toBe('ok')
+    const other = [
+      sensorPack({ requires: { api: '>=1.0' }, peripherals: [], targets: { [c3.id]: { api: '>=1.10' } } }),
+    ]
+    expect(checkCapabilities({ board, packs: other, now: NOW }).packs.sensors).toMatchObject({
+      state: 'missing',
+      reasons: [{ kind: 'api', text: expect.stringContaining('needs API >=1.10') }],
+    })
+  })
+
   test('an older live API (a function missing) marks the blocks that call it ✗', () => {
     const older = JSON.parse(JSON.stringify(c3.api))
     older.apiVersion = '0.9.0'

@@ -178,6 +178,7 @@ datasheet (voltages, header order on the common module):
   engines (`enable I2C #n`). The S3 LCD BOX and the AMOLED have no I2C engine in their manifests (their I2C is
   internal); a part becomes theirs when a board offers a header bus. The DHT pack could list the BOX (it has
   header pins and a frozen `dht`); left for a check on the BOX.
+- **micro:bit route: design-driver-import-microbit.md** (the adapter, the flattener, compiled upload).
 - **micro:bit: not in this version.** Its MicroPython (v2.1.2, MicroPython 1.18) has `microbit.i2c` instead of
   `machine.I2C` (an adapter in the layer would cover `readfrom_into`/`writeto`), but also no `framebuf` (SSD1306),
   no `dht_readinto`, a flat file system (no packages such as `adafruit_bme280/`) and about 60 KB of heap.

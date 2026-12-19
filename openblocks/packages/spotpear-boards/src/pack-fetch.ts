@@ -4,8 +4,8 @@
  * The driver's files are never part of this package: a pack lists their URLs and sha256, and the editor fetches
  * them when the pack is added.
  */
-import { compatFiles } from './bundled-files'
-import type { BlockPack } from './types'
+import { compatFiles, compatMicrobitFiles } from './bundled-files'
+import type { BlockPack, BoardManifest } from './types'
 import type { Checker } from './validation'
 
 /** The modules of the compatibility layer, in the order an upload writes them. */
@@ -40,13 +40,40 @@ const BRANCHES = new Set(['main', 'master', 'HEAD', 'develop', 'dev', 'trunk'])
 const RAW_GITHUB = /^https:\/\/raw\.githubusercontent\.com\/[^/]+\/[^/]+\/([^/]+)\//
 
 /**
+ * The layers of the compatibility layer other than the ESP32's, by the board's MicroPython module
+ * (`manifest.python.module`): the micro:bit's has its own `busio`, `digitalio` and `board` over the `microbit`
+ * module (docs/design-driver-import-microbit.md).
+ */
+export type CompatTarget = 'microbit'
+
+/** The boards whose layer is not the ESP32's, by id, for the validator (it has no manifests at hand). */
+const COMPAT_TARGET_BOARDS: Readonly<Record<string, CompatTarget>> = { 'bbc-microbit': 'microbit' }
+
+const TARGET_NAMES: Readonly<Record<CompatTarget, string>> = { microbit: 'micro:bit' }
+
+const moduleName = (path: string): string => path.slice(path.lastIndexOf('/') + 1).replace(/\.py$/, '')
+
+/**
+ * The layer a board gets.
+ * @param manifest - the board manifest
+ * @returns `microbit` for a board whose MicroPython is the micro:bit's, else null (the ESP32 layer)
+ */
+export function compatTarget(manifest: Pick<BoardManifest, 'python'>): CompatTarget | null {
+  return manifest.python.module === 'microbit' ? 'microbit' : null
+}
+
+/**
  * The text of every compatibility module, by module name.
+ * @param target - the layer: null for the ESP32 boards, `microbit` for the micro:bit (its own `busio`, `digitalio`
+ * and `board`; `spotpear_screens` needs LVGL and is not part of it)
  * @returns `{busio: '...', ...}`
  */
-export function compatModules(): Record<string, string> {
+export function compatModules(target: CompatTarget | null = null): Record<string, string> {
   const out: Record<string, string> = {}
-  for (const [path, text] of Object.entries(compatFiles)) {
-    out[path.slice(path.lastIndexOf('/') + 1).replace(/\.py$/, '')] = text
+  for (const [path, text] of Object.entries(compatFiles)) out[moduleName(path)] = text
+  if (target === 'microbit') {
+    delete out.spotpear_screens
+    for (const [path, text] of Object.entries(compatMicrobitFiles)) out[moduleName(path)] = text
   }
   return out
 }
@@ -69,8 +96,9 @@ export function fetchedModuleNames(pack: BlockPack): string[] {
  * @param c - the pack's checker
  * @param value - `pack.fetch` as parsed
  * @param version - the pack's `packVersion`
+ * @param boards - the pack's `boards`: a compatibility module must exist in the layer of each
  */
-export function checkFetch(c: Checker, value: unknown, version: number | null): void {
+export function checkFetch(c: Checker, value: unknown, version: number | null, boards: readonly string[] = []): void {
   const f = c.object('pack.fetch', value, false)
   if (!f) return
   if (version === 1) c.fail('pack.fetch', 'needs packVersion 2')
@@ -116,12 +144,18 @@ export function checkFetch(c: Checker, value: unknown, version: number | null): 
     c.fail('pack.fetch.module', `no file of fetch is the module "${module}" (${module}.py or ${module}/...)`)
   }
   const compat = c.stringArray('pack.fetch.compat', f.compat, false)
+  const targets = [...new Set(boards.map((board) => COMPAT_TARGET_BOARDS[board]).filter(Boolean))]
+  const layers = targets.map((target) => [target, compatModules(target)] as const)
   compat?.forEach((name, i) => {
     if (!(COMPAT_MODULES as readonly string[]).includes(name)) {
       c.fail(
         `pack.fetch.compat[${i}]`,
         `unknown compatibility module "${name}" (known: ${COMPAT_MODULES.join(', ')})`,
       )
+    } else {
+      for (const [target, modules] of layers) {
+        if (!(name in modules)) c.fail(`pack.fetch.compat[${i}]`, `${name} has no ${TARGET_NAMES[target]} version`)
+      }
     }
     for (const need of COMPAT_NEEDS[name as keyof typeof COMPAT_NEEDS] ?? []) {
       if (!compat.includes(need)) c.fail('pack.fetch.compat', `${name} needs ${need}: list it too`)

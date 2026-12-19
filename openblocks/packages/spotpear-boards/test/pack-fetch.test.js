@@ -8,7 +8,9 @@ import Ajv2020 from 'ajv/dist/2020'
 import { describe, expect, test } from 'vitest'
 import {
   compatModules,
+  compatTarget,
   fetchedModuleNames,
+  getBundledBoard,
   loadBundledPacks,
   validatePack,
   COMPAT_MODULES,
@@ -89,6 +91,7 @@ describe('pack.fetch', () => {
     ['fetch.sources[0].files[1].as', 'adafruit_bme280/__init__.py', 'twice'],
     ['fetch.compat', ['busio', 'os'], 'unknown compatibility module'],
     ['fetch.compat', ['spotpear_parts', 'busio'], 'spotpear_parts needs spotpear_time'],
+    ['targets', { 'spotpear-c3-minitv-144': { api: '1.x' } }, 'expected ">=1.0"'],
   ])('%s = %j is refused', (path, value, message) => {
     const errors = errorsOf(setAt(clone(fetchPack()), path, value))
     expect(errors.join('\n')).toContain(message)
@@ -105,6 +108,22 @@ describe('pack.fetch', () => {
     expect(errorsOf({ ...fetchPack(), packVersion: 1 }).join('\n')).toContain('needs packVersion 2')
   })
 
+  test('a fetch pack may list the micro:bit, with an API requirement of its own there', () => {
+    const pack = fetchPack()
+    pack.boards.push('bbc-microbit')
+    pack.requires = { api: '>=1.5' }
+    pack.targets = { 'bbc-microbit': { api: '>=1.0' } }
+    expect(errorsOf(pack)).toEqual([])
+    expect(packSchema(pack), JSON.stringify(packSchema.errors)).toBe(true)
+  })
+
+  test('a compatibility module the micro:bit has no version of is refused for it', () => {
+    const pack = fetchPack()
+    pack.boards.push('bbc-microbit')
+    pack.fetch.compat.push('spotpear_screens')
+    expect(errorsOf(pack).join('\n')).toContain('spotpear_screens has no micro:bit version')
+  })
+
   test('the top-level module names of a fetch list', () => {
     expect(fetchedModuleNames(fetchPack())).toEqual(['adafruit_bme280'])
     expect(fetchedModuleNames({ ...fetchPack(), fetch: undefined })).toEqual([])
@@ -118,12 +137,33 @@ describe('the compatibility layer', () => {
     for (const text of Object.values(modules)) expect(text).toMatch(/^# SPDX-License-Identifier: MIT$/m)
   })
 
-  test('COMPAT_NEEDS names every compatibility module another one imports', () => {
-    for (const [name, text] of Object.entries(compatModules())) {
-      const imported = [...text.matchAll(/^\s*import (\w+)/gm)].map((m) => m[1])
-      const needs = imported.filter((m) => m !== name && COMPAT_MODULES.includes(m)).sort()
-      expect([...(COMPAT_NEEDS[name] ?? [])].sort(), name).toEqual(needs)
+  test('COMPAT_NEEDS names every compatibility module another one imports, in both layers', () => {
+    for (const target of [null, 'microbit']) {
+      for (const [name, text] of Object.entries(compatModules(target))) {
+        const imported = [...text.matchAll(/^\s*import (\w+)/gm)].map((m) => m[1])
+        const needs = imported.filter((m) => m !== name && COMPAT_MODULES.includes(m)).sort()
+        expect([...(COMPAT_NEEDS[name] ?? [])].sort(), `${target}: ${name}`).toEqual(needs)
+      }
     }
+  })
+
+  test("the micro:bit's layer: its own busio, digitalio, board and time, spotpear_parts shared, no screens", () => {
+    const esp32 = compatModules()
+    const microbit = compatModules('microbit')
+    expect(Object.keys(microbit).sort()).toEqual(COMPAT_MODULES.filter((m) => m !== 'spotpear_screens').sort())
+    for (const name of ['busio', 'digitalio', 'board']) {
+      expect(microbit[name], name).not.toBe(esp32[name])
+      expect(microbit[name]).toMatch(/^import microbit$/m)
+      expect(microbit[name]).toMatch(/^# SPDX-License-Identifier: MIT$/m)
+    }
+    expect(microbit.spotpear_time).not.toBe(esp32.spotpear_time)
+    expect(microbit.spotpear_time).toMatch(/^def time\(\):$/m)
+    expect(microbit.spotpear_parts).toBe(esp32.spotpear_parts)
+  })
+
+  test('the layer a board gets follows its MicroPython', () => {
+    expect(compatTarget(getBundledBoard('bbc-microbit').manifest)).toBe('microbit')
+    expect(compatTarget(getBundledBoard('spotpear-c3-minitv-144').manifest)).toBe(null)
   })
 })
 

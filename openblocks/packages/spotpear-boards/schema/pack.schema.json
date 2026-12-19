@@ -153,13 +153,18 @@
     },
     "targets": {
       "type": "object",
-      "description": "what differs on some of the pack's boards (each one in boards): board id -> its own driver (the same module name as driver, another file) and the blocks that do not work there (opcode -> why), and the board settings the pack needs (setting id -> option value, manifest.settings)",
+      "description": "what differs on some of the pack's boards (each one in boards): board id -> its own driver (the same module name as driver, another file) and the blocks that do not work there (opcode -> why), the board settings the pack needs (setting id -> option value, manifest.settings) and the API version it needs there (in place of requires.api)",
       "additionalProperties": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
           "driver": { "type": "string", "pattern": "(?:^|/)[A-Za-z_][A-Za-z0-9_]*\\.py$" },
           "unavailable": { "type": "object", "additionalProperties": { "type": "string" } },
+          "api": {
+            "type": "string",
+            "pattern": "^(>=|\\^|=)?\\d+(?:\\.\\d+){0,2}$",
+            "description": "the board API version the pack needs on this board, in place of requires.api"
+          },
           "settings": {
             "type": "object",
             "propertyNames": { "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },

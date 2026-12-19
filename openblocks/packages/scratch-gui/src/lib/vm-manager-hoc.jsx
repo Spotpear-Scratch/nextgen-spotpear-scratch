@@ -8,6 +8,7 @@ import AudioEngine from 'scratch-audio';
 
 import {setProjectUnchanged} from '../reducers/project-changed';
 import {makeModuleCompiler} from './packs/compiled-upload'; // OpenBlock / SpotPear
+import {flattenLibraries} from '@spotpear/driver-import'; // OpenBlock / SpotPear
 import {
     LoadingStates,
     getIsLoadingWithId,
@@ -37,6 +38,9 @@ const vmManagerHOC = function (WrappedComponent) {
                 this.props.vm.setLocale(this.props.locale, this.props.messages);
                 // OpenBlock / SpotPear: pack drivers go compiled (.mpy) where the board loads them
                 this.props.vm.setModuleCompiler(makeModuleCompiler());
+                // OpenBlock / SpotPear: a fetched driver package goes to a board without folders joined into one
+                // module (docs/design-driver-import-microbit.md)
+                this.props.vm.setPackageFlattener(flattenLibraries);
             }
             if (!this.props.isPlayerOnly && !this.props.isStarted) {
                 this.props.vm.start();

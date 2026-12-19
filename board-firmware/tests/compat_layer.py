@@ -137,6 +137,24 @@ try:
 except OSError as e:
     print(e.args[0])
 
+print("-- spotpear_parts.i2c(n): an engine's number")
+
+
+class FakeSpotpear:
+    buses = {1: FakeI2C({0x76: bytearray(256)}), 2: FakeI2C({})}
+
+    @staticmethod
+    def i2c(n):
+        return FakeSpotpear.buses[n]
+
+
+sys.modules["spotpear"] = FakeSpotpear
+one = spotpear_parts.i2c(1)
+print("engine #1 is its bus", one is spotpear_parts.i2c(FakeSpotpear.buses[1]), one is spotpear_parts.i2c(1))
+print("engine #2", spotpear_parts.i2c(2) is not one, spotpear_parts.i2c(2).scan())
+print("address on #1", hex(spotpear_parts.address(spotpear_parts.i2c(1), (0x77, 0x76), "BME280")))
+del sys.modules["spotpear"]
+
 print("-- busio.SPI")
 fs = FakeSPI()
 spi = busio.SPI(fs)

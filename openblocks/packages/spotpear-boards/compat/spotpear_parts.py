@@ -10,10 +10,24 @@ if not hasattr(time, "monotonic"):
     sys.modules["time"] = spotpear_time
 
 _buses = []
+_ON_MICROBIT = sys.platform == "microbit"
+
+
+def _engine_bus(n):
+    """The bus of I2C engine #n: the board's spotpear.i2c(n), or microbit.i2c (the micro:bit has one, #1)."""
+    if _ON_MICROBIT:
+        if n != 1:
+            raise ValueError("the micro:bit has one I2C bus, I2C #1 (P19 SCL, P20 SDA), not #%d" % n)
+        import microbit
+
+        return microbit.i2c
+    return __import__("spotpear").i2c(n)
 
 
 def i2c(bus):
-    """One busio.I2C per machine.I2C (an engine's bus), for CircuitPython drivers."""
+    """One busio.I2C per I2C bus, for CircuitPython drivers: the number of an engine (I2C #n) or its bus."""
+    if isinstance(bus, int):
+        bus = _engine_bus(bus)
     for machine_bus, wrapped in _buses:
         if machine_bus is bus:
             return wrapped

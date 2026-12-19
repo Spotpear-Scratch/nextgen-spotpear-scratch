@@ -3,7 +3,7 @@ from spotpear import *
 import spotpear_parts
 import adafruit_bme280.basic
 
-_adafruitBme280I2c_1 = adafruit_bme280.basic.Adafruit_BME280_I2C(spotpear_parts.i2c(i2c(1)), spotpear_parts.address(i2c(1), (0x77, 0x76), "BME280"))
+_adafruitBme280I2c_1 = adafruit_bme280.basic.Adafruit_BME280_I2C(spotpear_parts.i2c(1), spotpear_parts.address(spotpear_parts.i2c(1), (0x77, 0x76), "BME280"))
 
 import random
 import math

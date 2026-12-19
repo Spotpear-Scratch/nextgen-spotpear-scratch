@@ -308,6 +308,7 @@
         "gui.stageHeader.codeStageSizeSmall": "작은 무대로 전환하기",
         "gui.stageHeader.hideStage": "무대 숨기기",
         "gui.uploadProgress.cause.check": "보드에 있는 프로그램의 크기가 보낸 것과 달라서 보드가 이전 프로그램을 그대로 두었어요. 다시 업로드하세요.",
+        "gui.uploadProgress.cause.driver": "팩의 드라이버를 지금 상태로는 이 보드에 보낼 수 없어서 아무것도 보내지 않았어요. 아래 로그에 이유와 해결 방법이 있어요.",
         "gui.uploadProgress.cause.firmware": "이 프로그램의 C++에는 보드에 있는 것보다 새로운 펌웨어가 필요해서 아무것도 보내지 않았어요. 보드의 펌웨어를 업데이트한 다음 다시 업로드하세요.",
         "gui.uploadProgress.cause.full": "보드의 저장 공간이 가득 찼어요. 기기의 파일에서 파일을 삭제한 다음 다시 업로드하세요.",
         "gui.uploadProgress.cause.noAnswer": "프로그램을 보내는 동안 보드가 응답을 멈췄어요. 이전 프로그램은 그대로 남아 있어요. 보드를 뽑았다가 다시 꽂고 다시 업로드하세요.",

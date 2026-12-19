@@ -24,7 +24,7 @@
             "imports": ["import spotpear_parts", "import adafruit_sht31d"],
             "instance": {
               "name": "sht31d",
-              "code": "adafruit_sht31d.SHT31D(spotpear_parts.i2c(i2c(${ENGINE:field})), spotpear_parts.address(i2c(${ENGINE:field}), (0x44, 0x45), \"SHT3x\"))"
+              "code": "adafruit_sht31d.SHT31D(spotpear_parts.i2c(${ENGINE:field}), spotpear_parts.address(spotpear_parts.i2c(${ENGINE:field}), (0x44, 0x45), \"SHT3x\"))"
             }
           }
         },
@@ -45,7 +45,7 @@
             "imports": ["import spotpear_parts", "import adafruit_sht31d"],
             "instance": {
               "name": "sht31d",
-              "code": "adafruit_sht31d.SHT31D(spotpear_parts.i2c(i2c(${ENGINE:field})), spotpear_parts.address(i2c(${ENGINE:field}), (0x44, 0x45), \"SHT3x\"))"
+              "code": "adafruit_sht31d.SHT31D(spotpear_parts.i2c(${ENGINE:field}), spotpear_parts.address(spotpear_parts.i2c(${ENGINE:field}), (0x44, 0x45), \"SHT3x\"))"
             }
           }
         },
@@ -71,7 +71,7 @@
             "imports": ["import spotpear_parts", "import adafruit_sht31d"],
             "instance": {
               "name": "sht31d",
-              "code": "adafruit_sht31d.SHT31D(spotpear_parts.i2c(i2c(${ENGINE:field})), spotpear_parts.address(i2c(${ENGINE:field}), (0x44, 0x45), \"SHT3x\"))"
+              "code": "adafruit_sht31d.SHT31D(spotpear_parts.i2c(${ENGINE:field}), spotpear_parts.address(spotpear_parts.i2c(${ENGINE:field}), (0x44, 0x45), \"SHT3x\"))"
             }
           }
         }

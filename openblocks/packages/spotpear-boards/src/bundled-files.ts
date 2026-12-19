@@ -43,6 +43,12 @@ export const compatFiles = import.meta.glob<string>('../compat/*.py', {
   query: '?raw',
   import: 'default',
 })
+/** `compat/microbit/*.py` text: the micro:bit's versions of some of those modules (design-driver-import-microbit.md). */
+export const compatMicrobitFiles = import.meta.glob<string>('../compat/microbit/*.py', {
+  eager: true,
+  query: '?raw',
+  import: 'default',
+})
 /** `boards/<id>/icon.svg` text, keyed by path. */
 export const iconFiles = import.meta.glob<string>('../boards/*/icon.svg', {
   eager: true,

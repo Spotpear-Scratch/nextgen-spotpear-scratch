@@ -37,7 +37,7 @@
 const Buffer = require('buffer').Buffer;
 const log = require('./log');
 const {fetcherForFiles, flashFailure} = require('../devices/firmware-files');
-const {compileDrivers} = require('../devices/compiled-modules');
+const {compileDrivers, compileTarget} = require('../devices/compiled-modules');
 
 const FIRMWARE_FLASH_BAUDRATE = 921600;
 /** A bus scan with id reads and a OneWire search on a few pins takes well under a second; allow for slow boards. */
@@ -58,9 +58,21 @@ const ASSET_ROOT = '/assets';
 const MAIN_PY = '/main.py';
 /**
  * The `kind` of an `uploadError` notification by the error's name, for the dialog to say the cause: the size check
- * after sending failed, or a native module needs a newer firmware. Anything else is `other`.
+ * after sending failed, a native module needs a newer firmware, or a pack driver cannot go to this board as it is
+ * (a fetched package on a board without folders: docs/design-driver-import-microbit.md). Anything else is `other`.
  */
-const UPLOAD_ERROR_KINDS = {UploadCheckError: 'check', UploadFirmwareError: 'firmware'};
+const UPLOAD_ERROR_KINDS = {UploadCheckError: 'check', UploadFirmwareError: 'firmware', UploadDriverError: 'driver'};
+
+/**
+ * An error that stops the upload because of a pack driver (`kind: 'driver'`).
+ * @param {string} message - what is wrong and what to do
+ * @returns {Error} the error, named `UploadDriverError`
+ */
+const driverError = message => {
+    const error = new Error(message);
+    error.name = 'UploadDriverError';
+    return error;
+};
 
 /**
  * Only one peripheral can be reached through a Web Serial port, so it always gets this id.
@@ -1018,6 +1030,8 @@ class WebSerialLinkSocket {
     async _uploadProgram (source, drivers = [], sprites = [], sounds = [], compileModule = null, settings = []) {
         const {uploadProgram} = deviceLink();
         const flat = this._flat();
+        const unusable = drivers.find(driver => driver.error);
+        if (unusable) throw driverError(unusable.error);
         this._checkNativeModules(drivers);
         if (flat) {
             // Assets go to /assets, which a filesystem without folders does not have (drivers go next to main.py).
@@ -1185,6 +1199,7 @@ class WebSerialLinkSocket {
             this._mpyFormat = await readMpyFormat(this._repl);
         }
         const modules = await compileDrivers(drivers, this._mpyFormat || null, compileModule);
+        this._checkMustCompile(modules, compileModule);
         const onBoard = flat ? path => path.slice(path.lastIndexOf('/') + 1) : path => path;
         // The names in each folder, listed once, to find the files a module leaves behind under its other name.
         const listings = new Map();
@@ -1227,6 +1242,28 @@ class WebSerialLinkSocket {
                 this._uploadStdout(`Removed ${stale}, left over from an earlier upload.\n`);
             }
         }
+    }
+
+    /**
+     * Refuse the upload, before anything is written, when a driver that only fits the board compiled (a fetched
+     * package joined into one module for a board without folders, devices/drivers.js) did not compile.
+     * @param {Array.<object>} modules - the drivers as `compileDrivers` made them.
+     * @param {?function} compileModule - the editor's compiler, null when compiled uploads are off.
+     * @throws {Error} an `UploadDriverError` that says why and what to do
+     */
+    _checkMustCompile (modules, compileModule) {
+        const driver = modules.find(module => module.mustCompile && !module.bytes);
+        if (!driver) return;
+        const file = driver.path.slice(driver.path.lastIndexOf('/') + 1);
+        const needs = `${file} has to go to this board compiled`;
+        if (driver.compileError) {
+            throw driverError(`${needs}, and it does not compile (${driver.compileError.message}).`);
+        }
+        if (compileModule && (!compileTarget(this._mpyFormat || null) || driver.notLoaded)) {
+            throw driverError(`${needs}, and its firmware does not load compiled modules: install the SpotPear ` +
+                'micro:bit firmware from the board information (i) button.');
+        }
+        throw driverError(`${needs}: turn compiled pack drivers back on in the settings.`);
     }
 
     /**

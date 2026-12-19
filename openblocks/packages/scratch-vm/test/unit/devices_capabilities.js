@@ -605,6 +605,55 @@ test('driversForProgram: two fetched packs share a compat module and a file of t
     t.end();
 });
 
+test('driversForProgram on the micro:bit: its own layer and each package joined by the editor\'s flattener',
+    async t => {
+        const vm = await loadC3();
+        const drv = fetchedPack();
+        drv.pack.boards = [C3, 'bbc-microbit'];
+        vm.addBlockPack(drv.pack, drv.blocks, {libraries: drv.libraries});
+        const calls = [];
+        vm.setPackageFlattener((fetch, libraries) => {
+            calls.push([fetch, libraries]);
+            return [{as: 'chip.py', text: 'X = 1  # joined\n'}];
+        });
+        const compat = require('@spotpear/boards').compatModules('microbit');
+        t.same(driversForProgram(vm.runtime, 'bbc-microbit', 'import spotpear_parts\nimport chip.basic\n'), [
+            {path: '/lib/spotpear_time.py', module: 'spotpear_time', pack: 'drv-test', text: compat.spotpear_time},
+            {path: '/lib/spotpear_parts.py', module: 'spotpear_parts', pack: 'drv-test', text: compat.spotpear_parts},
+            {path: '/lib/busio.py', module: 'busio', pack: 'drv-test', text: compat.busio},
+            {path: '/lib/chip.py', module: 'chip', pack: 'drv-test', text: 'X = 1  # joined\n', mustCompile: true}
+        ]);
+        t.same(calls, [[drv.pack.fetch, drv.libraries]]);
+        t.match(compat.busio, /^import microbit$/m, 'the micro:bit\'s busio');
+        t.same(driversForProgram(vm.runtime, C3, 'import chip.basic\n').map(d => d.path),
+            ['/lib/spotpear_time.py', '/lib/spotpear_parts.py', '/lib/busio.py', '/lib/chip/__init__.py',
+                '/lib/chip/basic.py'], 'a board with folders gets the files as they are');
+        t.equal(calls.length, 1, 'and is not flattened for');
+        t.end();
+    });
+
+test('driversForProgram on the micro:bit: a package that cannot be joined, or no flattener, says why', async t => {
+    const vm = await loadC3();
+    const drv = fetchedPack();
+    drv.pack.boards = [C3, 'bbc-microbit'];
+    vm.addBlockPack(drv.pack, drv.blocks, {libraries: drv.libraries});
+    let drivers = driversForProgram(vm.runtime, 'bbc-microbit', 'import chip.basic\n');
+    t.same(drivers.filter(d => d.error), [{
+        path: '/lib/chip.py',
+        module: 'chip',
+        pack: 'drv-test',
+        error: 'The Test sensors pack cannot go to this board: its files are in folders, which this board does not ' +
+            'have, and this editor cannot join them into one module.'
+    }]);
+    vm.setPackageFlattener(() => {
+        throw new Error('chip cannot be joined into one module: X is defined by chip/a.py and chip/b.py');
+    });
+    drivers = driversForProgram(vm.runtime, 'bbc-microbit', 'import chip.basic\n');
+    t.same(drivers.filter(d => d.error).map(d => d.error), ['The Test sensors pack cannot go to this board: chip ' +
+        'cannot be joined into one module: X is defined by chip/a.py and chip/b.py']);
+    t.end();
+});
+
 test('a fetched pack is refused without the text of every file it lists', async t => {
     const vm = await loadC3();
     const drv = fetchedPack();

@@ -429,7 +429,7 @@
           },
           "builtin": {
             "type": "boolean",
-            "description": "Built into the board: no pins, no enable block."
+            "description": "Built into the board: no enable block (the AMOLED codec; the micro:bit's one I2C bus on P19/P20)."
           },
           "implicit": {
             "type": "array",

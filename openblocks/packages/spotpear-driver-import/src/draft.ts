@@ -83,12 +83,15 @@ function instanceCode(cls: PythonClass, options: DraftOptions): string {
     const name = param.name.toLowerCase()
     let text: string | null = null
     if (options.bus === 'i2c' && /^(i2c|i2c_bus|bus)$/.test(name)) {
-      text = options.circuitpython ? `spotpear_parts.i2c(i2c(${engine}))` : `i2c(${engine})`
+      // A CircuitPython driver gets the engine's bus from the layer by its number, which works on the micro:bit
+      // too (docs/design-driver-import-microbit.md); a MicroPython one takes the board's machine.I2C.
+      text = options.circuitpython ? `spotpear_parts.i2c(${engine})` : `i2c(${engine})`
     } else if (options.bus === 'pin' && /^(pin|data_pin|gpio)$/.test(name)) {
       text = options.circuitpython ? `pin_gpio(${engine})` : `machine.Pin(pin_gpio(${engine}))`
     } else if (options.bus === 'i2c' && name.includes('addr') && options.addresses?.length) {
       const tuple = options.addresses.length === 1 ? `${options.addresses[0]},` : options.addresses.join(', ')
-      text = `spotpear_parts.address(i2c(${engine}), (${tuple}), ${JSON.stringify(options.name)})`
+      const bus = options.circuitpython ? `spotpear_parts.i2c(${engine})` : `i2c(${engine})`
+      text = `spotpear_parts.address(${bus}, (${tuple}), ${JSON.stringify(options.name)})`
     } else if (options.args && name in options.args) {
       text = options.args[name]
     }

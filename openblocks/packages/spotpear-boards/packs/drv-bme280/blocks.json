@@ -24,7 +24,7 @@
             "imports": ["import spotpear_parts", "import adafruit_bme280.basic"],
             "instance": {
               "name": "adafruitBme280I2c",
-              "code": "adafruit_bme280.basic.Adafruit_BME280_I2C(spotpear_parts.i2c(i2c(${ENGINE:field})), spotpear_parts.address(i2c(${ENGINE:field}), (0x77, 0x76), \"BME280\"))"
+              "code": "adafruit_bme280.basic.Adafruit_BME280_I2C(spotpear_parts.i2c(${ENGINE:field}), spotpear_parts.address(spotpear_parts.i2c(${ENGINE:field}), (0x77, 0x76), \"BME280\"))"
             }
           }
         },
@@ -45,7 +45,7 @@
             "imports": ["import spotpear_parts", "import adafruit_bme280.basic"],
             "instance": {
               "name": "adafruitBme280I2c",
-              "code": "adafruit_bme280.basic.Adafruit_BME280_I2C(spotpear_parts.i2c(i2c(${ENGINE:field})), spotpear_parts.address(i2c(${ENGINE:field}), (0x77, 0x76), \"BME280\"))"
+              "code": "adafruit_bme280.basic.Adafruit_BME280_I2C(spotpear_parts.i2c(${ENGINE:field}), spotpear_parts.address(spotpear_parts.i2c(${ENGINE:field}), (0x77, 0x76), \"BME280\"))"
             }
           }
         },
@@ -66,7 +66,7 @@
             "imports": ["import spotpear_parts", "import adafruit_bme280.basic"],
             "instance": {
               "name": "adafruitBme280I2c",
-              "code": "adafruit_bme280.basic.Adafruit_BME280_I2C(spotpear_parts.i2c(i2c(${ENGINE:field})), spotpear_parts.address(i2c(${ENGINE:field}), (0x77, 0x76), \"BME280\"))"
+              "code": "adafruit_bme280.basic.Adafruit_BME280_I2C(spotpear_parts.i2c(${ENGINE:field}), spotpear_parts.address(spotpear_parts.i2c(${ENGINE:field}), (0x77, 0x76), \"BME280\"))"
             }
           }
         },
@@ -87,7 +87,7 @@
             "imports": ["import spotpear_parts", "import adafruit_bme280.basic"],
             "instance": {
               "name": "adafruitBme280I2c",
-              "code": "adafruit_bme280.basic.Adafruit_BME280_I2C(spotpear_parts.i2c(i2c(${ENGINE:field})), spotpear_parts.address(i2c(${ENGINE:field}), (0x77, 0x76), \"BME280\"))"
+              "code": "adafruit_bme280.basic.Adafruit_BME280_I2C(spotpear_parts.i2c(${ENGINE:field}), spotpear_parts.address(spotpear_parts.i2c(${ENGINE:field}), (0x77, 0x76), \"BME280\"))"
             }
           }
         },
@@ -112,7 +112,7 @@
             "imports": ["import spotpear_parts", "import adafruit_bme280.basic"],
             "instance": {
               "name": "adafruitBme280I2c",
-              "code": "adafruit_bme280.basic.Adafruit_BME280_I2C(spotpear_parts.i2c(i2c(${ENGINE:field})), spotpear_parts.address(i2c(${ENGINE:field}), (0x77, 0x76), \"BME280\"))"
+              "code": "adafruit_bme280.basic.Adafruit_BME280_I2C(spotpear_parts.i2c(${ENGINE:field}), spotpear_parts.address(spotpear_parts.i2c(${ENGINE:field}), (0x77, 0x76), \"BME280\"))"
             }
           }
         }
