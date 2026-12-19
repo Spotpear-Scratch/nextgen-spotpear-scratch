@@ -60,6 +60,29 @@ describe('the MakeCode extensions a result can be imported from', () => {
     });
 });
 
+describe('the "pins" status and parts that need no driver', () => {
+    test('pins comes after ready and before driver; an unknown status is not supported', () => {
+        expect(STATUSES).toEqual(['ready', 'pins', 'driver', 'makecode', 'unsupported']);
+        const pir = index.find(result => result.id === 'hc-sr501');
+        expect(pir).toMatchObject({status: 'pins', part: null, pinLevel: false});
+        const order = index.map(result => result.status);
+        expect(order.lastIndexOf('ready')).toBeLessThan(order.indexOf('pins'));
+        expect(order.lastIndexOf('pins')).toBeLessThan(order.indexOf('driver'));
+        const listing = Object.assign({}, fixture, {
+            entries: [Object.assign({}, fixture.entries[0], {id: 'x', part: null, status: 'teleport'})]
+        });
+        const future = buildPartsIndex({catalogue: {}, collections: [], listing});
+        expect(future[0].status).toBe('unsupported');
+        expect(searchParts(index, {status: 'pins'}).results.map(result => result.id)).toEqual(['hc-sr501']);
+    });
+
+    test('a ready part on the pin blocks is marked; others are not', () => {
+        expect(index.find(result => result.key === 'part:push-button').pinLevel).toBe(true);
+        expect(index.find(result => result.key === 'part:servo').pinLevel).toBe(false);
+        expect(index.find(result => result.key === 'part:led').pinLevel).toBe(false);
+    });
+});
+
 describe('the texts a result has from the listing', () => {
     test('a listing entry\'s title and description; a bundled part\'s own description is not', () => {
         expect(index.find(result => result.key === 'listing:pxt-pybit').listingTexts).toEqual(['title', 'description']);

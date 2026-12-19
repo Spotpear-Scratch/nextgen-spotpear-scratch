@@ -24,6 +24,11 @@ const STATUS_MESSAGES = defineMessages({
         defaultMessage: 'Ready',
         description: 'Badge of a part that can be put on the parts list and wired now'
     },
+    pins: {
+        id: 'gui.wiring.partStatus.pins',
+        defaultMessage: 'Pins',
+        description: 'Badge of a part that works now with the pin blocks but has no part to place in the Wiring tab'
+    },
     driver: {
         id: 'gui.wiring.partStatus.driver',
         defaultMessage: 'Driver',
@@ -46,6 +51,12 @@ const STATUS_NOTES = defineMessages({
         id: 'gui.wiring.partStatusNote.ready',
         defaultMessage: 'Comes with the editor: put it on the parts list and wire it.',
         description: 'What the "Ready" status of a part means'
+    },
+    pins: {
+        id: 'gui.wiring.partStatusNote.pins',
+        defaultMessage: 'Works now with the pin blocks (set pin / read pin); it has no part to place in the Wiring ' +
+            'tab yet.',
+        description: 'What the "Pins" status of a part means'
     },
     driver: {
         id: 'gui.wiring.partStatusNote.driver',
@@ -244,6 +255,11 @@ const messages = defineMessages({
         defaultMessage: 'Show the translation',
         description: 'Button: show the translated title and description of a part again'
     },
+    pinLevel: {
+        id: 'gui.wiring.partPinLevel',
+        defaultMessage: 'Needs no driver: uses the pin blocks.',
+        description: 'In the details of a ready part that the pin blocks drive (a button, an LED)'
+    },
     chooseImport: {
         id: 'gui.wiring.partChooseImport',
         defaultMessage: 'Choose which extension to import',
@@ -275,6 +291,7 @@ const BUS_NAMES = {
 const SUPPORT_MARKS = {yes: '✓', maybe: '?', no: '✗', unknown: '–'};
 const STATUS_CLASSES = {
     ready: styles.statusReady,
+    pins: styles.statusPins,
     driver: styles.statusDriver,
     makecode: styles.statusMakecode,
     unsupported: styles.statusUnsupported
@@ -631,7 +648,7 @@ const PartDetails = ({categoryName, children, onClose, result, sources, target})
 
     let reasonLabel = messages.note;
     if (result.status === 'unsupported') reasonLabel = messages.whyNot;
-    else if (result.status !== 'ready') reasonLabel = messages.missing;
+    else if (result.status !== 'ready' && result.status !== 'pins') reasonLabel = messages.missing;
     let from = null;
     if (result.origin === 'bundled') from = intl.formatMessage(messages.fromBundled);
     else if (result.origin === 'project') from = intl.formatMessage(messages.fromProject);
@@ -678,6 +695,14 @@ const PartDetails = ({categoryName, children, onClose, result, sources, target})
                     <StatusBadge status={result.status} />
                     <span>{intl.formatMessage(STATUS_NOTES[result.status])}</span>
                 </div>
+                {result.status === 'ready' && result.pinLevel ? (
+                    <p
+                        className={styles.muted}
+                        data-pin-level=""
+                    >
+                        {intl.formatMessage(messages.pinLevel)}
+                    </p>
+                ) : null}
                 {shown.description ? <p className={styles.detailsDescription}>{shown.description}</p> : null}
                 {shown.control}
                 <dl className={styles.detailsFacts}>
@@ -759,6 +784,7 @@ PartDetails.propTypes = {
         kind: PropTypes.string,
         name: PropTypes.string,
         origin: PropTypes.string,
+        pinLevel: PropTypes.bool,
         reason: PropTypes.string,
         sources: PropTypes.arrayOf(SOURCE_SHAPE),
         status: PropTypes.string,

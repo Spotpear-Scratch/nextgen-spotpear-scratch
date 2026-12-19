@@ -6,8 +6,13 @@
  * or sources (module or repository); filters narrow by status, category and target.
  */
 
-/** The statuses of the listing, best first: results are sorted in this order. */
-const STATUSES = ['ready', 'driver', 'makecode', 'unsupported'];
+/**
+ * The statuses of the listing, best first: results are sorted in this order. `pins`: works now with the editor's
+ * pin blocks, with no part to place in the Wiring tab yet. A status the editor does not know reads as `unsupported`.
+ */
+const STATUSES = ['ready', 'pins', 'driver', 'makecode', 'unsupported'];
+/** The name of the listing entry's field that marks a part that needs no driver: the pin blocks drive it. */
+const PIN_LEVEL_FIELD = 'pinLevel';
 /** The targets the listing says support for: the micro:bit V2 and the SpotPear ESP32 boards. */
 const TARGETS = ['bbc-microbit', 'esp32'];
 /** The categories in the order the filter lists them; a catalogue's own categories follow by name. */
@@ -108,8 +113,9 @@ const makecodeImport = (result, target = null) => makecodeImports(result, target
  *   that the listing does not cover is taken to work on it
  * @param {Function} [options.categoryName] - the name a category is shown with, also searched
  * @returns {Array<object>} the results: `{key, id, name, title, description, category, kind, chips, bus,
- *   i2cAddresses, keywords, status, boards, reason, sources, routes, part, origin, from, url, inListing,
+ *   i2cAddresses, keywords, status, boards, reason, sources, routes, pinLevel, part, origin, from, url, inListing,
  *   listingTexts, haystack}`; `routes` the listing's ways to use the part (null when the listing has none);
+ *   `pinLevel` true when the part needs no driver (the pin blocks drive it);
  *   `listingTexts` names the fields that are the listing's English text (`title`, `description`);
  *   `part` is the id to put on the parts list (null when it cannot be), `origin` where the part came from
  *   (`bundled`, `added`, `project`, null for a listing entry only)
@@ -138,6 +144,7 @@ const buildPartsIndex = ({catalogue, collections, listing, target = null, catego
             reason: '',
             sources: [],
             routes: null,
+            pinLevel: false,
             part: null,
             origin: null,
             from: null,
@@ -156,7 +163,8 @@ const buildPartsIndex = ({catalogue, collections, listing, target = null, catego
             boards: Object.assign({}, entry.boards),
             reason: entry.reason || '',
             sources: list(entry.sources),
-            routes: Array.isArray(entry.routes) ? entry.routes : null
+            routes: Array.isArray(entry.routes) ? entry.routes : null,
+            pinLevel: entry[PIN_LEVEL_FIELD] === true
         } : {}, fields);
         // The texts that are the listing's English (a bundled part's own description is in the app's language).
         result.listingTexts = entry ? ['title', 'description'].filter(field => result[field] &&

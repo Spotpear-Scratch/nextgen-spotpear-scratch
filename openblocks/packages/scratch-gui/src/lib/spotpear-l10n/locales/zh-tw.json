@@ -661,7 +661,11 @@
         "gui.wiring.partTranslateFailed": "無法翻譯：{reason}",
         "gui.wiring.partMachineTranslated": "已在這台電腦上從英文機器翻譯。",
         "gui.wiring.partShowOriginal": "顯示英文",
-        "gui.wiring.partShowTranslation": "顯示譯文"
+        "gui.wiring.partShowTranslation": "顯示譯文",
+        "gui.wiring.partStatus.pins": "腳位",
+        "gui.wiring.partStatusNote.pins": "現在就能用腳位積木（設定腳位／讀取腳位）使用；接線分頁裡還沒有可放置的元件。",
+        "gui.wiring.partPinLevel": "不需要驅動程式：使用腳位積木。",
+        "gui.wiring.libraryUsePins": "使用腳位積木"
     },
     "findings": {
         "{a} must stay unconnected. {a.note}": "{a} 必須空著，不能連接。{a.note}",

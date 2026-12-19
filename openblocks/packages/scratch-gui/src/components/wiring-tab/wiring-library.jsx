@@ -227,6 +227,11 @@ const messages = defineMessages({
         defaultMessage: 'Not in the editor yet',
         description: 'Shown instead of a button for a part with a MicroPython driver that cannot be added yet'
     },
+    usePins: {
+        id: 'gui.wiring.libraryUsePins',
+        defaultMessage: 'Use the pin blocks',
+        description: 'Shown instead of a button for a part that works with the pin blocks and has no part to place'
+    },
     notSupported: {
         id: 'gui.wiring.libraryNotSupported',
         defaultMessage: 'Not supported yet',
@@ -361,6 +366,7 @@ const WiringLibrary = ({
         let missing = messages.notSupported;
         if (result.status === 'ready' || result.status === 'makecode') missing = messages.notForBoard;
         else if (result.status === 'driver') missing = messages.needsDriver;
+        else if (result.status === 'pins') missing = messages.usePins;
         return (
             <span
                 className={classNames(styles.muted, styles.resultMissing)}

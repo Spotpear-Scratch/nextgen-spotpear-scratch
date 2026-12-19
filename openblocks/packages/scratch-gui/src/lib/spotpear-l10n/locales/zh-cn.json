@@ -661,7 +661,11 @@
         "gui.wiring.partTranslateFailed": "无法翻译：{reason}",
         "gui.wiring.partMachineTranslated": "已在这台电脑上从英文机器翻译。",
         "gui.wiring.partShowOriginal": "显示英文",
-        "gui.wiring.partShowTranslation": "显示译文"
+        "gui.wiring.partShowTranslation": "显示译文",
+        "gui.wiring.partStatus.pins": "引脚",
+        "gui.wiring.partStatusNote.pins": "现在就能用引脚积木（设置引脚／读取引脚）使用；接线标签页里还没有可放置的元件。",
+        "gui.wiring.partPinLevel": "不需要驱动：使用引脚积木。",
+        "gui.wiring.libraryUsePins": "使用引脚积木"
     },
     "findings": {
         "{a} must stay unconnected. {a.note}": "{a} 必须空着，不能连接。{a.note}",

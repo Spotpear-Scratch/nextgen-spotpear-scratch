@@ -661,7 +661,11 @@
         "gui.wiring.partTranslateFailed": "번역하지 못했어요: {reason}",
         "gui.wiring.partMachineTranslated": "이 컴퓨터에서 영어를 기계 번역했어요.",
         "gui.wiring.partShowOriginal": "영어로 보기",
-        "gui.wiring.partShowTranslation": "번역 보기"
+        "gui.wiring.partShowTranslation": "번역 보기",
+        "gui.wiring.partStatus.pins": "핀",
+        "gui.wiring.partStatusNote.pins": "지금 핀 블록(핀 설정 / 핀 읽기)으로 쓸 수 있어요. 배선 탭에 놓을 부품은 아직 없어요.",
+        "gui.wiring.partPinLevel": "드라이버가 필요 없어요: 핀 블록을 써요.",
+        "gui.wiring.libraryUsePins": "핀 블록 사용"
     },
     "findings": {
         "{a} must stay unconnected. {a.note}": "{a}에는 아무것도 연결하면 안 돼요. {a.note}",

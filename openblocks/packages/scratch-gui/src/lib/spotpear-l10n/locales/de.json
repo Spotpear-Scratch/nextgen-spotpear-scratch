@@ -661,7 +661,11 @@
         "gui.wiring.partTranslateFailed": "Konnte nicht übersetzt werden: {reason}",
         "gui.wiring.partMachineTranslated": "Auf diesem Computer maschinell aus dem Englischen übersetzt.",
         "gui.wiring.partShowOriginal": "Englisch anzeigen",
-        "gui.wiring.partShowTranslation": "Übersetzung anzeigen"
+        "gui.wiring.partShowTranslation": "Übersetzung anzeigen",
+        "gui.wiring.partStatus.pins": "Pins",
+        "gui.wiring.partStatusNote.pins": "Funktioniert schon jetzt mit den Pin-Blöcken (Pin setzen / Pin lesen); im Verdrahtungs-Tab gibt es noch kein Bauteil zum Platzieren.",
+        "gui.wiring.partPinLevel": "Braucht keinen Treiber: nutzt die Pin-Blöcke.",
+        "gui.wiring.libraryUsePins": "Pin-Blöcke verwenden"
     },
     "findings": {
         "{a} must stay unconnected. {a.note}": "{a} muss frei bleiben. {a.note}",

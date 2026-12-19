@@ -291,6 +291,41 @@ describe('MakeCode routes, whatever the status', () => {
     });
 });
 
+describe('parts that work with the pin blocks', () => {
+    test('the "pins" status: its badge, its filter, what it offers and what the details say', async () => {
+        await openLibrary();
+        const pins = document.querySelector('[data-filter="status:pins"]');
+        expect(pins.textContent).toBe('Pins (1)');
+        // the filters in the order of the statuses
+        expect([...document.querySelectorAll('[data-filter^="status:"]')].map(each => each.getAttribute('data-filter')))
+            .toEqual(['status:ready', 'status:pins', 'status:driver', 'status:makecode', 'status:unsupported']);
+        fireEvent.click(pins);
+        expect(rows()).toEqual(['listing:hc-sr501']);
+        const pir = row('listing:hc-sr501');
+        expect(pir.querySelector('[data-status]').textContent).toBe('Pins');
+        expect(pir.querySelector('[data-action]').textContent).toBe('Use the pin blocks');
+        fireEvent.click(screen.getByLabelText('About HC-SR501'));
+        const details = screen.getByTestId('wiring-part-details');
+        expect(details.textContent).toContain('Works now with the pin blocks (set pin / read pin); it has no part to ' +
+            'place in the Wiring tab yet.');
+        expect(details.textContent).toContain('NoteRead its output with the read digital pin block.');
+    });
+
+    test('a ready part the pin blocks drive says it needs no driver', async () => {
+        await openLibrary();
+        search('push button');
+        await waitFor(() => expect(rows()).toContain('part:push-button'));
+        fireEvent.click(screen.getByLabelText('About Push button'));
+        expect(screen.getByTestId('wiring-part-details').querySelector('[data-pin-level]').textContent)
+            .toBe('Needs no driver: uses the pin blocks.');
+        fireEvent.click(within(screen.getByTestId('wiring-part-details')).getByLabelText('Close'));
+        search('servo');
+        await waitFor(() => expect(rows()).toContain('part:servo'));
+        fireEvent.click(screen.getByLabelText('About Servo'));
+        expect(screen.getByTestId('wiring-part-details').querySelector('[data-pin-level]')).toBeNull();
+    });
+});
+
 describe('the parts list', () => {
     test('every card has an ⓘ', () => {
         const onShowDetails = jest.fn();

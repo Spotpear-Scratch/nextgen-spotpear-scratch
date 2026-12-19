@@ -1128,6 +1128,12 @@ button.problem-row:hover {
     color: $ui-white;
 }
 
+/* Teal: works today with the pin blocks, apart from Ready's green. */
+.status-pins {
+    background: hsla(185, 70%, 30%, 1);
+    color: $ui-white;
+}
+
 .status-driver {
     background: $data-primary;
     color: $ui-white;

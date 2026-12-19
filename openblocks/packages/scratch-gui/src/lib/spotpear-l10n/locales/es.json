@@ -661,7 +661,11 @@
         "gui.wiring.partTranslateFailed": "No se pudo traducir: {reason}",
         "gui.wiring.partMachineTranslated": "Traducción automática del inglés hecha en este ordenador.",
         "gui.wiring.partShowOriginal": "Ver en inglés",
-        "gui.wiring.partShowTranslation": "Ver la traducción"
+        "gui.wiring.partShowTranslation": "Ver la traducción",
+        "gui.wiring.partStatus.pins": "Pines",
+        "gui.wiring.partStatusNote.pins": "Ya funciona con los bloques de pines (fijar pin / leer pin); todavía no tiene una pieza para colocar en la pestaña de cableado.",
+        "gui.wiring.partPinLevel": "No necesita controlador: usa los bloques de pines.",
+        "gui.wiring.libraryUsePins": "Usa los bloques de pines"
     },
     "findings": {
         "{a} must stay unconnected. {a.note}": "{a} debe quedar sin conectar. {a.note}",

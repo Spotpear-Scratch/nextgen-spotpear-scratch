@@ -661,7 +661,11 @@
         "gui.wiring.partTranslateFailed": "翻訳できませんでした：{reason}",
         "gui.wiring.partMachineTranslated": "このコンピューター上で英語から機械翻訳しました。",
         "gui.wiring.partShowOriginal": "英語で表示",
-        "gui.wiring.partShowTranslation": "翻訳を表示"
+        "gui.wiring.partShowTranslation": "翻訳を表示",
+        "gui.wiring.partStatus.pins": "ピン",
+        "gui.wiring.partStatusNote.pins": "ピンのブロック（ピンを設定／ピンを読む）で今すぐ使えます。配線タブに置けるパーツはまだありません。",
+        "gui.wiring.partPinLevel": "ドライバーは不要です：ピンのブロックを使います。",
+        "gui.wiring.libraryUsePins": "ピンのブロックを使う"
     },
     "findings": {
         "{a} must stay unconnected. {a.note}": "{a}には何もつながないでください。{a.note}",
