@@ -124,8 +124,12 @@
           "blockType": "reporter",
           "text": "screen width",
           "python": {
-            "code": "SCREEN_WIDTH",
-            "order": "ATOMIC"
+            "code": "screen_size()[0]",
+            "order": "ATOMIC",
+            "imports": ["import lvgl as lv"],
+            "definitions": {
+              "screen_size": "def screen_size():\n  # the display the drawing blocks draw on: an attached one when it is primary, else the board's own\n  d = lv.display_get_default()\n  if d is None:\n    return SCREEN_WIDTH, SCREEN_HEIGHT\n  return d.get_horizontal_resolution(), d.get_vertical_resolution()\n"
+            }
           },
           "disableMonitor": true
         },
@@ -134,8 +138,12 @@
           "blockType": "reporter",
           "text": "screen height",
           "python": {
-            "code": "SCREEN_HEIGHT",
-            "order": "ATOMIC"
+            "code": "screen_size()[1]",
+            "order": "ATOMIC",
+            "imports": ["import lvgl as lv"],
+            "definitions": {
+              "screen_size": "def screen_size():\n  # the display the drawing blocks draw on: an attached one when it is primary, else the board's own\n  d = lv.display_get_default()\n  if d is None:\n    return SCREEN_WIDTH, SCREEN_HEIGHT\n  return d.get_horizontal_resolution(), d.get_vertical_resolution()\n"
+            }
           },
           "disableMonitor": true
         }
