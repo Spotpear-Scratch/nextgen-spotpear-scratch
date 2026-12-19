@@ -1,0 +1,57 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# The red 8×8 LED matrix board with a MAX7219 (the FC-16 style module and its single-matrix relatives): VCC,
+# GND, DIN, CS, CLK in on one side and VCC, GND, DOUT, CS, CLK out on the other, to chain the next board. Header
+# names read on lastminuteengineers.com (MAX7219 tutorial); the chip's pins are in fritzing-parts 27535f2
+# core/sparkfun-digitalic-max7219-dip.fzp. From memory: the chip runs from 4.0-5.5 V and wants 3.5 V for a high
+# input at 5 V, so a 3.3 V board usually works but is not guaranteed; about 320 mA with all LEDs on (more for a
+# chain). It speaks SPI (DIN to MOSI, CLK to SCK, CS to any pin) and needs its driver or a MakeCode extension.
+# The out side is the in side passed on: VCC, GND, CS and CLK are the same wires, DOUT is DIN after the chip.
+# CS has the digital.in role rather than spi.cs, as chained boards share one CS wire and spi.cs may not be
+# shared.
+part: 1
+id: max7219
+name: 'MAX7219 8×8 LED matrix'
+kind: module
+category: displays
+description: 'An 8×8 grid of red LEDs for pictures and scrolling text. VCC to 5 V; DIN, CLK and CS to SPI pins. Needs its blocks from an extension.'
+art: art.svg
+outline: { shape: rect, width: 12, height: 7 }
+headers:
+  - { id: in, side: left, offset: 0, pins: [VCC, GND, DIN, CS, CLK] }
+  - { id: out, side: right, pins: [VCC2, GND2, DOUT, CS2, CLK2] }
+pins:
+  VCC: { type: power-in, needs: [4.0, 5.5], current: 320 }
+  GND: { type: ground }
+  DIN: { type: in, role: spi.mosi }
+  CS: { type: in, role: digital.in, note: 'Chip select: any pin.' }
+  CLK: { type: in, role: spi.sck }
+  VCC2: { type: power-in, label: VCC, note: The same wire as VCC on the input side. }
+  GND2: { type: ground, label: GND }
+  DOUT: { type: out, note: To DIN of the next board in a chain. }
+  CS2: { type: passive, label: CS, note: The same wire as CS on the input side. }
+  CLK2: { type: passive, label: CLK, note: The same wire as CLK on the input side. }
+internal:
+  - [VCC, VCC2]
+  - [GND, GND2]
+  - [CS, CS2]
+  - [CLK, CLK2]
+# The part in other languages. Machine-drafted on 2026-12-20 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'MAX7219 8×8-LED-Matrix'
+    description: 'Ein 8×8-Raster roter LEDs für Bilder und Lauftext. VCC an 5 V; DIN, CLK und CS an SPI-Pins. Braucht Blöcke aus einer Erweiterung.'
+  es:
+    name: 'Matriz LED 8×8 MAX7219'
+    description: 'Una cuadrícula de 8×8 LED rojos para dibujos y texto que se desplaza. VCC a 5 V; DIN, CLK y CS a pines SPI. Necesita los bloques de una extensión.'
+  ja:
+    name: 'MAX7219 8×8 LEDマトリクス'
+    description: '赤いLEDが8×8に並び、絵や流れる文字を表示します。VCCを5 Vに、DIN、CLK、CSをSPIのピンにつなぎます。拡張機能のブロックが必要です。'
+  ko:
+    name: 'MAX7219 8×8 LED 매트릭스'
+    description: '빨간 LED가 8×8로 놓여 그림과 흐르는 글자를 보여 줘요. VCC는 5 V에, DIN, CLK, CS는 SPI 핀에 연결해요. 확장 기능의 블록이 필요해요.'
+  zh-cn:
+    name: 'MAX7219 8×8 LED 点阵'
+    description: '8×8 红色 LED 点阵，可显示图案和滚动文字。VCC 接 5 V；DIN、CLK 和 CS 接 SPI 引脚。需要扩展里的积木。'
+  zh-tw:
+    name: 'MAX7219 8×8 LED 點陣'
+    description: '8×8 紅色 LED 點陣，可顯示圖案和捲動文字。VCC 接 5 V；DIN、CLK 和 CS 接 SPI 腳位。需要擴充功能裡的積木。'

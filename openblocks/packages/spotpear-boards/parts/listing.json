@@ -927,6 +927,52 @@
       "routes": []
     },
     {
+      "id": "acs712",
+      "name": "ACS712 current sensor module",
+      "title": "Hall-effect current sensor module",
+      "description": "Measures a current through IP+ and IP-, as a voltage on OUT around 2.5 V. VCC to 5 V; a divider before a 3.3 V analog pin.",
+      "descriptionFrom": {
+        "source": 0,
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/Spotpear-Scratch/nextgen-spotpear-scratch/main/openblocks/packages/spotpear-boards/parts/acs712/part.yaml"
+      },
+      "category": "sensors",
+      "kind": "module",
+      "chips": [
+        "ACS712"
+      ],
+      "bus": [],
+      "i2cAddresses": [],
+      "keywords": [
+        "current"
+      ],
+      "status": "ready",
+      "part": "acs712",
+      "pinLevel": true,
+      "boards": {
+        "bbc-microbit": "yes",
+        "esp32": "yes"
+      },
+      "sources": [
+        {
+          "kind": "spotpear",
+          "part": "acs712",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/acs712"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
+    },
+    {
       "id": "ad569x",
       "name": "AD569x",
       "title": "Digital-to-analog converter",
@@ -4710,6 +4756,50 @@
       "routes": []
     },
     {
+      "id": "capacitive-soil-moisture-sensor",
+      "name": "Capacitive soil moisture sensor (v1.2)",
+      "title": "Capacitive soil moisture sensor",
+      "description": "Senses how wet the soil is, without bare metal in it. AOUT to an analog pin; the reading falls as the soil gets wetter.",
+      "descriptionFrom": {
+        "source": 0,
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/Spotpear-Scratch/nextgen-spotpear-scratch/main/openblocks/packages/spotpear-boards/parts/capacitive-soil-moisture-sensor/part.yaml"
+      },
+      "category": "sensors",
+      "kind": "module",
+      "chips": [],
+      "bus": [],
+      "i2cAddresses": [],
+      "keywords": [
+        "moisture"
+      ],
+      "status": "ready",
+      "part": "capacitive-soil-moisture-sensor",
+      "pinLevel": true,
+      "boards": {
+        "bbc-microbit": "yes",
+        "esp32": "yes"
+      },
+      "sources": [
+        {
+          "kind": "spotpear",
+          "part": "capacitive-soil-moisture-sensor",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/capacitive-soil-moisture-sensor"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
+    },
+    {
       "id": "capacitor",
       "name": "Capacitor",
       "title": "Capacitor",
@@ -7689,22 +7779,16 @@
     },
     {
       "id": "ds1307",
-      "name": "DS1307",
+      "name": "DS1307 real-time clock (Tiny RTC)",
       "title": "Real-time clock",
-      "description": "CircuitPython library for DS1307 real time clock. CircuitPython library to support DS1307 Real Time Clock (RTC).",
+      "description": "Keeps the date and time while the board is off. VCC to 5 V; I2C: SDA and SCL. Needs its blocks from an extension.",
       "descriptionFrom": {
         "source": 0,
-        "field": "pyproject.description",
-        "url": "https://raw.githubusercontent.com/adafruit/Adafruit_CircuitPython_DS1307/2.1.27/pyproject.toml",
-        "also": [
-          {
-            "field": "docstring",
-            "url": "https://raw.githubusercontent.com/adafruit/Adafruit_CircuitPython_DS1307/2.1.27/adafruit_ds1307.py"
-          }
-        ]
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/Spotpear-Scratch/nextgen-spotpear-scratch/main/openblocks/packages/spotpear-boards/parts/ds1307/part.yaml"
       },
-      "category": "other",
-      "kind": "chip",
+      "category": "sensors",
+      "kind": "module",
       "chips": [
         "DS1307"
       ],
@@ -7712,18 +7796,25 @@
         "i2c"
       ],
       "i2cAddresses": [
+        "0x50",
         "0x68"
       ],
       "keywords": [
         "clock"
       ],
-      "status": "driver",
+      "status": "ready",
+      "part": "ds1307",
       "boards": {
         "bbc-microbit": "yes",
         "esp32": "yes"
       },
-      "reason": "The CircuitPython driver adafruit_ds1307 uses only buses MicroPython has; it needs the driver importer (a busio/adafruit_bus_device layer) before it is a part.",
       "sources": [
+        {
+          "kind": "spotpear",
+          "part": "ds1307",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/ds1307"
+        },
         {
           "kind": "adafruit",
           "module": "adafruit_ds1307",
@@ -7768,8 +7859,8 @@
       ],
       "routes": [
         {
-          "kind": "makecode",
-          "source": 1,
+          "kind": "part",
+          "source": 0,
           "targets": [
             "bbc-microbit",
             "esp32"
@@ -7778,6 +7869,14 @@
         {
           "kind": "makecode",
           "source": 2,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 3,
           "targets": [
             "bbc-microbit",
             "esp32"
@@ -8142,22 +8241,16 @@
     },
     {
       "id": "ds3231",
-      "name": "DS3231",
+      "name": "DS3231 real-time clock (ZS-042)",
       "title": "Real-time clock",
-      "description": "CircuitPython library for DS3231 precision real-time clock. CircuitPython library to support DS3231 Real Time Clock (RTC).",
+      "description": "Keeps the date and time, also while the board is off. I2C: SDA and SCL. Remove its charging resistor when it holds a CR2032.",
       "descriptionFrom": {
         "source": 0,
-        "field": "pyproject.description",
-        "url": "https://raw.githubusercontent.com/adafruit/Adafruit_CircuitPython_DS3231/2.4.28/pyproject.toml",
-        "also": [
-          {
-            "field": "docstring",
-            "url": "https://raw.githubusercontent.com/adafruit/Adafruit_CircuitPython_DS3231/2.4.28/adafruit_ds3231.py"
-          }
-        ]
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/Spotpear-Scratch/nextgen-spotpear-scratch/main/openblocks/packages/spotpear-boards/parts/ds3231/part.yaml"
       },
-      "category": "other",
-      "kind": "chip",
+      "category": "sensors",
+      "kind": "module",
       "chips": [
         "DS3231"
       ],
@@ -8165,20 +8258,25 @@
         "i2c"
       ],
       "i2cAddresses": [
-        "0x0E",
-        "0x0F",
+        "0x57",
         "0x68"
       ],
       "keywords": [
         "clock"
       ],
-      "status": "driver",
+      "status": "ready",
+      "part": "ds3231",
       "boards": {
         "bbc-microbit": "yes",
         "esp32": "yes"
       },
-      "reason": "The CircuitPython driver adafruit_ds3231 uses only buses MicroPython has; it needs the driver importer (a busio/adafruit_bus_device layer) before it is a part.",
       "sources": [
+        {
+          "kind": "spotpear",
+          "part": "ds3231",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/ds3231"
+        },
         {
           "kind": "adafruit",
           "module": "adafruit_ds3231",
@@ -8226,8 +8324,8 @@
       ],
       "routes": [
         {
-          "kind": "makecode",
-          "source": 1,
+          "kind": "part",
+          "source": 0,
           "targets": [
             "bbc-microbit",
             "esp32"
@@ -8236,6 +8334,14 @@
         {
           "kind": "makecode",
           "source": 2,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 3,
           "targets": [
             "bbc-microbit",
             "esp32"
@@ -11831,16 +11937,16 @@
     },
     {
       "id": "ht16k33",
-      "name": "HT16K33",
+      "name": "HT16K33 LED backpack",
       "title": "LED matrix and 7-segment / 14-segment display driver",
-      "description": "CircuitPython library for HT16K33 LED matrices and segment displays.",
+      "description": "Drives an 8×8 matrix or 4 digits over I2C. + to 5 V, D to SDA, C to SCL. Needs its blocks from an extension.",
       "descriptionFrom": {
         "source": 0,
-        "field": "pyproject.description",
-        "url": "https://raw.githubusercontent.com/adafruit/Adafruit_CircuitPython_HT16K33/4.6.17/pyproject.toml"
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/Spotpear-Scratch/nextgen-spotpear-scratch/main/openblocks/packages/spotpear-boards/parts/ht16k33/part.yaml"
       },
       "category": "displays",
-      "kind": "chip",
+      "kind": "module",
       "chips": [
         "HT16K33"
       ],
@@ -11848,7 +11954,14 @@
         "i2c"
       ],
       "i2cAddresses": [
-        "0x70"
+        "0x70",
+        "0x71",
+        "0x72",
+        "0x73",
+        "0x74",
+        "0x75",
+        "0x76",
+        "0x77"
       ],
       "keywords": [
         "display",
@@ -11856,13 +11969,19 @@
         "matrix",
         "segment"
       ],
-      "status": "driver",
+      "status": "ready",
+      "part": "ht16k33",
       "boards": {
-        "bbc-microbit": "maybe",
-        "esp32": "maybe"
+        "bbc-microbit": "yes",
+        "esp32": "yes"
       },
-      "reason": "The CircuitPython driver adafruit_ht16k33 uses only buses MicroPython has; it needs the driver importer (a busio/adafruit_bus_device layer) before it is a part. It is large for the micro:bit's memory.",
       "sources": [
+        {
+          "kind": "spotpear",
+          "part": "ht16k33",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/ht16k33"
+        },
         {
           "kind": "adafruit",
           "module": "adafruit_ht16k33",
@@ -11892,8 +12011,16 @@
       ],
       "routes": [
         {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        },
+        {
           "kind": "makecode",
-          "source": 1,
+          "source": 2,
           "targets": [
             "bbc-microbit",
             "esp32"
@@ -13469,11 +13596,11 @@
       "id": "ir-receiver",
       "name": "IR receiver and remote",
       "title": "Infrared remote-control receiver",
-      "description": "CircuitPython library for infrared transmit and receive.",
+      "description": "Receives the buttons of an infrared remote. S to a pin, + to 3.3 V. Needs its blocks from an extension.",
       "descriptionFrom": {
         "source": 0,
-        "field": "pyproject.description",
-        "url": "https://raw.githubusercontent.com/adafruit/Adafruit_CircuitPython_IRRemote/5.0.9/pyproject.toml"
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/Spotpear-Scratch/nextgen-spotpear-scratch/main/openblocks/packages/spotpear-boards/parts/ir-receiver/part.yaml"
       },
       "category": "communication",
       "kind": "module",
@@ -13485,16 +13612,23 @@
       ],
       "i2cAddresses": [],
       "keywords": [
+        "button",
         "infrared",
         "led"
       ],
-      "status": "driver",
+      "status": "ready",
+      "part": "ir-receiver",
       "boards": {
         "bbc-microbit": "yes",
-        "esp32": "maybe"
+        "esp32": "yes"
       },
-      "reason": "The CircuitPython driver adafruit_irremote uses only buses MicroPython has; it needs the driver importer (a busio/adafruit_bus_device layer) before it is a part.",
       "sources": [
+        {
+          "kind": "spotpear",
+          "part": "ir-receiver",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/ir-receiver"
+        },
         {
           "kind": "adafruit",
           "module": "adafruit_irremote",
@@ -13809,8 +13943,8 @@
       ],
       "routes": [
         {
-          "kind": "makecode",
-          "source": 1,
+          "kind": "part",
+          "source": 0,
           "targets": [
             "bbc-microbit",
             "esp32"
@@ -13828,15 +13962,15 @@
           "kind": "makecode",
           "source": 3,
           "targets": [
-            "bbc-microbit"
+            "bbc-microbit",
+            "esp32"
           ]
         },
         {
           "kind": "makecode",
           "source": 4,
           "targets": [
-            "bbc-microbit",
-            "esp32"
+            "bbc-microbit"
           ]
         },
         {
@@ -13883,15 +14017,15 @@
           "kind": "makecode",
           "source": 10,
           "targets": [
-            "bbc-microbit"
+            "bbc-microbit",
+            "esp32"
           ]
         },
         {
           "kind": "makecode",
           "source": 11,
           "targets": [
-            "bbc-microbit",
-            "esp32"
+            "bbc-microbit"
           ]
         },
         {
@@ -13914,15 +14048,15 @@
           "kind": "makecode",
           "source": 14,
           "targets": [
-            "bbc-microbit"
+            "bbc-microbit",
+            "esp32"
           ]
         },
         {
           "kind": "makecode",
           "source": 15,
           "targets": [
-            "bbc-microbit",
-            "esp32"
+            "bbc-microbit"
           ]
         },
         {
@@ -13937,7 +14071,59 @@
           "kind": "makecode",
           "source": 17,
           "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 18,
+          "targets": [
             "bbc-microbit"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ir-transmitter",
+      "name": "IR transmitter module (KY-005)",
+      "title": "Infrared LED module (KY-005)",
+      "description": "An infrared LED for sending remote-control codes. S through about 100 Ω to a pin, - to ground. Needs its blocks from an extension.",
+      "descriptionFrom": {
+        "source": 0,
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/Spotpear-Scratch/nextgen-spotpear-scratch/main/openblocks/packages/spotpear-boards/parts/ir-transmitter/part.yaml"
+      },
+      "category": "communication",
+      "kind": "part",
+      "chips": [],
+      "bus": [],
+      "i2cAddresses": [],
+      "keywords": [
+        "infrared",
+        "led"
+      ],
+      "status": "ready",
+      "part": "ir-transmitter",
+      "boards": {
+        "bbc-microbit": "yes",
+        "esp32": "yes"
+      },
+      "sources": [
+        {
+          "kind": "spotpear",
+          "part": "ir-transmitter",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/ir-transmitter"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
           ]
         }
       ]
@@ -17005,11 +17191,11 @@
       "id": "ky-040",
       "name": "KY-040 rotary encoder",
       "title": "Rotary encoder with push button",
-      "description": "Micro:bit Extension for KY-040 rotary encoders",
+      "description": "A knob that clicks round without end, and a push button. CLK and DT to two pins, SW to a third; + to 3.3 V.",
       "descriptionFrom": {
         "source": 0,
-        "field": "pxt.description",
-        "url": "https://raw.githubusercontent.com/steveturbek/pxt-rotary-encoder-ky-040-plus/7a9fb2637f09bb20bcbb503a351072200fede112/pxt.json"
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/Spotpear-Scratch/nextgen-spotpear-scratch/main/openblocks/packages/spotpear-boards/parts/ky-040/part.yaml"
       },
       "category": "input",
       "kind": "module",
@@ -17019,15 +17205,22 @@
       ],
       "i2cAddresses": [],
       "keywords": [
+        "button",
         "encoder"
       ],
-      "status": "makecode",
+      "status": "ready",
+      "part": "ky-040",
       "boards": {
         "bbc-microbit": "yes",
         "esp32": "yes"
       },
-      "reason": "Import the MakeCode extension steveturbek/pxt-rotary-encoder-ky-040-plus: 4 blocks (micro:bit: some, ESP32: some work). Import the MakeCode extension tinkertanker/pxt-rotary-encoder-ky040: 1 blocks (micro:bit: all, ESP32: all work).",
       "sources": [
+        {
+          "kind": "spotpear",
+          "part": "ky-040",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/ky-040"
+        },
         {
           "kind": "makecode",
           "repo": "steveturbek/pxt-rotary-encoder-ky-040-plus",
@@ -17065,7 +17258,7 @@
       ],
       "routes": [
         {
-          "kind": "makecode",
+          "kind": "part",
           "source": 0,
           "targets": [
             "bbc-microbit",
@@ -17075,6 +17268,14 @@
         {
           "kind": "makecode",
           "source": 1,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 2,
           "targets": [
             "bbc-microbit",
             "esp32"
@@ -17694,6 +17895,50 @@
         {
           "kind": "makecode",
           "source": 3,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "level-shifter",
+      "name": "Logic level converter (4 channels, BSS138)",
+      "title": "Bidirectional logic level converter",
+      "description": "Joins 3.3 V pins to 5 V parts in both directions (I2C, serial). LV to 3.3 V, HV to 5 V, GND to ground; LV1 meets HV1.",
+      "descriptionFrom": {
+        "source": 0,
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/Spotpear-Scratch/nextgen-spotpear-scratch/main/openblocks/packages/spotpear-boards/parts/level-shifter/part.yaml"
+      },
+      "category": "communication",
+      "kind": "module",
+      "chips": [
+        "BSS138"
+      ],
+      "bus": [],
+      "i2cAddresses": [],
+      "keywords": [],
+      "status": "ready",
+      "part": "level-shifter",
+      "pinLevel": true,
+      "boards": {
+        "bbc-microbit": "yes",
+        "esp32": "yes"
+      },
+      "sources": [
+        {
+          "kind": "spotpear",
+          "part": "level-shifter",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/level-shifter"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
           "targets": [
             "bbc-microbit",
             "esp32"
@@ -19152,17 +19397,11 @@
       "id": "matrix-keypad",
       "name": "Matrix keypad",
       "title": "Membrane or button keypad (3x4, 4x4)",
-      "description": "CircuitPython library for passive matrix keypads. CircuitPython library for matrix keypads",
+      "description": "Sixteen keys in rows and columns. R1-R4 and C1-C4 to eight pins; a program scans them.",
       "descriptionFrom": {
         "source": 0,
-        "field": "pyproject.description",
-        "url": "https://raw.githubusercontent.com/adafruit/Adafruit_CircuitPython_MatrixKeypad/1.2.23/pyproject.toml",
-        "also": [
-          {
-            "field": "docstring",
-            "url": "https://raw.githubusercontent.com/adafruit/Adafruit_CircuitPython_MatrixKeypad/1.2.23/adafruit_matrixkeypad.py"
-          }
-        ]
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/Spotpear-Scratch/nextgen-spotpear-scratch/main/openblocks/packages/spotpear-boards/parts/matrix-keypad/part.yaml"
       },
       "category": "input",
       "kind": "part",
@@ -19175,13 +19414,19 @@
         "keypad",
         "matrix"
       ],
-      "status": "driver",
+      "status": "ready",
+      "part": "matrix-keypad",
       "boards": {
-        "bbc-microbit": "maybe",
-        "esp32": "maybe"
+        "bbc-microbit": "yes",
+        "esp32": "yes"
       },
-      "reason": "The CircuitPython driver adafruit_matrixkeypad uses only buses MicroPython has; it needs the driver importer (a busio/adafruit_bus_device layer) before it is a part.",
       "sources": [
+        {
+          "kind": "spotpear",
+          "part": "matrix-keypad",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/matrix-keypad"
+        },
         {
           "kind": "adafruit",
           "module": "adafruit_matrixkeypad",
@@ -19193,7 +19438,16 @@
           "version": "1.2.23"
         }
       ],
-      "routes": []
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
     },
     {
       "id": "matrix-micro-controller",
@@ -19625,22 +19879,16 @@
     },
     {
       "id": "max7219",
-      "name": "MAX7219",
+      "name": "MAX7219 8×8 LED matrix",
       "title": "LED matrix and 7-segment display driver",
-      "description": "CircuitPython library for MAX7219 LED matrix driver. CircuitPython library to support MAX7219 LED Matrix/Digit Display Driver. This library supports the use of the MAX7219-based display in CircuitPython, either an 8x8 matrix or a 8 digit 7-segment numeric display.",
+      "description": "An 8×8 grid of red LEDs for pictures and scrolling text. VCC to 5 V; DIN, CLK and CS to SPI pins. Needs its blocks from an extension.",
       "descriptionFrom": {
         "source": 0,
-        "field": "pyproject.description",
-        "url": "https://raw.githubusercontent.com/adafruit/Adafruit_CircuitPython_MAX7219/1.5.21/pyproject.toml",
-        "also": [
-          {
-            "field": "docstring",
-            "url": "https://raw.githubusercontent.com/adafruit/Adafruit_CircuitPython_MAX7219/1.5.21/adafruit_max7219/max7219.py"
-          }
-        ]
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/Spotpear-Scratch/nextgen-spotpear-scratch/main/openblocks/packages/spotpear-boards/parts/max7219/part.yaml"
       },
       "category": "displays",
-      "kind": "chip",
+      "kind": "module",
       "chips": [
         "MAX7219"
       ],
@@ -19655,13 +19903,19 @@
         "matrix",
         "segment"
       ],
-      "status": "driver",
+      "status": "ready",
+      "part": "max7219",
       "boards": {
         "bbc-microbit": "yes",
-        "esp32": "maybe"
+        "esp32": "yes"
       },
-      "reason": "The CircuitPython driver adafruit_max7219 uses only buses MicroPython has; it needs the driver importer (a busio/adafruit_bus_device layer) before it is a part.",
       "sources": [
+        {
+          "kind": "spotpear",
+          "part": "max7219",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/max7219"
+        },
         {
           "kind": "adafruit",
           "module": "adafruit_max7219",
@@ -19695,8 +19949,16 @@
       ],
       "routes": [
         {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        },
+        {
           "kind": "makecode",
-          "source": 1,
+          "source": 2,
           "targets": [
             "bbc-microbit",
             "esp32"
@@ -25738,15 +26000,15 @@
     },
     {
       "id": "sdcard",
-      "name": "SD card (SPI)",
-      "title": "Memory",
-      "description": "SDCard block device driver.",
+      "name": "microSD card module (SPI)",
+      "title": "microSD card reader",
+      "description": "Stores files on a microSD card, over SPI: MOSI, MISO, SCK, and CS to any pin. VCC to 5 V. Needs its driver.",
       "descriptionFrom": {
         "source": 0,
-        "field": "manifest.description",
-        "url": "https://raw.githubusercontent.com/micropython/micropython-lib/0fe96b4d29c5efcc6044a6b0d6aa1fc530b7ce9a/micropython/drivers/storage/sdcard/manifest.py"
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/Spotpear-Scratch/nextgen-spotpear-scratch/main/openblocks/packages/spotpear-boards/parts/sdcard/part.yaml"
       },
-      "category": "other",
+      "category": "communication",
       "kind": "module",
       "chips": [],
       "bus": [
@@ -25757,13 +26019,19 @@
       "keywords": [
         "storage"
       ],
-      "status": "driver",
+      "status": "ready",
+      "part": "sdcard",
       "boards": {
-        "bbc-microbit": "maybe",
+        "bbc-microbit": "yes",
         "esp32": "yes"
       },
-      "reason": "The MicroPython driver sdcard (micropython-lib) runs on the ESP32 boards; the micro:bit's MicroPython has no machine.I2C/SPI, so it needs adapting there. No part or blocks yet. The CircuitPython driver adafruit_sdcard uses only buses MicroPython has; it needs the driver importer (a busio/adafruit_bus_device layer) before it is a part.",
       "sources": [
+        {
+          "kind": "spotpear",
+          "part": "sdcard",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/sdcard"
+        },
         {
           "kind": "micropython-lib",
           "module": "sdcard",
@@ -25804,8 +26072,16 @@
       ],
       "routes": [
         {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        },
+        {
           "kind": "makecode",
-          "source": 2,
+          "source": 3,
           "targets": [
             "bbc-microbit"
           ]
@@ -26198,6 +26474,102 @@
           "source": 1,
           "targets": [
             "bbc-microbit"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "seven-segment-4digit",
+      "name": "4-digit 7-segment display (12 pins)",
+      "title": "4-digit 7-segment LED display, 12 pins",
+      "description": "Four digits sharing their segment pins; D1-D4 pick the digit. Lit one digit at a time by a program. 5461AS is common cathode (CC), 5461BS common anode (CA).",
+      "descriptionFrom": {
+        "source": 0,
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/Spotpear-Scratch/nextgen-spotpear-scratch/main/openblocks/packages/spotpear-boards/parts/seven-segment-4digit/part.yaml"
+      },
+      "category": "displays",
+      "kind": "part",
+      "chips": [
+        "5461AS",
+        "5461BS",
+        "3461AS"
+      ],
+      "bus": [],
+      "i2cAddresses": [],
+      "keywords": [
+        "display",
+        "segment"
+      ],
+      "status": "ready",
+      "part": "seven-segment-4digit",
+      "boards": {
+        "bbc-microbit": "yes",
+        "esp32": "yes"
+      },
+      "sources": [
+        {
+          "kind": "spotpear",
+          "part": "seven-segment-4digit",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/seven-segment-4digit"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "seven-segment-digit",
+      "name": "7-segment digit",
+      "title": "Single 7-segment LED digit",
+      "description": "One digit of 7 LED segments and a point. Check the printed number: 5161AS is common cathode (CC), 5161BS common anode (CA).",
+      "descriptionFrom": {
+        "source": 0,
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/Spotpear-Scratch/nextgen-spotpear-scratch/main/openblocks/packages/spotpear-boards/parts/seven-segment-digit/part.yaml"
+      },
+      "category": "displays",
+      "kind": "part",
+      "chips": [
+        "5161AS",
+        "5161BS"
+      ],
+      "bus": [],
+      "i2cAddresses": [],
+      "keywords": [
+        "led",
+        "segment"
+      ],
+      "status": "ready",
+      "part": "seven-segment-digit",
+      "pinLevel": true,
+      "boards": {
+        "bbc-microbit": "yes",
+        "esp32": "yes"
+      },
+      "sources": [
+        {
+          "kind": "spotpear",
+          "part": "seven-segment-digit",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/seven-segment-digit"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
           ]
         }
       ]
@@ -27881,11 +28253,11 @@
       "id": "soil-moisture-sensor",
       "name": "Soil moisture sensor",
       "title": "Soil moisture probe (analog)",
-      "description": "To edit this repository in MakeCode.",
+      "description": "Senses how wet the soil is. AO to an analog pin; D0 switches at the screw's level. Feed it 3.3 V.",
       "descriptionFrom": {
         "source": 0,
-        "field": "readme",
-        "url": "https://raw.githubusercontent.com/STEMax-Tech/soil-moisture-sensing-system/9eb77a9d2e35b809d6a239165908ea5a3a78a938/README.md"
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/Spotpear-Scratch/nextgen-spotpear-scratch/main/openblocks/packages/spotpear-boards/parts/soil-moisture-sensor/part.yaml"
       },
       "category": "sensors",
       "kind": "module",
@@ -27897,13 +28269,20 @@
       "keywords": [
         "moisture"
       ],
-      "status": "makecode",
+      "status": "ready",
+      "part": "soil-moisture-sensor",
+      "pinLevel": true,
       "boards": {
         "bbc-microbit": "yes",
         "esp32": "yes"
       },
-      "reason": "Import the MakeCode extension sparkfun/pxt-gator-soil: 1 blocks (micro:bit: all, ESP32: all work).",
       "sources": [
+        {
+          "kind": "spotpear",
+          "part": "soil-moisture-sensor",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/soil-moisture-sensor"
+        },
         {
           "kind": "makecode",
           "repo": "STEMax-Tech/soil-moisture-sensing-system",
@@ -27938,8 +28317,16 @@
       ],
       "routes": [
         {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        },
+        {
           "kind": "makecode",
-          "source": 1,
+          "source": 2,
           "targets": [
             "bbc-microbit",
             "esp32"
@@ -30894,16 +31281,16 @@
     },
     {
       "id": "tca9548a",
-      "name": "TCA9548A",
+      "name": "TCA9548A I2C multiplexer",
       "title": "I2C multiplexer",
-      "description": "CircuitPython driver for the TCA9548A I2C Multiplexer.",
+      "description": "Lets the board reach eight I2C buses through one, for sensors that share an address. Needs its driver.",
       "descriptionFrom": {
         "source": 0,
-        "field": "pyproject.description",
-        "url": "https://raw.githubusercontent.com/adafruit/Adafruit_CircuitPython_TCA9548A/0.8.6/pyproject.toml"
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/Spotpear-Scratch/nextgen-spotpear-scratch/main/openblocks/packages/spotpear-boards/parts/tca9548a/part.yaml"
       },
-      "category": "other",
-      "kind": "chip",
+      "category": "communication",
+      "kind": "module",
       "chips": [
         "TCA9548A"
       ],
@@ -30911,18 +31298,31 @@
         "i2c"
       ],
       "i2cAddresses": [
-        "0x70"
+        "0x70",
+        "0x71",
+        "0x72",
+        "0x73",
+        "0x74",
+        "0x75",
+        "0x76",
+        "0x77"
       ],
       "keywords": [
         "multiplexer"
       ],
-      "status": "driver",
+      "status": "ready",
+      "part": "tca9548a",
       "boards": {
-        "bbc-microbit": "maybe",
-        "esp32": "maybe"
+        "bbc-microbit": "yes",
+        "esp32": "yes"
       },
-      "reason": "The CircuitPython driver adafruit_tca9548a uses only buses MicroPython has; it needs the driver importer (a busio/adafruit_bus_device layer) before it is a part.",
       "sources": [
+        {
+          "kind": "spotpear",
+          "part": "tca9548a",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/tca9548a"
+        },
         {
           "kind": "adafruit",
           "module": "adafruit_tca9548a",
@@ -30936,7 +31336,16 @@
           "version": "0.8.6"
         }
       ],
-      "routes": []
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
     },
     {
       "id": "tcrt5000",
@@ -31686,11 +32095,11 @@
       "id": "tm1637",
       "name": "TM1637",
       "title": "4-digit 7-segment LED display",
-      "description": "makecode LED Digit Display (TM1637) package for micro:bit",
+      "description": "Shows numbers and a colon (a clock). CLK and DIO to two pins; feed it 3.3 V so its lines stay at 3.3 V. Needs its blocks from an extension.",
       "descriptionFrom": {
         "source": 0,
-        "field": "pxt.description",
-        "url": "https://raw.githubusercontent.com/makecode-extensions/tm1637/c80d9a8af17698911a8880d0354eaa778ff737f1/pxt.json"
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/Spotpear-Scratch/nextgen-spotpear-scratch/main/openblocks/packages/spotpear-boards/parts/tm1637/part.yaml"
       },
       "category": "displays",
       "kind": "chip",
@@ -31706,13 +32115,19 @@
         "led",
         "segment"
       ],
-      "status": "makecode",
+      "status": "ready",
+      "part": "tm1637",
       "boards": {
-        "bbc-microbit": "maybe",
-        "esp32": "maybe"
+        "bbc-microbit": "yes",
+        "esp32": "yes"
       },
-      "reason": "Import the MakeCode extension makecode-extensions/tm1637: 1 blocks (micro:bit: some, ESP32: some work).",
       "sources": [
+        {
+          "kind": "spotpear",
+          "part": "tm1637",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/tm1637"
+        },
         {
           "kind": "makecode",
           "repo": "makecode-extensions/tm1637",
@@ -31730,8 +32145,16 @@
       ],
       "routes": [
         {
-          "kind": "makecode",
+          "kind": "part",
           "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 1,
           "targets": [
             "bbc-microbit",
             "esp32"

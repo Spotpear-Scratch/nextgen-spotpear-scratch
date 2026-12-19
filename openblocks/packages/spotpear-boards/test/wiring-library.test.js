@@ -91,6 +91,10 @@ describe('index.yaml', () => {
       'lights-and-sound',
       'power',
       'motors',
+      'displays',
+      'more-modules',
+      'clocks-and-storage',
+      'bus-helpers',
     ])
   })
 })

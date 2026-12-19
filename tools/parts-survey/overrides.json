@@ -1,6 +1,13 @@
 {
   "_comment": "Hand corrections for tools/parts-survey (never edit listing.json). spotpear: per bundled part (title, chips the part carries, kind, pinLevel = the board's own pin blocks drive it). micropython-lib / adafruit.libraries: per module (id, name, chips, aliases, kind, category, title, bus; attach = one entry per chip; exclude = not a part). adafruit.helpers: libraries that are not parts, grouped by why. entries: curated entries by id (name, title, description, category, kind, chips, aliases matched in MakeCode texts, keywords, bus, i2cAddresses, reason); a record whose id or chip matches joins them. A curated entry no source covers is listed as unsupported with no sources when it gives a reason (else the build stops), or as pins when it also says pinLevel (the editor's pin blocks drive it; needs no driver), with boards (its answer per target, no by default); once a bundled part with its id exists it is ready, pinLevel stays and boards caps the part's answer. chipFamilies: a family name and the chips it stands for. makecode.brands: owner -> brand printed on products; makecode.extensions: per lower-case owner/repo (exclude = why it is not a part, join = an entry id, kind, id, name, title, category, chips, aliases).",
   "spotpear": {
+    "acs712": {
+      "chips": [
+        "ACS712"
+      ],
+      "title": "Hall-effect current sensor module",
+      "pinLevel": true
+    },
     "battery-2aa": {
       "title": "Battery holder for two AA cells"
     },
@@ -39,6 +46,10 @@
     "buzzer": {
       "title": "Passive buzzer"
     },
+    "capacitive-soil-moisture-sensor": {
+      "title": "Capacitive soil moisture sensor",
+      "pinLevel": true
+    },
     "capacitor": {
       "title": "Capacitor"
     },
@@ -65,11 +76,23 @@
     "drv8833": {
       "pinLevel": true
     },
+    "ds1307": {
+      "chips": [
+        "DS1307"
+      ],
+      "title": "Real-time clock"
+    },
     "ds18b20": {
       "chips": [
         "DS18B20"
       ],
       "title": "Temperature sensor on one data wire (OneWire)"
+    },
+    "ds3231": {
+      "chips": [
+        "DS3231"
+      ],
+      "title": "Real-time clock"
     },
     "flex-sensor": {
       "title": "Flex (bend) sensor",
@@ -88,6 +111,9 @@
     },
     "inductor": {
       "title": "Inductor (coil)"
+    },
+    "ir-transmitter": {
+      "title": "Infrared LED module (KY-005)"
     },
     "junction": {
       "title": "Wire junction"
@@ -108,6 +134,13 @@
     },
     "led-module": {
       "title": "LED module with its resistor",
+      "pinLevel": true
+    },
+    "level-shifter": {
+      "chips": [
+        "BSS138"
+      ],
+      "title": "Bidirectional logic level converter",
       "pinLevel": true
     },
     "n-mosfet": {
@@ -200,8 +233,27 @@
       "title": "Four-leg RGB LED",
       "pinLevel": true
     },
+    "sdcard": {
+      "title": "microSD card reader"
+    },
     "servo": {
       "title": "Hobby servo motor"
+    },
+    "seven-segment-4digit": {
+      "chips": [
+        "5461AS",
+        "5461BS",
+        "3461AS"
+      ],
+      "title": "4-digit 7-segment LED display, 12 pins"
+    },
+    "seven-segment-digit": {
+      "chips": [
+        "5161AS",
+        "5161BS"
+      ],
+      "title": "Single 7-segment LED digit",
+      "pinLevel": true
     },
     "siyeenove-pybit": {
       "kind": "kit",
@@ -219,6 +271,9 @@
       "title": "Slide switch",
       "pinLevel": true
     },
+    "soil-moisture-sensor": {
+      "pinLevel": true
+    },
     "solenoid": {
       "title": "Push-pull solenoid"
     },
@@ -227,6 +282,12 @@
     },
     "tb6612": {
       "pinLevel": true
+    },
+    "tca9548a": {
+      "chips": [
+        "TCA9548A"
+      ],
+      "title": "I2C multiplexer"
     },
     "toggle-switch": {
       "title": "Toggle switch",

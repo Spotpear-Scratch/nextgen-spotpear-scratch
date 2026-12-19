@@ -80,6 +80,31 @@ groups:
     name: Motors and drivers
     description: Things that move, and the boards that give them their current.
     parts: [dc-motor, vibration-motor, solenoid, 28byj-48, l293d, l298n, tb6612, drv8833]
+  - id: displays
+    name: Displays
+    description: Number displays and LED matrices.
+    parts: [seven-segment-digit, seven-segment-4digit, tm1637, max7219, ht16k33]
+  - id: more-modules
+    name: More modules
+    description: Remote control, soil, current, a knob and a keypad.
+    parts:
+      [
+        ir-receiver,
+        ir-transmitter,
+        soil-moisture-sensor,
+        capacitive-soil-moisture-sensor,
+        acs712,
+        ky-040,
+        matrix-keypad,
+      ]
+  - id: clocks-and-storage
+    name: Clocks and storage
+    description: Keep the time and save files.
+    parts: [ds3231, ds1307, sdcard]
+  - id: bus-helpers
+    name: Bus helpers
+    description: More I2C buses, and 3.3 V pins meeting 5 V parts.
+    parts: [tca9548a, level-shifter]
 # The catalogue in other languages. Machine-drafted on 2026-12-14 (the robots group on 2026-12-17, the sensor-kit and
 # switch-and-serial groups on 2026-12-19, the groups from components on 2026-12-20) and not yet read by a native
 # speaker.
@@ -124,6 +149,18 @@ i18n:
       motors:
         name: 'Motoren und Treiber'
         description: 'Was sich bewegt, und die Platinen, die ihm seinen Strom geben.'
+      displays:
+        name: 'Anzeigen'
+        description: 'Zahlenanzeigen und LED-Matrizen.'
+      more-modules:
+        name: 'Weitere Module'
+        description: 'Fernbedienung, Erde, Strom, ein Drehknopf und eine Tastatur.'
+      clocks-and-storage:
+        name: 'Uhren und Speicher'
+        description: 'Die Uhrzeit behalten und Dateien speichern.'
+      bus-helpers:
+        name: 'Bus-Helfer'
+        description: 'Mehr I2C-Busse und 3,3-V-Pins, die auf 5-V-Bauteile treffen.'
   es:
     name: 'Componentes SpotPear'
     description: 'Los componentes que vienen con el editor.'
@@ -164,6 +201,18 @@ i18n:
       motors:
         name: 'Motores y drivers'
         description: 'Lo que se mueve y las placas que le dan su corriente.'
+      displays:
+        name: 'Pantallas'
+        description: 'Displays de números y matrices de LED.'
+      more-modules:
+        name: 'Más módulos'
+        description: 'Mando a distancia, tierra, corriente, un mando giratorio y un teclado.'
+      clocks-and-storage:
+        name: 'Relojes y almacenamiento'
+        description: 'Guardar la hora y archivos.'
+      bus-helpers:
+        name: 'Ayudantes de bus'
+        description: 'Más buses I2C, y pines de 3.3 V que se unen a piezas de 5 V.'
   ja:
     name: 'SpotPearのパーツ'
     description: 'エディターに付属するパーツです。'
@@ -204,6 +253,18 @@ i18n:
       motors:
         name: 'モーターとドライバー'
         description: '動くものと、それに電流を送るボードです。'
+      displays:
+        name: '表示器'
+        description: '数字の表示器とLEDマトリクスです。'
+      more-modules:
+        name: 'そのほかのモジュール'
+        description: 'リモコン、土、電流、回すつまみ、キーパッドです。'
+      clocks-and-storage:
+        name: '時計と記録'
+        description: '時刻を覚え、ファイルを保存します。'
+      bus-helpers:
+        name: 'バスの助っ人'
+        description: 'I2Cバスを増やし、3.3 Vのピンを5 Vの部品につなぎます。'
   ko:
     name: 'SpotPear 부품'
     description: '편집기에 기본으로 들어 있는 부품이에요.'
@@ -244,6 +305,18 @@ i18n:
       motors:
         name: '모터와 드라이버'
         description: '움직이는 부품과, 거기에 전류를 주는 보드예요.'
+      displays:
+        name: '디스플레이'
+        description: '숫자 디스플레이와 LED 매트릭스예요.'
+      more-modules:
+        name: '그 밖의 모듈'
+        description: '리모컨, 흙, 전류, 돌리는 손잡이, 키패드예요.'
+      clocks-and-storage:
+        name: '시계와 저장'
+        description: '시간을 기억하고 파일을 저장해요.'
+      bus-helpers:
+        name: '버스 도우미'
+        description: 'I2C 버스를 늘리고 3.3 V 핀을 5 V 부품과 이어 줘요.'
   zh-cn:
     name: 'SpotPear 元件'
     description: '编辑器自带的元件。'
@@ -284,6 +357,18 @@ i18n:
       motors:
         name: '电机和驱动'
         description: '会动的东西，以及给它们供电流的驱动板。'
+      displays:
+        name: '显示器'
+        description: '数码管和 LED 点阵。'
+      more-modules:
+        name: '更多模块'
+        description: '遥控、土壤、电流、旋钮和键盘。'
+      clocks-and-storage:
+        name: '时钟和存储'
+        description: '记住时间、保存文件。'
+      bus-helpers:
+        name: '总线助手'
+        description: '更多 I2C 总线，以及让 3.3 V 引脚连接 5 V 元件。'
   zh-tw:
     name: 'SpotPear 元件'
     description: '編輯器內建的元件。'
@@ -326,3 +411,16 @@ i18n:
       motors:
         name: '馬達和驅動'
         description: '會動的東西，以及給它們供電流的驅動板。'
+
+      displays:
+        name: '顯示器'
+        description: '七段顯示器和 LED 點陣。'
+      more-modules:
+        name: '更多模組'
+        description: '遙控、土壤、電流、旋鈕和鍵盤。'
+      clocks-and-storage:
+        name: '時鐘和儲存'
+        description: '記住時間、儲存檔案。'
+      bus-helpers:
+        name: '匯流排幫手'
+        description: '更多 I2C 匯流排，以及讓 3.3 V 腳位連接 5 V 元件。'

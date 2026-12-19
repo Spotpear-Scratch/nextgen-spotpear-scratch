@@ -22,6 +22,7 @@ describe('bundled parts', () => {
   test('the catalogue has the boards with pads and the first parts', () => {
     expect(Object.keys(parts).sort()).toEqual([
       '28byj-48',
+      'acs712',
       'battery-2aa',
       'battery-4aa',
       'battery-9v',
@@ -33,26 +34,36 @@ describe('bundled parts', () => {
       'breadboard-rails',
       'button-module',
       'buzzer',
+      'capacitive-soil-moisture-sensor',
       'capacitor',
       'dc-motor',
       'diode',
       'dip-switch-4',
       'dip-switch-8',
       'drv8833',
+      'ds1307',
       'ds18b20',
+      'ds3231',
       'flame-sensor',
       'flex-sensor',
       'force-sensing-resistor',
       'hall-sensor-a3144',
       'hc-05-bluetooth',
+      'ht16k33',
       'inductor',
+      'ir-receiver',
+      'ir-transmitter',
       'joystick-module',
       'junction',
+      'ky-040',
       'l293d',
       'l298n',
       'led',
       'led-module',
+      'level-shifter',
       'lm35-tmp36',
+      'matrix-keypad',
+      'max7219',
       'mq-gas-sensor',
       'n-mosfet',
       'neopixel',
@@ -74,18 +85,24 @@ describe('bundled parts', () => {
       'relay',
       'resistor',
       'rgbled',
+      'sdcard',
       'servo',
+      'seven-segment-4digit',
+      'seven-segment-digit',
       'siyeenove-pybit',
       'slide-potentiometer',
       'slide-switch',
+      'soil-moisture-sensor',
       'solenoid',
       'sound-sensor',
       'speaker',
       'spotpear-c3-minitv-144',
       'spotpear-s3-lcd-128-box',
       'tb6612',
+      'tca9548a',
       'tcrt5000',
       'tilt-switch',
+      'tm1637',
       'toggle-switch',
       'trimmer-potentiometer',
       'ttp223-touch',
@@ -553,5 +570,153 @@ describe('power and motors', () => {
       ],
     )
     expect(found(tb)).toEqual(['MUST-CONNECT'])
+  })
+})
+
+describe('displays and modules', () => {
+  const circuit = (placed, wires, board = 'spotpear-c3-minitv-144') => ({
+    version: 1,
+    parts: [
+      { id: 'board', part: board, name: 'Board', x: 0, y: 0 },
+      ...placed.map(([id, part]) => ({ id, part, name: id, x: 30, y: 0 })),
+    ],
+    wires: wires.map(([from, to], i) => ({ id: `w${i}`, from, to })),
+  })
+  const found = (d) => checkDiagram(d, parts, rules).map((v) => v.code)
+  const wire = (d, from, to) => checkConnection(d, parts, rules, { from, to })
+  // A part with its supply and ground on the board, and its I2C pins on IO6 and IO7.
+  const onI2c = (id, part, supply) => [
+    [`board:${supply}`, `${id}:VCC`],
+    [`${id}:GND`, 'board:GND'],
+    [`${id}:SDA`, 'board:IO6'],
+    [`${id}:SCL`, 'board:IO7'],
+  ]
+
+  test('the DS3231 and the DS1307 both answer at 0x68', () => {
+    const one = circuit([['rtc', 'ds3231']], onI2c('rtc', 'ds3231', '3V3'))
+    expect(found(one)).toEqual([])
+    const two = circuit(
+      [
+        ['rtc', 'ds3231'],
+        ['old', 'ds1307'],
+      ],
+      [...onI2c('rtc', 'ds3231', '3V3'), ...onI2c('old', 'ds1307', '5V')],
+    )
+    expect(found(two)).toContain('I2C-ADDRESS-CLASH')
+  })
+
+  test('5 V boards pull their lines up to 5 V: HT16K33, DS1307, TM1637; the TM1637 on 3.3 V does not', () => {
+    const ht = circuit([['led', 'ht16k33']], onI2c('led', 'ht16k33', '5V'))
+    expect(found(ht)).toEqual(['PULLUP-VOLTAGE', 'PULLUP-VOLTAGE'])
+    expect(found(circuit([['led', 'ht16k33']], onI2c('led', 'ht16k33', '3V3')))).toContain('UNDER-VOLTAGE')
+    expect(found(circuit([['rtc', 'ds1307']], onI2c('rtc', 'ds1307', '5V')))).toContain('PULLUP-VOLTAGE')
+    const tm = (supply) =>
+      circuit(
+        [['tm', 'tm1637']],
+        [
+          [`board:${supply}`, 'tm:VCC'],
+          ['tm:GND', 'board:GND'],
+          ['tm:CLK', 'board:IO6'],
+          ['tm:DIO', 'board:IO7'],
+        ],
+      )
+    expect(found(tm('5V'))).toEqual(['PULLUP-VOLTAGE', 'PULLUP-VOLTAGE'])
+    expect(found(tm('3V3'))).toEqual([])
+  })
+
+  test('SPI parts need SPI pins on the micro:bit; chained MAX7219 boards share their CS wire', () => {
+    const mx = circuit([['mx', 'max7219']], [], 'bbc-microbit')
+    expect(wire(mx, 'mx:DIN', 'board:P15').allowed).toBe(true)
+    expect(wire(mx, 'mx:DIN', 'board:P0').verdicts[0].code).toBe('NO-CAPABILITY')
+    expect(wire(mx, 'mx:CS', 'board:P0').allowed).toBe(true)
+    const chain = circuit(
+      [
+        ['a', 'max7219'],
+        ['b', 'max7219'],
+      ],
+      [
+        ['board:5V', 'a:VCC'],
+        ['a:GND', 'board:GND'],
+        ['a:DIN', 'board:IO6'],
+        ['a:CLK', 'board:IO7'],
+        ['a:CS', 'board:IO1'],
+        ['a:VCC2', 'b:VCC'],
+        ['a:GND2', 'b:GND'],
+        ['a:DOUT', 'b:DIN'],
+        ['a:CS2', 'b:CS'],
+        ['a:CLK2', 'b:CLK'],
+      ],
+    )
+    expect(found(chain)).toEqual([])
+  })
+
+  test("the microSD board's MISO comes back at 3.3 V though it is fed 5 V", () => {
+    const sd = circuit(
+      [['sd', 'sdcard']],
+      [
+        ['board:5V', 'sd:VCC'],
+        ['sd:GND', 'board:GND'],
+        ['sd:MOSI', 'board:IO6'],
+        ['sd:SCK', 'board:IO7'],
+        ['sd:MISO', 'board:IO1'],
+        ['sd:CS', 'board:IO20'],
+      ],
+    )
+    // IO20 carries the C3's boot messages, the only verdict here.
+    expect(found(sd)).toEqual(['CONSOLE-PIN'])
+  })
+
+  test('the IR LED needs a series resistor; analog outputs that follow 5 V warn, the capacitive sensor does not', () => {
+    const ir = circuit(
+      [['ir', 'ir-transmitter']],
+      [
+        ['ir:S', 'board:IO6'],
+        ['ir:GND', 'board:GND'],
+      ],
+    )
+    expect(found(ir)).toContain('NO-SERIES-RESISTOR')
+    const analog = (id, pin) =>
+      circuit(
+        [['s', id]],
+        [
+          ['board:5V', 's:VCC'],
+          ['s:GND', 'board:GND'],
+          [`s:${pin}`, 'board:IO1'],
+        ],
+      )
+    expect(found(analog('acs712', 'OUT'))).toEqual(['PULLUP-VOLTAGE'])
+    expect(found(analog('soil-moisture-sensor', 'AO'))).toEqual(['PULLUP-VOLTAGE'])
+    expect(found(analog('capacitive-soil-moisture-sensor', 'AOUT'))).toEqual([])
+  })
+
+  test('the TCA9548A needs only its upstream bus; the level shifter joins 3.3 V pins to a 5 V part', () => {
+    const mux = circuit(
+      [['mux', 'tca9548a']],
+      [['board:3V3', 'mux:VIN'], ...onI2c('mux', 'tca9548a', '3V3').slice(1)],
+    )
+    expect(found(mux)).toEqual([])
+    const ls = circuit(
+      [['ls', 'level-shifter']],
+      [
+        ['board:3V3', 'ls:LV'],
+        ['board:5V', 'ls:HV'],
+        ['ls:GND', 'board:GND'],
+        ['ls:LV1', 'board:IO6'],
+      ],
+    )
+    expect(found(ls)).toEqual([])
+  })
+
+  test('the 7-segment digit has its two COM pins joined, and its pins in datasheet order', () => {
+    expect(parts['seven-segment-digit'].internal).toEqual([['COM1', 'COM2']])
+    const digit = parts['seven-segment-digit']
+    const pins = layoutPart(digit).pins
+    const side = (name) =>
+      Object.keys(pins)
+        .filter((id) => pins[id].side === name)
+        .sort((a, b) => pins[a].x - pins[b].x)
+        .map((id) => digit.pins[id].label ?? id)
+    expect(side('bottom')).toEqual(['E', 'D', 'COM', 'C', 'DP'])
+    expect(side('top')).toEqual(['G', 'F', 'COM', 'A', 'B'])
   })
 })
