@@ -168,6 +168,7 @@ def spotpear_records(parts, overrides):
             "i2cAddresses": part["i2cAddresses"],
             "status": "ready",
             "part": part_id,
+            "pinLevel": bool(o.get("pinLevel")),
             "boards": {"bbc-microbit": "yes" if mb else "no", "esp32": "yes" if esp else "no"},
             "reason": reason,
             "text": f"{part['name']} {part.get('description', '')}",
@@ -494,20 +495,38 @@ def routes_of(records):
     return out
 
 
+def _capped(record, cap):
+    """A bundled part's record with its answer per target capped by the curated one (a part that needs 5 V on a
+    board without a 5 V pin)."""
+    if record["source"]["kind"] != "spotpear" or not cap:
+        return record
+    boards = {t: max(record["boards"][t], cap.get(t, record["boards"][t]), key=SUPPORT_RANK.get)
+              for t in common.TARGETS}
+    return {**record, "boards": boards}
+
+
 def finish_entry(entry, overrides):
     """The listing's entry for an Entry: fields from its best record (by source order), curated fields on top.
 
     A curated entry that no source covers is listed as unsupported, with no sources, when the overrides give its
-    reason (and, for a part the board's own pin blocks already drive, its answer per target)."""
-    records = sorted(entry.records, key=lambda r: (SOURCE_ORDER.index(r["source"]["kind"]),
-                                                   r["source"].get("module") or r["source"].get("repo") or
-                                                   r["source"].get("part") or ""))
+    reason, and as pins when they also say the board's own pin blocks drive it (`pinLevel`); `boards` is then its
+    answer per target. A pin-level entry ranks pins above driver, makecode and unsupported whatever its sources,
+    and is ready once a bundled part exists, its curated `boards` capping that part's answer."""
     cur = entry.curated
+    records = sorted((_capped(r, cur.get("boards")) for r in entry.records),
+                     key=lambda r: (SOURCE_ORDER.index(r["source"]["kind"]),
+                                    r["source"].get("module") or r["source"].get("repo") or
+                                    r["source"].get("part") or ""))
     if not records and not cur.get("reason"):
         raise ValueError(f"entry {entry.id}: no source covers it and the overrides give no reason")
     own = [r for r in records if r.get("name")]  # records that describe the entry (not only "join" it)
     lead = own[0] if own else (records[0] if records else {})
     status = _best([r["status"] for r in records], STATUS_RANK) or "unsupported"
+    pin_level = bool(cur.get("pinLevel")) or any(r.get("pinLevel") for r in records if r["status"] == "ready")
+    if pin_level and STATUS_RANK[status] > STATUS_RANK["pins"]:
+        status = "pins"
+    if status == "pins" and not cur.get("reason"):
+        raise ValueError(f"entry {entry.id}: a pins entry needs a reason in the overrides")
     boards = {}
     for t in common.TARGETS:
         boards[t] = _best([r["boards"][t] for r in records], SUPPORT_RANK) or cur.get("boards", {}).get(t, "no")
@@ -568,6 +587,8 @@ def finish_entry(entry, overrides):
     }
     if status == "ready":
         out["part"] = next(r["part"] for r in records if r["status"] == "ready")
+    if pin_level:
+        out["pinLevel"] = True
     out["boards"] = boards
     reason = cur.get("reason") or " ".join(reasons[:3])
     if reason:

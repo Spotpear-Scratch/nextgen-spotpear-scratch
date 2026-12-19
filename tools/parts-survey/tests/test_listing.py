@@ -179,14 +179,53 @@ def test_a_curated_entry_no_source_covers_is_unsupported_with_its_reason():
     assert gx["i2cAddresses"] == ["0x73"] and gx["bus"] == ["i2c"]
 
 
-def test_a_pin_level_part_no_source_covers_keeps_its_curated_boards():
-    overrides = dict(OVERRIDES, entries={"relay": {
-        "name": "Relay module", "title": "Relay", "category": "motors", "kind": "module", "bus": ["gpio"],
-        "description": "Our words.", "reason": "Needs no driver.",
-        "boards": {"bbc-microbit": "maybe", "esp32": "maybe"}}})
-    entries, _ = run(overrides=overrides, with_sources=False)
-    assert entries["relay"]["status"] == "unsupported"
-    assert entries["relay"]["boards"] == {"bbc-microbit": "maybe", "esp32": "maybe"}
+RELAY = {"name": "Relay module", "title": "Relay", "category": "motors", "kind": "module", "bus": ["gpio"],
+         "description": "Our words.", "reason": "Needs 5 V.", "pinLevel": True,
+         "boards": {"bbc-microbit": "maybe", "esp32": "yes"}}
+
+
+def test_a_pin_level_part_no_source_covers_is_pins_with_its_curated_boards():
+    entries, _ = run(overrides=dict(OVERRIDES, entries={"relay": RELAY}), with_sources=False)
+    relay = entries["relay"]
+    assert relay["status"] == "pins" and relay["pinLevel"] is True
+    assert relay["boards"] == {"bbc-microbit": "maybe", "esp32": "yes"}
+    assert relay["sources"] == [] and relay["routes"] == [] and relay["reason"] == "Needs 5 V."
+    assert list(relay).index("pinLevel") == list(relay).index("status") + 1
+
+
+def test_a_pins_entry_needs_a_reason():
+    curated = {k: v for k, v in RELAY.items() if k != "reason"}
+    with pytest.raises(ValueError, match="relay"):
+        run(overrides=dict(OVERRIDES, entries={"relay": curated}), with_sources=False)
+
+
+def test_pins_beats_driver_and_makecode_and_keeps_the_extension_as_a_route():
+    exts = {"acme/pxt-relay": ext("acme/pxt-relay", description="Blocks for a relay module")}
+    overrides = dict(OVERRIDES, entries={"relay": dict(RELAY, aliases=["relay"])},
+                     makecode={"extensions": {"acme/pxt-relay": {"join": "relay"}}})
+    entries, _ = run(extensions=exts, overrides=overrides, with_sources=False)
+    relay = entries["relay"]
+    assert relay["status"] == "pins" and relay["pinLevel"] is True
+    assert relay["routes"] == [{"kind": "makecode", "source": 0, "targets": ["bbc-microbit", "esp32"]}]
+
+
+def test_a_pin_level_entry_with_a_bundled_part_is_ready_and_its_curated_boards_cap_the_part():
+    hc05 = dict(RELAY, boards={"bbc-microbit": "no", "esp32": "yes"})
+    entries, _ = run(parts={"relay": part("relay")}, overrides=dict(OVERRIDES, entries={"relay": hc05}),
+                     with_sources=False)
+    relay = entries["relay"]
+    assert relay["status"] == "ready" and relay["part"] == "relay" and relay["pinLevel"] is True
+    assert relay["boards"] == {"bbc-microbit": "no", "esp32": "yes"}
+    assert relay["routes"] == [{"kind": "part", "source": 0, "targets": ["esp32"]}]
+    assert relay["reason"] == "Needs 5 V."
+
+
+def test_a_bundled_part_uses_the_pin_blocks_when_the_overrides_say_so():
+    overrides = dict(OVERRIDES, spotpear={"led-module": {"pinLevel": True}})
+    entries, _ = run(parts={"led-module": part("led-module"), "ts1234": part("ts1234", packs=["p"])},
+                     overrides=overrides, with_sources=False)
+    assert entries["led-module"]["status"] == "ready" and entries["led-module"]["pinLevel"] is True
+    assert "pinLevel" not in entries["ts1234"]
 
 
 def test_a_curated_entry_without_a_source_or_a_reason_is_an_error():

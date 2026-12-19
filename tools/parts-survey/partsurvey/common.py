@@ -8,7 +8,8 @@ CATEGORIES = ("basics", "power", "sensors", "motors", "sound", "lights", "displa
               "prototyping", "kits", "expansion", "other")
 KINDS = ("chip", "module", "kit", "expansion", "part")
 BUSES = ("gpio", "pwm", "adc", "i2c", "spi", "uart", "onewire", "i2s")
-STATUSES = ("ready", "driver", "makecode", "unsupported")
+# Best first. pins: the editor's own pin blocks drive it today, but there is no part to wire yet.
+STATUSES = ("ready", "pins", "driver", "makecode", "unsupported")
 SUPPORT = ("yes", "maybe", "no", "unknown")
 TARGETS = ("bbc-microbit", "esp32")
 

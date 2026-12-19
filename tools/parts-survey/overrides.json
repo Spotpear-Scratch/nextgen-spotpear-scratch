@@ -1,5 +1,5 @@
 {
-  "_comment": "Hand corrections for tools/parts-survey (never edit listing.json). spotpear: per bundled part (title, chips the part carries, kind). micropython-lib / adafruit.libraries: per module (id, name, chips, aliases, kind, category, title, bus; attach = one entry per chip; exclude = not a part). adafruit.helpers: libraries that are not parts, grouped by why. entries: curated entries by id (name, title, description, category, kind, chips, aliases matched in MakeCode texts, keywords, bus, i2cAddresses, reason); a record whose id or chip matches joins them. A curated entry no source covers is listed as unsupported with no sources when it gives a reason (else the build stops), with boards (its answer per target, no by default) for a part the editor's pin blocks already drive. chipFamilies: a family name and the chips it stands for. makecode.brands: owner -> brand printed on products; makecode.extensions: per lower-case owner/repo (exclude = why it is not a part, join = an entry id, kind, id, name, title, category, chips, aliases).",
+  "_comment": "Hand corrections for tools/parts-survey (never edit listing.json). spotpear: per bundled part (title, chips the part carries, kind, pinLevel = the board's own pin blocks drive it). micropython-lib / adafruit.libraries: per module (id, name, chips, aliases, kind, category, title, bus; attach = one entry per chip; exclude = not a part). adafruit.helpers: libraries that are not parts, grouped by why. entries: curated entries by id (name, title, description, category, kind, chips, aliases matched in MakeCode texts, keywords, bus, i2cAddresses, reason); a record whose id or chip matches joins them. A curated entry no source covers is listed as unsupported with no sources when it gives a reason (else the build stops), or as pins when it also says pinLevel (the editor's pin blocks drive it; needs no driver), with boards (its answer per target, no by default); once a bundled part with its id exists it is ready, pinLevel stays and boards caps the part's answer. chipFamilies: a family name and the chips it stands for. makecode.brands: owner -> brand printed on products; makecode.extensions: per lower-case owner/repo (exclude = why it is not a part, join = an entry id, kind, id, name, title, category, chips, aliases).",
   "spotpear": {
     "bmp280-aht20": {
       "chips": [
@@ -15,7 +15,8 @@
       "title": "Breadboard power rails"
     },
     "button-module": {
-      "title": "Push-button module"
+      "title": "Push-button module",
+      "pinLevel": true
     },
     "buzzer": {
       "title": "Passive buzzer"
@@ -33,10 +34,12 @@
       "title": "Wire junction"
     },
     "led": {
-      "title": "Light-emitting diode"
+      "title": "Light-emitting diode",
+      "pinLevel": true
     },
     "led-module": {
-      "title": "LED module with its resistor"
+      "title": "LED module with its resistor",
+      "pinLevel": true
     },
     "neopixel": {
       "chips": [
@@ -47,13 +50,15 @@
       "title": "Addressable RGB LED strip or ring"
     },
     "potentiometer": {
-      "title": "Knob (variable resistor)"
+      "title": "Knob (variable resistor)",
+      "pinLevel": true
     },
     "power-supply": {
       "title": "Separate power supply"
     },
     "push-button": {
-      "title": "Push button"
+      "title": "Push button",
+      "pinLevel": true
     },
     "resistor": {
       "title": "Resistor"
@@ -1415,9 +1420,10 @@
       ],
       "boards": {
         "bbc-microbit": "maybe",
-        "esp32": "maybe"
+        "esp32": "yes"
       },
-      "reason": "Needs no driver: one digital output switches it, so the editor's own pin blocks can use it today. What is missing is a bundled part to place and wire it in the Wiring tab. Many relay modules need 5 V on VCC and some need more current than a pin gives; choose a 3 V module or one with its own supply. Never switch mains voltage in a classroom."
+      "reason": "Uses the pin blocks: one digital output switches it. Its coil needs 5 V on VCC: the 5 V pin of the C3 MiniTV or the VIN pad of the S3 BOX; the micro:bit has no 5 V pin, so there it needs a separate supply (or a 3 V relay module). Modules with an opto-coupler may switch on while the pin is low. Never switch mains voltage in a classroom.",
+      "pinLevel": true
     },
     "dfplayer-mini": {
       "name": "DFPlayer Mini",
@@ -1757,9 +1763,10 @@
       "description": "A passive infrared sensor that notices warm bodies moving in front of it and sets its output pin high for a while when it does.",
       "boards": {
         "bbc-microbit": "maybe",
-        "esp32": "maybe"
+        "esp32": "yes"
       },
-      "reason": "Needs no driver: it gives one digital output, so the editor's own pin blocks can use it today. What is missing is a bundled part to place and wire it in the Wiring tab. The HC-SR501 needs 5 V or more on VCC (its output stays at 3.3 V)."
+      "reason": "Uses the pin blocks: one digital input. The HC-SR501 needs 4.5 V or more on VCC (the 5 V pin on the ESP32 boards; a separate supply on the micro:bit, whose 3 V is too low); its output stays at 3.3 V, safe for every pin. It needs about a minute to settle after power-on.",
+      "pinLevel": true
     },
     "flame-sensor": {
       "name": "Flame sensor module",
@@ -1780,10 +1787,11 @@
       ],
       "description": "An infrared light sensor tuned to the light of a flame, with a digital output that switches at a level set by a small screw and an analog output for the strength.",
       "boards": {
-        "bbc-microbit": "maybe",
-        "esp32": "maybe"
+        "bbc-microbit": "yes",
+        "esp32": "yes"
       },
-      "reason": "Needs no driver: it gives a digital and an analog output, so the editor's own pin blocks can use it today. What is missing is a bundled part to place and wire it in the Wiring tab."
+      "reason": "Uses the pin blocks: D0 on a digital pin, or A0 on an analog one. Both outputs rise to the module's supply: feed it 3.3 V.",
+      "pinLevel": true
     },
     "mq-gas-sensor": {
       "name": "MQ gas sensor (MQ-2, MQ-135 and others)",
@@ -1817,9 +1825,10 @@
       "description": "A heated sensing element whose resistance changes with gases in the air (smoke and flammable gas for the MQ-2, alcohol for the MQ-3, air quality for the MQ-135), with an analog output and a digital threshold output.",
       "boards": {
         "bbc-microbit": "maybe",
-        "esp32": "maybe"
+        "esp32": "yes"
       },
-      "reason": "Needs no driver: it gives an analog and a digital output, so the editor's own pin blocks can use it today. What is missing is a bundled part to place and wire it in the Wiring tab. Its heater needs 5 V and about 150 mA, more than the micro:bit can supply, and on 5 V its analog output can go above 3.3 V: use a voltage divider."
+      "reason": "Uses the pin blocks: A0 on an analog pin, D0 on a digital one. Its heater needs 5 V and about 150 mA (the 5 V pin on the ESP32 boards; the micro:bit has none and needs a separate supply), and on 5 V both outputs can rise above 3.3 V: put a divider (two resistors) in front of the pin. The heater needs a few minutes to warm up.",
+      "pinLevel": true
     },
     "raindrop-sensor": {
       "name": "Raindrop sensor",
@@ -1841,10 +1850,11 @@
       ],
       "description": "A board of interleaved tracks that conducts when water drops land on it, with a comparator module giving an analog level and a digital threshold output.",
       "boards": {
-        "bbc-microbit": "maybe",
-        "esp32": "maybe"
+        "bbc-microbit": "yes",
+        "esp32": "yes"
       },
-      "reason": "Needs no driver: it gives an analog and a digital output, so the editor's own pin blocks can use it today. What is missing is a bundled part to place and wire it in the Wiring tab."
+      "reason": "Uses the pin blocks: D0 on a digital pin, or A0 on an analog one. Both outputs rise to the module's supply: feed it 3.3 V. Powering it only while reading slows the corrosion of its plate.",
+      "pinLevel": true
     },
     "ttp223-touch": {
       "name": "TTP223 touch sensor",
@@ -1867,10 +1877,11 @@
       ],
       "description": "A capacitive touch pad that sets its output pin high while a finger touches it.",
       "boards": {
-        "bbc-microbit": "maybe",
-        "esp32": "maybe"
+        "bbc-microbit": "yes",
+        "esp32": "yes"
       },
-      "reason": "Needs no driver: it gives one digital output, so the editor's own pin blocks can use it today. What is missing is a bundled part to place and wire it in the Wiring tab."
+      "reason": "Uses the pin blocks: one digital input. Its output is as high as its supply: feed it 3.3 V.",
+      "pinLevel": true
     },
     "tcrt5000": {
       "name": "TCRT5000 line and obstacle sensor",
@@ -1896,10 +1907,11 @@
       ],
       "description": "An infrared LED and a light sensor side by side: it tells a dark line from a light floor, or notices something close in front of it, with a digital output and on some modules an analog one.",
       "boards": {
-        "bbc-microbit": "maybe",
-        "esp32": "maybe"
+        "bbc-microbit": "yes",
+        "esp32": "yes"
       },
-      "reason": "Needs no driver: it gives a digital output (and on some modules an analog one), so the editor's own pin blocks can use it today. What is missing is a bundled part to place and wire it in the Wiring tab."
+      "reason": "Uses the pin blocks: D0 on a digital pin, or A0 on an analog one. Both outputs rise to the module's supply: feed it 3.3 V.",
+      "pinLevel": true
     },
     "sound-sensor": {
       "name": "Sound sensor module (KY-037, KY-038)",
@@ -1923,20 +1935,21 @@
       ],
       "description": "A microphone with a comparator: a digital output that switches when the sound is louder than a level set by a small screw, and an analog output of the microphone's signal.",
       "boards": {
-        "bbc-microbit": "maybe",
-        "esp32": "maybe"
+        "bbc-microbit": "yes",
+        "esp32": "yes"
       },
-      "reason": "Needs no driver: it gives a digital and an analog output, so the editor's own pin blocks can use it today. What is missing is a bundled part to place and wire it in the Wiring tab. The analog output is the raw signal, not a sound level: reading it fast enough to measure loudness is left to the program."
+      "reason": "Uses the pin blocks: D0 on a digital pin, or A0 on an analog one; feed it 3.3 V, as both outputs rise to its supply. A0 is the raw microphone signal, not a sound level: measuring loudness needs a program that reads it quickly.",
+      "pinLevel": true
     },
     "photoresistor": {
-      "name": "Photoresistor (LDR)",
-      "title": "Light-dependent resistor",
+      "name": "Photoresistor module (LDR)",
+      "title": "Light sensor module (photoresistor)",
       "aliases": [
         "photoresistor",
         "LDR"
       ],
       "category": "sensors",
-      "kind": "part",
+      "kind": "module",
       "bus": [
         "adc"
       ],
@@ -1945,12 +1958,13 @@
         "brightness",
         "ldr"
       ],
-      "description": "A resistor whose resistance falls as more light falls on it; with a fixed resistor it makes a voltage that an analog pin reads as brightness.",
+      "description": "A resistor whose resistance falls as more light falls on it, on a small board with a fixed resistor, so that its signal pin gives a voltage an analog pin reads as brightness.",
       "boards": {
-        "bbc-microbit": "maybe",
-        "esp32": "maybe"
+        "bbc-microbit": "yes",
+        "esp32": "yes"
       },
-      "reason": "Needs no driver: it is read on one analog pin, in a divider with a fixed resistor, so the editor's own pin blocks can use it today. What is missing is a bundled part to place and wire it in the Wiring tab."
+      "reason": "Uses the pin blocks: read S on an analog pin. S stays between ground and the module's supply: feed it 3.3 V.",
+      "pinLevel": true
     },
     "tilt-switch": {
       "name": "Tilt switch (SW-520D)",
@@ -1975,10 +1989,11 @@
       ],
       "description": "A small tube with a metal ball inside that closes a contact when it is upright and opens it when it is tipped over.",
       "boards": {
-        "bbc-microbit": "maybe",
-        "esp32": "maybe"
+        "bbc-microbit": "yes",
+        "esp32": "yes"
       },
-      "reason": "Needs no driver: it is a switch read on one digital pin with a pull-up, so the editor's own pin blocks can use it today. What is missing is a bundled part to place and wire it in the Wiring tab."
+      "reason": "Uses the pin blocks: read the pin with its pull-up on (low while upright). A ball switch bounces when it moves.",
+      "pinLevel": true
     },
     "water-level-sensor": {
       "name": "Water level sensor",
@@ -1998,10 +2013,11 @@
       ],
       "description": "A strip of exposed tracks that conducts more the deeper it stands in water, read as an analog value.",
       "boards": {
-        "bbc-microbit": "maybe",
-        "esp32": "maybe"
+        "bbc-microbit": "yes",
+        "esp32": "yes"
       },
-      "reason": "Needs no driver: it is read on one analog pin, so the editor's own pin blocks can use it today. What is missing is a bundled part to place and wire it in the Wiring tab. Powering it only while reading slows the corrosion of its tracks."
+      "reason": "Uses the pin blocks: read S on an analog pin; feed it 3.3 V, as S rises to its supply. Powering it only while reading slows the corrosion of its tracks.",
+      "pinLevel": true
     },
     "lm35-tmp36": {
       "name": "LM35 / TMP36",
@@ -2027,9 +2043,10 @@
       "description": "Temperature sensors with three legs whose output voltage rises in a straight line with the temperature (10 mV per degree Celsius), read on an analog pin.",
       "boards": {
         "bbc-microbit": "maybe",
-        "esp32": "maybe"
+        "esp32": "yes"
       },
-      "reason": "Needs no driver: it is read on one analog pin, so the editor's own pin blocks can use it today. What is missing is a bundled part to place and wire it in the Wiring tab. The LM35 needs at least 4 V on its supply pin; the TMP36 works from 3 V."
+      "reason": "Uses the pin blocks: read Vout on an analog pin, 10 mV per degree Celsius (the TMP36 adds 500 mV). The LM35 needs at least 4 V (the 5 V pin on the ESP32 boards; the micro:bit's 3 V is too low for it); the TMP36 works from 2.7 V.",
+      "pinLevel": true
     },
     "hc-05-bluetooth": {
       "name": "HC-05 / HC-06 Bluetooth serial module",
@@ -2057,10 +2074,11 @@
       ],
       "description": "A Bluetooth Classic module that acts as a wireless serial cable: text sent to its serial pins comes out on a paired phone or computer, and back.",
       "boards": {
-        "bbc-microbit": "maybe",
-        "esp32": "maybe"
+        "bbc-microbit": "no",
+        "esp32": "yes"
       },
-      "reason": "Needs no driver: it is a serial port (UART) on two pins, set up with AT commands. What is missing is a bundled part with blocks to send and receive text on those pins. On the micro:bit, moving the serial port to pins takes it away from USB while the program runs; iPhones do not pair with Bluetooth Classic modules."
+      "reason": "Uses the UART blocks: TXD to the board's RX, RXD to its TX, 9600 baud by default. VCC needs 3.6 to 6 V (the 5 V pin on the ESP32 boards); its pins work at 3.3 V. The micro:bit's pins have no UART in the editor: moving its serial port to pins takes it away from USB while the program runs. iPhones do not pair with Bluetooth Classic modules.",
+      "pinLevel": true
     },
     "joystick-module": {
       "name": "Joystick module (KY-023)",
@@ -2083,10 +2101,11 @@
       ],
       "description": "A thumb joystick made of two potentiometers, one per axis, read on two analog pins, and a push button pressed by pushing the stick down.",
       "boards": {
-        "bbc-microbit": "maybe",
+        "bbc-microbit": "yes",
         "esp32": "maybe"
       },
-      "reason": "Needs no driver: it is two analog pins and one digital pin, so the editor's own pin blocks can use it today. What is missing is a bundled part to place and wire it in the Wiring tab."
+      "reason": "Uses the pin blocks: two analog inputs and a digital one (with the pull-up on). Feed it 3.3 V, as the axes rise to its supply. The C3 MiniTV and the S3 BOX have one analog pin on their pads, so only one axis can be read there; the micro:bit has six.",
+      "pinLevel": true
     }
   },
   "makecode": {

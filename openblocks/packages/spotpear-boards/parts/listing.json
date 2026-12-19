@@ -4357,6 +4357,7 @@
       ],
       "status": "ready",
       "part": "button-module",
+      "pinLevel": true,
       "boards": {
         "bbc-microbit": "yes",
         "esp32": "yes"
@@ -9551,14 +9552,32 @@
         "infrared",
         "light"
       ],
-      "status": "unsupported",
+      "status": "ready",
+      "part": "flame-sensor",
+      "pinLevel": true,
       "boards": {
-        "bbc-microbit": "maybe",
-        "esp32": "maybe"
+        "bbc-microbit": "yes",
+        "esp32": "yes"
       },
-      "reason": "Needs no driver: it gives a digital and an analog output, so the editor's own pin blocks can use it today. What is missing is a bundled part to place and wire it in the Wiring tab.",
-      "sources": [],
-      "routes": []
+      "reason": "Uses the pin blocks: D0 on a digital pin, or A0 on an analog one. Both outputs rise to the module's supply: feed it 3.3 V.",
+      "sources": [
+        {
+          "kind": "spotpear",
+          "part": "flame-sensor",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/flame-sensor"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
     },
     {
       "id": "floppy",
@@ -10965,14 +10984,31 @@
         "serial",
         "wireless"
       ],
-      "status": "unsupported",
+      "status": "ready",
+      "part": "hc-05-bluetooth",
+      "pinLevel": true,
       "boards": {
-        "bbc-microbit": "maybe",
-        "esp32": "maybe"
+        "bbc-microbit": "no",
+        "esp32": "yes"
       },
-      "reason": "Needs no driver: it is a serial port (UART) on two pins, set up with AT commands. What is missing is a bundled part with blocks to send and receive text on those pins. On the micro:bit, moving the serial port to pins takes it away from USB while the program runs; iPhones do not pair with Bluetooth Classic modules.",
-      "sources": [],
-      "routes": []
+      "reason": "Uses the UART blocks: TXD to the board's RX, RXD to its TX, 9600 baud by default. VCC needs 3.6 to 6 V (the 5 V pin on the ESP32 boards); its pins work at 3.3 V. The micro:bit's pins have no UART in the editor: moving its serial port to pins takes it away from USB while the program runs. iPhones do not pair with Bluetooth Classic modules.",
+      "sources": [
+        {
+          "kind": "spotpear",
+          "part": "hc-05-bluetooth",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/hc-05-bluetooth"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "esp32"
+          ]
+        }
+      ]
     },
     {
       "id": "hcsr04",
@@ -13913,14 +13949,32 @@
         "joystick",
         "thumbstick"
       ],
-      "status": "unsupported",
+      "status": "ready",
+      "part": "joystick-module",
+      "pinLevel": true,
       "boards": {
-        "bbc-microbit": "maybe",
+        "bbc-microbit": "yes",
         "esp32": "maybe"
       },
-      "reason": "Needs no driver: it is two analog pins and one digital pin, so the editor's own pin blocks can use it today. What is missing is a bundled part to place and wire it in the Wiring tab.",
-      "sources": [],
-      "routes": []
+      "reason": "Uses the pin blocks: two analog inputs and a digital one (with the pull-up on). Feed it 3.3 V, as the axes rise to its supply. The C3 MiniTV and the S3 BOX have one analog pin on their pads, so only one axis can be read there; the micro:bit has six.",
+      "sources": [
+        {
+          "kind": "spotpear",
+          "part": "joystick-module",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/joystick-module"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
     },
     {
       "id": "junction",
@@ -16800,6 +16854,7 @@
       ],
       "status": "ready",
       "part": "led",
+      "pinLevel": true,
       "boards": {
         "bbc-microbit": "yes",
         "esp32": "yes"
@@ -16843,6 +16898,7 @@
       ],
       "status": "ready",
       "part": "led-module",
+      "pinLevel": true,
       "boards": {
         "bbc-microbit": "yes",
         "esp32": "yes"
@@ -17342,14 +17398,32 @@
         "temperature",
         "thermometer"
       ],
-      "status": "unsupported",
+      "status": "ready",
+      "part": "lm35-tmp36",
+      "pinLevel": true,
       "boards": {
         "bbc-microbit": "maybe",
-        "esp32": "maybe"
+        "esp32": "yes"
       },
-      "reason": "Needs no driver: it is read on one analog pin, so the editor's own pin blocks can use it today. What is missing is a bundled part to place and wire it in the Wiring tab. The LM35 needs at least 4 V on its supply pin; the TMP36 works from 3 V.",
-      "sources": [],
-      "routes": []
+      "reason": "Uses the pin blocks: read Vout on an analog pin, 10 mV per degree Celsius (the TMP36 adds 500 mV). The LM35 needs at least 4 V (the 5 V pin on the ESP32 boards; the micro:bit's 3 V is too low for it); the TMP36 works from 2.7 V.",
+      "sources": [
+        {
+          "kind": "spotpear",
+          "part": "lm35-tmp36",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/lm35-tmp36"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
     },
     {
       "id": "longanbit",
@@ -20617,14 +20691,32 @@
         "gas",
         "smoke"
       ],
-      "status": "unsupported",
+      "status": "ready",
+      "part": "mq-gas-sensor",
+      "pinLevel": true,
       "boards": {
         "bbc-microbit": "maybe",
-        "esp32": "maybe"
+        "esp32": "yes"
       },
-      "reason": "Needs no driver: it gives an analog and a digital output, so the editor's own pin blocks can use it today. What is missing is a bundled part to place and wire it in the Wiring tab. Its heater needs 5 V and about 150 mA, more than the micro:bit can supply, and on 5 V its analog output can go above 3.3 V: use a voltage divider.",
-      "sources": [],
-      "routes": []
+      "reason": "Uses the pin blocks: A0 on an analog pin, D0 on a digital one. Its heater needs 5 V and about 150 mA (the 5 V pin on the ESP32 boards; the micro:bit has none and needs a separate supply), and on 5 V both outputs can rise above 3.3 V: put a divider (two resistors) in front of the pin. The heater needs a few minutes to warm up.",
+      "sources": [
+        {
+          "kind": "spotpear",
+          "part": "mq-gas-sensor",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/mq-gas-sensor"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
     },
     {
       "id": "ms8607",
@@ -22379,14 +22471,14 @@
     },
     {
       "id": "photoresistor",
-      "name": "Photoresistor (LDR)",
-      "title": "Light-dependent resistor",
-      "description": "A resistor whose resistance falls as more light falls on it; with a fixed resistor it makes a voltage that an analog pin reads as brightness.",
+      "name": "Photoresistor module (LDR)",
+      "title": "Light sensor module (photoresistor)",
+      "description": "A resistor whose resistance falls as more light falls on it, on a small board with a fixed resistor, so that its signal pin gives a voltage an analog pin reads as brightness.",
       "descriptionFrom": {
         "field": "ours"
       },
       "category": "sensors",
-      "kind": "part",
+      "kind": "module",
       "chips": [],
       "bus": [
         "adc"
@@ -22397,14 +22489,32 @@
         "ldr",
         "light"
       ],
-      "status": "unsupported",
+      "status": "ready",
+      "part": "photoresistor",
+      "pinLevel": true,
       "boards": {
-        "bbc-microbit": "maybe",
-        "esp32": "maybe"
+        "bbc-microbit": "yes",
+        "esp32": "yes"
       },
-      "reason": "Needs no driver: it is read on one analog pin, in a divider with a fixed resistor, so the editor's own pin blocks can use it today. What is missing is a bundled part to place and wire it in the Wiring tab.",
-      "sources": [],
-      "routes": []
+      "reason": "Uses the pin blocks: read S on an analog pin. S stays between ground and the module's supply: feed it 3.3 V.",
+      "sources": [
+        {
+          "kind": "spotpear",
+          "part": "photoresistor",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/photoresistor"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
     },
     {
       "id": "pi-supply-bitbuggy",
@@ -22866,14 +22976,32 @@
         "people",
         "pir"
       ],
-      "status": "unsupported",
+      "status": "ready",
+      "part": "pir-motion-sensor",
+      "pinLevel": true,
       "boards": {
         "bbc-microbit": "maybe",
-        "esp32": "maybe"
+        "esp32": "yes"
       },
-      "reason": "Needs no driver: it gives one digital output, so the editor's own pin blocks can use it today. What is missing is a bundled part to place and wire it in the Wiring tab. The HC-SR501 needs 5 V or more on VCC (its output stays at 3.3 V).",
-      "sources": [],
-      "routes": []
+      "reason": "Uses the pin blocks: one digital input. The HC-SR501 needs 4.5 V or more on VCC (the 5 V pin on the ESP32 boards; a separate supply on the micro:bit, whose 3 V is too low); its output stays at 3.3 V, safe for every pin. It needs about a minute to settle after power-on.",
+      "sources": [
+        {
+          "kind": "spotpear",
+          "part": "pir-motion-sensor",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/pir-motion-sensor"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
     },
     {
       "id": "pixie",
@@ -23147,6 +23275,7 @@
       "keywords": [],
       "status": "ready",
       "part": "potentiometer",
+      "pinLevel": true,
       "boards": {
         "bbc-microbit": "yes",
         "esp32": "yes"
@@ -23233,6 +23362,7 @@
       ],
       "status": "ready",
       "part": "push-button",
+      "pinLevel": true,
       "boards": {
         "bbc-microbit": "yes",
         "esp32": "yes"
@@ -23436,14 +23566,32 @@
         "water",
         "weather"
       ],
-      "status": "unsupported",
+      "status": "ready",
+      "part": "raindrop-sensor",
+      "pinLevel": true,
       "boards": {
-        "bbc-microbit": "maybe",
-        "esp32": "maybe"
+        "bbc-microbit": "yes",
+        "esp32": "yes"
       },
-      "reason": "Needs no driver: it gives an analog and a digital output, so the editor's own pin blocks can use it today. What is missing is a bundled part to place and wire it in the Wiring tab.",
-      "sources": [],
-      "routes": []
+      "reason": "Uses the pin blocks: D0 on a digital pin, or A0 on an analog one. Both outputs rise to the module's supply: feed it 3.3 V. Powering it only while reading slows the corrosion of its plate.",
+      "sources": [
+        {
+          "kind": "spotpear",
+          "part": "raindrop-sensor",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/raindrop-sensor"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
     },
     {
       "id": "relay",
@@ -23465,14 +23613,32 @@
         "relay",
         "switch"
       ],
-      "status": "unsupported",
+      "status": "ready",
+      "part": "relay",
+      "pinLevel": true,
       "boards": {
         "bbc-microbit": "maybe",
-        "esp32": "maybe"
+        "esp32": "yes"
       },
-      "reason": "Needs no driver: one digital output switches it, so the editor's own pin blocks can use it today. What is missing is a bundled part to place and wire it in the Wiring tab. Many relay modules need 5 V on VCC and some need more current than a pin gives; choose a 3 V module or one with its own supply. Never switch mains voltage in a classroom.",
-      "sources": [],
-      "routes": []
+      "reason": "Uses the pin blocks: one digital output switches it. Its coil needs 5 V on VCC: the 5 V pin of the C3 MiniTV or the VIN pad of the S3 BOX; the micro:bit has no 5 V pin, so there it needs a separate supply (or a 3 V relay module). Modules with an opto-coupler may switch on while the pin is low. Never switch mains voltage in a classroom.",
+      "sources": [
+        {
+          "kind": "spotpear",
+          "part": "relay",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/relay"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
     },
     {
       "id": "rerokit-reromicro",
@@ -26676,14 +26842,32 @@
         "noise",
         "sound"
       ],
-      "status": "unsupported",
+      "status": "ready",
+      "part": "sound-sensor",
+      "pinLevel": true,
       "boards": {
-        "bbc-microbit": "maybe",
-        "esp32": "maybe"
+        "bbc-microbit": "yes",
+        "esp32": "yes"
       },
-      "reason": "Needs no driver: it gives a digital and an analog output, so the editor's own pin blocks can use it today. What is missing is a bundled part to place and wire it in the Wiring tab. The analog output is the raw signal, not a sound level: reading it fast enough to measure loudness is left to the program.",
-      "sources": [],
-      "routes": []
+      "reason": "Uses the pin blocks: D0 on a digital pin, or A0 on an analog one; feed it 3.3 V, as both outputs rise to its supply. A0 is the raw microphone signal, not a sound level: measuring loudness needs a program that reads it quickly.",
+      "sources": [
+        {
+          "kind": "spotpear",
+          "part": "sound-sensor",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/sound-sensor"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
     },
     {
       "id": "spa06-003",
@@ -29492,18 +29676,37 @@
         "led",
         "light",
         "line",
+        "line follower",
         "obstacle",
         "reflection",
         "robot"
       ],
-      "status": "unsupported",
+      "status": "ready",
+      "part": "tcrt5000",
+      "pinLevel": true,
       "boards": {
-        "bbc-microbit": "maybe",
-        "esp32": "maybe"
+        "bbc-microbit": "yes",
+        "esp32": "yes"
       },
-      "reason": "Needs no driver: it gives a digital output (and on some modules an analog one), so the editor's own pin blocks can use it today. What is missing is a bundled part to place and wire it in the Wiring tab.",
-      "sources": [],
-      "routes": []
+      "reason": "Uses the pin blocks: D0 on a digital pin, or A0 on an analog one. Both outputs rise to the module's supply: feed it 3.3 V.",
+      "sources": [
+        {
+          "kind": "spotpear",
+          "part": "tcrt5000",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/tcrt5000"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
     },
     {
       "id": "tcs3200",
@@ -29823,14 +30026,32 @@
         "switch",
         "tilt"
       ],
-      "status": "unsupported",
+      "status": "ready",
+      "part": "tilt-switch",
+      "pinLevel": true,
       "boards": {
-        "bbc-microbit": "maybe",
-        "esp32": "maybe"
+        "bbc-microbit": "yes",
+        "esp32": "yes"
       },
-      "reason": "Needs no driver: it is a switch read on one digital pin with a pull-up, so the editor's own pin blocks can use it today. What is missing is a bundled part to place and wire it in the Wiring tab.",
-      "sources": [],
-      "routes": []
+      "reason": "Uses the pin blocks: read the pin with its pull-up on (low while upright). A ball switch bounces when it moves.",
+      "sources": [
+        {
+          "kind": "spotpear",
+          "part": "tilt-switch",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/tilt-switch"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
     },
     {
       "id": "tinkercademy-micro-bot-car",
@@ -31154,14 +31375,32 @@
         "capacitive",
         "touch"
       ],
-      "status": "unsupported",
+      "status": "ready",
+      "part": "ttp223-touch",
+      "pinLevel": true,
       "boards": {
-        "bbc-microbit": "maybe",
-        "esp32": "maybe"
+        "bbc-microbit": "yes",
+        "esp32": "yes"
       },
-      "reason": "Needs no driver: it gives one digital output, so the editor's own pin blocks can use it today. What is missing is a bundled part to place and wire it in the Wiring tab.",
-      "sources": [],
-      "routes": []
+      "reason": "Uses the pin blocks: one digital input. Its output is as high as its supply: feed it 3.3 V.",
+      "sources": [
+        {
+          "kind": "spotpear",
+          "part": "ttp223-touch",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/ttp223-touch"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
     },
     {
       "id": "ubit-accessibility-device",
@@ -32442,14 +32681,32 @@
         "liquid",
         "water"
       ],
-      "status": "unsupported",
+      "status": "ready",
+      "part": "water-level-sensor",
+      "pinLevel": true,
       "boards": {
-        "bbc-microbit": "maybe",
-        "esp32": "maybe"
+        "bbc-microbit": "yes",
+        "esp32": "yes"
       },
-      "reason": "Needs no driver: it is read on one analog pin, so the editor's own pin blocks can use it today. What is missing is a bundled part to place and wire it in the Wiring tab. Powering it only while reading slows the corrosion of its tracks.",
-      "sources": [],
-      "routes": []
+      "reason": "Uses the pin blocks: read S on an analog pin; feed it 3.3 V, as S rises to its supply. Powering it only while reading slows the corrosion of its tracks.",
+      "sources": [
+        {
+          "kind": "spotpear",
+          "part": "water-level-sensor",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/water-level-sensor"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
     },
     {
       "id": "waveshare-1-8inch-lcd",

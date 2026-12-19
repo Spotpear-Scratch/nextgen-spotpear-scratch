@@ -91,15 +91,43 @@ describe('the bundled listing', () => {
     expect(ssd1306.routes.some((r) => r.kind === 'makecode')).toBe(true)
   })
 
-  test('lists the parts no source covers as unsupported, with a reason', () => {
+  test('lists the parts no source covers as unsupported or pins, with a reason', () => {
     const unsourced = LISTING.entries.filter((e) => e.sources.length === 0)
-    expect(unsourced.map((e) => e.id)).toEqual(expect.arrayContaining(['max30102', 'paj7620', 'relay']))
+    expect(unsourced.map((e) => e.id)).toEqual(expect.arrayContaining(['max30102', 'paj7620']))
     for (const entry of unsourced) {
-      expect(entry.status, entry.id).toBe('unsupported')
+      expect(['unsupported', 'pins'], entry.id).toContain(entry.status)
       expect(entry.reason, entry.id).toBeTruthy()
       expect(entry.routes, entry.id).toEqual([])
       expect(entry.descriptionFrom, entry.id).toEqual({ field: 'ours' })
     }
+  })
+
+  test('marks the bundled parts the pin blocks drive, the fourteen pin-level parts among them', () => {
+    const byId = Object.fromEntries(LISTING.entries.map((e) => [e.id, e]))
+    const pinLevel = [
+      'relay',
+      'pir-motion-sensor',
+      'flame-sensor',
+      'mq-gas-sensor',
+      'raindrop-sensor',
+      'ttp223-touch',
+      'tcrt5000',
+      'sound-sensor',
+      'photoresistor',
+      'tilt-switch',
+      'water-level-sensor',
+      'lm35-tmp36',
+      'hc-05-bluetooth',
+      'joystick-module',
+    ]
+    for (const id of pinLevel)
+      expect([byId[id].status, byId[id].part, byId[id].pinLevel], id).toEqual(['ready', id, true])
+    const parts = loadBundledParts()
+    for (const entry of LISTING.entries.filter((e) => e.pinLevel && e.status === 'ready')) {
+      expect(parts[entry.part].pack, entry.id).toBeUndefined()
+    }
+    // The micro:bit has no UART pins in the editor.
+    expect(byId['hc-05-bluetooth'].boards['bbc-microbit']).toBe('no')
   })
 
   test('loads on demand', async () => {
