@@ -906,7 +906,7 @@ The C++ route in the browser, micro:bit V2 only (the ESP32 boards have no CODAL)
   `@spotpear/native-build` tests. It downloads what
   [`toolchain/native-build-tests.json`](toolchain/native-build-tests.json) pins: the three compilers
   (from the `toolchain/clang-wasm*.json` pins), the micro:bit header bundle (from
-  `fw-bbc-microbit-2.1.2_spotpear2`), the Pybit's `IR.cpp` (at a commit), and, from the release
+  `fw-bbc-microbit-2.1.2_spotpear3`), the Pybit's `IR.cpp` (at a commit), and, from the release
   `toolchain-native-build-tests-1`, the inputs no other release carries: the two ESP32 natmod
   header bundles of section 6.4 and `esp-chips.tar.gz` (each chip's JSON and header bundle, for
   `NATIVE_BUILD_ESP_CHIPS`). It sets the `NATIVE_BUILD_*` variables, so `build.test.ts`,
@@ -1682,6 +1682,24 @@ members** (micro:bit):
   checked: nothing in this repository names a motion sensor on it); `readLightLevel` (no light sensor);
   the nRF registers; the accelerometer and magnetometer services (no sensors).
 
+2026-12-19, **the SpotPear micro:bit firmware `2.1.2_spotpear3`** (label `spotpear`, as `2.1.2_spotpear2`; ABI 1,
+394 entries, 117 more than `2.1.2_spotpear2`):
+
+- **Sizes, from clean work dirs:** the code ends at `0x6b8bc`, **5,956 bytes** below the filesystem (3,772 fewer
+  than `2.1.2_spotpear2`'s 9,728). The step above gave 5,716; a clean work dir at the merged commit gives 5,956
+  (a reused work dir keeps old objects in its library archives, so its figures drift). `.hex` 1,283,682 bytes (+10,364); two clean builds are
+  identical (`a6fc097d…`). Heap after boot 63,952 bytes (`gc.collect()` then `gc.mem_free()`, after a reset).
+- **The header bundle** now carries the compatibility layer (`make-headers.ts --compat board-firmware/compat`):
+  723 headers, 1,586,577 bytes (`b0b3c9aa…`, reproducible). The firmware description made the same way from the
+  clean ELF is byte-identical to the committed `firmware/spotpear-microbit-abi1.json`. CI's clang.wasm tests take
+  the bundle from this release (`toolchain/native-build-tests.json`); with it, the Pybit's `IR.cpp` builds.
+- **On the micro:bit V2 in the Pybit** (the wheels never driven, no pin of the Pybit's driven): the banner and
+  `spotpear_abi` (ABI 1, `COUNT` 394); a C++ module built against the new bundle scrolled with CODAL's blocking
+  `scroll` (0, 842 ms) and `scrollAsync` (0, then -1006 while it ran); `import pybit` took 4,192 bytes of
+  58,448 free, `pybit.version()` `V2`; the board's own `pybit_infrared.mpy` (the Pybit's `IR.cpp`, built
+  earlier) still loads and gives `ir_code()` 0; no Bluetooth (`spotpear_ble` is not in this firmware). The
+  board's five files were put back and read back with the same sha256.
+
 ### 6.4 Files and how to run them
 
 | File | What it is |
@@ -1890,11 +1908,12 @@ Open:
    a micro:bit MicroPython on a newer base?
 6. Answered (2026-12-17): the SpotPear firmware leaves the native emitter out and keeps the
    native runtime; 13.7 KB of flash stayed free for later table entries (9.7 KB after the
-   runtime helpers of `2.1.2_spotpear2`).
+   runtime helpers of `2.1.2_spotpear2`, 5.8 KB (5,956 bytes) in `2.1.2_spotpear3`).
 7. Answered (2026-12-17): the SpotPear micro:bit firmware, ABI 1 (decision 8), with MakeCode's
    runtime helpers and static constructors since `2.1.2_spotpear2` (decisions 9 and 10). Open:
-   what the next entries should be with 9.7 KB left (double maths `exp2f`/`log`, `pins::`
-   SPI and `digitalWritePin`, BLE and the radio are the largest groups still missing), and how
+   what the next entries should be with 5.8 KB left in `2.1.2_spotpear3` (the double maths, SPI,
+   Bluetooth and the radio came with the compatibility layer; `pins::digitalWritePin` is still
+   missing), and how
    the editor tells a board with `2.1.2_spotpear1` to update before uploading a module that
    needs a newer entry (the board refuses it with an ImportError today).
 

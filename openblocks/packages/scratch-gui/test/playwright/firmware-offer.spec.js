@@ -98,7 +98,7 @@ test.describe('The SpotPear micro:bit firmware', () => {
         const pageErrors = await connectTo(page, 'bbcmicrobit', V2);
         await openBoardInfo(page);
         await expect(firmwareLine(page)).toHaveAttribute('data-spotpear-firmware', 'offer');
-        await expect(firmwareLine(page)).toContainText('2.1.2_spotpear2');
+        await expect(firmwareLine(page)).toContainText('2.1.2_spotpear3');
         await expect(page.getByTestId('install-spotpear-firmware-erases')).toBeVisible();
         await expect(page.getByTestId('install-spotpear-firmware')).toBeEnabled();
 
@@ -217,7 +217,7 @@ test.describe('The SpotPear micro:bit firmware', () => {
             {timeout: 30000});
         await expect(page.getByTestId('connect-flash')).toBeVisible();
         await expect(page.getByTestId('connect-flash-spotpear')).toBeVisible();
-        await expect(page.getByTestId('connect-spotpear-firmware-hint')).toContainText('2.1.2_spotpear2');
+        await expect(page.getByTestId('connect-spotpear-firmware-hint')).toContainText('2.1.2_spotpear3');
         await expect(page.getByTestId('connect-erase-warning')).toBeVisible();
         expect(pageErrors).toEqual([]);
     });
