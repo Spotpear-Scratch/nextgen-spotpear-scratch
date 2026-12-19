@@ -20,41 +20,44 @@ The importer's regression over the 573 folders gave the same numbers as `tools/m
 
 ## The listing in numbers
 
-593 entries.
+641 entries.
 
 | Status | Entries | Meaning |
 |---|---|---|
-| ready | 31 | a bundled part: wire it today (19 of them use the pin blocks, `pinLevel`) |
+| ready | 102 | a bundled part: wire it today (51 of them use the pin blocks, `pinLevel`; 5 fetch their driver from its repository when added) |
 | pins | 0 | works today with the pin blocks, no wireable part yet (added 2026-12-19; the fourteen pin-level parts it was made for are bundled now, so it is empty until a new one is listed) |
-| driver | 259 | a MicroPython driver exists (micropython-lib, or an Adafruit library of the portable tier) |
-| makecode | 269 | a MakeCode extension imports with blocks that work on at least one target |
+| driver | 240 | a MicroPython driver exists (micropython-lib, or an Adafruit library of the portable tier) |
+| makecode | 265 | a MakeCode extension imports with blocks that work on at least one target |
 | unsupported | 34 | none of the routes works yet; `reason` says why (2 of them have no source at all) |
 
 | Category | ready | pins | driver | makecode | unsupported | total |
 |---|---|---|---|---|---|---|
-| sensors | 12 | | 125 | 44 | 9 | 190 |
-| kits | 1 | | | 98 | 11 | 110 |
-| expansion | | | 1 | 70 | | 71 |
-| displays | | | 33 | 8 | 11 | 52 |
-| other (ADC, DAC, clocks, memory, expanders) | | | 36 | 10 | 2 | 48 |
-| input | 5 | | 17 | 11 | | 33 |
-| communication | 1 | | 13 | 13 | | 27 |
-| lights | 2 | | 8 | 6 | 1 | 17 |
-| sound | 1 | | 11 | 4 | | 16 |
-| motors | 2 | | 7 | 5 | | 14 |
-| power | 1 | | 8 | | | 9 |
-| basics | 4 | | | | | 4 |
-| prototyping | 2 | | | | | 2 |
+| sensors | 26 |  | 120 | 43 | 9 | 198 |
+| kits | 1 |  |  | 98 | 11 | 110 |
+| expansion |  |  | 1 | 70 |  | 71 |
+| displays | 6 |  | 30 | 7 | 11 | 54 |
+| other (ADC, DAC, clocks, memory, expanders) |  |  | 31 | 10 | 2 | 43 |
+| input | 13 |  | 16 | 10 |  | 39 |
+| communication | 6 |  | 12 | 13 |  | 31 |
+| basics | 25 |  |  |  |  | 25 |
+| motors | 10 |  | 4 | 4 |  | 18 |
+| lights | 3 |  | 7 | 6 | 1 | 17 |
+| sound | 2 |  | 11 | 4 |  | 17 |
+| power | 8 |  | 8 |  |  | 16 |
+| prototyping | 2 |  |  |  |  | 2 |
 
-Kinds: 262 chips, 136 modules, 110 kits, 71 expansion boards, 14 plain parts.
+Kinds: 265 chips, 156 modules, 110 kits, 71 expansion boards, 39 plain parts.
 
-Entries by source (an entry may have several): MakeCode 313, Adafruit 276, SpotPear 31, micropython-lib 18.
-Source records: MakeCode 377, Adafruit 309, SpotPear 31, micropython-lib 18.
+Entries by source (an entry may have several): MakeCode 313, Adafruit 276, SpotPear 102, micropython-lib 18.
+Source records: MakeCode 377, Adafruit 309, SpotPear 102, micropython-lib 18.
 
 | Target | yes | maybe | no |
 |---|---|---|---|
-| `bbc-microbit` | 193 | 364 | 36 |
-| `esp32` | 89 | 431 | 73 |
+| `bbc-microbit` | 242 | 363 | 36 |
+| `esp32` | 150 | 418 | 73 |
+
+A bundled part none of whose power pins takes 3.3 V (`needs` starting above 3.6 V) is `maybe` on the micro:bit, whose
+pins give 3.3 V: it needs a 5 V supply of its own there (the ESP32 boards have a 5 V pin).
 
 A target's answer is the best of the entry's routes: a `driver` entry is `yes` on a target when a MakeCode
 extension for the same chip imports there with every block working, and `maybe` when only the driver exists (it

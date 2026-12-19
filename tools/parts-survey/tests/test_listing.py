@@ -255,3 +255,28 @@ def test_an_extension_that_does_not_import_is_no_route():
                                       targets={"bbc-microbit": "none", "esp32": "none"})}
     entries, _ = run(extensions=exts, with_sources=False)
     assert entries["acme-bad-board"]["routes"] == []
+
+
+def test_a_part_that_needs_5_v_is_maybe_on_the_micro_bit_whose_pins_give_3_3_v():
+    entries, _ = run(parts={"ts1234": part("ts1234", supplyMin=4.5), "ts5678": part("ts5678", supplyMin=2.7)},
+                     with_sources=False)
+    ts = entries["ts1234"]
+    assert ts["status"] == "ready"
+    assert ts["boards"] == {"bbc-microbit": "maybe", "esp32": "yes"}
+    assert "5 V" in ts["reason"] and "3.3 V" in ts["reason"]
+    assert entries["ts5678"]["boards"] == {"bbc-microbit": "yes", "esp32": "yes"}
+
+
+def test_a_part_whose_pack_fetches_its_driver_says_from_where():
+    fetched = [{"name": "Acme TS1234", "repo": "https://github.com/acme/ts1234", "version": "1.2.3",
+                "licence": "MIT"}]
+    entries, _ = run(parts={"ts1234": part("ts1234", packs=["drv-ts1234"], boards=["spotpear-c3-minitv-144"],
+                                           fetch=fetched)}, with_sources=False)
+    reason = entries["ts1234"]["reason"]
+    assert "https://github.com/acme/ts1234" in reason and "1.2.3" in reason and "MIT" in reason
+    two = fetched + [{"name": "Bus", "repo": "https://github.com/acme/bus", "version": "5.0", "licence": "MIT"}]
+    entries, _ = run(parts={"ts1234": part("ts1234", packs=["drv-ts1234"], boards=["spotpear-c3-minitv-144"],
+                                           fetch=two)}, with_sources=False)
+    assert entries["ts1234"]["reason"].count("fetched") == 1
+    assert "https://github.com/acme/ts1234 at 1.2.3 (MIT) and https://github.com/acme/bus at 5.0" in \
+        entries["ts1234"]["reason"]

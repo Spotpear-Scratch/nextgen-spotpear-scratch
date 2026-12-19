@@ -86,9 +86,18 @@ describe('the bundled listing', () => {
       }
     }
     // An entry whose status is driver may still be imported as a MakeCode extension today.
+    const hcsr04 = LISTING.entries.find((e) => e.id === 'hcsr04')
+    expect(hcsr04.status).toBe('driver')
+    expect(hcsr04.routes.some((r) => r.kind === 'makecode')).toBe(true)
+    // A bundled part whose pack fetches its driver is ready, and keeps its MakeCode routes after its own.
     const ssd1306 = LISTING.entries.find((e) => e.id === 'ssd1306')
-    expect(ssd1306.status).toBe('driver')
+    expect(ssd1306.status).toBe('ready')
+    expect(ssd1306.part).toBe('ssd1306')
+    expect(ssd1306.routes[0].kind).toBe('part')
     expect(ssd1306.routes.some((r) => r.kind === 'makecode')).toBe(true)
+    expect(ssd1306.reason).toMatch(
+      /fetched from https:\/\/github\.com\/micropython\/micropython-lib at [0-9a-f]{7} \(MIT\)/,
+    )
   })
 
   test('lists the parts no source covers as unsupported or pins, with a reason', () => {

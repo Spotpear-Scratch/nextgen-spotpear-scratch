@@ -149,9 +149,20 @@ def spotpear_records(parts, overrides):
         boards = set(part["boards"])
         esp = any(b == "*" or b.startswith("spotpear-") for b in boards) or not part["packs"]
         mb = "*" in boards or "bbc-microbit" in boards or not part["packs"]
-        reason = ""
+        reasons = []
         if not esp or not mb:
-            reason = "Its blocks are for the " + ("micro:bit" if mb else "SpotPear ESP32 boards") + " only."
+            reasons.append("Its blocks are for the " + ("micro:bit" if mb else "SpotPear ESP32 boards") + " only.")
+        # A part none of whose power pins takes 3.3 V needs a supply of its own on the micro:bit (its pins give
+        # 3.3 V; the ESP32 boards have a 5 V pin).
+        needs_5v = part.get("supplyMin", 0) > 3.6
+        if needs_5v and mb:
+            reasons.append(f"It needs about {part['supplyMin']:g} V or more: the micro:bit's pins give 3.3 V, so "
+                           "it needs a 5 V supply of its own there.")
+        fetched = [f"{s['repo']} at {s['version'][:7] if re.fullmatch('[0-9a-f]{40}', s['version']) else s['version']}"
+                   f" ({s['licence']})" for s in part.get("fetch", [])]
+        if fetched:
+            reasons.append("Its driver is fetched from " + " and ".join(fetched) + " when the part is added.")
+        reason = " ".join(reasons)
         kind = o.get("kind") or {"passive": "part", "module": "module"}.get(part.get("kind"), "part")
         out.append({
             "id": part_id,
@@ -169,7 +180,8 @@ def spotpear_records(parts, overrides):
             "status": "ready",
             "part": part_id,
             "pinLevel": bool(o.get("pinLevel")),
-            "boards": {"bbc-microbit": "yes" if mb else "no", "esp32": "yes" if esp else "no"},
+            "boards": {"bbc-microbit": ("maybe" if needs_5v else "yes") if mb else "no",
+                       "esp32": "yes" if esp else "no"},
             "reason": reason,
             "text": f"{part['name']} {part.get('description', '')}",
             "source": {"kind": "spotpear", "part": part_id, "licence": "Apache-2.0",

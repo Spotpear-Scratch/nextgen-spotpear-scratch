@@ -59,3 +59,11 @@ def test_read_micropython_lib():
     assert d["path"] == "micropython/drivers/sensor/ts1234"
     assert d["addresses"] == ["0x48"]
     assert d["bus"] == ["i2c"]
+
+
+def test_a_part_yaml_gives_the_lowest_supply_its_power_pins_accept():
+    from partsurvey import spotpear
+    text = ("id: ts1234\nname: TS1234\npins:\n  VCC: { type: power-in, needs: [4.5, 5.5], current: 80 }\n"
+            "  VL: { type: power-in, needs: [4.0, 5.5] }\n  GND: { type: ground }\n")
+    assert spotpear.read_part_yaml(text)["supplyMin"] == 4.0
+    assert "supplyMin" not in spotpear.read_part_yaml("id: ts1\nname: TS1\npins:\n  A: { type: passive }\n")

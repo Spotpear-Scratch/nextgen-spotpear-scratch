@@ -97,9 +97,10 @@
       "status": "ready",
       "part": "28byj-48",
       "boards": {
-        "bbc-microbit": "yes",
+        "bbc-microbit": "maybe",
         "esp32": "yes"
       },
+      "reason": "It needs about 4.5 V or more: the micro:bit's pins give 3.3 V, so it needs a 5 V supply of its own there.",
       "sources": [
         {
           "kind": "spotpear",
@@ -867,9 +868,10 @@
       "part": "74ahct125",
       "pinLevel": true,
       "boards": {
-        "bbc-microbit": "yes",
+        "bbc-microbit": "maybe",
         "esp32": "yes"
       },
+      "reason": "It needs about 4.5 V or more: the micro:bit's pins give 3.3 V, so it needs a 5 V supply of its own there.",
       "sources": [
         {
           "kind": "spotpear",
@@ -1193,9 +1195,10 @@
       "part": "acs712",
       "pinLevel": true,
       "boards": {
-        "bbc-microbit": "yes",
+        "bbc-microbit": "maybe",
         "esp32": "yes"
       },
+      "reason": "It needs about 4.5 V or more: the micro:bit's pins give 3.3 V, so it needs a 5 V supply of its own there.",
       "sources": [
         {
           "kind": "spotpear",
@@ -3899,20 +3902,14 @@
       "id": "bme280",
       "name": "BME280",
       "title": "Temperature, humidity and air pressure sensor",
-      "description": "CircuitPython library for the Bosch BME280 temperature/humidity/pressure sensor. CircuitPython driver from BME280 Temperature, Humidity and Barometric Pressure sensor",
+      "description": "Temperature, humidity and air pressure over I2C.",
       "descriptionFrom": {
         "source": 0,
-        "field": "pyproject.description",
-        "url": "https://raw.githubusercontent.com/adafruit/Adafruit_CircuitPython_BME280/2.6.32/pyproject.toml",
-        "also": [
-          {
-            "field": "docstring",
-            "url": "https://raw.githubusercontent.com/adafruit/Adafruit_CircuitPython_BME280/2.6.32/adafruit_bme280/advanced.py"
-          }
-        ]
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/Spotpear-Scratch/nextgen-spotpear-scratch/main/openblocks/packages/spotpear-boards/parts/bme280/part.yaml"
       },
       "category": "sensors",
-      "kind": "chip",
+      "kind": "module",
       "chips": [
         "BME280"
       ],
@@ -3922,6 +3919,7 @@
         "spi"
       ],
       "i2cAddresses": [
+        "0x76",
         "0x77"
       ],
       "keywords": [
@@ -3930,13 +3928,20 @@
         "temperature",
         "weather"
       ],
-      "status": "driver",
+      "status": "ready",
+      "part": "bme280",
       "boards": {
         "bbc-microbit": "yes",
         "esp32": "yes"
       },
-      "reason": "The CircuitPython driver adafruit_bme280 uses only buses MicroPython has; it needs the driver importer (a busio/adafruit_bus_device layer) before it is a part.",
+      "reason": "Its blocks are for the SpotPear ESP32 boards only. Its driver is fetched from https://github.com/adafruit/Adafruit_CircuitPython_BME280 at 2.6.32 (MIT) and https://github.com/adafruit/Adafruit_CircuitPython_BusDevice at 5.2.17 (MIT) when the part is added.",
       "sources": [
+        {
+          "kind": "spotpear",
+          "part": "bme280",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/bme280"
+        },
         {
           "kind": "adafruit",
           "module": "adafruit_bme280",
@@ -3983,8 +3988,15 @@
       ],
       "routes": [
         {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "esp32"
+          ]
+        },
+        {
           "kind": "makecode",
-          "source": 1,
+          "source": 2,
           "targets": [
             "bbc-microbit",
             "esp32"
@@ -3992,7 +4004,7 @@
         },
         {
           "kind": "makecode",
-          "source": 2,
+          "source": 3,
           "targets": [
             "bbc-microbit",
             "esp32"
@@ -7627,11 +7639,11 @@
       "id": "dht",
       "name": "DHT11 / DHT22",
       "title": "Temperature and humidity sensor",
-      "description": "DHT11 & DHT22 temperature/humidity sensor driver.",
+      "description": "Temperature and humidity on one data pin.",
       "descriptionFrom": {
         "source": 0,
-        "field": "manifest.description",
-        "url": "https://raw.githubusercontent.com/micropython/micropython-lib/0fe96b4d29c5efcc6044a6b0d6aa1fc530b7ce9a/micropython/drivers/sensor/dht/manifest.py"
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/Spotpear-Scratch/nextgen-spotpear-scratch/main/openblocks/packages/spotpear-boards/parts/dht/part.yaml"
       },
       "category": "sensors",
       "kind": "chip",
@@ -7648,13 +7660,20 @@
         "humidity",
         "temperature"
       ],
-      "status": "driver",
+      "status": "ready",
+      "part": "dht",
       "boards": {
         "bbc-microbit": "yes",
         "esp32": "yes"
       },
-      "reason": "The MicroPython driver dht (micropython-lib) runs on the ESP32 boards; the micro:bit's MicroPython has no machine.I2C/SPI, so it needs adapting there. No part or blocks yet. The CircuitPython driver adafruit_dht uses only buses MicroPython has; it needs the driver importer (a busio/adafruit_bus_device layer) before it is a part.",
+      "reason": "Its blocks are for the SpotPear ESP32 boards only. Its driver is fetched from https://github.com/micropython/micropython-lib at 0fe96b4 (MIT) when the part is added.",
       "sources": [
+        {
+          "kind": "spotpear",
+          "part": "dht",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/dht"
+        },
         {
           "kind": "micropython-lib",
           "module": "dht",
@@ -7692,8 +7711,15 @@
       ],
       "routes": [
         {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "esp32"
+          ]
+        },
+        {
           "kind": "makecode",
-          "source": 2,
+          "source": 3,
           "targets": [
             "bbc-microbit",
             "esp32"
@@ -8141,6 +8167,7 @@
         "bbc-microbit": "yes",
         "esp32": "yes"
       },
+      "reason": "It needs about 4.5 V or more: the micro:bit's pins give 3.3 V, so it needs a 5 V supply of its own there.",
       "sources": [
         {
           "kind": "spotpear",
@@ -11932,9 +11959,10 @@
       "part": "hall-sensor-a3144",
       "pinLevel": true,
       "boards": {
-        "bbc-microbit": "yes",
+        "bbc-microbit": "maybe",
         "esp32": "yes"
       },
+      "reason": "It needs about 4.5 V or more: the micro:bit's pins give 3.3 V, so it needs a 5 V supply of its own there.",
       "sources": [
         {
           "kind": "spotpear",
@@ -12350,9 +12378,10 @@
       "status": "ready",
       "part": "ht16k33",
       "boards": {
-        "bbc-microbit": "yes",
+        "bbc-microbit": "maybe",
         "esp32": "yes"
       },
+      "reason": "It needs about 4.5 V or more: the micro:bit's pins give 3.3 V, so it needs a 5 V supply of its own there.",
       "sources": [
         {
           "kind": "spotpear",
@@ -17685,9 +17714,10 @@
       "part": "l293d",
       "pinLevel": true,
       "boards": {
-        "bbc-microbit": "yes",
+        "bbc-microbit": "maybe",
         "esp32": "yes"
       },
+      "reason": "It needs about 4.5 V or more: the micro:bit's pins give 3.3 V, so it needs a 5 V supply of its own there.",
       "sources": [
         {
           "kind": "spotpear",
@@ -20334,6 +20364,7 @@
         "bbc-microbit": "yes",
         "esp32": "yes"
       },
+      "reason": "It needs about 4 V or more: the micro:bit's pins give 3.3 V, so it needs a 5 V supply of its own there.",
       "sources": [
         {
           "kind": "spotpear",
@@ -22396,9 +22427,10 @@
       "part": "ne555",
       "pinLevel": true,
       "boards": {
-        "bbc-microbit": "yes",
+        "bbc-microbit": "maybe",
         "esp32": "yes"
       },
+      "reason": "It needs about 4.5 V or more: the micro:bit's pins give 3.3 V, so it needs a 5 V supply of its own there.",
       "sources": [
         {
           "kind": "spotpear",
@@ -25387,9 +25419,10 @@
       "status": "ready",
       "part": "regulator-7805",
       "boards": {
-        "bbc-microbit": "yes",
+        "bbc-microbit": "maybe",
         "esp32": "yes"
       },
+      "reason": "It needs about 7 V or more: the micro:bit's pins give 3.3 V, so it needs a 5 V supply of its own there.",
       "sources": [
         {
           "kind": "spotpear",
@@ -25430,9 +25463,10 @@
       "status": "ready",
       "part": "regulator-ams1117-3v3",
       "boards": {
-        "bbc-microbit": "yes",
+        "bbc-microbit": "maybe",
         "esp32": "yes"
       },
+      "reason": "It needs about 4.6 V or more: the micro:bit's pins give 3.3 V, so it needs a 5 V supply of its own there.",
       "sources": [
         {
           "kind": "spotpear",
@@ -26539,9 +26573,10 @@
       "status": "ready",
       "part": "sdcard",
       "boards": {
-        "bbc-microbit": "yes",
+        "bbc-microbit": "maybe",
         "esp32": "yes"
       },
+      "reason": "It needs about 4.5 V or more: the micro:bit's pins give 3.3 V, so it needs a 5 V supply of its own there.",
       "sources": [
         {
           "kind": "spotpear",
@@ -27905,17 +27940,11 @@
       "id": "sht3x",
       "name": "SHT3x",
       "title": "Temperature and humidity sensor",
-      "description": "CircuitPython library for SHT31-D temperature and humidity sensor. This is a CircuitPython driver for the SHT31-D temperature and humidity sensor.",
+      "description": "Temperature and humidity over I2C (SHT30, SHT31, SHT35).",
       "descriptionFrom": {
         "source": 0,
-        "field": "pyproject.description",
-        "url": "https://raw.githubusercontent.com/adafruit/Adafruit_CircuitPython_SHT31D/2.3.31/pyproject.toml",
-        "also": [
-          {
-            "field": "docstring",
-            "url": "https://raw.githubusercontent.com/adafruit/Adafruit_CircuitPython_SHT31D/2.3.31/adafruit_sht31d.py"
-          }
-        ]
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/Spotpear-Scratch/nextgen-spotpear-scratch/main/openblocks/packages/spotpear-boards/parts/sht3x/part.yaml"
       },
       "category": "sensors",
       "kind": "chip",
@@ -27935,13 +27964,20 @@
         "humidity",
         "temperature"
       ],
-      "status": "driver",
+      "status": "ready",
+      "part": "sht3x",
       "boards": {
         "bbc-microbit": "maybe",
-        "esp32": "maybe"
+        "esp32": "yes"
       },
-      "reason": "The CircuitPython driver adafruit_sht31d uses only buses MicroPython has; it needs the driver importer (a busio/adafruit_bus_device layer) before it is a part.",
+      "reason": "Its blocks are for the SpotPear ESP32 boards only. Its driver is fetched from https://github.com/adafruit/Adafruit_CircuitPython_SHT31D at 2.3.31 (MIT) and https://github.com/adafruit/Adafruit_CircuitPython_BusDevice at 5.2.17 (MIT) when the part is added.",
       "sources": [
+        {
+          "kind": "spotpear",
+          "part": "sht3x",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/sht3x"
+        },
         {
           "kind": "adafruit",
           "module": "adafruit_sht31d",
@@ -27955,7 +27991,15 @@
           "version": "2.3.31"
         }
       ],
-      "routes": []
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "esp32"
+          ]
+        }
+      ]
     },
     {
       "id": "sht4x",
@@ -29877,11 +29921,11 @@
       "id": "ssd1306",
       "name": "SSD1306 OLED",
       "title": "Small OLED display (128x64 or 128x32)",
-      "description": "SSD1306 OLED driver.",
+      "description": "A small 128x64 one-colour screen over I2C.",
       "descriptionFrom": {
         "source": 0,
-        "field": "manifest.description",
-        "url": "https://raw.githubusercontent.com/micropython/micropython-lib/0fe96b4d29c5efcc6044a6b0d6aa1fc530b7ce9a/micropython/drivers/display/ssd1306/manifest.py"
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/Spotpear-Scratch/nextgen-spotpear-scratch/main/openblocks/packages/spotpear-boards/parts/ssd1306/part.yaml"
       },
       "category": "displays",
       "kind": "chip",
@@ -29898,16 +29942,24 @@
         "0x3D"
       ],
       "keywords": [
+        "colour",
         "display",
         "oled"
       ],
-      "status": "driver",
+      "status": "ready",
+      "part": "ssd1306",
       "boards": {
         "bbc-microbit": "yes",
         "esp32": "yes"
       },
-      "reason": "The MicroPython driver ssd1306 (micropython-lib) runs on the ESP32 boards; the micro:bit's MicroPython has no machine.I2C/SPI, so it needs adapting there. No part or blocks yet. The CircuitPython driver adafruit_ssd1306 uses only buses MicroPython has; it needs the driver importer (a busio/adafruit_bus_device layer) before it is a part.",
+      "reason": "Its blocks are for the SpotPear ESP32 boards only. Its driver is fetched from https://github.com/micropython/micropython-lib at 0fe96b4 (MIT) when the part is added.",
       "sources": [
+        {
+          "kind": "spotpear",
+          "part": "ssd1306",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/ssd1306"
+        },
         {
           "kind": "micropython-lib",
           "module": "ssd1306",
@@ -30131,10 +30183,9 @@
       ],
       "routes": [
         {
-          "kind": "makecode",
-          "source": 3,
+          "kind": "part",
+          "source": 0,
           "targets": [
-            "bbc-microbit",
             "esp32"
           ]
         },
@@ -30213,6 +30264,14 @@
         {
           "kind": "makecode",
           "source": 13,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 14,
           "targets": [
             "bbc-microbit",
             "esp32"
@@ -34584,20 +34643,14 @@
       "id": "vl53l0x",
       "name": "VL53L0X",
       "title": "Distance sensor",
-      "description": "CircuitPython library for VL53L0X time of flight distance sensor. CircuitPython driver for the VL53L0X distance sensor. This code is adapted from the pololu driver here: https://github.com/pololu/vl53l0x-arduino",
+      "description": "Distance with a laser (time of flight), up to about 2 m, over I2C.",
       "descriptionFrom": {
         "source": 0,
-        "field": "pyproject.description",
-        "url": "https://raw.githubusercontent.com/adafruit/Adafruit_CircuitPython_VL53L0X/3.6.19/pyproject.toml",
-        "also": [
-          {
-            "field": "docstring",
-            "url": "https://raw.githubusercontent.com/adafruit/Adafruit_CircuitPython_VL53L0X/3.6.19/adafruit_vl53l0x.py"
-          }
-        ]
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/Spotpear-Scratch/nextgen-spotpear-scratch/main/openblocks/packages/spotpear-boards/parts/vl53l0x/part.yaml"
       },
       "category": "sensors",
-      "kind": "chip",
+      "kind": "module",
       "chips": [
         "VL53L0X"
       ],
@@ -34610,13 +34663,20 @@
       "keywords": [
         "distance"
       ],
-      "status": "driver",
+      "status": "ready",
+      "part": "vl53l0x",
       "boards": {
         "bbc-microbit": "yes",
         "esp32": "yes"
       },
-      "reason": "The CircuitPython driver adafruit_vl53l0x uses only buses MicroPython has; it needs the driver importer (a busio/adafruit_bus_device layer) before it is a part.",
+      "reason": "Its blocks are for the SpotPear ESP32 boards only. Its driver is fetched from https://github.com/adafruit/Adafruit_CircuitPython_VL53L0X at 3.6.19 (MIT) and https://github.com/adafruit/Adafruit_CircuitPython_BusDevice at 5.2.17 (MIT) when the part is added.",
       "sources": [
+        {
+          "kind": "spotpear",
+          "part": "vl53l0x",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/vl53l0x"
+        },
         {
           "kind": "adafruit",
           "module": "adafruit_vl53l0x",
@@ -34664,8 +34724,15 @@
       ],
       "routes": [
         {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "esp32"
+          ]
+        },
+        {
           "kind": "makecode",
-          "source": 1,
+          "source": 2,
           "targets": [
             "bbc-microbit",
             "esp32"
@@ -34673,7 +34740,7 @@
         },
         {
           "kind": "makecode",
-          "source": 2,
+          "source": 3,
           "targets": [
             "bbc-microbit",
             "esp32"

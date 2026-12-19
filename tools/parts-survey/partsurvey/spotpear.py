@@ -26,13 +26,17 @@ def _flow_list(value):
 
 
 def read_part_yaml(text):
-    """The top-level `id`, `name`, `kind`, `category`, `description` and `pack` of a part.yaml, and the
-    addresses of its `i2c` block (`addresses` and `fixed`)."""
-    out, addresses = {}, []
+    """The top-level `id`, `name`, `kind`, `category`, `description` and `pack` of a part.yaml, the
+    addresses of its `i2c` block (`addresses` and `fixed`), and `supplyMin`: the lowest voltage any of its
+    `power-in` pins accepts (the first value of its `needs`), absent when no power pin states one."""
+    out, addresses, supplies = {}, [], []
     in_i2c = False
     for line in text.splitlines():
         if line.startswith("#") or not line.strip():
             continue
+        m = re.search(r"type:\s*power-in\b[^}]*\bneeds:\s*\[\s*([0-9.]+)", line)
+        if m:
+            supplies.append(float(m.group(1)))
         if not line.startswith((" ", "\t")):
             in_i2c = False
             m = _TOP.match(line)
@@ -49,6 +53,8 @@ def read_part_yaml(text):
             if m:
                 addresses += _flow_list(m.group(2))
     out["i2cAddresses"] = ["0x%02X" % int(a, 16) for a in addresses]
+    if supplies:
+        out["supplyMin"] = min(supplies)
     return out
 
 
@@ -86,13 +92,16 @@ def read_parts(boards_package):
             continue
         part = read_part_yaml(open(path, encoding="utf-8").read())
         pack_ids = sorted(set(([part["pack"]] if part.get("pack") else []) + kit_packs.get(part["id"], [])))
-        boards, bus = set(), set()
+        boards, bus, fetch = set(), set(), []
         for pack_id in pack_ids:
             pack = packs.get(pack_id, {})
             boards.update(pack.get("boards", []))
             bus.update(p.get("bus") for p in pack.get("peripherals", []) if p.get("bus"))
+            for source in (pack.get("fetch") or {}).get("sources", []):
+                fetch.append({k: source[k] for k in ("name", "repo", "version", "licence") if k in source})
         part["packs"] = pack_ids
         part["boards"] = sorted(boards)
         part["bus"] = sorted(bus)
+        part["fetch"] = fetch
         parts[part["id"]] = part
     return parts
