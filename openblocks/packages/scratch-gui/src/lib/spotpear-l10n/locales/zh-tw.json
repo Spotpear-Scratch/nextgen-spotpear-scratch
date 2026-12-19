@@ -653,7 +653,15 @@
         "gui.packLibrary.import.close": "關閉",
         "gui.packLibrary.import.retry": "重試",
         "gui.packLibrary.import.barLabel": "匯入進度",
-        "gui.wiring.partChooseImport": "選擇要匯入的擴充功能"
+        "gui.wiring.partChooseImport": "選擇要匯入的擴充功能",
+        "gui.wiring.partTranslate": "翻譯",
+        "gui.wiring.partTranslateHint": "由你的瀏覽器在這台電腦上翻譯：文字不會傳送到任何地方。",
+        "gui.wiring.partTranslateDownloading": "正在下載翻譯模型（僅一次）：{percent}%",
+        "gui.wiring.partTranslating": "正在翻譯…",
+        "gui.wiring.partTranslateFailed": "無法翻譯：{reason}",
+        "gui.wiring.partMachineTranslated": "已在這台電腦上從英文機器翻譯。",
+        "gui.wiring.partShowOriginal": "顯示英文",
+        "gui.wiring.partShowTranslation": "顯示譯文"
     },
     "findings": {
         "{a} must stay unconnected. {a.note}": "{a} 必須空著，不能連接。{a.note}",

@@ -653,7 +653,15 @@
         "gui.packLibrary.import.close": "닫기",
         "gui.packLibrary.import.retry": "다시 시도",
         "gui.packLibrary.import.barLabel": "가져오기 진행 상황",
-        "gui.wiring.partChooseImport": "가져올 확장을 고르세요"
+        "gui.wiring.partChooseImport": "가져올 확장을 고르세요",
+        "gui.wiring.partTranslate": "번역",
+        "gui.wiring.partTranslateHint": "이 컴퓨터에서 브라우저가 번역해요. 글은 어디로도 보내지지 않아요.",
+        "gui.wiring.partTranslateDownloading": "번역 모델 내려받는 중(한 번만): {percent}%",
+        "gui.wiring.partTranslating": "번역하는 중…",
+        "gui.wiring.partTranslateFailed": "번역하지 못했어요: {reason}",
+        "gui.wiring.partMachineTranslated": "이 컴퓨터에서 영어를 기계 번역했어요.",
+        "gui.wiring.partShowOriginal": "영어로 보기",
+        "gui.wiring.partShowTranslation": "번역 보기"
     },
     "findings": {
         "{a} must stay unconnected. {a.note}": "{a}에는 아무것도 연결하면 안 돼요. {a.note}",

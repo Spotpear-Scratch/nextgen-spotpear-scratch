@@ -3,7 +3,8 @@
  * (docs/design-parts-catalogue.md, "In the editor"): its title and description, chips, bus, I2C addresses, how
  * well it works on each target, its status and what is missing, and every source with its link and licence. Also
  * the badges a result of the library carries: its status and its support per target. The listing's own texts are
- * English data and are shown as they are.
+ * English data, shown as they are; where the browser can translate on this computer, a Translate button shows
+ * them in the app's language, marked as machine-translated.
  */
 /* eslint-disable react/jsx-no-bind -- function components: the handlers close over hook state */
 import classNames from 'classnames';
@@ -12,6 +13,7 @@ import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {defineMessages, useIntl} from 'react-intl';
 
 import {loadListing} from '../../lib/wiring/listing';
+import {knownTranslations, translateTexts, translationAvailability} from '../../lib/wiring/listing-translation';
 import {TARGETS, buildPartsIndex, sourceName} from '../../lib/wiring/parts-search';
 import WiringIcon from './wiring-icons.jsx';
 import styles from './wiring-tab.css';
@@ -200,6 +202,47 @@ const messages = defineMessages({
         id: 'gui.wiring.partImportFailed',
         defaultMessage: 'Import failed',
         description: 'The MakeCode importer could not import an extension'
+    },
+    translate: {
+        id: 'gui.wiring.partTranslate',
+        defaultMessage: 'Translate',
+        description: 'Button in the details of a part: translate its English title and description into the app\'s ' +
+            'language, on this computer'
+    },
+    translateHint: {
+        id: 'gui.wiring.partTranslateHint',
+        defaultMessage: 'Translated by your browser on this computer: the text is not sent anywhere.',
+        description: 'Tooltip of the Translate button in the details of a part'
+    },
+    translateDownloading: {
+        id: 'gui.wiring.partTranslateDownloading',
+        defaultMessage: 'Downloading the translation model, once: {percent}%',
+        description: 'While the browser downloads its translation model for the app\'s language'
+    },
+    translating: {
+        id: 'gui.wiring.partTranslating',
+        defaultMessage: 'Translating…',
+        description: 'While the title and description of a part are translated'
+    },
+    translateFailed: {
+        id: 'gui.wiring.partTranslateFailed',
+        defaultMessage: 'Could not translate: {reason}',
+        description: 'The browser could not translate the details of a part'
+    },
+    machineTranslated: {
+        id: 'gui.wiring.partMachineTranslated',
+        defaultMessage: 'Machine-translated on this computer from English.',
+        description: 'Under the translated title and description of a part'
+    },
+    showOriginal: {
+        id: 'gui.wiring.partShowOriginal',
+        defaultMessage: 'Show the English',
+        description: 'Button: show the English title and description of a part instead of the translation'
+    },
+    showTranslation: {
+        id: 'gui.wiring.partShowTranslation',
+        defaultMessage: 'Show the translation',
+        description: 'Button: show the translated title and description of a part again'
     },
     chooseImport: {
         id: 'gui.wiring.partChooseImport',
@@ -466,6 +509,100 @@ SourceLine.propTypes = {
 };
 
 /**
+ * The listing's English title and description of a part, translated on request into the app's language by the
+ * browser's on-device translator (lib/wiring/listing-translation.js). Nothing is offered in English, where the
+ * browser has no translator for the language, or for a part whose texts are not the listing's.
+ * @param {object} result - a result of `buildPartsIndex`
+ * @returns {{title: string, description: string, control: ?React.ReactElement}} the texts to show, and the
+ *   Translate button or the note that marks a translation
+ */
+const useListingTranslation = result => {
+    const intl = useIntl();
+    const fields = result.listingTexts || [];
+    const english = fields.map(field => result[field]);
+    const [available, setAvailable] = useState(false);
+    const [translated, setTranslated] = useState(() => knownTranslations(english, intl.locale));
+    const [work, setWork] = useState(null);
+    const [original, setOriginal] = useState(false);
+    useEffect(() => {
+        let open = true;
+        setTranslated(knownTranslations(english, intl.locale));
+        setWork(null);
+        if (fields.length) {
+            translationAvailability(intl.locale).then(availability => {
+                if (open) setAvailable(Boolean(availability));
+            });
+        }
+        return () => {
+            open = false;
+        };
+    }, [result.key, intl.locale]);
+
+    const texts = {title: result.title, description: result.description};
+    if (translated && !original) fields.forEach((field, index) => (texts[field] = translated[index]));
+    if (!fields.length || (!translated && !available)) return Object.assign(texts, {control: null});
+
+    const translate = () => {
+        setWork({state: 'translating'});
+        translateTexts(english, intl.locale, {
+            onDownload: loaded => setWork({state: 'downloading', percent: Math.round(100 * loaded)})
+        })
+            .then(found => {
+                setTranslated(found);
+                setOriginal(false);
+                setWork(null);
+            })
+            .catch(error => setWork({state: 'failed', reason: error.message || String(error)}));
+    };
+    let control;
+    if (translated) {
+        control = (
+            <p
+                className={classNames(styles.muted, styles.detailsTranslation)}
+                data-translation={original ? 'original' : 'machine'}
+            >
+                {original ? null : intl.formatMessage(messages.machineTranslated)}
+                <button
+                    type="button"
+                    className={styles.linkButton}
+                    onClick={() => setOriginal(!original)}
+                >
+                    {intl.formatMessage(original ? messages.showTranslation : messages.showOriginal)}
+                </button>
+            </p>
+        );
+    } else {
+        let status = null;
+        if (work && work.state === 'downloading') {
+            status = intl.formatMessage(messages.translateDownloading, {percent: work.percent});
+        } else if (work && work.state === 'translating') {
+            status = intl.formatMessage(messages.translating);
+        } else if (work && work.state === 'failed') {
+            status = intl.formatMessage(messages.translateFailed, {reason: work.reason});
+        }
+        control = (
+            <p
+                className={classNames(styles.muted, styles.detailsTranslation)}
+                data-translation="none"
+            >
+                <button
+                    type="button"
+                    className={styles.paneButton}
+                    disabled={Boolean(work) && work.state !== 'failed'}
+                    title={intl.formatMessage(messages.translateHint)}
+                    data-action="translate"
+                    onClick={translate}
+                >
+                    {intl.formatMessage(messages.translate)}
+                </button>
+                {status ? <span role="status">{status}</span> : null}
+            </p>
+        );
+    }
+    return Object.assign(texts, {control});
+};
+
+/**
  * The details of a part, over whatever is open: closed by its button, a click beside it or Escape.
  * @param {object} props - see propTypes
  * @param props.categoryName
@@ -479,6 +616,7 @@ SourceLine.propTypes = {
 const PartDetails = ({categoryName, children, onClose, result, sources, target}) => {
     const intl = useIntl();
     const closeRef = useRef(null);
+    const shown = useListingTranslation(result);
     useEffect(() => {
         if (closeRef.current) closeRef.current.focus();
         const onKey = event => {
@@ -521,7 +659,7 @@ const PartDetails = ({categoryName, children, onClose, result, sources, target})
                         >
                             {result.name}
                         </h3>
-                        {result.title ? <span className={styles.muted}>{result.title}</span> : null}
+                        {shown.title ? <span className={styles.muted}>{shown.title}</span> : null}
                     </div>
                     <button
                         ref={closeRef}
@@ -540,7 +678,8 @@ const PartDetails = ({categoryName, children, onClose, result, sources, target})
                     <StatusBadge status={result.status} />
                     <span>{intl.formatMessage(STATUS_NOTES[result.status])}</span>
                 </div>
-                {result.description ? <p className={styles.detailsDescription}>{result.description}</p> : null}
+                {shown.description ? <p className={styles.detailsDescription}>{shown.description}</p> : null}
+                {shown.control}
                 <dl className={styles.detailsFacts}>
                     <Row label={intl.formatMessage(messages.category)}>{categoryName(result.category)}</Row>
                     {KIND_MESSAGES[result.kind] ? (
@@ -616,6 +755,7 @@ PartDetails.propTypes = {
         i2cAddresses: PropTypes.arrayOf(PropTypes.string),
         inListing: PropTypes.bool,
         key: PropTypes.string,
+        listingTexts: PropTypes.arrayOf(PropTypes.string),
         kind: PropTypes.string,
         name: PropTypes.string,
         origin: PropTypes.string,

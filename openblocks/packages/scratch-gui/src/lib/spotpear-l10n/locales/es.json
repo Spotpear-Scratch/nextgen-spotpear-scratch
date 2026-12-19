@@ -653,7 +653,15 @@
         "gui.packLibrary.import.close": "Cerrar",
         "gui.packLibrary.import.retry": "Intentar de nuevo",
         "gui.packLibrary.import.barLabel": "Progreso de la importación",
-        "gui.wiring.partChooseImport": "Elige qué extensión importar"
+        "gui.wiring.partChooseImport": "Elige qué extensión importar",
+        "gui.wiring.partTranslate": "Traducir",
+        "gui.wiring.partTranslateHint": "Lo traduce tu navegador en este ordenador: el texto no se envía a ninguna parte.",
+        "gui.wiring.partTranslateDownloading": "Descargando el modelo de traducción (solo una vez): {percent} %",
+        "gui.wiring.partTranslating": "Traduciendo…",
+        "gui.wiring.partTranslateFailed": "No se pudo traducir: {reason}",
+        "gui.wiring.partMachineTranslated": "Traducción automática del inglés hecha en este ordenador.",
+        "gui.wiring.partShowOriginal": "Ver en inglés",
+        "gui.wiring.partShowTranslation": "Ver la traducción"
     },
     "findings": {
         "{a} must stay unconnected. {a.note}": "{a} debe quedar sin conectar. {a.note}",

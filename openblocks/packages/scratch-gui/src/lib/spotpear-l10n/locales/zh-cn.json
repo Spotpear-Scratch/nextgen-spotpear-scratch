@@ -653,7 +653,15 @@
         "gui.packLibrary.import.close": "关闭",
         "gui.packLibrary.import.retry": "重试",
         "gui.packLibrary.import.barLabel": "导入进度",
-        "gui.wiring.partChooseImport": "选择要导入的扩展"
+        "gui.wiring.partChooseImport": "选择要导入的扩展",
+        "gui.wiring.partTranslate": "翻译",
+        "gui.wiring.partTranslateHint": "由你的浏览器在这台电脑上翻译：文字不会发送到任何地方。",
+        "gui.wiring.partTranslateDownloading": "正在下载翻译模型（仅一次）：{percent}%",
+        "gui.wiring.partTranslating": "正在翻译…",
+        "gui.wiring.partTranslateFailed": "无法翻译：{reason}",
+        "gui.wiring.partMachineTranslated": "已在这台电脑上从英文机器翻译。",
+        "gui.wiring.partShowOriginal": "显示英文",
+        "gui.wiring.partShowTranslation": "显示译文"
     },
     "findings": {
         "{a} must stay unconnected. {a.note}": "{a} 必须空着，不能连接。{a.note}",

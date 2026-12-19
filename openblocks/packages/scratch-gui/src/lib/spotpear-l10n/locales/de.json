@@ -653,7 +653,15 @@
         "gui.packLibrary.import.close": "Schließen",
         "gui.packLibrary.import.retry": "Noch einmal versuchen",
         "gui.packLibrary.import.barLabel": "Wie weit der Import ist",
-        "gui.wiring.partChooseImport": "Wähle, welche Erweiterung importiert wird"
+        "gui.wiring.partChooseImport": "Wähle, welche Erweiterung importiert wird",
+        "gui.wiring.partTranslate": "Übersetzen",
+        "gui.wiring.partTranslateHint": "Von deinem Browser auf diesem Computer übersetzt: Der Text wird nirgendwohin geschickt.",
+        "gui.wiring.partTranslateDownloading": "Das Übersetzungsmodell wird einmalig heruntergeladen: {percent} %",
+        "gui.wiring.partTranslating": "Wird übersetzt …",
+        "gui.wiring.partTranslateFailed": "Konnte nicht übersetzt werden: {reason}",
+        "gui.wiring.partMachineTranslated": "Auf diesem Computer maschinell aus dem Englischen übersetzt.",
+        "gui.wiring.partShowOriginal": "Englisch anzeigen",
+        "gui.wiring.partShowTranslation": "Übersetzung anzeigen"
     },
     "findings": {
         "{a} must stay unconnected. {a.note}": "{a} muss frei bleiben. {a.note}",

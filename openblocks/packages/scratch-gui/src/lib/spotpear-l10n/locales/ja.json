@@ -653,7 +653,15 @@
         "gui.packLibrary.import.close": "閉じる",
         "gui.packLibrary.import.retry": "もう一度試す",
         "gui.packLibrary.import.barLabel": "読み込みの進み具合",
-        "gui.wiring.partChooseImport": "読み込む拡張機能を選んでください"
+        "gui.wiring.partChooseImport": "読み込む拡張機能を選んでください",
+        "gui.wiring.partTranslate": "翻訳",
+        "gui.wiring.partTranslateHint": "このコンピューター上でブラウザーが翻訳します。テキストはどこにも送られません。",
+        "gui.wiring.partTranslateDownloading": "翻訳モデルをダウンロード中（初回のみ）：{percent}%",
+        "gui.wiring.partTranslating": "翻訳しています…",
+        "gui.wiring.partTranslateFailed": "翻訳できませんでした：{reason}",
+        "gui.wiring.partMachineTranslated": "このコンピューター上で英語から機械翻訳しました。",
+        "gui.wiring.partShowOriginal": "英語で表示",
+        "gui.wiring.partShowTranslation": "翻訳を表示"
     },
     "findings": {
         "{a} must stay unconnected. {a.note}": "{a}には何もつながないでください。{a.note}",
