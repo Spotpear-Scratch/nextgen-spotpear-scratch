@@ -10,7 +10,7 @@ once whether it works, what it needs and where its code comes from.
 | Source | What it gives | Licence |
 |---|---|---|
 | SpotPear Blocks (`parts/`, `packs/`) | parts ready to wire and program | ours |
-| Adafruit CircuitPython bundle (pinned release) | about 290 portable chip drivers (busio/digitalio only), more that need displayio, BLE, audio or chip-specific hardware | MIT per library |
+| Adafruit CircuitPython bundle (pinned release) | 286 portable chip drivers (busio/digitalio only), more that need displayio, BLE, audio or chip-specific hardware | MIT per library |
 | micropython-lib `micropython/drivers` (pinned commit) | drivers that run unchanged on MicroPython | MIT |
 | MakeCode extensions (the survey's 573, of them 342 approved by Microsoft) | kits, expansion boards and modules, with the importer's result per target | per repository |
 
@@ -38,15 +38,23 @@ hand; hand corrections go in the tool's override file), checked by `schema/parts
     {
       "id": "bme280",                    // kebab-case, unique; equals the part id when "part" is set
       "name": "BME280",                  // what is printed on the module or the product name
-      "title": "Temperature, humidity and air pressure sensor",   // short plain label, English
+      "title": "Temperature, humidity and air pressure sensor",   // short plain label, English, our own words
+                                         // (overrides or generated from category, kind and keywords)
       "description": "…",                // 1-3 sentences, English, plain text, extracted from the source
+      "descriptionFrom": {               // added: where the description came from (present with a description)
+        "source": 0,                     // index into "sources"; absent when "field" is "ours"
+        "field": "pyproject.description",// ours | part.yaml | manifest.description | pyproject.description |
+                                         // docstring | pxt.description | readme
+        "url": "https://raw.githubusercontent.com/adafruit/Adafruit_CircuitPython_BME280/2.6.32/pyproject.toml",
+        "also": [{ "field": "docstring", "url": "…/2.6.32/adafruit_bme280/advanced.py" }]   // appended text
+      },
       "category": "sensors",             // basics power sensors motors sound lights displays input communication
                                          // prototyping kits expansion other
       "kind": "chip",                    // chip | module | kit | expansion | part
       "chips": ["BME280"],
       "bus": ["i2c", "spi"],             // gpio pwm adc i2c spi uart onewire i2s
       "i2cAddresses": ["0x76", "0x77"],
-      "keywords": ["temperature", "humidity", "pressure", "weather"],
+      "keywords": ["temperature", "humidity", "pressure", "weather"],   // the survey's own vocabulary
       "status": "driver",                // ready | driver | makecode | unsupported
       "part": "bme280",                  // only for "ready": the bundled part.yaml id
       "boards": { "bbc-microbit": "maybe", "esp32": "yes" },   // yes | maybe | no | unknown per target
@@ -58,7 +66,10 @@ hand; hand corrections go in the tool's override file), checked by `schema/parts
         { "kind": "makecode", "repo": "owner/pxt-bme280", "licence": "MIT", "approved": true,
           "url": "https://github.com/owner/pxt-bme280", "tags": ["Science"],
           "import": { "outcome": "valid", "blocks": 12, "bbc-microbit": "all", "esp32": "some" } }
-      ]
+      ]                                  // added (optional): adafruit "version" (the library's release);
+                                         // micropython-lib { module, licence, url, lines, needs };
+                                         // spotpear { part, licence, url }; makecode "commit" (the survey's
+                                         // pinned commit) and "cpp" (C++ coverage per target)
     }
   ]
 }
