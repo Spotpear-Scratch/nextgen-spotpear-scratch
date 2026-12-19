@@ -1,0 +1,8 @@
+import demo_pkg.sensor binds demo_pkg demo_pkg True
+read 1086 (0xD0 * 4 + 0xF7 + 7 = 1086 )
+the submodule from inside a method True
+from demo_pkg.core import 8 core;#thing 7
+__init__'s alias True version 1.0.0
+import demo_pkg.core as core True
+private constants are not in the module False False
+registered ['demo_pkg', 'demo_pkg.core', 'demo_pkg.sensor']
