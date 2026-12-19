@@ -1,0 +1,43 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# A 0.96" SSD1306 OLED, 128x64 pixels in one colour, over I2C. Its blocks come from the drv-ssd1306 pack: the
+# display becomes a second screen, or the screen of the drawing blocks, over micropython-lib's driver (fetched at
+# a pinned version). The module carries a regulator and pulls SDA and SCL up to its supply: VCC 3.3 to 5 V, up
+# to about 20 mA with every pixel lit. Address 0x3C (0x3D with the resistor moved).
+part: 1
+id: ssd1306
+name: OLED SSD1306
+kind: module
+category: displays
+description: A small 128x64 one-colour screen over I2C.
+art: art.svg
+pack: drv-ssd1306
+onboard: [i2c-pullups, regulator]
+i2c:
+  addresses: [0x3C, 0x3D]
+headers:
+  - { id: J1, side: top, pins: [GND, VCC, SCL, SDA] }
+pins:
+  GND: { type: ground }
+  VCC: { type: power-in, needs: [3.3, 5.0], current: 20 }
+  SCL: { type: open-drain, role: i2c.scl, tolerates: 5.0 }
+  SDA: { type: open-drain, role: i2c.sda, tolerates: 5.0 }
+# The part in other languages. Machine-drafted on 2026-12-19 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'OLED SSD1306'
+    description: 'Ein kleiner einfarbiger Bildschirm mit 128x64 Pixeln über I2C.'
+  es:
+    name: 'OLED SSD1306'
+    description: 'Una pantalla pequeña de un color, de 128x64, por I2C.'
+  ja:
+    name: 'OLED SSD1306'
+    description: 'I2Cでつなぐ128x64の小さな単色画面です。'
+  ko:
+    name: 'OLED SSD1306'
+    description: 'I2C로 연결하는 128x64 크기의 작은 단색 화면이에요.'
+  zh-cn:
+    name: 'OLED SSD1306'
+    description: '通过 I2C 连接的 128x64 小型单色屏幕。'
+  zh-tw:
+    name: 'OLED SSD1306'
+    description: '透過 I2C 連接的 128x64 小型單色螢幕。'

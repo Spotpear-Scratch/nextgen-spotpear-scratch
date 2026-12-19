@@ -1,0 +1,48 @@
+{
+  "name": "@spotpear/driver-import",
+  "version": "0.1.0",
+  "description": "Turns a MicroPython or CircuitPython driver in its own repository into a SpotPear block pack without copying it: fetches its files at a pinned version and checks their sha256, reads its public API as data and drafts blocks and a part. Runs in the browser and in Node",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc && vite build",
+    "clean": "rimraf dist",
+    "draft": "node scripts/draft.mjs",
+    "format": "prettier --write . && eslint --fix",
+    "lint": "eslint && prettier --check .",
+    "prepublishOnly": "echo \"Please publish through CI only.\" && exit 1",
+    "test": "vitest run"
+  },
+  "overrides": {
+    "vite": "npm:rolldown-vite@7.3.1"
+  },
+  "dependencies": {
+    "@spotpear/boards": "0.1.0"
+  },
+  "devDependencies": {
+    "@spotpear/mpy-cross": "0.1.0",
+    "eslint": "9.39.5",
+    "eslint-config-scratch": "14.1.65",
+    "prettier": "3.9.6",
+    "rimraf": "6.1.2",
+    "typescript": "5.9.3",
+    "unplugin-dts": "1.1.0",
+    "vite": "npm:rolldown-vite@7.3.1",
+    "vitest": "4.1.11"
+  }
+}

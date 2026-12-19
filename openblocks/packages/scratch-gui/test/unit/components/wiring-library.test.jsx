@@ -66,10 +66,11 @@ describe('the parts library search', () => {
     test('every word must match; a result shows its status and where it works, the board in use first', async () => {
         await openLibrary();
         search('humidity TEMP');
-        await waitFor(() => expect(rows()).toContain('listing:bme280'));
-        expect(rows()).toEqual(['part:bmp280-aht20', 'listing:bme280', 'listing:sht31d', 'listing:dht11']);
-        expect(screen.getByTestId('wiring-library-count').textContent).toBe('4 parts found');
-        const bme = row('listing:bme280');
+        await waitFor(() => expect(rows()).toContain('listing:bme680'));
+        expect(rows()).toEqual(['part:bme280', 'part:bmp280-aht20', 'part:dht', 'part:sht3x', 'listing:bme680',
+            'listing:sht31d', 'listing:dht11']);
+        expect(screen.getByTestId('wiring-library-count').textContent).toBe('7 parts found');
+        const bme = row('listing:bme680');
         expect(bme.querySelector('[data-status]').textContent).toBe('Driver');
         const badges = [...bme.querySelectorAll('[data-target]')];
         expect(badges.map(badge => badge.getAttribute('aria-label'))).toEqual([
@@ -163,14 +164,14 @@ describe('the parts library search', () => {
 describe('the details of a part', () => {
     test('a listing entry: chips, bus, addresses, support per target, what is missing, sources', async () => {
         await openLibrary();
-        search('bme280');
-        await waitFor(() => expect(rows()).toEqual(['listing:bme280']));
-        fireEvent.click(screen.getByLabelText('About BME280'));
+        search('bme680');
+        await waitFor(() => expect(rows()).toEqual(['listing:bme680']));
+        fireEvent.click(screen.getByLabelText('About BME680'));
         const details = screen.getByTestId('wiring-part-details');
         const text = details.textContent;
         expect(text).toContain('Temperature, humidity and air pressure sensor');
         expect(text).toContain('A MicroPython driver for it exists');
-        expect(text).toContain('ChipsBME280');
+        expect(text).toContain('ChipsBME680');
         expect(text).toContain('Connects byI2C, SPI');
         expect(text).toContain('I2C addresses0x76, 0x77');
         expect(text).toContain('ESP32 (this board): works');
@@ -178,16 +179,16 @@ describe('the details of a part', () => {
         expect(text).toContain('What is missingNeeds the importer of drivers');
         const links = [...details.querySelectorAll('a')];
         expect(links.map(link => link.getAttribute('href'))).toEqual([
-            'https://github.com/adafruit/Adafruit_CircuitPython_BME280',
-            'https://github.com/makecode-extensions/BME280'
+            'https://github.com/adafruit/Adafruit_CircuitPython_BME680',
+            'https://github.com/makecode-extensions/BME680'
         ]);
         links.forEach(link => {
             expect(link.getAttribute('target')).toBe('_blank');
             expect(link.getAttribute('rel')).toBe('noopener noreferrer');
         });
         const sources = [...details.querySelectorAll('[data-source]')].map(each => each.textContent);
-        expect(sources[0]).toBe('Adafruit CircuitPython bundle adafruit_bme280Licence: MIT · Needs: adafruit_bus_device');
-        expect(sources[1]).toBe('MakeCode extensions makecode-extensions/BME280' +
+        expect(sources[0]).toBe('Adafruit CircuitPython bundle adafruit_bme680Licence: MIT · Needs: adafruit_bus_device');
+        expect(sources[1]).toBe('MakeCode extensions makecode-extensions/BME680' +
             'Licence: MIT · Approved by Microsoft · Import: 12 blocks');
         act(() => {
             fireEvent.keyDown(window, {key: 'Escape'});

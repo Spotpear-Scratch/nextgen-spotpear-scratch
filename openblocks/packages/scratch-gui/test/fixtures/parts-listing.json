@@ -87,13 +87,13 @@
       ]
     },
     {
-      "id": "bme280",
-      "name": "BME280",
+      "id": "bme680",
+      "name": "BME680",
       "title": "Temperature, humidity and air pressure sensor",
       "description": "Bosch environmental sensor for weather stations: temperature, humidity and barometric pressure.",
       "category": "sensors",
       "kind": "chip",
-      "chips": ["BME280"],
+      "chips": ["BME680"],
       "bus": ["i2c", "spi"],
       "i2cAddresses": ["0x76", "0x77"],
       "keywords": ["temperature", "humidity", "pressure", "weather"],
@@ -103,19 +103,19 @@
       "sources": [
         {
           "kind": "adafruit",
-          "module": "adafruit_bme280",
+          "module": "adafruit_bme680",
           "licence": "MIT",
-          "url": "https://github.com/adafruit/Adafruit_CircuitPython_BME280",
+          "url": "https://github.com/adafruit/Adafruit_CircuitPython_BME680",
           "tier": "portable",
           "needs": ["adafruit_bus_device"],
           "lines": 853
         },
         {
           "kind": "makecode",
-          "repo": "makecode-extensions/BME280",
+          "repo": "makecode-extensions/BME680",
           "licence": "MIT",
           "approved": true,
-          "url": "https://github.com/makecode-extensions/BME280",
+          "url": "https://github.com/makecode-extensions/BME680",
           "tags": ["Science"],
           "import": {"outcome": "valid", "blocks": 12, "bbc-microbit": "all", "esp32": "some"}
         }

@@ -4,6 +4,7 @@
  */
 import { FEATURES } from './features'
 import type { TextPack } from './l10n'
+import { checkFetch } from './pack-fetch'
 import { PACK_VERSIONS, PACKS_INDEX_VERSION, type BlockPack, type PackIndex, type ValidationResult } from './types'
 import { SEMVER } from './validate-manifest'
 import { BoardValidationError, CATEGORY_ID, Checker, KEBAB_ID } from './validation'
@@ -23,6 +24,7 @@ const PACK_KEYS = [
   'provides',
   'translations',
   'targets',
+  'fetch',
 ]
 const TARGET_KEYS = ['driver', 'unavailable', 'settings']
 const REQUIRES_KEYS = ['api', 'features']
@@ -125,6 +127,7 @@ export function validatePack(input: unknown): ValidationResult<BlockPack> {
     'expected a "<module>.py" file name (the module uploaded to /lib/)',
   )
   c.string('pack.blocks', p.blocks)
+  checkFetch(c, p.fetch, version)
   const translations = c.object('pack.translations', p.translations, false)
   if (translations) {
     for (const [language, file] of Object.entries(translations)) {

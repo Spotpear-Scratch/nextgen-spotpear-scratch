@@ -1,0 +1,256 @@
+{
+  "categories": [
+    {
+      "id": "ssd1306",
+      "name": "OLED",
+      "color1": "#9966FF",
+      "color2": "#774DCB",
+      "color3": "#5E3EAD",
+      "blocks": [
+        {
+          "opcode": "useOled",
+          "blockType": "command",
+          "text": "draw on the OLED on I2C [ENGINE] instead of the board's screen",
+          "arguments": {
+            "ENGINE": {
+              "type": "string",
+              "menu": "i2c",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "spotpear_screens.use(${INSTANCE})\n",
+            "imports": ["import spotpear_parts", "import ssd1306", "import spotpear_screens"],
+            "instance": {
+              "name": "oled",
+              "code": "spotpear_screens.Screen(ssd1306.SSD1306_I2C(128, 64, i2c(${ENGINE:field}), spotpear_parts.address(i2c(${ENGINE:field}), (0x3C, 0x3D), \"OLED\")))"
+            }
+          }
+        },
+        {
+          "opcode": "useBoard",
+          "blockType": "command",
+          "text": "draw on the board's screen again",
+          "python": {
+            "code": "spotpear_screens.use(None)\n",
+            "imports": ["import spotpear_screens"]
+          }
+        },
+        "---",
+        {
+          "opcode": "clear",
+          "blockType": "command",
+          "text": "clear OLED on I2C [ENGINE]",
+          "arguments": {
+            "ENGINE": {
+              "type": "string",
+              "menu": "i2c",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "${INSTANCE}.clear()\n",
+            "imports": ["import spotpear_parts", "import ssd1306", "import spotpear_screens"],
+            "instance": {
+              "name": "oled",
+              "code": "spotpear_screens.Screen(ssd1306.SSD1306_I2C(128, 64, i2c(${ENGINE:field}), spotpear_parts.address(i2c(${ENGINE:field}), (0x3C, 0x3D), \"OLED\")))"
+            }
+          }
+        },
+        {
+          "opcode": "text",
+          "blockType": "command",
+          "text": "OLED on I2C [ENGINE] show text [TEXT] at x [X] y [Y]",
+          "arguments": {
+            "ENGINE": {
+              "type": "string",
+              "menu": "i2c",
+              "default": "1"
+            },
+            "TEXT": {
+              "type": "string",
+              "default": "Hello"
+            },
+            "X": {
+              "type": "number",
+              "default": "0"
+            },
+            "Y": {
+              "type": "number",
+              "default": "0"
+            }
+          },
+          "python": {
+            "code": "${INSTANCE}.text(${TEXT=''}, ${X=0}, ${Y=0})\n",
+            "imports": ["import spotpear_parts", "import ssd1306", "import spotpear_screens"],
+            "instance": {
+              "name": "oled",
+              "code": "spotpear_screens.Screen(ssd1306.SSD1306_I2C(128, 64, i2c(${ENGINE:field}), spotpear_parts.address(i2c(${ENGINE:field}), (0x3C, 0x3D), \"OLED\")))"
+            }
+          }
+        },
+        {
+          "opcode": "line",
+          "blockType": "command",
+          "text": "OLED on I2C [ENGINE] draw line from x [X1] y [Y1] to x [X2] y [Y2] [COLOUR]",
+          "arguments": {
+            "ENGINE": {
+              "type": "string",
+              "menu": "i2c",
+              "default": "1"
+            },
+            "X1": {
+              "type": "number",
+              "default": "0"
+            },
+            "Y1": {
+              "type": "number",
+              "default": "0"
+            },
+            "X2": {
+              "type": "number",
+              "default": "127"
+            },
+            "Y2": {
+              "type": "number",
+              "default": "63"
+            },
+            "COLOUR": {
+              "type": "string",
+              "menu": "lit",
+              "default": "16777215"
+            }
+          },
+          "python": {
+            "code": "${INSTANCE}.line(${X1=0}, ${Y1=0}, ${X2=0}, ${Y2=0}, ${COLOUR:field})\n",
+            "imports": ["import spotpear_parts", "import ssd1306", "import spotpear_screens"],
+            "instance": {
+              "name": "oled",
+              "code": "spotpear_screens.Screen(ssd1306.SSD1306_I2C(128, 64, i2c(${ENGINE:field}), spotpear_parts.address(i2c(${ENGINE:field}), (0x3C, 0x3D), \"OLED\")))"
+            }
+          }
+        },
+        {
+          "opcode": "rect",
+          "blockType": "command",
+          "text": "OLED on I2C [ENGINE] fill rectangle x [X] y [Y] width [W] height [H] [COLOUR]",
+          "arguments": {
+            "ENGINE": {
+              "type": "string",
+              "menu": "i2c",
+              "default": "1"
+            },
+            "X": {
+              "type": "number",
+              "default": "0"
+            },
+            "Y": {
+              "type": "number",
+              "default": "0"
+            },
+            "W": {
+              "type": "number",
+              "default": "20"
+            },
+            "H": {
+              "type": "number",
+              "default": "10"
+            },
+            "COLOUR": {
+              "type": "string",
+              "menu": "lit",
+              "default": "16777215"
+            }
+          },
+          "python": {
+            "code": "${INSTANCE}.rect(${X=0}, ${Y=0}, ${W=0}, ${H=0}, ${COLOUR:field})\n",
+            "imports": ["import spotpear_parts", "import ssd1306", "import spotpear_screens"],
+            "instance": {
+              "name": "oled",
+              "code": "spotpear_screens.Screen(ssd1306.SSD1306_I2C(128, 64, i2c(${ENGINE:field}), spotpear_parts.address(i2c(${ENGINE:field}), (0x3C, 0x3D), \"OLED\")))"
+            }
+          }
+        },
+        "---",
+        {
+          "opcode": "brightness",
+          "blockType": "command",
+          "text": "set OLED on I2C [ENGINE] brightness to [PERCENT] %",
+          "arguments": {
+            "ENGINE": {
+              "type": "string",
+              "menu": "i2c",
+              "default": "1"
+            },
+            "PERCENT": {
+              "type": "number",
+              "default": "100"
+            }
+          },
+          "python": {
+            "code": "${INSTANCE}.brightness(${PERCENT=100})\n",
+            "imports": ["import spotpear_parts", "import ssd1306", "import spotpear_screens"],
+            "instance": {
+              "name": "oled",
+              "code": "spotpear_screens.Screen(ssd1306.SSD1306_I2C(128, 64, i2c(${ENGINE:field}), spotpear_parts.address(i2c(${ENGINE:field}), (0x3C, 0x3D), \"OLED\")))"
+            }
+          }
+        },
+        {
+          "opcode": "invertColours",
+          "blockType": "command",
+          "text": "OLED on I2C [ENGINE] colours inverted [ONOFF]",
+          "arguments": {
+            "ENGINE": {
+              "type": "string",
+              "menu": "i2c",
+              "default": "1"
+            },
+            "ONOFF": {
+              "type": "string",
+              "menu": "onoff",
+              "default": "True"
+            }
+          },
+          "python": {
+            "code": "${INSTANCE}.invert(${ONOFF:field})\n",
+            "imports": ["import spotpear_parts", "import ssd1306", "import spotpear_screens"],
+            "instance": {
+              "name": "oled",
+              "code": "spotpear_screens.Screen(ssd1306.SSD1306_I2C(128, 64, i2c(${ENGINE:field}), spotpear_parts.address(i2c(${ENGINE:field}), (0x3C, 0x3D), \"OLED\")))"
+            }
+          }
+        }
+      ],
+      "menus": {
+        "i2c": {
+          "source": "engines:i2c:enabled"
+        },
+        "lit": {
+          "items": [
+            {
+              "text": "lit",
+              "value": "16777215"
+            },
+            {
+              "text": "dark",
+              "value": "0"
+            }
+          ]
+        },
+        "onoff": {
+          "items": [
+            {
+              "text": "on",
+              "value": "True"
+            },
+            {
+              "text": "off",
+              "value": "False"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

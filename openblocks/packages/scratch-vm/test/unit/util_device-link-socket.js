@@ -1452,3 +1452,21 @@ test('teardown', t => {
     WebSerialLinkSocket.setPortReacquirerForTests(null);
     t.end();
 });
+
+test('upload makes every folder of a fetched driver file', async t => {
+    const rig = await discover({boardInfo: INFO, boardApi: API('1.2.0'), files: {}});
+    const {port, request, waitFor, notifications, socket} = rig;
+    const program = 'import chip.basic\n';
+    const drivers = [
+        {path: '/lib/chip/__init__.py', module: 'chip', pack: 'drv-test', text: ''},
+        {path: '/lib/chip/basic.py', module: 'chip.basic', pack: 'drv-test', text: 'X = 1\n'}
+    ];
+    const mark = notifications.length;
+    await request('upload', {message: Buffer.from(program).toString('base64'), encoding: 'base64', config: {drivers}});
+    await waitFor('uploadSuccess', mark);
+    t.equal(port.board.readText('/lib/chip/basic.py'), 'X = 1\n');
+    t.equal(port.board.readText('/lib/chip/__init__.py'), '');
+    t.notOk(notifications.some(message => message.method === 'uploadError'));
+    socket.close();
+    t.end();
+});

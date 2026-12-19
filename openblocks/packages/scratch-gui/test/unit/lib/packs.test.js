@@ -134,9 +134,11 @@ describe('catalogue', () => {
         };
         const example = {id: 'example-led-strip', source: 'bundled', pack: {id: 'example-led-strip', boards: ['*']}, placeholder: null};
         const cards = buildPackCatalogue(fakeVm([placeholder, other, example]), 'icon.svg');
-        // The six C3 header packs (bundled, not added) come first in id order, then the example, then the rest.
+        // The six C3 header packs and the five packs that fetch their driver (bundled, not added) come first in id
+        // order, then the example, then the rest.
         const headerPacks = ['c3-header-bmp280-aht20', 'c3-header-buzzer', 'c3-header-ds18b20', 'c3-header-gpio',
-            'c3-header-neopixel', 'c3-header-servo'];
+            'c3-header-neopixel', 'c3-header-servo', 'drv-bme280', 'drv-dht', 'drv-sht3x', 'drv-ssd1306',
+            'drv-vl53l0x'];
         expect(cards.map(card => [card.id, card.source, card.added, card.removable])).toEqual(
             headerPacks.map(id => [id, 'bundled', false, false]).concat([
                 ['example-led-strip', 'bundled', true, true],
@@ -177,7 +179,8 @@ describe('loader', () => {
             nativeBlocks: [],
             unbuiltBlocks: [],
             translations: {},
-            targetDrivers: {}
+            targetDrivers: {},
+            libraries: []
         });
         expect(registerPackInVM(fakeVm([{id: 'p'}]), record)).toBe(false);
     });

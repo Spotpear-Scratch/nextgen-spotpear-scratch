@@ -167,6 +167,65 @@
           }
         }
       }
+    },
+    "fetch": {
+      "type": "object",
+      "description": "a driver fetched from its own repository at a pinned version when the pack is added (docs/design-driver-import.md); its files are never part of the pack",
+      "additionalProperties": false,
+      "required": ["module", "sources"],
+      "properties": {
+        "module": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+          "description": "the module (or package) the blocks import: a program that imports it gets every file uploaded to /lib"
+        },
+        "sources": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "repo", "version", "licence", "files"],
+            "properties": {
+              "name": { "type": "string", "minLength": 1 },
+              "repo": { "type": "string", "pattern": "^https://", "description": "the repository's address" },
+              "version": {
+                "type": "string",
+                "minLength": 1,
+                "description": "a tag or a commit, never a branch; the files' URLs are at it"
+              },
+              "licence": { "type": "string", "minLength": 1, "description": "SPDX licence id of the files" },
+              "files": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["url", "sha256", "as"],
+                  "properties": {
+                    "url": { "type": "string", "pattern": "^https://\\S+$" },
+                    "sha256": {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{64}$",
+                      "description": "of the file's bytes: a file that differs is refused"
+                    },
+                    "as": {
+                      "type": "string",
+                      "pattern": "^(?:[A-Za-z_][A-Za-z0-9_]*/)*[A-Za-z_][A-Za-z0-9_]*\\.py$",
+                      "description": "its path under /lib on the board"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "compat": {
+          "type": "array",
+          "description": "modules of the compatibility layer (compat/) uploaded with the files",
+          "items": { "enum": ["spotpear_time", "spotpear_parts", "busio", "digitalio", "board", "spotpear_screens"] }
+        }
+      }
     }
   },
   "$defs": {

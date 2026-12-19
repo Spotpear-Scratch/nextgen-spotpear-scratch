@@ -1244,10 +1244,11 @@ class WebSerialLinkSocket {
             await writeInPlace(files, path, bytes, {abortSignal, onProgress});
             return;
         }
-        const dir = path.slice(0, path.lastIndexOf('/')) || '/';
-        if (dir !== '/') {
+        // Every folder on the way: a fetched driver's package sits in /lib/<package>/.
+        const parts = path.split('/').slice(1, -1);
+        for (let i = 1; i <= parts.length; i++) {
             try {
-                await files.mkdir(dir);
+                await files.mkdir(`/${parts.slice(0, i).join('/')}`);
             } catch (e) {
                 if (!/EEXIST/.test(e.message)) throw e;
             }

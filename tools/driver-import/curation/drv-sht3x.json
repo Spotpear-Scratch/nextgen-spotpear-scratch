@@ -1,0 +1,78 @@
+{
+  "category": {
+    "name": "SHT3x",
+    "color1": "#0FBD8C",
+    "color2": "#0DA57A",
+    "color3": "#0B8E69",
+    "menus": {
+      "onoff": {
+        "items": [
+          {
+            "text": "on",
+            "value": "True"
+          },
+          {
+            "text": "off",
+            "value": "False"
+          }
+        ]
+      }
+    }
+  },
+  "texts": {
+    "temperature": "SHT3x on I2C [ENGINE] temperature (°C)",
+    "relativeHumidity": "SHT3x on I2C [ENGINE] humidity (%)"
+  },
+  "hide": [
+    "mode",
+    "setMode",
+    "repeatability",
+    "setRepeatability",
+    "clockStretching",
+    "setClockStretching",
+    "art",
+    "setArt",
+    "frequency",
+    "setFrequency",
+    "heater",
+    "status",
+    "serialNumber",
+    "setHeater"
+  ],
+  "order": [
+    "temperature",
+    "relativeHumidity",
+    "---",
+    "switchHeater"
+  ],
+  "add": [
+    {
+      "opcode": "switchHeater",
+      "blockType": "command",
+      "text": "turn SHT3x on I2C [ENGINE] heater [ONOFF]",
+      "arguments": {
+        "ENGINE": {
+          "type": "string",
+          "menu": "i2c",
+          "default": "1"
+        },
+        "ONOFF": {
+          "type": "string",
+          "menu": "onoff",
+          "default": "True"
+        }
+      },
+      "python": {
+        "code": "${INSTANCE}.heater = ${ONOFF:field}\n",
+        "imports": [
+          "import spotpear_parts",
+          "import adafruit_sht31d"
+        ],
+        "instance": {
+          "name": "sht31d",
+          "code": "adafruit_sht31d.SHT31D(spotpear_parts.i2c(i2c(${ENGINE:field})), spotpear_parts.address(i2c(${ENGINE:field}), (0x44, 0x45), \"SHT3x\"))"
+        }
+      }
+    }
+  ]
+}
