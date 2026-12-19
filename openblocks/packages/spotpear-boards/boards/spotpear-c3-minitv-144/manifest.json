@@ -211,6 +211,30 @@
           "python": "import spotpear_settings\nspotpear_settings.set(\"matrix-color\", \"white\")"
         }
       ]
+    },
+    {
+      "id": "primary-display",
+      "type": "choice",
+      "label": "Primary display",
+      "description": "The screen the drawing, sprite and say blocks use when the program starts. The blocks that switch screens still change it while the program runs.",
+      "default": "board",
+      "requires": {
+        "module": "spotpear_settings"
+      },
+      "options": [
+        {
+          "value": "board",
+          "label": "The board's screen",
+          "description": "The drawing blocks draw on the board's own screen. An attached display shows only what its own blocks draw.",
+          "python": "import spotpear_settings\nspotpear_settings.reset(\"primary-display\")"
+        },
+        {
+          "value": "attached",
+          "label": "An attached display",
+          "description": "The first attached display the program sets up, such as an OLED, becomes the screen of the drawing blocks. Without one, they use the board's screen.",
+          "python": "import spotpear_settings\nspotpear_settings.set(\"primary-display\", \"attached\")"
+        }
+      ]
     }
   ]
 }

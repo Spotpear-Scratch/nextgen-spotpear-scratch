@@ -71,7 +71,8 @@ test('settings start at their defaults and a project saves none; the micro:bit h
     t.same(vm.boardSettings(), {board: null, settings: [], notices: []});
     await vm.extensionManager.loadDeviceURL('spotpear');
     t.same(vm.boardSettings().settings.map(setting => [setting.id, setting.value]),
-        [['matrix-size', 'full'], ['matrix-color', 'red']], 'the C3 has its LED matrix settings at the defaults');
+        [['matrix-size', 'full'], ['matrix-color', 'red'], ['primary-display', 'board']],
+        'the C3 has its LED matrix and primary display settings at the defaults');
     t.equal(JSON.parse(vm.toJSON()).spotpear.settings, void 0, 'a project at the defaults saves no settings');
 
     const microbit = await microbitVm();
@@ -189,7 +190,7 @@ test('settingsForUpload: every setting with the statements of the option in forc
         isDefault: false
     }]);
     t.same(settingsForUpload(vm.runtime, 'spotpear-c3-minitv-144').map(setting => [setting.id, setting.isDefault]),
-        [['matrix-size', true], ['matrix-color', true]]);
+        [['matrix-size', true], ['matrix-color', true], ['primary-display', true]]);
     const [size] = settingsForUpload(vm.runtime, 'spotpear-c3-minitv-144');
     t.match(size.python, /spotpear_settings\.reset\("matrix-size"\)/);
     t.end();

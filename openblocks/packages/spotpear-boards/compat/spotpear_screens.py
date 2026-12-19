@@ -11,6 +11,12 @@
 # - additional: the board's screen keeps the stage; the screen's own methods draw on it (clear, text, line, rect);
 # - primary: use(screen) sends the board's drawing, sprite and say blocks to it (LVGL's default display and the
 #   board module's canvas); use(None) gives them back to the board's screen.
+# The board setting "primary-display" picks the screen a program starts on: with "attached" the first Screen set up
+# makes itself primary, unless a use() came first; with "board" (the default) the board's screen stays it.
+#
+# A generated program makes its Screens (setups) before init_display() (code). LVGL makes the first display it
+# creates the default, and the board module builds its own screen on the default display, so a Screen made before
+# the board's display exists waits: it opens its display right after the board module's _new_screen().
 import lvgl as lv
 import micropython
 import spotpear_draw
@@ -45,12 +51,22 @@ def _threshold(src, w: int, h: int, x0: int, y0: int, frame, fw: int, fh: int, m
 class Screen:
     def __init__(self, panel, width=None, height=None, rows=16):
         self.panel = panel
-        self.width = w = width or panel.width
-        self.height = h = height or panel.height
+        self.width = width or panel.width
+        self.height = height or panel.height
+        self.rows = rows
         self.flushes = 0
         self.mask = LIT_MASK
         self._calibrating = False
-        self._out = bytearray(w * ((h + 7) // 8))
+        self._out = bytearray(self.width * ((self.height + 7) // 8))
+        self.disp = None
+        self.canvas = None
+        board_up = lv.is_initialized() and lv.display_get_default() is not None
+        if board_up or not _wait(self):
+            self._open()
+
+    def _open(self):
+        """This screen's LVGL display and canvas, next to the board's (which stays the default)."""
+        w, h = self.width, self.height
         if not lv.is_initialized():
             lv.init()
         import lv_utils
@@ -58,7 +74,7 @@ class Screen:
         if not lv_utils.event_loop.is_running():
             self._loop = lv_utils.event_loop()
         board = lv.display_get_default()
-        self._draw_buf = lv.draw_buf_create(w, rows, lv.COLOR_FORMAT.RGB565, 0)
+        self._draw_buf = lv.draw_buf_create(w, self.rows, lv.COLOR_FORMAT.RGB565, 0)
         self.disp = lv.display_create(w, h)
         self.disp.set_color_format(lv.COLOR_FORMAT.RGB565)
         self.disp.set_draw_buffers(self._draw_buf, None)
@@ -74,6 +90,18 @@ class Screen:
             if board is not None:
                 board.set_default()
         self._calibrate()
+        _first(self)
+
+    def _ready(self):
+        """The canvas, bringing the board's screen up first when this one is still waiting for it."""
+        if self.canvas is None:
+            import spotpear
+
+            spotpear._surface()  # init_display(), which opens the waiting screens
+            if self.canvas is None:  # the board module brought its screen up some other way
+                _waiting.remove(self)
+                self._open()
+        return self.canvas
 
     def _calibrate(self):
         # One red frame, never sent to the panel: native RGB565 red is 0xF800, swapped it reads 0x00F8.
@@ -122,19 +150,20 @@ class Screen:
 
     # -- additional: drawing on this screen while the board's keeps the stage -----------------------
     def clear(self, color=0):
-        self.canvas.fill(color)
+        self._ready().fill(color)
 
     def text(self, text, x, y, color=0xFFFFFF, size=12, font="Montserrat"):
-        self.canvas.text(str(text), x, y, color, size, font)
+        self._ready().text(str(text), x, y, color, size, font)
 
     def line(self, x1, y1, x2, y2, color=0xFFFFFF, width=1):
-        self.canvas.line(x1, y1, x2, y2, color, width)
+        self._ready().line(x1, y1, x2, y2, color, width)
 
     def rect(self, x, y, width, height, color=0xFFFFFF):
-        self.canvas.rect(x, y, width, height, color)
+        self._ready().rect(x, y, width, height, color)
 
     def refresh(self):
         """Draw what changed now instead of at the next LVGL tick."""
+        self._ready()
         lv.refr_now(self.disp)
 
     # -- the panel ----------------------------------------------------------------------------------
@@ -146,15 +175,55 @@ class Screen:
         self.panel.invert(1 if on else 0)
 
 
+_waiting = []  # Screens made before the board's display, opened by the board module's _new_screen()
+
+
+def _wait(screen):
+    """Queue `screen` until the board's display exists; False on a board module without _new_screen()."""
+    import spotpear
+
+    if not hasattr(spotpear, "_new_screen"):
+        return False
+    if not _waiting:
+        board_new_screen = spotpear._new_screen
+
+        def _new_screen():
+            board_new_screen()  # on the board's display: it is the default, made while no other display exists
+            spotpear._new_screen = board_new_screen
+            while _waiting:
+                _waiting.pop(0)._open()
+
+        spotpear._new_screen = _new_screen
+    _waiting.append(screen)
+    return True
+
+
 _board = None
+_chosen = False  # use() has picked the primary screen (the setting or a switch block): the setting is done
+
+
+def _first(screen):
+    """Make `screen` primary when the board setting says the first attached screen is ("attached")."""
+    if _chosen:
+        return
+    try:
+        import spotpear_settings
+    except ImportError:
+        return
+    if spotpear_settings.get("primary-display") == "attached":
+        use(screen)
 
 
 def use(screen):
     """Draw the board's drawing, sprite and say blocks on `screen` (primary), or on the board's own with None."""
-    global _board
+    global _board, _chosen
     import spotpear
 
+    _chosen = True
+    if screen is not None:
+        screen._ready()
     if _board is None:
+        spotpear._surface()  # the board's screen first, so _board is the board's
         _board = (lv.display_get_default(), spotpear._canvas)
     disp, canvas = _board if screen is None else (screen.disp, screen.canvas)
     if disp is not None:

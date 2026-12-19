@@ -237,9 +237,30 @@ two roles:
   "OLED on I2C [ENGINE] show text [T] at x [X] y [Y]", "clear OLED on I2C [ENGINE]", line, rectangle, brightness,
   inverted colours.
 
-The choice is a block ("draw on the OLED on I2C [ENGINE] instead of the board's screen" / "draw on the board's
-screen again"); a board setting that makes it the default at start can follow (it would write the same call into
-the program's setup).
+Which screen a program starts on is a board setting, **Primary display** (`primary-display` in the manifests of the
+C3, the LCD BOX and the AMOLED, kept in NVS by `spotpear_settings` like the other board settings):
+
+- "The board's screen" (`board`, the default; its Python is `spotpear_settings.reset("primary-display")`): the
+  board's screen is primary, an attached display is ADDITIONAL until a block switches.
+- "An attached display" (`attached`): the first attached display the program sets up makes itself primary
+  (`use(self)` once its display is up). A second one stays ADDITIONAL.
+
+The blocks ("draw on the OLED on I2C [ENGINE] instead of the board's screen" / "draw on the board's screen again")
+switch while the program runs and override the setting: once a `use()` has run, the setting does nothing more. A
+program that has no attached display, or never sets one up, starts on the board's screen whatever the setting says.
+The LCD BOX and the AMOLED have the setting for when a display pack lists them; today `drv-ssd1306` lists only the
+C3 (the S3 manifests have no I2C engine yet). The AI Dog has no setting: its own screen is an OLED (SSD1306
+128x64, `oled.py`), its firmware has no `spotpear_settings`, and it has no I2C engine for a second display.
+
+The OLED pack does not request the setting through `targets[board].settings`. Only the MakeCode importer fills
+that (an extension's `yotta.config` needs, such as Bluetooth security): there the program cannot work without the
+value. Adding an OLED is not a reason to move the stage to it, and a pack's request would change the start screen
+of every program that only uses the OLED's own blocks (ADDITIONAL). The person picks it in Board settings, or the
+program uses the switch block.
+
+Scaling stays off: the drawing blocks work in the primary screen's pixels, and the "screen width" / "screen height"
+reporters (`screen_size()` on feat/parts-catalogue, which reads LVGL's default display) give the primary screen's
+size, so a program can fit its drawing to the board's screen or to the OLED.
 
 **How it works (`compat/spotpear_screens.py`, ours, MIT).** LVGL 9 supports several displays. `Screen(panel,
 width, height, rows=16)` creates an LVGL display for the panel (`lv.display_create`, RGB565, partial rendering
@@ -249,7 +270,16 @@ Dog's `oled.py` approach: a pixel is lit when its high bits are, `0x8410`) and s
 columns through the driver (`write_cmd` 0x21/0x22, `write_data`), so the driver (micropython-lib's `ssd1306.py`,
 fetched at a pinned commit) stays the low-level panel layer, unchanged. `use(screen)` makes the screen LVGL's
 default display and `spotpear._canvas` its canvas, so every drawing block lands there (PRIMARY); `use(None)` gives
-both back. Found on the C3:
+both back.
+
+**Order at start.** A generated program makes its `Screen`s in the setups, before `init_display()` in the code
+(spotpear-python-generator: imports, functions, setups, code). LVGL 9 makes the first display created the default
+and the board module builds its screen and canvas on the default display, so a `Screen` that made its display first
+would take the board's place for good (the binding cannot set the default back to none:
+`display_t.set_default(None)` is a `TypeError`). A `Screen` made while LVGL has no display waits: it wraps the
+board module's `_new_screen()` once, and right after the board's screen is built it opens its display, then
+applies the setting. A method of a waiting screen (`clear`, `text`, ...) or `use()` brings the board's screen up
+first (`spotpear._surface()`). Found on the C3:
 
 - The binding's display objects are new wrappers on every call: compare displays by size, not with `is`.
 - The C3 hands flushes byte-swapped (`LV_COLOR_16_SWAP`), so `0x8410` reads as `0x1084`. The screen finds out at
@@ -278,6 +308,14 @@ on the C3 with files only (no flashing) and no OLED attached: against a fake OLE
 lit pixels, the rectangle, both ends of the line, an empty corner, a stable frame sha256), switches the drawing
 blocks to the OLED and back; on the real bus it stops with "no OLED at 0x3c or 0x3d on this I2C bus (found:
 nothing)". 128x32 panels, SH1106 and colour TFTs are next.
+
+The primary-display setting was checked on the C3 the same way, with the program in the generated order (the OLED's
+line before `init_display()`), run from RAM after a hard reset while the board's `main.py` was set aside (restored
+from the backup afterwards, files identical by sha256, the NVS key reset): with `attached` the OLED waits for the
+board's display, then is LVGL's default (128x64) with the drawing blocks on it, a 20x10 rectangle lights 200 pixels
+on it, the board's canvas is on the board's display (128x128), and "draw on the board's screen again" gives the
+board back; with the default the board stays primary and the OLED gets nothing. Host test:
+`board-firmware/tests/compat_screens_primary.py`.
 
 ## Tests
 
