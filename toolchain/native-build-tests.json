@@ -6,9 +6,9 @@
     { "env": "NATIVE_BUILD_RISCV_CLANG_WASM", "pin": "toolchain/clang-wasm-riscv.json" },
     {
       "env": "NATIVE_BUILD_HEADERS",
-      "release": "fw-bbc-microbit-2.1.2_spotpear2",
+      "release": "fw-bbc-microbit-2.1.2_spotpear3",
       "file": "spotpear-microbit-abi1.headers.tar.gz",
-      "sha256": "3f94041607897371517345742bcc1e6964b40361d2313e69465d8b603890e882"
+      "sha256": "b0b3c9aa3d3ff24e48551c26f60a5055eb23a82b41670c4aecd46fd39fb17982"
     },
     {
       "env": "NATIVE_BUILD_XTENSA_HEADERS",
