@@ -1,0 +1,39 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# The LM35 and TMP36 analog temperature sensors in TO-92 (flat face towards you, legs down: +Vs, Vout, GND). Both
+# give 10 mV per °C; the LM35 starts at 0 V for 0 °C (250 mV at 25 °C), the TMP36 adds 500 mV (750 mV at 25 °C). LM35
+# (TI datasheet): 4 to 30 V, 60 µA. TMP36 (Analog Devices datasheet): 2.7 to 5.5 V, 50 µA. One part stands for both,
+# so the supply stated is the LM35's minimum and the TMP36's maximum: on 3.3 V the checker warns, which a TMP36 can
+# ignore. Vout stays below 2 V up to 150 °C, safe for any analog pin.
+part: 1
+id: lm35-tmp36
+name: LM35 / TMP36
+kind: module
+category: sensors
+description: Analog temperature sensor, 10 mV per °C (the TMP36 adds 500 mV). The LM35 needs 4 V or more.
+art: art.svg
+headers:
+  - { id: legs, side: left, pins: [VS, VOUT, GND] }
+pins:
+  VS: { type: power-in, needs: [4, 5.5], current: 0.06, label: +Vs }
+  VOUT: { type: out, role: analog.out, volts: 2, label: Vout }
+  GND: { type: ground }
+# The part in other languages. Machine-drafted on 2026-12-19 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'LM35 / TMP36'
+    description: 'Analoger Temperatursensor, 10 mV pro °C (beim TMP36 kommen 500 mV dazu). Der LM35 braucht mindestens 4 V.'
+  es:
+    name: 'LM35 / TMP36'
+    description: 'Sensor de temperatura analógico, 10 mV por °C (el TMP36 suma 500 mV). El LM35 necesita 4 V o más.'
+  ja:
+    name: 'LM35 / TMP36'
+    description: 'アナログ温度センサーで、1 °Cあたり10 mVです（TMP36は500 mV上乗せされます）。LM35には4 V以上が必要です。'
+  ko:
+    name: 'LM35 / TMP36'
+    description: '아날로그 온도 센서로, 1 °C당 10 mV예요(TMP36은 500 mV가 더해져요). LM35는 4 V 이상이 필요해요.'
+  zh-cn:
+    name: 'LM35 / TMP36'
+    description: '模拟温度传感器，每摄氏度 10 mV（TMP36 另加 500 mV）。LM35 需要 4 V 以上的电源。'
+  zh-tw:
+    name: 'LM35 / TMP36'
+    description: '類比溫度感測器，每攝氏度 10 mV（TMP36 另加 500 mV）。LM35 需要 4 V 以上的電源。'

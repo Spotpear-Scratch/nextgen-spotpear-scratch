@@ -1,0 +1,57 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# The SparkFun TB6612FNG dual motor driver breakout (ROB-14451/ROB-09457) and its look-alikes. Pin order read from
+# SparkFun's v1.1 Eagle board: PWMA, AIN2, AIN1, STBY, BIN1, BIN2, PWMB, GND on one side; VM, VCC, GND, A01,
+# A02, B02, B01, GND on the other; also in fritzing-parts 27535f2 core/Motor Driver 1A Dual TB6612FNG v11.fzp. VCC 2.7-5.5 V
+# (logic), VM up to 13.5 V for the motors (15 V absolute, SparkFun's page; the 13.5 V is from memory); 1.2 A per
+# channel, 3.2 A peak. STBY must be high for anything to move. The three GND pads are one wire; the outputs swing
+# to VM.
+part: 1
+id: tb6612
+name: TB6612FNG motor driver
+kind: module
+category: motors
+description: "Drives two small DC motors. AIN1/AIN2 set motor A's direction, PWMA its speed; STBY high to run. VCC to 3.3 V, VM to the motor battery."
+art: art.svg
+onboard: [supply-level]
+headers:
+  - { id: logic, side: left, pins: [PWMA, AIN2, AIN1, STBY, BIN1, BIN2, PWMB, GND] }
+  - { id: power, side: right, pins: [VM, VCC, GND2, A01, A02, B02, B01, GND3] }
+pins:
+  PWMA: { type: in, role: pwm.in, mustConnect: false }
+  AIN2: { type: in, role: digital.in, mustConnect: false }
+  AIN1: { type: in, role: digital.in, mustConnect: false }
+  STBY: { type: in, role: digital.in, note: 'High lets the motors run; low stops both.' }
+  BIN1: { type: in, role: digital.in, mustConnect: false }
+  BIN2: { type: in, role: digital.in, mustConnect: false }
+  PWMB: { type: in, role: pwm.in, mustConnect: false }
+  GND: { type: ground }
+  VM: { type: power-in, needs: [4.5, 13.5], note: The motor supply. }
+  VCC: { type: power-in, needs: [2.7, 5.5], note: "The logic supply, at the level of the board's pins." }
+  GND2: { type: ground, label: GND }
+  A01: { type: out, note: Motor A. }
+  A02: { type: out, note: Motor A. }
+  B02: { type: out, note: Motor B. }
+  B01: { type: out, note: Motor B. }
+  GND3: { type: ground, label: GND }
+internal:
+  - [GND, GND2, GND3]
+# The part in other languages. Machine-drafted on 2026-12-20 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Motortreiber TB6612FNG'
+    description: 'Steuert zwei kleine Gleichstrommotoren. AIN1/AIN2 legen die Richtung von Motor A fest, PWMA die Geschwindigkeit; STBY auf HIGH zum Fahren. VCC an 3,3 V, VM an die Motorbatterie.'
+  es:
+    name: 'Driver de motores TB6612FNG'
+    description: 'Controla dos motores de continua pequeños. AIN1/AIN2 fijan el sentido del motor A y PWMA su velocidad; STBY en alto para funcionar. VCC a 3.3 V y VM a la batería de los motores.'
+  ja:
+    name: 'モータードライバー TB6612FNG'
+    description: '小さなDCモーターを2個動かします。AIN1/AIN2でモーターAの向き、PWMAで速さを決め、STBYをHIGHにすると動きます。VCCを3.3 Vに、VMをモーター用電池につなぎます。'
+  ko:
+    name: '모터 드라이버 TB6612FNG'
+    description: '작은 DC 모터 두 개를 구동해요. AIN1/AIN2는 모터 A의 방향, PWMA는 속도를 정하고 STBY가 HIGH여야 움직여요. VCC는 3.3 V에, VM은 모터용 배터리에 연결해요.'
+  zh-cn:
+    name: '电机驱动 TB6612FNG'
+    description: '驱动两个小直流电机。AIN1/AIN2 决定电机 A 的方向，PWMA 控制速度；STBY 为高电平才会转。VCC 接 3.3 V，VM 接电机电池。'
+  zh-tw:
+    name: '馬達驅動 TB6612FNG'
+    description: '驅動兩個小直流馬達。AIN1/AIN2 決定馬達 A 的方向，PWMA 控制速度；STBY 為高電位才會轉。VCC 接 3.3 V，VM 接馬達電池。'

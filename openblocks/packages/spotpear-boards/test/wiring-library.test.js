@@ -78,7 +78,25 @@ describe('index.yaml', () => {
         .map((p) => p.id)
         .sort(),
     )
-    expect(index.groups.map((g) => g.id)).toEqual(['starter', 'sensors', 'displays', 'modules', 'robots'])
+    expect(index.groups.map((g) => g.id)).toEqual([
+      'starter',
+      'sensors',
+      'modules',
+      'sensor-kit',
+      'switch-and-serial',
+      'robots',
+      'components',
+      'knobs-and-switches',
+      'simple-sensors',
+      'lights-and-sound',
+      'power',
+      'motors',
+      'displays',
+      'more-modules',
+      'clocks-and-storage',
+      'bus-helpers',
+      'logic-chips',
+    ])
   })
 })
 

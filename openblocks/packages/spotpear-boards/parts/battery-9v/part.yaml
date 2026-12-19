@@ -1,0 +1,37 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# A 9 V block battery with its snap clip: 9 V (about 9.6 V fresh). Wires as in fritzing-parts 27535f2 core/Battery block 9V.fzp
+# (- and +). It holds little energy and gives little current: fine through a regulator (7805) or into a
+# motor driver's motor supply, poor for motors themselves.
+part: 1
+id: battery-9v
+name: '9 V battery'
+kind: module
+category: power
+description: "A 9 V battery: through a regulator or into a motor driver. Join its - to the board's ground."
+art: art.svg
+outline: { shape: rect, width: 7, height: 4 }
+headers:
+  - { id: out, side: left, pins: ['V+', GND] }
+pins:
+  'V+': { type: power-out, volts: 9, label: '+' }
+  GND: { type: ground, label: '-' }
+# The part in other languages. Machine-drafted on 2026-12-20 and not yet read by a native speaker.
+i18n:
+  de:
+    name: '9-V-Batterie'
+    description: 'Eine 9-V-Batterie: über einen Spannungsregler oder an einen Motortreiber. Verbinde ihren Minuspol mit der Masse (GND) des Boards.'
+  es:
+    name: 'Pila de 9 V'
+    description: 'Una pila de 9 V: a través de un regulador o en un driver de motores. Une su polo negativo con la tierra (GND) de la placa.'
+  ja:
+    name: '9 V電池'
+    description: '9 V電池です。レギュレーターを通すか、モータードライバーにつなぎます。マイナス側をボードのGNDにつないでください。'
+  ko:
+    name: '9 V 배터리'
+    description: '9 V 배터리예요. 레귤레이터를 거치거나 모터 드라이버에 연결해요. - 극을 보드의 GND에 연결하세요.'
+  zh-cn:
+    name: '9 V 电池'
+    description: '9 V 电池：经稳压器使用，或接到电机驱动板。把它的负极接到开发板的地线（GND）。'
+  zh-tw:
+    name: '9 V 電池'
+    description: '9 V 電池：經穩壓器使用，或接到馬達驅動板。把它的負極接到開發板的地線（GND）。'

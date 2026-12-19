@@ -418,3 +418,8 @@ is built; `docs/TODO.md` section G says what is done.
     current): "DS18B20 1 pulls this wire up to 5 V, but SpotPear C3-1.44 IO6 only tolerates
     3.6 V." A second resistor from the line to ground makes a divider and nothing is said, as
     the checker does not compute the divided voltage.
+    Added 2026-12-19: a module whose outputs follow its supply says `onboard: [supply-level]`
+    (the analog output of a sensor module, taken across its supply; a touch chip's output at
+    the supply it is fed). Its pins of type `out` that state no `volts` are treated as such a
+    line: fed 5 V, they warn the same way on a 3.6 V pin, and a divider silences it. An output
+    with a fixed level of its own (the HC-SR501's 3.3 V) states `volts` instead.

@@ -1,0 +1,70 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# The ACS712 current sensor board: VCC, OUT, GND on its header and the measured current through the IP+/IP- screw
+# terminal, isolated from the board. Read in Allegro's ACS712 datasheet: 4.5-5.5 V, 185 mV/A (5 A), 100 mV/A
+# (20 A) or 66 mV/A (30 A), OUT at VCC/2 with no current, ratiometric to VCC. So fed 5 V, OUT moves around
+# 2.5 V and can reach 5 V (supply-level): put a divider before a 3.3 V analog pin. The header order is from
+# memory; SparkFun's board in fritzing-parts 27535f2 core/ACS712 Low Current Sensor Board v12.fzp is laid out differently.
+# The range setting is shown on the drawing.
+part: 1
+id: acs712
+name: ACS712 current sensor module
+kind: module
+category: sensors
+description: 'Measures a current through IP+ and IP-, as a voltage on OUT around 2.5 V. VCC to 5 V; a divider before a 3.3 V analog pin.'
+art: art.svg
+onboard: [supply-level]
+outline: { shape: rect, width: 9, height: 5 }
+params:
+  range:
+    type: choice
+    label: Range
+    default: '5A'
+    options: ['5A', '20A', '30A']
+headers:
+  - { id: J1, side: left, pins: [VCC, OUT, GND] }
+  - { id: terminal, side: right, offset: 0, pins: [IPP, IPN] }
+pins:
+  VCC: { type: power-in, needs: [4.5, 5.5], current: 10 }
+  OUT:
+    { type: out, role: analog.out, note: "Half the supply with no current; up or down with the current's direction." }
+  GND: { type: ground }
+  IPP:
+    {
+      type: passive,
+      label: 'IP+',
+      mustConnect: false,
+      note: 'The current to measure flows in here, isolated from the board.',
+    }
+  IPN: { type: passive, label: IP-, mustConnect: false, note: And out here. }
+# The part in other languages. Machine-drafted on 2026-12-20 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Stromsensormodul ACS712'
+    description: 'Misst einen Strom durch IP+ und IP- als Spannung an OUT um 2,5 V. VCC an 5 V; vor einem 3,3-V-Analogeingang ein Spannungsteiler.'
+    params:
+      range: 'Messbereich'
+  es:
+    name: 'Módulo sensor de corriente ACS712'
+    description: 'Mide una corriente que pasa por IP+ e IP- como una tensión en OUT alrededor de 2.5 V. VCC a 5 V; un divisor antes de una entrada analógica de 3.3 V.'
+    params:
+      range: 'Rango'
+  ja:
+    name: '電流センサーモジュール ACS712'
+    description: 'IP+とIP-を流れる電流を、OUTの2.5 V前後の電圧として測ります。VCCは5 V。3.3 Vのアナログ入力の前に分圧抵抗を入れます。'
+    params:
+      range: '測定範囲'
+  ko:
+    name: '전류 센서 모듈 ACS712'
+    description: 'IP+와 IP-로 흐르는 전류를 OUT의 2.5 V 안팎 전압으로 재요. VCC는 5 V이고, 3.3 V 아날로그 입력 앞에 분압 저항을 넣어요.'
+    params:
+      range: '측정 범위'
+  zh-cn:
+    name: '电流传感器模块 ACS712'
+    description: '测量流过 IP+ 和 IP- 的电流，在 OUT 上输出 2.5 V 上下的电压。VCC 接 5 V；接 3.3 V 模拟输入前要分压。'
+    params:
+      range: '量程'
+  zh-tw:
+    name: '電流感測器模組 ACS712'
+    description: '測量流過 IP+ 和 IP- 的電流，在 OUT 上輸出 2.5 V 上下的電壓。VCC 接 5 V；接 3.3 V 類比輸入前要分壓。'
+    params:
+      range: '量程'

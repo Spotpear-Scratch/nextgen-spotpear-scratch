@@ -1,0 +1,60 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# An NTC thermistor: its resistance falls as it warms (10 kΩ at 25 °C is the usual one). Two legs, either way round; with a fixed resistor to ground it makes a divider whose middle goes to
+# an analog pin (the reading rises as the resistance falls). Pins as in fritzing-parts 27535f2 core/thermistor_300mil.fzp (pin 0, pin 1; NTC, 10 kΩ). The legs are
+# passive; A carries the analog role so a block can name it: wire A to the pin and to the fixed resistor.
+# A fixed resistor of the same value to ground suits it; turning the reading into °C needs the B value
+# (3950 for most, from memory). The resistance setting is shown on the drawing.
+part: 1
+id: ntc-thermistor
+name: NTC thermistor
+kind: passive
+category: sensors
+description: 'Senses temperature. One leg to 3.3 V, A to an analog pin and through a resistor of the same value to ground.'
+art: art.svg
+outline: { shape: rect, width: 5, height: 2 }
+params:
+  resistance:
+    type: number
+    label: 'Resistance at 25 °C'
+    default: 10000
+    min: 0
+    units: { 'Ω': 1, 'kΩ': 1000, 'MΩ': 1000000 }
+    presets: [10000, 100000]
+headers:
+  - { id: a, side: left, pins: [A] }
+  - { id: b, side: right, pins: [B] }
+pins:
+  A: { type: passive, role: analog.out }
+  B: { type: passive }
+# The part in other languages. Machine-drafted on 2026-12-20 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'NTC-Thermistor'
+    description: 'Misst die Temperatur. Ein Bein an 3,3 V, A an einen Analogeingang und über einen gleich großen Widerstand an Masse (GND).'
+    params:
+      resistance: 'Widerstand bei 25 °C'
+  es:
+    name: 'Termistor NTC'
+    description: 'Mide la temperatura. Una pata a 3.3 V, A a una entrada analógica y a tierra (GND) a través de una resistencia del mismo valor.'
+    params:
+      resistance: 'Resistencia a 25 °C'
+  ja:
+    name: 'NTCサーミスター'
+    description: '温度を測ります。片方の足を3.3 Vに、Aをアナログ入力と同じ値の抵抗を通してGNDにつなぎます。'
+    params:
+      resistance: '25 °Cでの抵抗値'
+  ko:
+    name: 'NTC 서미스터'
+    description: '온도를 재요. 한쪽 다리는 3.3 V에, A는 아날로그 입력과 같은 값의 저항을 거쳐 GND에 연결해요.'
+    params:
+      resistance: '25 °C 저항값'
+  zh-cn:
+    name: 'NTC 热敏电阻'
+    description: '测量温度。一只脚接 3.3 V，A 接模拟输入并经同阻值的电阻接地。'
+    params:
+      resistance: '25 °C 阻值'
+  zh-tw:
+    name: 'NTC 熱敏電阻'
+    description: '測量溫度。一隻腳接 3.3 V，A 接類比輸入並經同阻值的電阻接地。'
+    params:
+      resistance: '25 °C 電阻值'

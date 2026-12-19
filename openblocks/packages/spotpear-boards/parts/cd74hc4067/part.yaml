@@ -1,0 +1,64 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# The 16-channel analog multiplexer breakout with a CD74HC4067 (SparkFun BOB-09056 and the many look-alikes
+# with the same pins): C0-C15 along one edge; GND, VCC, EN, S0, S1, S2, S3, SIG along the other. Read from
+# SparkFun's Eagle board (JP1, JP3; a 10 kΩ pull-down on EN) and the TI CD74HC4067 datasheet (SCHS209D):
+# S0-S3 pick which channel is joined to SIG (about 70 Ω), both ways; EN high turns every channel off. 2-6 V;
+# channel voltages stay between GND and VCC, so fed 3.3 V the board's ADC is safe. The order of the clone
+# boards' header is from memory: check the silkscreen.
+part: 1
+id: cd74hc4067
+name: CD74HC4067 multiplexer breakout (16 channels)
+kind: module
+category: basics
+description: 'Joins one of 16 channels (C0-C15) to SIG: S0-S3 pick it. One analog pin reads sixteen sensors. Feed it 3.3 V from the board.'
+art: art.svg
+onboard: [supply-level]
+outline: { shape: rect, width: 8, height: 17 }
+headers:
+  - { id: channels, side: left, pins: [C0, C1, C2, C3, C4, C5, C6, C7, C8, C9, C10, C11, C12, C13, C14, C15] }
+  - { id: control, side: right, offset: 4, pins: [GND, VCC, EN, S0, S1, S2, S3, SIG] }
+pins:
+  C0: { type: passive, note: Channel 0. }
+  C1: { type: passive, note: Channel 1. }
+  C2: { type: passive, note: Channel 2. }
+  C3: { type: passive, note: Channel 3. }
+  C4: { type: passive, note: Channel 4. }
+  C5: { type: passive, note: Channel 5. }
+  C6: { type: passive, note: Channel 6. }
+  C7: { type: passive, note: Channel 7. }
+  C8: { type: passive, note: Channel 8. }
+  C9: { type: passive, note: Channel 9. }
+  C10: { type: passive, note: Channel 10. }
+  C11: { type: passive, note: Channel 11. }
+  C12: { type: passive, note: Channel 12. }
+  C13: { type: passive, note: Channel 13. }
+  C14: { type: passive, note: Channel 14. }
+  C15: { type: passive, note: Channel 15. }
+  GND: { type: ground }
+  VCC: { type: power-in, needs: [2.0, 6.0] }
+  EN: { type: in, mustConnect: false, note: 'High turns every channel off; pulled low on the board.' }
+  S0: { type: in, note: Select bit 0. }
+  S1: { type: in, note: Select bit 1. }
+  S2: { type: in, note: Select bit 2. }
+  S3: { type: in, note: Select bit 3. }
+  SIG: { type: passive, note: 'Common: to an analog pin.' }
+# The part in other languages. Machine-drafted on 2026-12-20 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Multiplexer-Platine CD74HC4067 (16 Kanäle)'
+    description: 'Verbindet einen von 16 Kanälen (C0–C15) mit SIG, S0–S3 wählen ihn. Ein Analogeingang liest so sechzehn Sensoren. Mit 3,3 V vom Board versorgen.'
+  es:
+    name: 'Placa multiplexora CD74HC4067 (16 canales)'
+    description: 'Une uno de 16 canales (C0-C15) con SIG; S0-S3 lo eligen. Una entrada analógica lee así dieciséis sensores. Aliméntalo con 3.3 V de la placa.'
+  ja:
+    name: 'マルチプレクサー基板 CD74HC4067（16チャンネル）'
+    description: '16のチャンネル（C0〜C15）の1つをSIGにつなぎ、S0〜S3で選びます。1本のアナログピンで16個のセンサーを読めます。 ボードの3.3 Vで動かしてください。'
+  ko:
+    name: '멀티플렉서 보드 CD74HC4067(16채널)'
+    description: '채널 16개(C0~C15) 중 하나를 SIG에 이어 주고 S0~S3으로 골라요. 아날로그 핀 하나로 센서 열여섯 개를 읽어요. 보드의 3.3 V로 전원을 주세요.'
+  zh-cn:
+    name: 'CD74HC4067 多路开关模块（16 通道）'
+    description: '把 16 个通道（C0–C15）之一接到 SIG，由 S0–S3 选择。一个模拟引脚就能读十六个传感器。 用开发板的 3.3 V 供电。'
+  zh-tw:
+    name: 'CD74HC4067 多工器模組（16 通道）'
+    description: '把 16 個通道（C0–C15）之一接到 SIG，由 S0–S3 選擇。一個類比腳位就能讀十六個感測器。 用開發板的 3.3 V 供電。'

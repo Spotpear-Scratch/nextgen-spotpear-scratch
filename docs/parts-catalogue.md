@@ -9,56 +9,63 @@ is regenerated.
 
 | Source | Version read | What became entries |
 |---|---|---|
-| SpotPear Blocks (`parts/`, `packs/`, `kits/`) | this repository | 17 bundled parts |
+| SpotPear Blocks (`parts/`, `packs/`, `kits/`) | this repository | 31 bundled parts |
 | Adafruit CircuitPython bundle, py source release | `20261219` | 309 library records (of 422 libraries: 138 helpers are not parts); tiers: portable 286, displayio 76, ble 17, chip-specific 16, pulse 10, network 9, audio 6, linux 2 |
 | micropython-lib `micropython/drivers`, `micropython/lora` | commit `0fe96b4d29c5` | 18 drivers (of 20: `onewire` is a bus, `lora-stm32wl5` is a microcontroller's own radio) |
 | MakeCode extensions (tools/makecode-survey, corpus of 2026-12-17) | 573 folders, 558 repositories, 341 approved by Microsoft | 377 extensions (299 approved, 78 not approved) |
-| C++ coverage snapshot (`tools/parts-survey/cpp-coverage.json`) | the coverage tool's run of 18 December | only softens a target's answer for an extension with C++ |
+| C++ coverage snapshot (`tools/parts-survey/cpp-coverage.json`) | the coverage tool's run of 19 December: the released header bundles of `fw-bbc-microbit-2.1.2_spotpear3` and the ESP32 firmware `f9a1239e72` (micro:bit 126 of 192 link, 123 with every function; C3 and S3 123 and 119) | only softens a target's answer for an extension with C++ |
 
 The importer's regression over the 573 folders gave the same numbers as `tools/makecode-survey/regression-baseline.json`
 (527 valid, 20 without blocks, 26 not imported, no crash; 7506 blocks).
 
 ## The listing in numbers
 
-577 entries.
+593 entries.
 
 | Status | Entries | Meaning |
 |---|---|---|
-| ready | 17 | a bundled part: wire it today |
+| ready | 31 | a bundled part: wire it today (19 of them use the pin blocks, `pinLevel`) |
+| pins | 0 | works today with the pin blocks, no wireable part yet (added 2026-12-19; the fourteen pin-level parts it was made for are bundled now, so it is empty until a new one is listed) |
 | driver | 259 | a MicroPython driver exists (micropython-lib, or an Adafruit library of the portable tier) |
 | makecode | 269 | a MakeCode extension imports with blocks that work on at least one target |
-| unsupported | 32 | none of the routes works yet; `reason` says why |
+| unsupported | 34 | none of the routes works yet; `reason` says why (2 of them have no source at all) |
 
-| Category | ready | driver | makecode | unsupported | total |
-|---|---|---|---|---|---|
-| sensors | 2 | 125 | 44 | 7 | 178 |
-| kits | 1 | | 98 | 11 | 110 |
-| expansion | | 1 | 70 | | 71 |
-| displays | | 33 | 8 | 11 | 52 |
-| other (ADC, DAC, clocks, memory, expanders) | | 36 | 10 | 2 | 48 |
-| input | 3 | 17 | 11 | | 31 |
-| communication | | 13 | 13 | | 26 |
-| lights | 2 | 8 | 6 | 1 | 17 |
-| sound | 1 | 11 | 4 | | 16 |
-| motors | 1 | 7 | 5 | | 13 |
-| power | 1 | 8 | | | 9 |
-| basics | 4 | | | | 4 |
-| prototyping | 2 | | | | 2 |
+| Category | ready | pins | driver | makecode | unsupported | total |
+|---|---|---|---|---|---|---|
+| sensors | 12 | | 125 | 44 | 9 | 190 |
+| kits | 1 | | | 98 | 11 | 110 |
+| expansion | | | 1 | 70 | | 71 |
+| displays | | | 33 | 8 | 11 | 52 |
+| other (ADC, DAC, clocks, memory, expanders) | | | 36 | 10 | 2 | 48 |
+| input | 5 | | 17 | 11 | | 33 |
+| communication | 1 | | 13 | 13 | | 27 |
+| lights | 2 | | 8 | 6 | 1 | 17 |
+| sound | 1 | | 11 | 4 | | 16 |
+| motors | 2 | | 7 | 5 | | 14 |
+| power | 1 | | 8 | | | 9 |
+| basics | 4 | | | | | 4 |
+| prototyping | 2 | | | | | 2 |
 
-Kinds: 259 chips, 124 modules, 110 kits, 71 expansion boards, 13 plain parts.
+Kinds: 262 chips, 136 modules, 110 kits, 71 expansion boards, 14 plain parts.
 
-Entries by source (an entry may have several): MakeCode 313, Adafruit 276, micropython-lib 18, SpotPear 17.
-Source records: MakeCode 377, Adafruit 309, micropython-lib 18, SpotPear 17.
+Entries by source (an entry may have several): MakeCode 313, Adafruit 276, SpotPear 31, micropython-lib 18.
+Source records: MakeCode 377, Adafruit 309, SpotPear 31, micropython-lib 18.
 
 | Target | yes | maybe | no |
 |---|---|---|---|
-| `bbc-microbit` | 175 | 369 | 33 |
-| `esp32` | 76 | 430 | 71 |
+| `bbc-microbit` | 193 | 364 | 36 |
+| `esp32` | 89 | 431 | 73 |
 
 A target's answer is the best of the entry's routes: a `driver` entry is `yes` on a target when a MakeCode
 extension for the same chip imports there with every block working, and `maybe` when only the driver exists (it
 needs the driver importer and is unchecked; on the micro:bit memory is tight). A MakeCode kit or expansion board
 is at most `maybe` on the ESP32: it is made for the micro:bit's edge connector.
+
+**Routes that work today** (`routes`): 325 entries have at least one; 31 add a bundled part, 299 import a
+MakeCode extension (359 extension routes in all), on the micro:bit for 299 entries and on the ESP32 for 257.
+Every `makecode` entry has one, and so do 25 `driver` entries, whose chip also has an extension that imports
+(`ssd1306` has 11): the editor can offer the import there too. The other 234 `driver` entries and all 34
+`unsupported` ones have none.
 
 ## MakeCode: what was listed and what was left out
 
@@ -105,7 +112,7 @@ micro:bit / ESP32 today.
 | 5 | BH1750 (`bh1750`) | Ambient light sensor | Adafruit `adafruit_bh1750` (243 lines, needs adafruit_register) | i2c | 2 | yes / yes |
 | 6 | DS1307 (`ds1307`) | Real-time clock | Adafruit `adafruit_ds1307` (131 lines, needs adafruit_register) | i2c | 2 | yes / yes |
 | 7 | DS3231 (`ds3231`) | Real-time clock | Adafruit `adafruit_ds3231` (181 lines, needs adafruit_register) | i2c | 2 | yes / yes |
-| 8 | PCA9685 (`pca9685`) | 16-channel PWM and servo driver | Adafruit `adafruit_pca9685` (with `adafruit_motor`, `adafruit_servokit`) | i2c | 2 | maybe / maybe |
+| 8 | PCA9685 (`pca9685`) | 16-channel PWM and servo driver | Adafruit `adafruit_pca9685` (with `adafruit_motor`, `adafruit_servokit`) | i2c | 2 | yes / maybe |
 | 9 | HX711 (`hx711`) | Weight sensor | Adafruit `adafruit_hx711` (233 lines) | gpio | 1 | yes / maybe |
 | 10 | CCS811 (`ccs811`) | Air quality sensor | Adafruit `adafruit_ccs811` (297 lines, needs adafruit_register) | i2c | 0 | maybe / maybe |
 | 11 | HTU21D (`htu21d`) | Temperature and humidity sensor | Adafruit `adafruit_htu21d` (213 lines) | i2c | 0 | maybe / maybe |
@@ -146,13 +153,31 @@ the cheapest first parts. Rows 23, 25 and 31 share one library: one part per boa
 Other micropython-lib drivers that run unchanged, less common in classrooms: HTS221, LPS22H, BMM150, HS3003,
 LSM9DS1, MH-Z19 (CO2), SD card, BMI270, LSM6DSOX, LCD160CR, nRF24L01, WM8960, SX126x and SX127x LoRa radios.
 
-Popular classroom parts the sources do not cover at all (no driver, no MakeCode extension in the survey):
-relay modules (plain GPIO, a bundled part needs no driver), PAJ7620 (gesture) and MAX30102 (heart rate). They
-are not in the listing: an entry needs a source.
+Popular classroom parts the sources do not cover at all (no driver, no MakeCode extension in the survey) are
+listed with no sources: as `unsupported` when they need a driver (next section), as `pins` when the pin blocks
+drive them and no part is bundled yet.
+
+## The pin-level parts (ready since 2026-12-19)
+
+Fourteen parts no source covered and that need **no driver** were listed `unsupported` until 2026-12-19 and are
+now bundled parts (`ready`, `pinLevel`): relay module, PIR motion sensor (HC-SR501), flame sensor, MQ gas sensor,
+raindrop sensor, TTP223 touch, TCRT5000 line sensor, sound sensor (KY-037/038), photoresistor module, tilt switch,
+water level sensor, LM35 / TMP36, the HC-05 / HC-06 Bluetooth serial module (on the UART blocks) and the KY-023
+joystick. Their curated `boards` cap the part's answer where an electrical limit applies: `maybe` on the micro:bit
+for the 5 V parts (relay, HC-SR501, MQ heater, LM35: it has no 5 V pin), `no` there for the HC-05 (no UART pins
+in the editor), `maybe` on the ESP32 boards for the joystick (one analog pin on the C3 MiniTV's and the S3 BOX's
+pads). Each `reason` says what to watch: 5 V supplies, outputs that rise to a 5 V supply (a divider in front of a
+3.3 V pin), the LM35's 4 V minimum. The LED, LED module, button module, push button and potentiometer are marked
+`pinLevel` too: 19 ready entries in all.
 
 ## What is unsupported, and why
 
-32 entries.
+34 entries.
+
+- **No source at all (2)**, written from `entries` in the overrides with our own titles, keywords,
+  descriptions and reasons: two chips that need a driver written for them, PAJ7620 (gesture; a long register
+  set-up at power-on) and MAX30102 / MAX30100 (heart rate and SpO2; signal processing on top of the raw light
+  values). `no` on both targets.
 
 - **Needs CircuitPython's displayio (11)**: SH1106, SH1107, SSD1322, SSD1325, SSD1327, SSD1677, SPD1656,
   ST7735R, ACeP 7-colour e-paper, ILI9881 and LT8912B (MIPI DSI). A framebuf driver would replace each; SH1106
@@ -177,10 +202,10 @@ works).
   the category, kind and search words. Names are what is printed on the part or the product's name.
 - Descriptions are short extracts from the sources. Each says where it came from (`descriptionFrom`): 261 from
   an Adafruit library's `pyproject.toml` (most with its module docstring appended), 226 from a MakeCode
-  `pxt.json`, 30 from a MakeCode README, 14 from a micropython-lib manifest, 17 from our own `part.yaml`, 29
-  written by us. The address is the raw file at the source's pinned tag or commit, so the editor can fetch the
-  text there instead of storing it. Three Adafruit libraries are missing from the bundle's `VERSIONS.txt`
-  (NeoTrellis, OV7670, TMP117): their addresses use `HEAD`.
+  `pxt.json`, 30 from a MakeCode README, 14 from a micropython-lib manifest, 17 from our own `part.yaml`, 45
+  written by us (16 of them for the fourteen pin-level parts and the two parts no source covers). The address
+  is the raw file at the source's pinned tag or commit, so the editor can fetch the text there instead of
+  storing it. Three Adafruit libraries are missing from the bundle's `VERSIONS.txt` (NeoTrellis, OV7670, TMP117): their addresses use `HEAD`.
 - Each source records its licence: Adafruit libraries MIT (one per library), micropython-lib MIT, MakeCode
   extensions the licence of their `pxt.json` (`unstated` when there is none). No code is copied.
 

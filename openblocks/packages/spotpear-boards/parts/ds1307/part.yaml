@@ -1,0 +1,56 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# The "Tiny RTC" DS1307 board with an AT24C32 EEPROM and a coin-cell holder, its 7-pin side: SQ, DS, SCL, SDA,
+# VCC, GND, BAT. The pin names, 5 V and the addresses (clock 0x68, EEPROM 0x50) read in the Jaycar XC4450 manual
+# and the mcauser micropython-tinyrtc-i2c notes; the order along the header, the pull-ups on SDA and SCL (to
+# VCC) and the 5-pin second header (not drawn) are from memory. The DS1307 needs 4.5-5.5 V, so its bus rests
+# at 5 V. DS is the data line of a DS18B20 if one is fitted; BAT is the cell's voltage. The board charges an
+# LIR2032: with a CR2032, remove the diode. Also fritzing-parts 27535f2 core/DS1307.fzp for the chip. Reading the time needs
+# its driver or a MakeCode extension.
+part: 1
+id: ds1307
+name: DS1307 real-time clock (Tiny RTC)
+kind: module
+category: sensors
+description: 'Keeps the date and time while the board is off. VCC to 5 V; I2C: SDA and SCL. Needs its blocks from an extension.'
+art: art.svg
+onboard: [i2c-pullups]
+i2c:
+  addresses: [0x68]
+  fixed: [0x50]
+outline: { shape: rect, width: 9, height: 8 }
+headers:
+  - { id: P1, side: left, pins: [SQ, DS, SCL, SDA, VCC, GND, BAT] }
+pins:
+  SQ: { type: open-drain, role: digital.out, mustConnect: false, note: 'A square wave, when switched on.' }
+  DS:
+    {
+      type: open-drain,
+      role: onewire.data,
+      mustConnect: false,
+      note: 'The data line of a DS18B20, when one is fitted.',
+    }
+  SCL: { type: open-drain, role: i2c.scl }
+  SDA: { type: open-drain, role: i2c.sda }
+  VCC: { type: power-in, needs: [4.5, 5.5], current: 2 }
+  GND: { type: ground }
+  BAT: { type: passive, note: "The coin cell's voltage." }
+# The part in other languages. Machine-drafted on 2026-12-20 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Echtzeituhr DS1307 (Tiny RTC)'
+    description: 'Behält Datum und Uhrzeit, wenn das Board aus ist. VCC an 5 V; I2C: SDA und SCL. Braucht Blöcke aus einer Erweiterung.'
+  es:
+    name: 'Reloj de tiempo real DS1307 (Tiny RTC)'
+    description: 'Guarda la fecha y la hora con la placa apagada. VCC a 5 V; I2C: SDA y SCL. Necesita los bloques de una extensión.'
+  ja:
+    name: 'リアルタイムクロック DS1307（Tiny RTC）'
+    description: 'ボードの電源が切れていても日付と時刻を覚えています。VCCを5 Vに、I2CのSDAとSCLでつなぎます。拡張機能のブロックが必要です。'
+  ko:
+    name: '실시간 시계 DS1307(Tiny RTC)'
+    description: '보드가 꺼져 있어도 날짜와 시간을 기억해요. VCC는 5 V에, I2C의 SDA와 SCL로 연결해요. 확장 기능의 블록이 필요해요.'
+  zh-cn:
+    name: '实时时钟 DS1307（Tiny RTC）'
+    description: '断电时也能保存日期和时间。VCC 接 5 V；I2C：SDA 和 SCL。需要扩展里的积木。'
+  zh-tw:
+    name: '即時時鐘 DS1307（Tiny RTC）'
+    description: '斷電時也能保存日期和時間。VCC 接 5 V；I2C：SDA 和 SCL。需要擴充功能裡的積木。'

@@ -1,0 +1,37 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# Four AA cells in series: 6 V (about 6.4 V fresh, 4.8 V from NiMH cells), the usual supply for small motors and
+# servos. Wires as in fritzing-parts 27535f2 core/4 x AAA Battery Mount.fzp (- and +). Never into a 3.3 V pin or the board's
+# 3V3 pad: 6 V is over the limit of the processor's pins, and the checker refuses it.
+part: 1
+id: battery-4aa
+name: 'Battery holder (4 × AA)'
+kind: module
+category: power
+description: "Four AA cells: about 6 V, for motors and servos. Join its - to the board's ground."
+art: art.svg
+outline: { shape: rect, width: 7, height: 5 }
+headers:
+  - { id: out, side: left, pins: ['V+', GND] }
+pins:
+  'V+': { type: power-out, volts: 6, label: '+' }
+  GND: { type: ground, label: '-' }
+# The part in other languages. Machine-drafted on 2026-12-20 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Batteriehalter (4 × AA)'
+    description: 'Vier AA-Zellen: etwa 6 V, für Motoren und Servos. Verbinde ihren Minuspol mit der Masse (GND) des Boards.'
+  es:
+    name: 'Portapilas (4 × AA)'
+    description: 'Cuatro pilas AA: unos 6 V, para motores y servos. Une su polo negativo con la tierra (GND) de la placa.'
+  ja:
+    name: '電池ボックス（単3×4）'
+    description: '単3電池4本で約6 V。モーターやサーボ用です。マイナス側をボードのGNDにつないでください。'
+  ko:
+    name: '배터리 홀더(AA × 4)'
+    description: 'AA 전지 네 개로 약 6 V예요. 모터와 서보용이에요. - 극을 보드의 GND에 연결하세요.'
+  zh-cn:
+    name: '电池盒（4 节 AA）'
+    description: '四节 AA 电池：约 6 V，给电机和舵机供电。把它的负极接到开发板的地线（GND）。'
+  zh-tw:
+    name: '電池盒（4 顆 AA）'
+    description: '四顆 AA 電池：約 6 V，給馬達和伺服馬達供電。把它的負極接到開發板的地線（GND）。'

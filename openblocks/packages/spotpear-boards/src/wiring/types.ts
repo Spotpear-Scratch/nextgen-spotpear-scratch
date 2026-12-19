@@ -237,7 +237,10 @@ export interface PartDefinition {
   version: string
   /** The block pack the part loads in the Code tab. */
   pack?: string
-  /** What a module carries besides the chip (`i2c-pullups`, `regulator`, `level-shifter`, `resistor`). */
+  /**
+   * What a module carries besides the chip (`i2c-pullups`, `pullup`, `supply-level`, `regulator`, `level-shifter`,
+   * `resistor`).
+   */
   onboard?: string[]
   i2c?: PartI2c
   /** What a two-pin part is electrically, where a check depends on it (a resistor makes a pull-up). */

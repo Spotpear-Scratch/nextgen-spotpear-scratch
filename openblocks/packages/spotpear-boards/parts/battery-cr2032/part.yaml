@@ -1,0 +1,37 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# A CR2032 lithium coin cell in its holder: 3 V. It gives only a few mA for long (pulses of about 15 mA): its +
+# states 10 mA, so the checker warns when the parts on it may draw more (a relay, a motor, several LEDs).
+# Wires as in fritzing-parts 27535f2 core/LilyPad Coincell-Battery-v17.fzp (- and +). Current figures from memory.
+part: 1
+id: battery-cr2032
+name: Coin cell (CR2032)
+kind: module
+category: power
+description: "A 3 V coin cell for small, low-current circuits (one LED, a sensor). Join its - to the board's ground."
+art: art.svg
+outline: { shape: rect, width: 7, height: 4 }
+headers:
+  - { id: out, side: left, pins: ['V+', GND] }
+pins:
+  'V+': { type: power-out, volts: 3, label: '+', current: 10 }
+  GND: { type: ground, label: '-' }
+# The part in other languages. Machine-drafted on 2026-12-20 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Knopfzelle (CR2032)'
+    description: 'Eine 3-V-Knopfzelle für kleine Schaltungen mit wenig Strom (eine LED, ein Sensor). Verbinde ihren Minuspol mit der Masse (GND) des Boards.'
+  es:
+    name: 'Pila de botón (CR2032)'
+    description: 'Una pila de botón de 3 V para circuitos pequeños de poca corriente (un LED, un sensor). Une su polo negativo con la tierra (GND) de la placa.'
+  ja:
+    name: 'ボタン電池（CR2032）'
+    description: '3 Vのボタン電池で、電流の少ない小さな回路（LED 1個、センサー）用です。マイナス側をボードのGNDにつないでください。'
+  ko:
+    name: '코인 전지(CR2032)'
+    description: '전류가 적은 작은 회로(LED 하나, 센서)용 3 V 코인 전지예요. - 극을 보드의 GND에 연결하세요.'
+  zh-cn:
+    name: '纽扣电池（CR2032）'
+    description: '3 V 纽扣电池，用于电流很小的小电路（一个 LED、一个传感器）。把它的负极接到开发板的地线（GND）。'
+  zh-tw:
+    name: '鈕扣電池（CR2032）'
+    description: '3 V 鈕扣電池，用於電流很小的小電路（一顆 LED、一個感測器）。把它的負極接到開發板的地線（GND）。'

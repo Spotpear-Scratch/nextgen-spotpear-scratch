@@ -1,0 +1,74 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# Six NOT gates in DIP-14: the 74HC04, or the 74HC14 whose inputs are Schmitt triggers (they clean up slow or
+# noisy edges, as from a switch with an RC filter). Read in the TI datasheets SN74HC04 (SCLS078H) and SN74HC14 (SCLS085L):
+# the same pins, 1 1A, 2 1Y, 3 2A, 4 2Y, 5 3A, 6 3Y, 7 GND, 8 4Y, 9 4A, 10 5Y, 11 5A, 12 6Y, 13 6A, 14 VCC. Y is
+# the opposite of A. The type setting is shown on the drawing.
+# A 74HC chip runs from 2-6 V; fed 5 V, it sees a high input only from about 3.5 V (0.7 × VCC), so a 3.3 V
+# pin is not a sure high: feed it 3.3 V from the board, or use the 74HCT version at 5 V. Its outputs swing to
+# its supply (supply-level) and give about 4-6 mA each. Unused inputs go to GND or VCC, never left open (the
+# checker asks only for the control pins).
+part: 1
+id: hex-inverter
+name: Hex inverter (74HC04 / 74HC14)
+kind: module
+category: basics
+description: 'Six NOT gates: each Y is the opposite of its A. The 74HC14 also cleans up slow or noisy signals. Feed it 3.3 V from the board.'
+art: art.svg
+onboard: [supply-level]
+outline: { shape: rect, width: 7, height: 8 }
+params:
+  type:
+    type: choice
+    label: Type
+    default: '74HC14'
+    options: ['74HC14', '74HC04']
+headers:
+  - { id: left, side: left, pins: ['1A', '1Y', '2A', '2Y', '3A', '3Y', GND] }
+  - { id: right, side: right, pins: [VCC, '6A', '6Y', '5A', '5Y', '4A', '4Y'] }
+pins:
+  '1A': { type: in, note: Input of gate 1. }
+  '1Y': { type: out, note: Output of gate 1. }
+  '2A': { type: in, note: Input of gate 2. }
+  '2Y': { type: out, note: Output of gate 2. }
+  '3A': { type: in, note: Input of gate 3. }
+  '3Y': { type: out, note: Output of gate 3. }
+  GND: { type: ground }
+  '4Y': { type: out, note: Output of gate 4. }
+  '4A': { type: in, note: Input of gate 4. }
+  '5Y': { type: out, note: Output of gate 5. }
+  '5A': { type: in, note: Input of gate 5. }
+  '6Y': { type: out, note: Output of gate 6. }
+  '6A': { type: in, note: Input of gate 6. }
+  VCC: { type: power-in, needs: [2.0, 6.0] }
+# The part in other languages. Machine-drafted on 2026-12-20 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Sechsfach-Inverter (74HC04 / 74HC14)'
+    description: 'Sechs NICHT-Gatter: jedes Y ist das Gegenteil seines A. Der 74HC14 glättet auch langsame oder gestörte Signale. Mit 3,3 V vom Board versorgen.'
+    params:
+      type: 'Typ'
+  es:
+    name: 'Inversor séxtuple (74HC04 / 74HC14)'
+    description: 'Seis puertas NOT: cada Y es lo contrario de su A. El 74HC14 además limpia señales lentas o con ruido. Aliméntalo con 3.3 V de la placa.'
+    params:
+      type: 'Tipo'
+  ja:
+    name: '6回路インバーター（74HC04 / 74HC14）'
+    description: 'NOTゲートが6個。YはAの反対になります。74HC14はゆっくりした信号やノイズのある信号もきれいにします。 ボードの3.3 Vで動かしてください。'
+    params:
+      type: '型番'
+  ko:
+    name: '6회로 인버터(74HC04 / 74HC14)'
+    description: 'NOT 게이트 여섯 개예요. Y는 A의 반대예요. 74HC14는 느리거나 잡음 있는 신호도 깔끔하게 해 줘요. 보드의 3.3 V로 전원을 주세요.'
+    params:
+      type: '모델'
+  zh-cn:
+    name: '六反相器（74HC04 / 74HC14）'
+    description: '六个非门：每个 Y 与它的 A 相反。74HC14 还能整形缓慢或有噪声的信号。 用开发板的 3.3 V 供电。'
+    params:
+      type: '型号'
+  zh-tw:
+    name: '六反相器（74HC04 / 74HC14）'
+    description: '六個反閘：每個 Y 與它的 A 相反。74HC14 還能整形緩慢或有雜訊的訊號。 用開發板的 3.3 V 供電。'
+    params:
+      type: '型號'

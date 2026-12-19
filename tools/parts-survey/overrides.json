@@ -1,6 +1,79 @@
 {
-  "_comment": "Hand corrections for tools/parts-survey (never edit listing.json). spotpear: per bundled part (title, chips the part carries, kind). micropython-lib / adafruit.libraries: per module (id, name, chips, aliases, kind, category, title, bus; attach = one entry per chip; exclude = not a part). adafruit.helpers: libraries that are not parts, grouped by why. entries: curated entries by id (name, title, description, category, kind, chips, aliases matched in MakeCode texts, keywords, bus, i2cAddresses); a record whose id or chip matches joins them. chipFamilies: a family name and the chips it stands for. makecode.brands: owner -> brand printed on products; makecode.extensions: per lower-case owner/repo (exclude = why it is not a part, join = an entry id, kind, id, name, title, category, chips, aliases).",
+  "_comment": "Hand corrections for tools/parts-survey (never edit listing.json). spotpear: per bundled part (title, chips the part carries, kind, pinLevel = the board's own pin blocks drive it). micropython-lib / adafruit.libraries: per module (id, name, chips, aliases, kind, category, title, bus; attach = one entry per chip; exclude = not a part). adafruit.helpers: libraries that are not parts, grouped by why. entries: curated entries by id (name, title, description, category, kind, chips, aliases matched in MakeCode texts, keywords, bus, i2cAddresses, reason); a record whose id or chip matches joins them. A curated entry no source covers is listed as unsupported with no sources when it gives a reason (else the build stops), or as pins when it also says pinLevel (the editor's pin blocks drive it; needs no driver), with boards (its answer per target, no by default); once a bundled part with its id exists it is ready, pinLevel stays and boards caps the part's answer. chipFamilies: a family name and the chips it stands for. makecode.brands: owner -> brand printed on products; makecode.extensions: per lower-case owner/repo (exclude = why it is not a part, join = an entry id, kind, id, name, title, category, chips, aliases).",
   "spotpear": {
+    "74ahct125": {
+      "chips": [
+        "74AHCT125",
+        "74HCT125"
+      ],
+      "kind": "chip",
+      "title": "3.3 V to 5 V level-shifting buffer",
+      "pinLevel": true
+    },
+    "74hc02": {
+      "chips": [
+        "74HC02"
+      ],
+      "kind": "chip",
+      "title": "Quad 2-input NOR gate",
+      "pinLevel": true
+    },
+    "74hc138": {
+      "chips": [
+        "74HC138"
+      ],
+      "kind": "chip",
+      "title": "3-to-8 line decoder",
+      "pinLevel": true
+    },
+    "74hc165": {
+      "chips": [
+        "74HC165"
+      ],
+      "kind": "chip",
+      "title": "Shift register, 8 inputs"
+    },
+    "74hc4051": {
+      "chips": [
+        "74HC4051",
+        "CD74HC4051"
+      ],
+      "kind": "chip",
+      "title": "8-channel analog multiplexer",
+      "pinLevel": true
+    },
+    "74hc595": {
+      "chips": [
+        "74HC595"
+      ],
+      "kind": "chip",
+      "title": "Shift register, 8 outputs"
+    },
+    "acs712": {
+      "chips": [
+        "ACS712"
+      ],
+      "title": "Hall-effect current sensor module",
+      "pinLevel": true
+    },
+    "battery-2aa": {
+      "title": "Battery holder for two AA cells"
+    },
+    "battery-4aa": {
+      "title": "Battery holder for four AA cells"
+    },
+    "battery-9v": {
+      "title": "9 V battery with snap clip"
+    },
+    "battery-cr2032": {
+      "chips": [
+        "CR2032"
+      ],
+      "title": "Coin cell and holder"
+    },
+    "battery-lipo-1s": {
+      "title": "One-cell LiPo battery"
+    },
     "bmp280-aht20": {
       "chips": [
         "BMP280",
@@ -15,13 +88,62 @@
       "title": "Breadboard power rails"
     },
     "button-module": {
-      "title": "Push-button module"
+      "title": "Push-button module",
+      "pinLevel": true
     },
     "buzzer": {
       "title": "Passive buzzer"
     },
+    "capacitive-soil-moisture-sensor": {
+      "title": "Capacitive soil moisture sensor",
+      "pinLevel": true
+    },
     "capacitor": {
       "title": "Capacitor"
+    },
+    "cd4017": {
+      "chips": [
+        "CD4017"
+      ],
+      "kind": "chip",
+      "title": "Decade counter with 10 outputs",
+      "pinLevel": true
+    },
+    "cd74hc4067": {
+      "chips": [
+        "CD74HC4067"
+      ],
+      "title": "16-channel analog multiplexer breakout",
+      "pinLevel": true
+    },
+    "dc-motor": {
+      "title": "Small DC motor"
+    },
+    "diode": {
+      "chips": [
+        "1N4001",
+        "1N4007",
+        "1N4148",
+        "1N5819"
+      ],
+      "title": "Rectifier, signal or Schottky diode"
+    },
+    "dip-switch-4": {
+      "title": "DIP switch, 4 positions",
+      "pinLevel": true
+    },
+    "dip-switch-8": {
+      "title": "DIP switch, 8 positions",
+      "pinLevel": true
+    },
+    "drv8833": {
+      "pinLevel": true
+    },
+    "ds1307": {
+      "chips": [
+        "DS1307"
+      ],
+      "title": "Real-time clock"
     },
     "ds18b20": {
       "chips": [
@@ -29,14 +151,92 @@
       ],
       "title": "Temperature sensor on one data wire (OneWire)"
     },
+    "ds3231": {
+      "chips": [
+        "DS3231"
+      ],
+      "title": "Real-time clock"
+    },
+    "flex-sensor": {
+      "title": "Flex (bend) sensor",
+      "pinLevel": true
+    },
+    "force-sensing-resistor": {
+      "title": "Force-sensing resistor",
+      "pinLevel": true
+    },
+    "hall-sensor-a3144": {
+      "chips": [
+        "A3144"
+      ],
+      "title": "Hall-effect magnet switch",
+      "pinLevel": true
+    },
+    "hex-inverter": {
+      "chips": [
+        "74HC04",
+        "74HC14"
+      ],
+      "kind": "chip",
+      "title": "Hex inverter",
+      "pinLevel": true
+    },
+    "inductor": {
+      "title": "Inductor (coil)"
+    },
+    "ir-transmitter": {
+      "title": "Infrared LED module (KY-005)"
+    },
     "junction": {
       "title": "Wire junction"
     },
+    "l293d": {
+      "chips": [
+        "L293D"
+      ],
+      "title": "Dual H-bridge motor driver chip",
+      "pinLevel": true
+    },
+    "l298n": {
+      "pinLevel": true
+    },
     "led": {
-      "title": "Light-emitting diode"
+      "title": "Light-emitting diode",
+      "pinLevel": true
     },
     "led-module": {
-      "title": "LED module with its resistor"
+      "title": "LED module with its resistor",
+      "pinLevel": true
+    },
+    "level-shifter": {
+      "chips": [
+        "BSS138"
+      ],
+      "title": "Bidirectional logic level converter",
+      "pinLevel": true
+    },
+    "lm358": {
+      "chips": [
+        "LM358"
+      ],
+      "kind": "chip",
+      "title": "Dual op-amp",
+      "pinLevel": true
+    },
+    "n-mosfet": {
+      "chips": [
+        "IRLZ44N"
+      ],
+      "title": "Logic-level N-channel MOSFET"
+    },
+    "ne555": {
+      "chips": [
+        "NE555",
+        "TLC555"
+      ],
+      "kind": "chip",
+      "title": "555 timer",
+      "pinLevel": true
     },
     "neopixel": {
       "chips": [
@@ -46,20 +246,114 @@
       ],
       "title": "Addressable RGB LED strip or ring"
     },
+    "npn-transistor-cbe": {
+      "chips": [
+        "BC547",
+        "BC548",
+        "P2N2222A"
+      ],
+      "title": "NPN transistor, legs C-B-E"
+    },
+    "npn-transistor-ebc": {
+      "chips": [
+        "2N3904",
+        "PN2222A",
+        "S8050"
+      ],
+      "title": "NPN transistor, legs E-B-C"
+    },
+    "ntc-thermistor": {
+      "pinLevel": true
+    },
+    "pc817-optocoupler": {
+      "chips": [
+        "PC817"
+      ],
+      "title": "Optocoupler",
+      "pinLevel": true
+    },
+    "pnp-transistor-cbe": {
+      "chips": [
+        "BC557",
+        "P2N2907A"
+      ],
+      "title": "PNP transistor, legs C-B-E"
+    },
+    "pnp-transistor-ebc": {
+      "chips": [
+        "2N3906",
+        "PN2907A",
+        "S8550"
+      ],
+      "title": "PNP transistor, legs E-B-C"
+    },
     "potentiometer": {
-      "title": "Knob (variable resistor)"
+      "title": "Knob (variable resistor)",
+      "pinLevel": true
     },
     "power-supply": {
       "title": "Separate power supply"
     },
     "push-button": {
-      "title": "Push button"
+      "title": "Push button",
+      "pinLevel": true
+    },
+    "quad-gate": {
+      "chips": [
+        "74HC00",
+        "74HC08",
+        "74HC32",
+        "74HC86"
+      ],
+      "kind": "chip",
+      "title": "Quad 2-input logic gate (NAND, AND, OR, XOR)",
+      "pinLevel": true
+    },
+    "reed-switch": {
+      "title": "Reed switch (magnet switch)",
+      "pinLevel": true
+    },
+    "regulator-7805": {
+      "chips": [
+        "7805",
+        "L7805"
+      ],
+      "title": "5 V linear regulator"
+    },
+    "regulator-ams1117-3v3": {
+      "chips": [
+        "AMS1117"
+      ],
+      "title": "3.3 V low-dropout regulator"
     },
     "resistor": {
       "title": "Resistor"
     },
+    "rgbled": {
+      "title": "Four-leg RGB LED",
+      "pinLevel": true
+    },
+    "sdcard": {
+      "title": "microSD card reader"
+    },
     "servo": {
       "title": "Hobby servo motor"
+    },
+    "seven-segment-4digit": {
+      "chips": [
+        "5461AS",
+        "5461BS",
+        "3461AS"
+      ],
+      "title": "4-digit 7-segment LED display, 12 pins"
+    },
+    "seven-segment-digit": {
+      "chips": [
+        "5161AS",
+        "5161BS"
+      ],
+      "title": "Single 7-segment LED digit",
+      "pinLevel": true
     },
     "siyeenove-pybit": {
       "kind": "kit",
@@ -68,6 +362,46 @@
         "Pybit"
       ],
       "title": "Robot car for the micro:bit"
+    },
+    "slide-potentiometer": {
+      "title": "Slide potentiometer",
+      "pinLevel": true
+    },
+    "slide-switch": {
+      "title": "Slide switch",
+      "pinLevel": true
+    },
+    "soil-moisture-sensor": {
+      "pinLevel": true
+    },
+    "solenoid": {
+      "title": "Push-pull solenoid"
+    },
+    "speaker": {
+      "title": "Small loudspeaker"
+    },
+    "tb6612": {
+      "pinLevel": true
+    },
+    "tca9548a": {
+      "chips": [
+        "TCA9548A"
+      ],
+      "title": "I2C multiplexer"
+    },
+    "toggle-switch": {
+      "title": "Toggle switch",
+      "pinLevel": true
+    },
+    "trimmer-potentiometer": {
+      "title": "Trimmer potentiometer",
+      "pinLevel": true
+    },
+    "vibration-motor": {
+      "title": "Coin vibration motor"
+    },
+    "zener-diode": {
+      "title": "Zener diode"
     }
   },
   "micropython-lib": {
@@ -1288,7 +1622,14 @@
       ],
       "i2cAddresses": [
         "0x73"
-      ]
+      ],
+      "description": "A sensor that recognises hand gestures made in front of it (up, down, left, right, towards, away, circles) and reports them over I2C.",
+      "keywords": [
+        "gesture",
+        "hand",
+        "motion"
+      ],
+      "reason": "No MicroPython or CircuitPython driver and no MakeCode extension was found in the surveyed sources. The chip has to be set up with a long list of register writes at power-on, so a driver has to be written for it."
     },
     "max30102": {
       "name": "MAX30102",
@@ -1308,7 +1649,16 @@
       ],
       "i2cAddresses": [
         "0x57"
-      ]
+      ],
+      "description": "A sensor that shines red and infrared light into a fingertip and measures the light that comes back, from which the heart rate and the blood oxygen level (SpO2) are worked out. It talks over I2C.",
+      "keywords": [
+        "heart rate",
+        "pulse",
+        "oxygen",
+        "spo2",
+        "health"
+      ],
+      "reason": "No MicroPython or CircuitPython driver and no MakeCode extension was found in the surveyed sources. A driver would read the raw light values; turning them into a heart rate and SpO2 needs signal processing on top."
     },
     "l298n": {
       "name": "L298N",
@@ -1390,7 +1740,19 @@
       "kind": "module",
       "bus": [
         "gpio"
-      ]
+      ],
+      "description": "An electrically operated switch: a small signal from a pin turns on or off a separate circuit, such as a lamp, a pump or a fan, that the board could not power itself.",
+      "keywords": [
+        "switch",
+        "relay",
+        "on off"
+      ],
+      "boards": {
+        "bbc-microbit": "maybe",
+        "esp32": "yes"
+      },
+      "reason": "Uses the pin blocks: one digital output switches it. Its coil needs 5 V on VCC: the 5 V pin of the C3 MiniTV or the VIN pad of the S3 BOX; the micro:bit has no 5 V pin, so there it needs a separate supply (or a 3 V relay module). Modules with an opto-coupler may switch on while the pin is low. Never switch mains voltage in a classroom.",
+      "pinLevel": true
     },
     "dfplayer-mini": {
       "name": "DFPlayer Mini",
@@ -1705,6 +2067,374 @@
         "APA102",
         "dotstar"
       ]
+    },
+    "pir-motion-sensor": {
+      "name": "PIR motion sensor (HC-SR501)",
+      "title": "Motion sensor for people and animals",
+      "aliases": [
+        "HC-SR501",
+        "HCSR501",
+        "PIR sensor",
+        "PIR motion"
+      ],
+      "category": "sensors",
+      "kind": "module",
+      "bus": [
+        "gpio"
+      ],
+      "keywords": [
+        "motion",
+        "pir",
+        "infrared",
+        "people",
+        "alarm"
+      ],
+      "description": "A passive infrared sensor that notices warm bodies moving in front of it and sets its output pin high for a while when it does.",
+      "boards": {
+        "bbc-microbit": "maybe",
+        "esp32": "yes"
+      },
+      "reason": "Uses the pin blocks: one digital input. The HC-SR501 needs 4.5 V or more on VCC (the 5 V pin on the ESP32 boards; a separate supply on the micro:bit, whose 3 V is too low); its output stays at 3.3 V, safe for every pin. It needs about a minute to settle after power-on.",
+      "pinLevel": true
+    },
+    "flame-sensor": {
+      "name": "Flame sensor module",
+      "title": "Flame sensor",
+      "aliases": [
+        "flame sensor"
+      ],
+      "category": "sensors",
+      "kind": "module",
+      "bus": [
+        "gpio",
+        "adc"
+      ],
+      "keywords": [
+        "flame",
+        "fire",
+        "infrared"
+      ],
+      "description": "An infrared light sensor tuned to the light of a flame, with a digital output that switches at a level set by a small screw and an analog output for the strength.",
+      "boards": {
+        "bbc-microbit": "yes",
+        "esp32": "yes"
+      },
+      "reason": "Uses the pin blocks: D0 on a digital pin, or A0 on an analog one. Both outputs rise to the module's supply: feed it 3.3 V.",
+      "pinLevel": true
+    },
+    "mq-gas-sensor": {
+      "name": "MQ gas sensor (MQ-2, MQ-135 and others)",
+      "title": "Gas and smoke sensor",
+      "chips": [
+        "MQ-2",
+        "MQ-3",
+        "MQ-7",
+        "MQ-135"
+      ],
+      "aliases": [
+        "MQ-2",
+        "MQ-3",
+        "MQ-7",
+        "MQ-135",
+        "MQ2",
+        "MQ135"
+      ],
+      "category": "sensors",
+      "kind": "module",
+      "bus": [
+        "adc",
+        "gpio"
+      ],
+      "keywords": [
+        "gas",
+        "smoke",
+        "air quality",
+        "alcohol"
+      ],
+      "description": "A heated sensing element whose resistance changes with gases in the air (smoke and flammable gas for the MQ-2, alcohol for the MQ-3, air quality for the MQ-135), with an analog output and a digital threshold output.",
+      "boards": {
+        "bbc-microbit": "maybe",
+        "esp32": "yes"
+      },
+      "reason": "Uses the pin blocks: A0 on an analog pin, D0 on a digital one. Its heater needs 5 V and about 150 mA (the 5 V pin on the ESP32 boards; the micro:bit has none and needs a separate supply), and on 5 V both outputs can rise above 3.3 V: put a divider (two resistors) in front of the pin. The heater needs a few minutes to warm up.",
+      "pinLevel": true
+    },
+    "raindrop-sensor": {
+      "name": "Raindrop sensor",
+      "title": "Rain sensor",
+      "aliases": [
+        "raindrop sensor",
+        "rain sensor"
+      ],
+      "category": "sensors",
+      "kind": "module",
+      "bus": [
+        "adc",
+        "gpio"
+      ],
+      "keywords": [
+        "rain",
+        "water",
+        "weather"
+      ],
+      "description": "A board of interleaved tracks that conducts when water drops land on it, with a comparator module giving an analog level and a digital threshold output.",
+      "boards": {
+        "bbc-microbit": "yes",
+        "esp32": "yes"
+      },
+      "reason": "Uses the pin blocks: D0 on a digital pin, or A0 on an analog one. Both outputs rise to the module's supply: feed it 3.3 V. Powering it only while reading slows the corrosion of its plate.",
+      "pinLevel": true
+    },
+    "ttp223-touch": {
+      "name": "TTP223 touch sensor",
+      "title": "Touch button",
+      "chips": [
+        "TTP223"
+      ],
+      "aliases": [
+        "TTP223"
+      ],
+      "category": "input",
+      "kind": "module",
+      "bus": [
+        "gpio"
+      ],
+      "keywords": [
+        "touch",
+        "button",
+        "capacitive"
+      ],
+      "description": "A capacitive touch pad that sets its output pin high while a finger touches it.",
+      "boards": {
+        "bbc-microbit": "yes",
+        "esp32": "yes"
+      },
+      "reason": "Uses the pin blocks: one digital input. Its output is as high as its supply: feed it 3.3 V.",
+      "pinLevel": true
+    },
+    "tcrt5000": {
+      "name": "TCRT5000 line and obstacle sensor",
+      "title": "Infrared line-tracking and obstacle sensor",
+      "chips": [
+        "TCRT5000"
+      ],
+      "aliases": [
+        "TCRT5000"
+      ],
+      "category": "sensors",
+      "kind": "module",
+      "bus": [
+        "gpio",
+        "adc"
+      ],
+      "keywords": [
+        "line",
+        "obstacle",
+        "infrared",
+        "reflection",
+        "robot"
+      ],
+      "description": "An infrared LED and a light sensor side by side: it tells a dark line from a light floor, or notices something close in front of it, with a digital output and on some modules an analog one.",
+      "boards": {
+        "bbc-microbit": "yes",
+        "esp32": "yes"
+      },
+      "reason": "Uses the pin blocks: D0 on a digital pin, or A0 on an analog one. Both outputs rise to the module's supply: feed it 3.3 V.",
+      "pinLevel": true
+    },
+    "sound-sensor": {
+      "name": "Sound sensor module (KY-037, KY-038)",
+      "title": "Sound level sensor",
+      "aliases": [
+        "KY-037",
+        "KY-038",
+        "sound sensor"
+      ],
+      "category": "sensors",
+      "kind": "module",
+      "bus": [
+        "adc",
+        "gpio"
+      ],
+      "keywords": [
+        "sound",
+        "microphone",
+        "noise",
+        "clap"
+      ],
+      "description": "A microphone with a comparator: a digital output that switches when the sound is louder than a level set by a small screw, and an analog output of the microphone's signal.",
+      "boards": {
+        "bbc-microbit": "yes",
+        "esp32": "yes"
+      },
+      "reason": "Uses the pin blocks: D0 on a digital pin, or A0 on an analog one; feed it 3.3 V, as both outputs rise to its supply. A0 is the raw microphone signal, not a sound level: measuring loudness needs a program that reads it quickly.",
+      "pinLevel": true
+    },
+    "photoresistor": {
+      "name": "Photoresistor module (LDR)",
+      "title": "Light sensor module (photoresistor)",
+      "aliases": [
+        "photoresistor",
+        "LDR"
+      ],
+      "category": "sensors",
+      "kind": "module",
+      "bus": [
+        "adc"
+      ],
+      "keywords": [
+        "light",
+        "brightness",
+        "ldr"
+      ],
+      "description": "A resistor whose resistance falls as more light falls on it, on a small board with a fixed resistor, so that its signal pin gives a voltage an analog pin reads as brightness.",
+      "boards": {
+        "bbc-microbit": "yes",
+        "esp32": "yes"
+      },
+      "reason": "Uses the pin blocks: read S on an analog pin. S stays between ground and the module's supply: feed it 3.3 V.",
+      "pinLevel": true
+    },
+    "tilt-switch": {
+      "name": "Tilt switch (SW-520D)",
+      "title": "Tilt switch",
+      "chips": [
+        "SW-520D"
+      ],
+      "aliases": [
+        "SW-520D",
+        "tilt switch"
+      ],
+      "category": "sensors",
+      "kind": "part",
+      "bus": [
+        "gpio"
+      ],
+      "keywords": [
+        "tilt",
+        "switch",
+        "angle",
+        "ball"
+      ],
+      "description": "A small tube with a metal ball inside that closes a contact when it is upright and opens it when it is tipped over.",
+      "boards": {
+        "bbc-microbit": "yes",
+        "esp32": "yes"
+      },
+      "reason": "Uses the pin blocks: read the pin with its pull-up on (low while upright). A ball switch bounces when it moves.",
+      "pinLevel": true
+    },
+    "water-level-sensor": {
+      "name": "Water level sensor",
+      "title": "Water level sensor",
+      "aliases": [
+        "water level sensor"
+      ],
+      "category": "sensors",
+      "kind": "module",
+      "bus": [
+        "adc"
+      ],
+      "keywords": [
+        "water",
+        "level",
+        "liquid"
+      ],
+      "description": "A strip of exposed tracks that conducts more the deeper it stands in water, read as an analog value.",
+      "boards": {
+        "bbc-microbit": "yes",
+        "esp32": "yes"
+      },
+      "reason": "Uses the pin blocks: read S on an analog pin; feed it 3.3 V, as S rises to its supply. Powering it only while reading slows the corrosion of its tracks.",
+      "pinLevel": true
+    },
+    "lm35-tmp36": {
+      "name": "LM35 / TMP36",
+      "title": "Analog temperature sensor",
+      "chips": [
+        "LM35",
+        "TMP36"
+      ],
+      "aliases": [
+        "LM35",
+        "TMP36"
+      ],
+      "category": "sensors",
+      "kind": "chip",
+      "bus": [
+        "adc"
+      ],
+      "keywords": [
+        "temperature",
+        "thermometer",
+        "analog"
+      ],
+      "description": "Temperature sensors with three legs whose output voltage rises in a straight line with the temperature (10 mV per degree Celsius), read on an analog pin.",
+      "boards": {
+        "bbc-microbit": "maybe",
+        "esp32": "yes"
+      },
+      "reason": "Uses the pin blocks: read Vout on an analog pin, 10 mV per degree Celsius (the TMP36 adds 500 mV). The LM35 needs at least 4 V (the 5 V pin on the ESP32 boards; the micro:bit's 3 V is too low for it); the TMP36 works from 2.7 V.",
+      "pinLevel": true
+    },
+    "hc-05-bluetooth": {
+      "name": "HC-05 / HC-06 Bluetooth serial module",
+      "title": "Bluetooth serial module",
+      "chips": [
+        "HC-05",
+        "HC-06"
+      ],
+      "aliases": [
+        "HC-05",
+        "HC-06",
+        "HC05",
+        "HC06"
+      ],
+      "category": "communication",
+      "kind": "module",
+      "bus": [
+        "uart"
+      ],
+      "keywords": [
+        "bluetooth",
+        "serial",
+        "wireless",
+        "phone"
+      ],
+      "description": "A Bluetooth Classic module that acts as a wireless serial cable: text sent to its serial pins comes out on a paired phone or computer, and back.",
+      "boards": {
+        "bbc-microbit": "no",
+        "esp32": "yes"
+      },
+      "reason": "Uses the UART blocks: TXD to the board's RX, RXD to its TX, 9600 baud by default. VCC needs 3.6 to 6 V (the 5 V pin on the ESP32 boards); its pins work at 3.3 V. The micro:bit's pins have no UART in the editor: moving its serial port to pins takes it away from USB while the program runs. iPhones do not pair with Bluetooth Classic modules.",
+      "pinLevel": true
+    },
+    "joystick-module": {
+      "name": "Joystick module (KY-023)",
+      "title": "Two-axis joystick with push button",
+      "aliases": [
+        "KY-023",
+        "KY023"
+      ],
+      "category": "input",
+      "kind": "module",
+      "bus": [
+        "adc",
+        "gpio"
+      ],
+      "keywords": [
+        "joystick",
+        "thumbstick",
+        "game",
+        "controller"
+      ],
+      "description": "A thumb joystick made of two potentiometers, one per axis, read on two analog pins, and a push button pressed by pushing the stick down.",
+      "boards": {
+        "bbc-microbit": "yes",
+        "esp32": "maybe"
+      },
+      "reason": "Uses the pin blocks: two analog inputs and a digital one (with the pull-up on). Feed it 3.3 V, as the axes rise to its supply. The C3 MiniTV and the S3 BOX have one analog pin on their pads, so only one axis can be read there; the micro:bit has six.",
+      "pinLevel": true
     }
   },
   "makecode": {

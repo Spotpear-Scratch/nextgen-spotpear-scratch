@@ -1,0 +1,65 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# A 5 mm RGB LED with four legs: R, the common leg (the longest), G, B. Order as in fritzing-parts 27535f2
+# core/led-rgb-4pin-cathode_v5.fzp and led-rgb-4pin-anode_v5.fzp (pin order "rgb"), and in the YSL-R596CR3G4B5W
+# datasheet (SparkFun 9264). Common cathode (CC): the common leg to ground, each colour from a pin through its
+# own resistor, high is on. Common anode (CA): the common leg to 3.3 V, low is on. Red about 2.0 V, green and
+# blue about 3.2 V at 20 mA, so on 3.3 V use about 100 Ω for red and less for the others. The pins are passive
+# and the setting does not change the checks: a part with three LEDs has no single polarity.
+part: 1
+id: rgbled
+name: RGB LED
+kind: passive
+category: lights
+description: 'Three LEDs in one: mix colours with PWM. Legs R, common (longest), G, B; one resistor per colour.'
+art: art.svg
+outline: { shape: rect, width: 8, height: 4 }
+params:
+  common:
+    type: choice
+    label: 'Common pin (CC cathode, CA anode)'
+    default: CC
+    options: [CC, CA]
+headers:
+  - { id: legs, side: bottom, step: 2, pins: [R, COM, G, B] }
+pins:
+  R: { type: passive, note: Red. }
+  COM:
+    {
+      type: passive,
+      label: COM,
+      note: 'The common leg, the longest: to ground on a common-cathode LED, to 3.3 V on a common-anode one.',
+    }
+  G: { type: passive, note: Green. }
+  B: { type: passive, note: Blue. }
+# The part in other languages. Machine-drafted on 2026-12-20 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'RGB-LED'
+    description: 'Drei LEDs in einer: Farben mit PWM mischen. Beine R, gemeinsam (das längste), G, B; ein Widerstand pro Farbe.'
+    params:
+      common: 'Gemeinsamer Pin (CC Kathode, CA Anode)'
+  es:
+    name: 'LED RGB'
+    description: 'Tres LED en uno: mezcla colores con PWM. Patas R, común (la más larga), G, B; una resistencia por color.'
+    params:
+      common: 'Pin común (CC cátodo, CA ánodo)'
+  ja:
+    name: 'RGB LED'
+    description: '3つのLEDが1つになったもので、PWMで色を混ぜます。足はR、共通（いちばん長い）、G、Bの順。色ごとに抵抗を1本入れます。'
+    params:
+      common: '共通ピン（CC＝カソード、CA＝アノード）'
+  ko:
+    name: 'RGB LED'
+    description: 'LED 세 개가 하나에 들어 있어 PWM으로 색을 섞어요. 다리는 R, 공통(가장 긴 다리), G, B 순서이고 색마다 저항을 하나씩 달아요.'
+    params:
+      common: '공통 핀(CC 캐소드, CA 애노드)'
+  zh-cn:
+    name: 'RGB LED'
+    description: '三颗 LED 合一：用 PWM 混合颜色。引脚依次为 R、公共端（最长）、G、B；每种颜色串一个电阻。'
+    params:
+      common: '公共端（CC 共阴，CA 共阳）'
+  zh-tw:
+    name: 'RGB LED'
+    description: '三顆 LED 合一：用 PWM 混合顏色。接腳依序為 R、共同端（最長）、G、B；每種顏色串聯一個電阻。'
+    params:
+      common: '共同端（CC 共陰，CA 共陽）'

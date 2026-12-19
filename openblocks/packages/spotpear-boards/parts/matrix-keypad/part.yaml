@@ -1,0 +1,46 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# The 4×4 membrane keypad (0-9, A-D, * and #) with an 8-wire ribbon: R1-R4 (rows) then C1-C4 (columns), left to
+# right with the keys facing you. Read in the Parallax 4x4 Matrix Membrane Keypad (#27899) sheet, which numbers
+# the same wires from the right. A key joins its row to its column; nothing else is on it. A program drives
+# the rows one at a time and reads the columns with their pull-ups on: that needs a driver or an extension.
+# Rows carry the input role (the board drives them), columns the output role (the board reads them), so
+# the Code tab names each wire.
+part: 1
+id: matrix-keypad
+name: '4×4 membrane keypad'
+kind: passive
+category: input
+description: 'Sixteen keys in rows and columns. R1-R4 and C1-C4 to eight pins; a program scans them.'
+art: art.svg
+outline: { shape: rect, width: 9, height: 10 }
+headers:
+  - { id: ribbon, side: bottom, pins: [R1, R2, R3, R4, C1, C2, C3, C4] }
+pins:
+  R1: { type: passive, role: digital.in, note: Row 1. }
+  R2: { type: passive, role: digital.in, note: Row 2. }
+  R3: { type: passive, role: digital.in, note: Row 3. }
+  R4: { type: passive, role: digital.in, note: Row 4. }
+  C1: { type: passive, role: digital.out, note: Column 1. }
+  C2: { type: passive, role: digital.out, note: Column 2. }
+  C3: { type: passive, role: digital.out, note: Column 3. }
+  C4: { type: passive, role: digital.out, note: Column 4. }
+# The part in other languages. Machine-drafted on 2026-12-20 and not yet read by a native speaker.
+i18n:
+  de:
+    name: '4×4-Folientastatur'
+    description: 'Sechzehn Tasten in Reihen und Spalten. R1–R4 und C1–C4 an acht Pins; ein Programm fragt sie ab.'
+  es:
+    name: 'Teclado de membrana 4×4'
+    description: 'Dieciséis teclas en filas y columnas. R1-R4 y C1-C4 a ocho pines; un programa las recorre.'
+  ja:
+    name: '4×4メンブレンキーパッド'
+    description: '16個のキーが行と列に並んでいます。R1〜R4とC1〜C4を8本のピンにつなぎ、プログラムで読み取ります。'
+  ko:
+    name: '4×4 멤브레인 키패드'
+    description: '키 16개가 행과 열로 놓여 있어요. R1~R4와 C1~C4를 핀 여덟 개에 연결하고 프로그램이 차례로 읽어요.'
+  zh-cn:
+    name: '4×4 薄膜键盘'
+    description: '十六个按键按行和列排列。R1–R4 和 C1–C4 接八个引脚；由程序逐行扫描。'
+  zh-tw:
+    name: '4×4 薄膜鍵盤'
+    description: '十六個按鍵按列和行排列。R1–R4 和 C1–C4 接八個腳位；由程式逐列掃描。'

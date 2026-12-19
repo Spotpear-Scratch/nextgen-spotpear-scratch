@@ -55,7 +55,7 @@
       "items": {
         "$ref": "#/$defs/name"
       },
-      "description": "What a module carries besides its chip (i2c-pullups, pullup, regulator, level-shifter, resistor). The checker reads i2c-pullups (the part pulls SDA and SCL up to its supply, so the bus needs no pull-up resistors) and pullup (the same for its open-drain pins)."
+      "description": "What a module carries besides its chip (i2c-pullups, pullup, regulator, level-shifter, resistor). The checker reads i2c-pullups (the part pulls SDA and SCL up to its supply, so the bus needs no pull-up resistors), pullup (the same for its open-drain pins) and supply-level (its outputs of type out that state no volts follow its supply: an analog output taken across the supply, a chip's output at the supply it is fed)."
     },
     "i2c": {
       "type": "object",

@@ -1,0 +1,69 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# A single 0.56" 7-segment LED digit, 10 pins: 1 e, 2 d, 3 COM, 4 c, 5 dp along the bottom from the left, 6 b, 7 a,
+# 8 COM, 9 f, 10 g along the top from the right (front view). Read in the XLITX 5161AS (common cathode) and
+# 5161BS (common anode) datasheets; the same order in fritzing-parts 27535f2 core/7segment_13_cat.fzp and
+# 7segment_13_an.fzp. The two COM pins are joined inside. Each segment is an LED (about 1.8-2 V): one resistor
+# per segment (220-330 Ω), not one on COM. The common setting says which kind it is; the pins are passive, so
+# it does not change the checks.
+part: 1
+id: seven-segment-digit
+name: '7-segment digit'
+kind: passive
+category: displays
+description: 'One digit of 7 LED segments and a point. Check the printed number: 5161AS is common cathode (CC), 5161BS common anode (CA).'
+art: art.svg
+outline: { shape: rect, width: 6, height: 9 }
+params:
+  common:
+    type: choice
+    label: 'Common pin (CC cathode, CA anode)'
+    default: CC
+    options: [CC, CA]
+headers:
+  - { id: top, side: top, pins: [G, F, COM2, A, B] }
+  - { id: bottom, side: bottom, pins: [E, D, COM1, C, DP] }
+pins:
+  G: { type: passive, note: Segment g (middle). }
+  F: { type: passive, note: Segment f (top left). }
+  COM2: { type: passive, label: COM, note: 'Pin 8, joined to pin 3 inside.' }
+  A: { type: passive, note: Segment a (top). }
+  B: { type: passive, note: Segment b (top right). }
+  E: { type: passive, note: Segment e (bottom left). }
+  D: { type: passive, note: Segment d (bottom). }
+  COM1: { type: passive, label: COM, note: 'Pin 3: to ground (CC) or to 3.3 V (CA).' }
+  C: { type: passive, note: Segment c (bottom right). }
+  DP: { type: passive, note: The decimal point. }
+internal:
+  - [COM1, COM2]
+# The part in other languages. Machine-drafted on 2026-12-20 and not yet read by a native speaker.
+i18n:
+  de:
+    name: '7-Segment-Ziffer'
+    description: 'Eine Ziffer aus 7 LED-Segmenten und einem Punkt. Gemeinsame Kathode (CC): COM an Masse, HIGH schaltet ein; gemeinsame Anode (CA): COM an 3,3 V, LOW schaltet ein. Ein Widerstand pro Segment.'
+    params:
+      common: 'Gemeinsamer Pin (CC Kathode, CA Anode)'
+  es:
+    name: 'Dígito de 7 segmentos'
+    description: 'Un dígito de 7 segmentos LED y un punto. Cátodo común (CC): COM a tierra y en alto se enciende; ánodo común (CA): COM a 3.3 V y en bajo se enciende. Una resistencia por segmento.'
+    params:
+      common: 'Pin común (CC cátodo, CA ánodo)'
+  ja:
+    name: '7セグメント数字表示'
+    description: '7つのLEDセグメントと小数点でできた数字1けたです。 カソードコモン（CC）はCOMをGNDに、HIGHで点灯。アノードコモン（CA）はCOMを3.3 Vに、LOWで点灯。セグメントごとに抵抗を入れます。'
+    params:
+      common: '共通ピン（CC＝カソード、CA＝アノード）'
+  ko:
+    name: '7세그먼트 숫자'
+    description: 'LED 세그먼트 7개와 점으로 된 숫자 한 자리예요. 캐소드 공통(CC)은 COM을 GND에, HIGH면 켜져요. 애노드 공통(CA)은 COM을 3.3 V에, LOW면 켜져요. 세그먼트마다 저항을 달아요.'
+    params:
+      common: '공통 핀(CC 캐소드, CA 애노드)'
+  zh-cn:
+    name: '一位数码管'
+    description: '由 7 段 LED 和一个小数点组成的一位数字。 共阴（CC）：COM 接地，高电平点亮；共阳（CA）：COM 接 3.3 V，低电平点亮。每段串一个电阻。'
+    params:
+      common: '公共端（CC 共阴，CA 共阳）'
+  zh-tw:
+    name: '一位七段顯示器'
+    description: '由 7 段 LED 和一個小數點組成的一位數字。 共陰（CC）：COM 接地，高電位點亮；共陽（CA）：COM 接 3.3 V，低電位點亮。每段串聯一個電阻。'
+    params:
+      common: '共同端（CC 共陰，CA 共陽）'

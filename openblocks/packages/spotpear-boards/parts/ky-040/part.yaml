@@ -1,0 +1,48 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# The KY-040 rotary encoder board: CLK, DT, SW, +, GND. Read in the Wokwi KY-040 notes and the Keyes KY-040
+# tutorial: 10 kΩ pull-ups from CLK and DT to +; the pull-up for SW is usually not fitted (sources disagree), so
+# read SW with the pin's pull-up. Turning gives two out-of-step pulses on CLK and DT (20 steps a turn on most);
+# pressing the knob joins SW to ground. Only switches and resistors: + sets the level of CLK and DT. Counting
+# steps reliably needs fast reading: an extension or a driver.
+part: 1
+id: ky-040
+name: Rotary encoder (KY-040)
+kind: module
+category: input
+description: 'A knob that clicks round without end, and a push button. CLK and DT to two pins, SW to a third; + to 3.3 V.'
+art: art.svg
+onboard: [pullup]
+headers:
+  - { id: J1, side: left, pins: [CLK, DT, SW, VCC, GND] }
+pins:
+  CLK: { type: open-drain, role: digital.out }
+  DT: { type: open-drain, role: digital.out }
+  SW:
+    {
+      type: passive,
+      role: digital.out,
+      mustConnect: false,
+      note: "Joined to ground while pressed: use the pin's pull-up.",
+    }
+  VCC: { type: power-in, current: 1, label: '+' }
+  GND: { type: ground }
+# The part in other languages. Machine-drafted on 2026-12-20 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Drehgeber (KY-040)'
+    description: 'Ein Drehknopf, der endlos rastet, mit Druckknopf. CLK und DT an zwei Pins, SW an einen dritten; + an 3,3 V.'
+  es:
+    name: 'Encoder rotativo (KY-040)'
+    description: 'Un mando que gira sin fin haciendo clic, con pulsador. CLK y DT a dos pines y SW a un tercero; + a 3.3 V.'
+  ja:
+    name: 'ロータリーエンコーダー（KY-040）'
+    description: 'カチカチと何回でも回せるつまみで、押しボタンにもなります。CLKとDTを2本のピンに、SWを3本目に、＋を3.3 Vにつなぎます。'
+  ko:
+    name: '로터리 인코더(KY-040)'
+    description: '딸깍거리며 끝없이 도는 손잡이이고 누를 수도 있어요. CLK와 DT는 핀 두 개에, SW는 세 번째 핀에, +는 3.3 V에 연결해요.'
+  zh-cn:
+    name: '旋转编码器（KY-040）'
+    description: '可以无限旋转、带段落感的旋钮，还能按下。CLK 和 DT 接两个引脚，SW 接第三个；+ 接 3.3 V。'
+  zh-tw:
+    name: '旋轉編碼器（KY-040）'
+    description: '可以無限旋轉、有段落感的旋鈕，還能按下。CLK 和 DT 接兩個腳位，SW 接第三個；+ 接 3.3 V。'

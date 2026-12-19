@@ -1,0 +1,39 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# The TCRT5000 line-tracking module: an infrared LED and a photo-transistor side by side (Vishay TCRT5000, best
+# at about 2.5 mm, up to about 15 mm) with an LM393 comparator, 3.3 to 5 V, about 25 mA with the LED. D0 is pulled up
+# to VCC by 10 kΩ and goes low over a light surface on most modules; A0 is taken across the supply.
+part: 1
+id: tcrt5000
+name: TCRT5000 line sensor
+kind: module
+category: sensors
+description: Tells a dark line from a light floor by reflected infrared light. D0 switches; A0 gives the amount.
+art: art.svg
+onboard: [pullup, supply-level]
+headers:
+  - { id: J1, side: left, pins: [VCC, GND, DO, AO] }
+pins:
+  VCC: { type: power-in, needs: [3.3, 5.5], current: 25 }
+  GND: { type: ground }
+  DO: { type: open-drain, role: digital.out, label: D0, mustConnect: false }
+  AO: { type: out, role: analog.out, label: A0, mustConnect: false }
+# The part in other languages. Machine-drafted on 2026-12-19 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'TCRT5000-Liniensensor'
+    description: 'Unterscheidet eine dunkle Linie von hellem Boden am zurückgeworfenen Infrarotlicht. D0 schaltet, A0 liefert die Menge.'
+  es:
+    name: 'Sensor de línea TCRT5000'
+    description: 'Distingue una línea oscura de un suelo claro por la luz infrarroja reflejada. D0 cambia; A0 da la cantidad.'
+  ja:
+    name: 'TCRT5000ライントレースセンサー'
+    description: 'はね返った赤外線で、明るい床と暗い線を見分けます。D0が切り替わり、A0は量を出します。'
+  ko:
+    name: 'TCRT5000 라인 센서'
+    description: '반사된 적외선으로 밝은 바닥과 어두운 선을 구별해요. D0이 바뀌고, A0은 양을 알려 줘요.'
+  zh-cn:
+    name: 'TCRT5000 循迹传感器'
+    description: '根据反射回来的红外光区分深色线条和浅色地面。D0 输出开关量，A0 输出强弱。'
+  zh-tw:
+    name: 'TCRT5000 循跡感測器'
+    description: '根據反射回來的紅外線區分深色線條和淺色地面。D0 輸出開關量，A0 輸出強弱。'

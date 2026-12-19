@@ -1,0 +1,69 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# A bare 4-digit 7-segment display with 12 pins (0.56" 5461AS/5461BS, 0.36" 3461AS): 1 e, 2 d, 3 dp, 4 c, 5 g,
+# 6 D4 along the bottom from the left; 7 b, 8 D3, 9 D2, 10 f, 11 a, 12 D1 along the top from the right. Read
+# in the XLITX 5461AS, 5461BS and 3461AS datasheets (the same mapping on all three; trust the "mode" line, as
+# the common-anode sheet reuses the cathode drawing). The segment pins are shared by the four digits: a
+# program lights one digit at a time (D1-D4) quickly enough to look steady, which needs a driver or a
+# TM1637/MAX7219 board rather than the pin blocks. One resistor per segment pin.
+part: 1
+id: seven-segment-4digit
+name: '4-digit 7-segment display (12 pins)'
+kind: passive
+category: displays
+description: 'Four digits sharing their segment pins; D1-D4 pick the digit. Lit one digit at a time by a program. 5461AS is common cathode (CC), 5461BS common anode (CA).'
+art: art.svg
+outline: { shape: rect, width: 7, height: 7 }
+params:
+  common:
+    type: choice
+    label: 'Common pin (CC cathode, CA anode)'
+    default: CC
+    options: [CC, CA]
+headers:
+  - { id: top, side: top, pins: [D1, A, F, D2, D3, B] }
+  - { id: bottom, side: bottom, pins: [E, D, DP, C, G, D4] }
+pins:
+  D1: { type: passive, note: The common pin of digit 1 (left). }
+  A: { type: passive, note: Segment a (top). }
+  F: { type: passive, note: Segment f (top left). }
+  D2: { type: passive, note: The common pin of digit 2. }
+  D3: { type: passive, note: The common pin of digit 3. }
+  B: { type: passive, note: Segment b (top right). }
+  E: { type: passive, note: Segment e (bottom left). }
+  D: { type: passive, note: Segment d (bottom). }
+  DP: { type: passive, note: The decimal point. }
+  C: { type: passive, note: Segment c (bottom right). }
+  G: { type: passive, note: Segment g (middle). }
+  D4: { type: passive, note: The common pin of digit 4 (right). }
+# The part in other languages. Machine-drafted on 2026-12-20 and not yet read by a native speaker.
+i18n:
+  de:
+    name: '4-stellige 7-Segment-Anzeige (12 Pins)'
+    description: 'Vier Ziffern, die sich ihre Segment-Pins teilen; D1–D4 wählen die Ziffer. Ein Programm schaltet sie nacheinander. 5461AS hat eine gemeinsame Kathode (CC), 5461BS eine gemeinsame Anode (CA).'
+    params:
+      common: 'Gemeinsamer Pin (CC Kathode, CA Anode)'
+  es:
+    name: 'Display de 7 segmentos de 4 dígitos (12 pines)'
+    description: 'Cuatro dígitos que comparten los pines de segmento; D1-D4 eligen el dígito. Un programa los enciende de uno en uno. 5461AS es de cátodo común (CC) y 5461BS de ánodo común (CA).'
+    params:
+      common: 'Pin común (CC cátodo, CA ánodo)'
+  ja:
+    name: '4けた7セグメント表示器（12ピン）'
+    description: '4つのけたがセグメントのピンを共有し、D1〜D4でけたを選びます。プログラムで1けたずつ順に点灯させます。5461ASはカソードコモン（CC）、5461BSはアノードコモン（CA）です。'
+    params:
+      common: '共通ピン（CC＝カソード、CA＝アノード）'
+  ko:
+    name: '4자리 7세그먼트 디스플레이(12핀)'
+    description: '네 자리가 세그먼트 핀을 함께 쓰고 D1~D4로 자리를 골라요. 프로그램이 한 자리씩 번갈아 켜요. 5461AS는 캐소드 공통(CC), 5461BS는 애노드 공통(CA)이에요.'
+    params:
+      common: '공통 핀(CC 캐소드, CA 애노드)'
+  zh-cn:
+    name: '四位数码管（12 脚）'
+    description: '四位数字共用段引脚，D1–D4 选择哪一位。由程序逐位轮流点亮。5461AS 为共阴（CC），5461BS 为共阳（CA）。'
+    params:
+      common: '公共端（CC 共阴，CA 共阳）'
+  zh-tw:
+    name: '四位七段顯示器（12 腳）'
+    description: '四位數字共用段腳位，D1–D4 選擇哪一位。由程式逐位輪流點亮。5461AS 為共陰（CC），5461BS 為共陽（CA）。'
+    params:
+      common: '共同端（CC 共陰，CA 共陽）'

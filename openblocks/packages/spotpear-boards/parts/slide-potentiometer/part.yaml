@@ -1,0 +1,58 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# A slide potentiometer used as a voltage divider: the wiper W gives a voltage between the two ends.
+# Pins as in fritzing-parts 27535f2 core/potentiometer_slider_5.fzp (leg1, wiper, leg2; that part also has a second wiper pad,
+# joined to the first, which is left out here). Many slide pots have one end on each side of the body: the
+# drawing is not to scale.
+part: 1
+id: slide-potentiometer
+name: Slide potentiometer
+kind: passive
+category: input
+description: 'A slider. Ends to 3.3 V and ground, W to an analog input.'
+art: art.svg
+outline: { shape: rect, width: 10, height: 4 }
+params:
+  resistance:
+    type: number
+    label: Resistance
+    default: 10000
+    min: 0
+    units: { 'Ω': 1, 'kΩ': 1000, 'MΩ': 1000000 }
+headers:
+  - { id: legs, side: bottom, step: 4, pins: [A, W, B] }
+pins:
+  A: { type: passive, label: '1' }
+  W: { type: passive, role: analog.out, label: W }
+  B: { type: passive, label: '2' }
+# The part in other languages. Machine-drafted on 2026-12-20 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Schiebepotentiometer'
+    description: 'Ein Schieberegler. Die Enden an 3,3 V und Masse (GND), W an einen Analogeingang.'
+    params:
+      resistance: 'Widerstand'
+  es:
+    name: 'Potenciómetro deslizante'
+    description: 'Un deslizador. Los extremos a 3.3 V y a tierra (GND), W a una entrada analógica.'
+    params:
+      resistance: 'Resistencia'
+  ja:
+    name: 'スライド可変抵抗'
+    description: 'スライダーです。両はしを3.3 VとGNDに、Wをアナログ入力につなぎます。'
+    params:
+      resistance: '抵抗値'
+  ko:
+    name: '슬라이드 가변저항'
+    description: '밀어서 움직이는 손잡이예요. 양 끝은 3.3 V와 GND에, W는 아날로그 입력에 연결해요.'
+    params:
+      resistance: '저항값'
+  zh-cn:
+    name: '直滑电位器'
+    description: '一个滑杆。两端分别接 3.3 V 和地线，W 接模拟输入。'
+    params:
+      resistance: '阻值'
+  zh-tw:
+    name: '滑動式可變電阻'
+    description: '一個滑桿。兩端分別接 3.3 V 和地線，W 接類比輸入。'
+    params:
+      resistance: '電阻值'

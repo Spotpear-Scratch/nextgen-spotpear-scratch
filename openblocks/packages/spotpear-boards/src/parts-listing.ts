@@ -28,12 +28,21 @@ export const LISTING_CATEGORIES = [
 ] as const
 export const LISTING_KINDS = ['chip', 'module', 'kit', 'expansion', 'part'] as const
 export const LISTING_BUSES = ['gpio', 'pwm', 'adc', 'i2c', 'spi', 'uart', 'onewire', 'i2s'] as const
-/** Best first: a bundled part, a MicroPython driver, a MakeCode extension that imports, nothing yet. */
-export const LISTING_STATUSES = ['ready', 'driver', 'makecode', 'unsupported'] as const
+/**
+ * Best first: a bundled part; the editor's own pin blocks (no part to wire yet); a MicroPython driver; a MakeCode
+ * extension that imports; nothing yet.
+ */
+export const LISTING_STATUSES = ['ready', 'pins', 'driver', 'makecode', 'unsupported'] as const
+/** The statuses an entry that needs no driver (`pinLevel`) can have. */
+const PIN_LEVEL_STATUSES: readonly ListingStatus[] = ['ready', 'pins']
 export const LISTING_SUPPORT = ['yes', 'maybe', 'no', 'unknown'] as const
 /** The targets of `boards`: the micro:bit V2, and the SpotPear ESP32-C3 and S3 boards together. */
 export const LISTING_TARGETS = ['bbc-microbit', 'esp32'] as const
 export const LISTING_SOURCE_KINDS = ['spotpear', 'adafruit', 'micropython-lib', 'makecode'] as const
+/** The routes that work today: add the bundled part, or import the MakeCode extension. */
+export const LISTING_ROUTE_KINDS = ['part', 'makecode'] as const
+/** The source kind each route takes. */
+const ROUTE_SOURCE: Record<ListingRouteKind, ListingSourceKind> = { part: 'spotpear', makecode: 'makecode' }
 /** What an Adafruit library needs beyond the buses MicroPython also has (`portable`: nothing more). */
 export const ADAFRUIT_TIERS = [
   'portable',
@@ -79,6 +88,7 @@ export type ListingStatus = (typeof LISTING_STATUSES)[number]
 export type ListingSupport = (typeof LISTING_SUPPORT)[number]
 export type ListingTarget = (typeof LISTING_TARGETS)[number]
 export type ListingSourceKind = (typeof LISTING_SOURCE_KINDS)[number]
+export type ListingRouteKind = (typeof LISTING_ROUTE_KINDS)[number]
 export type AdafruitTier = (typeof ADAFRUIT_TIERS)[number]
 export type ImportOutcome = (typeof IMPORT_OUTCOMES)[number]
 export type ImportShare = (typeof IMPORT_SHARES)[number]
@@ -140,6 +150,17 @@ export interface DescriptionFrom {
   also?: { field: DescriptionField; url: string }[]
 }
 
+/**
+ * A route that works today (added 2026-12-19): add the bundled part (`part`, a `spotpear` source) or import the
+ * MakeCode extension (`makecode`, a `makecode` source whose import is valid), on the targets where it works.
+ */
+export interface ListingRoute {
+  kind: ListingRouteKind
+  /** The index in the entry's `sources`. */
+  source: number
+  targets: ListingTarget[]
+}
+
 /** One chip or product. */
 export interface ListingEntry {
   id: string
@@ -158,9 +179,17 @@ export interface ListingEntry {
   status: ListingStatus
   /** Only for `ready`: the bundled part's id. */
   part?: string
+  /**
+   * Added 2026-12-19, only for `ready` and `pins` (always for `pins`): the part needs no driver and no pack, the
+   * board's own blocks drive it (the pin blocks, or the UART blocks for a serial module). Written only when true.
+   */
+  pinLevel?: true
   boards: Record<ListingTarget, ListingSupport>
   reason?: string
+  /** At least one, except for an unsupported or pins entry no source covers (then `reason` says why). */
   sources: ListingSource[]
+  /** The routes that work today, whatever the status (added 2026-12-19; the survey writes it for every entry). */
+  routes?: ListingRoute[]
 }
 
 export interface PartsListing {
@@ -190,9 +219,11 @@ const ENTRY_KEYS = [
   'keywords',
   'status',
   'part',
+  'pinLevel',
   'boards',
   'reason',
   'sources',
+  'routes',
 ] as const
 const SOURCE_KEYS: Record<ListingSourceKind, readonly string[]> = {
   spotpear: ['kind', 'part', 'licence', 'url'],
@@ -249,6 +280,37 @@ function checkSource(c: Checker, path: string, raw: unknown, declared: Set<strin
   return s as unknown as ListingSource
 }
 
+function checkRoute(
+  c: Checker,
+  path: string,
+  raw: unknown,
+  sources: unknown[],
+  boards: Record<string, unknown> | null,
+): void {
+  const r = c.object(path, raw)
+  if (!r) return
+  c.onlyKeys(path, r, ['kind', 'source', 'targets'])
+  const kind = c.oneOf(`${path}.kind`, r.kind, LISTING_ROUTE_KINDS)
+  const index = c.number(`${path}.source`, r.source, true, { integer: true, min: 0 })
+  const targets = c.array(`${path}.targets`, r.targets, true, true)
+  targets?.forEach((t, j) => {
+    const target = c.oneOf(`${path}.targets[${j}]`, t, LISTING_TARGETS)
+    if (target !== null && boards?.[target] === 'no') {
+      c.fail(`${path}.targets[${j}]`, `the entry's answer for ${target} is "no"`)
+    }
+  })
+  if (targets && new Set(targets).size !== targets.length) c.fail(`${path}.targets`, 'a target is named twice')
+  if (kind === null || index === null) return
+  const source = sources[index] as Record<string, unknown> | undefined
+  if (!source) {
+    c.fail(`${path}.source`, 'there is no source with this index')
+  } else if (source.kind !== ROUTE_SOURCE[kind]) {
+    c.fail(`${path}.source`, `a ${kind} route takes a ${ROUTE_SOURCE[kind]} source, not ${String(source.kind)}`)
+  } else if (kind === 'makecode' && (source.import as Record<string, unknown> | undefined)?.outcome !== 'valid') {
+    c.fail(`${path}.source`, 'a makecode route takes an extension whose import is valid')
+  }
+}
+
 function checkDescriptionFrom(c: Checker, path: string, raw: unknown, sourceCount: number): void {
   const o = c.object(path, raw)
   if (!o) return
@@ -272,8 +334,11 @@ function checkDescriptionFrom(c: Checker, path: string, raw: unknown, sourceCoun
 
 /**
  * Checks a parsed `listing.json`: the shape of `schema/parts-listing.schema.json`, and what a schema cannot say:
- * ids are unique, `part` is given exactly for status `ready`, every source's kind is declared in `sources`, and
- * a description says where it came from (`descriptionFrom`, pointing at one of the entry's sources).
+ * ids are unique, `part` is given exactly for status `ready`, `pinLevel` (true) only for `ready` and `pins` and
+ * always for `pins`, a `pins` entry gives its reason, every source's kind is declared in `sources`, a
+ * description says where it came from (`descriptionFrom`, pointing at one of the entry's sources), an entry
+ * without sources (only an unsupported or pins one) gives its reason, and each route points at a source of the kind it
+ * takes (a makecode route at an extension whose import is valid) on targets the entry does not answer "no" for.
  * @param input - the parsed document
  * @returns the listing (typed) or the list of errors
  */
@@ -340,8 +405,26 @@ export function validatePartsListing(input: unknown): ValidationResult<PartsList
       for (const t of LISTING_TARGETS) c.oneOf(`${path}.boards.${t}`, boards[t], LISTING_SUPPORT)
     }
     c.string(`${path}.reason`, e.reason, false)
-    const entrySources = c.array(`${path}.sources`, e.sources, true, true)
+    if (e.pinLevel !== undefined && e.pinLevel !== true) {
+      c.fail(`${path}.pinLevel`, 'expected true (left out when the entry needs a driver)')
+    } else if (e.pinLevel === true && status !== null && !PIN_LEVEL_STATUSES.includes(status)) {
+      c.fail(`${path}.pinLevel`, 'only an entry with status "ready" or "pins" uses the pin blocks')
+    }
+    if (status === 'pins') {
+      if (e.pinLevel !== true) c.fail(`${path}.pinLevel`, 'required for status "pins": it needs no driver')
+      if (typeof e.reason !== 'string' || e.reason === '') {
+        c.fail(`${path}.reason`, 'required for status "pins": what to watch, and that no part is there to wire')
+      }
+    }
+    const unsourced = status === 'unsupported' || status === 'pins'
+    const entrySources = c.array(`${path}.sources`, e.sources, true, !unsourced)
     entrySources?.forEach((s, j) => checkSource(c, `${path}.sources[${j}]`, s, declared))
+    if (entrySources?.length === 0 && !e.reason) {
+      c.fail(`${path}.reason`, 'required for an entry no source covers: why it is unsupported or what to watch')
+    }
+    c.array(`${path}.routes`, e.routes, false)?.forEach((r, j) =>
+      checkRoute(c, `${path}.routes[${j}]`, r, entrySources ?? [], boards),
+    )
     if (e.descriptionFrom !== undefined) {
       checkDescriptionFrom(c, `${path}.descriptionFrom`, e.descriptionFrom, entrySources?.length ?? 0)
     } else if (typeof e.description === 'string' && e.description !== '') {

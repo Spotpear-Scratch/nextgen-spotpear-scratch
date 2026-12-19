@@ -1,0 +1,39 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# A flex (bend) sensor strip: about 25 kΩ flat, more when bent (from memory). Two legs, either way round; with a fixed resistor to ground it makes a divider whose middle goes to
+# an analog pin (the reading rises as the resistance falls). Pins as in fritzing-parts 27535f2 core/force_sensor_resistor_025in_6in_5.fzp ("Basic Flex Resistor", Pin 1, Pin 2). The legs are
+# passive; A carries the analog role so a block can name it: wire A to the pin and to the fixed resistor.
+# A 47 kΩ resistor to ground suits it.
+part: 1
+id: flex-sensor
+name: Flex sensor
+kind: passive
+category: sensors
+description: 'Senses bending. One leg to 3.3 V, A to an analog pin and through 47 kΩ to ground.'
+art: art.svg
+outline: { shape: rect, width: 8, height: 2 }
+headers:
+  - { id: a, side: left, pins: [A] }
+  - { id: b, side: right, pins: [B] }
+pins:
+  A: { type: passive, role: analog.out }
+  B: { type: passive }
+# The part in other languages. Machine-drafted on 2026-12-20 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Biegesensor'
+    description: 'Erkennt Biegung. Ein Bein an 3,3 V, A an einen Analogeingang und über 47 kΩ an Masse (GND).'
+  es:
+    name: 'Sensor de flexión'
+    description: 'Detecta la flexión. Una pata a 3.3 V, A a una entrada analógica y a tierra (GND) a través de 47 kΩ.'
+  ja:
+    name: '曲げセンサー'
+    description: '曲がりを感じます。片方の足を3.3 Vに、Aをアナログ入力と47 kΩを通してGNDにつなぎます。'
+  ko:
+    name: '굽힘 센서'
+    description: '구부러짐을 감지해요. 한쪽 다리는 3.3 V에, A는 아날로그 입력과 47 kΩ을 거쳐 GND에 연결해요.'
+  zh-cn:
+    name: '弯曲传感器'
+    description: '感应弯曲。一只脚接 3.3 V，A 接模拟输入并经 47 kΩ 接地。'
+  zh-tw:
+    name: '彎曲感測器'
+    description: '感應彎曲。一隻腳接 3.3 V，A 接類比輸入並經 47 kΩ 接地。'

@@ -1,0 +1,39 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# The common four-pin flame sensor module (KY-026 and look-alikes): an infrared photo-transistor for 760 to 1100 nm
+# and an LM393 comparator. 3.3 to 5.5 V. D0 is the comparator's open-collector output with a 10 kΩ pull-up to VCC;
+# A0 is taken across the supply. Both therefore rise to what VCC is fed: from 3.3 V they suit a 3.3 V pin.
+part: 1
+id: flame-sensor
+name: Flame sensor module
+kind: module
+category: sensors
+description: Sees the infrared light of a flame. D0 switches at a level set by the screw; A0 gives the strength.
+art: art.svg
+onboard: [pullup, supply-level]
+headers:
+  - { id: J1, side: left, pins: [AO, GND, VCC, DO] }
+pins:
+  AO: { type: out, role: analog.out, label: A0, mustConnect: false }
+  GND: { type: ground, label: G }
+  VCC: { type: power-in, needs: [3.3, 5.5], current: 5, label: + }
+  DO: { type: open-drain, role: digital.out, label: D0, mustConnect: false }
+# The part in other languages. Machine-drafted on 2026-12-19 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Flammensensor-Modul'
+    description: 'Erkennt das Infrarotlicht einer Flamme. D0 schaltet bei einer mit der Schraube eingestellten Schwelle, A0 liefert die Stärke.'
+  es:
+    name: 'Módulo sensor de llama'
+    description: 'Detecta la luz infrarroja de una llama. D0 cambia en un nivel ajustado con el tornillo; A0 da la intensidad.'
+  ja:
+    name: '炎センサーモジュール'
+    description: '炎の赤外線を検出します。D0はねじで決めたレベルで切り替わり、A0は強さを出します。'
+  ko:
+    name: '불꽃 센서 모듈'
+    description: '불꽃의 적외선을 감지해요. D0은 나사로 정한 기준에서 바뀌고, A0은 세기를 알려 줘요.'
+  zh-cn:
+    name: '火焰传感器模块'
+    description: '检测火焰发出的红外光。D0 在螺丝设定的阈值处切换，A0 输出强度。'
+  zh-tw:
+    name: '火焰感測器模組'
+    description: '偵測火焰發出的紅外線。D0 在螺絲設定的門檻切換，A0 輸出強度。'

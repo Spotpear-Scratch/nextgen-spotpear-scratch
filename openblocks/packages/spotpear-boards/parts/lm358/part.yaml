@@ -1,0 +1,47 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# The LM358 dual operational amplifier in DIP-8. Read in the TI LM358 datasheet (SLOS068AB): 1 OUT1, 2 IN1-,
+# 3 IN1+, 4 V- (GND), 5 IN2+, 6 IN2-, 7 OUT2, 8 V+; the same in fritzing-parts 27535f2 core/lm358.fzp. One supply of 3-32 V
+# (from memory for the low end); the inputs work from 0 V to about 1.5-2 V under V+, and the outputs reach
+# about 1.5 V under V+ (supply-level is the safe side). Fed 5 V with an output on an analog pin, keep the
+# gain so the output stays under 3.3 V, or feed it 3.3 V.
+part: 1
+id: lm358
+name: LM358 dual op-amp
+kind: module
+category: basics
+description: 'Two amplifiers for small sensor signals, or comparators. V+ to 3.3 V when an output goes to an analog pin; V- to GND.'
+art: art.svg
+onboard: [supply-level]
+outline: { shape: rect, width: 8, height: 5 }
+headers:
+  - { id: left, side: left, pins: [OUT1, IN1N, IN1P, VM] }
+  - { id: right, side: right, pins: [VP, OUT2, IN2N, IN2P] }
+pins:
+  OUT1: { type: out, note: Output of amplifier 1. }
+  IN1N: { type: in, label: IN1-, note: Inverting input 1. }
+  IN1P: { type: in, label: 'IN1+', note: Non-inverting input 1. }
+  VM: { type: ground, label: V- }
+  IN2P: { type: in, label: 'IN2+', note: Non-inverting input 2. }
+  IN2N: { type: in, label: IN2-, note: Inverting input 2. }
+  OUT2: { type: out, note: Output of amplifier 2. }
+  VP: { type: power-in, needs: [3, 32], current: 2, label: 'V+' }
+# The part in other languages. Machine-drafted on 2026-12-20 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Doppel-Operationsverstärker LM358'
+    description: 'Zwei Verstärker für kleine Sensorsignale, oder Komparatoren. V+ an 3,3 V, wenn ein Ausgang an einen Analogeingang geht; V- an GND.'
+  es:
+    name: 'Amplificador operacional doble LM358'
+    description: 'Dos amplificadores para señales pequeñas de sensores, o comparadores. V+ a 3.3 V si una salida va a una entrada analógica; V- a GND.'
+  ja:
+    name: 'デュアルオペアンプ LM358'
+    description: 'センサーの小さな信号を大きくするアンプ（コンパレーターにも）が2個。出力をアナログピンにつなぐならV+は3.3 Vに。V-はGNDに。'
+  ko:
+    name: '듀얼 연산 증폭기 LM358'
+    description: '센서의 작은 신호를 키우는 증폭기(비교기로도 써요) 두 개예요. 출력을 아날로그 핀에 연결하면 V+는 3.3 V에, V-는 GND에 연결해요.'
+  zh-cn:
+    name: 'LM358 双运算放大器'
+    description: '两个放大器，用来放大传感器的小信号，也可作比较器。输出接模拟引脚时 V+ 接 3.3 V；V- 接 GND。'
+  zh-tw:
+    name: 'LM358 雙運算放大器'
+    description: '兩個放大器，用來放大感測器的小訊號，也可作比較器。輸出接類比腳位時 V+ 接 3.3 V；V- 接 GND。'

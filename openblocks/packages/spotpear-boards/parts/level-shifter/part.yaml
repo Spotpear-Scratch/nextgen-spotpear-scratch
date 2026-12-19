@@ -1,0 +1,54 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# The 4-channel bidirectional logic level converter with BSS138 MOSFETs (SparkFun BOB-12009 and its many
+# copies). Read from SparkFun's Eagle board: LV1, LV2, LV, GND, LV3, LV4 on the low side and HV1, HV2, HV, GND,
+# HV3, HV4 on the high side, 10 kΩ pull-ups on every channel on both sides; also in fritzing-parts 27535f2
+# core/I2C level shifter bidirectional.fzp. LV takes the low supply (3.3 V), HV the high one (5 V); each LVn is
+# joined to HVn through the MOSFET, so a line works either way (I2C, slow serial). The channels are open-drain
+# and pulled up; the checker takes the pull-up of a channel from the first supply of the part, LV, so it does
+# not warn about the high side. The two GND pads are one wire. Good up to some hundreds of kHz (from memory).
+part: 1
+id: level-shifter
+name: 'Logic level converter (4 channels, BSS138)'
+kind: module
+category: communication
+description: 'Joins 3.3 V pins to 5 V parts in both directions (I2C, serial). LV to 3.3 V, HV to 5 V, GND to ground; LV1 meets HV1.'
+art: art.svg
+onboard: [pullup]
+headers:
+  - { id: low, side: left, pins: [LV1, LV2, LV, GND, LV3, LV4] }
+  - { id: high, side: right, pins: [HV1, HV2, HV, GND2, HV3, HV4] }
+pins:
+  LV1: { type: open-drain, note: Channel 1 on the low side. }
+  LV2: { type: open-drain, note: Channel 2 on the low side. }
+  LV: { type: power-in, note: "The low supply: the board's 3.3 V." }
+  GND: { type: ground }
+  LV3: { type: open-drain, note: Channel 3 on the low side. }
+  LV4: { type: open-drain, note: Channel 4 on the low side. }
+  HV1: { type: open-drain, note: Channel 1 on the high side. }
+  HV2: { type: open-drain, note: Channel 2 on the high side. }
+  HV: { type: power-in, note: 'The high supply: 5 V.' }
+  GND2: { type: ground, label: GND }
+  HV3: { type: open-drain, note: Channel 3 on the high side. }
+  HV4: { type: open-drain, note: Channel 4 on the high side. }
+internal:
+  - [GND, GND2]
+# The part in other languages. Machine-drafted on 2026-12-20 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Pegelwandler (4 Kanäle, BSS138)'
+    description: 'Verbindet 3,3-V-Pins in beide Richtungen mit 5-V-Bauteilen (I2C, seriell). LV an 3,3 V, HV an 5 V, GND an Masse; LV1 gehört zu HV1.'
+  es:
+    name: 'Conversor de nivel lógico (4 canales, BSS138)'
+    description: 'Une pines de 3.3 V con piezas de 5 V en ambos sentidos (I2C, serie). LV a 3.3 V, HV a 5 V y GND a tierra; LV1 va con HV1.'
+  ja:
+    name: 'ロジックレベル変換（4チャンネル、BSS138）'
+    description: '3.3 Vのピンと5 Vの部品を両方向でつなぎます（I2C、シリアル）。LVを3.3 V、HVを5 V、GNDをGNDに。LV1はHV1につながります。'
+  ko:
+    name: '로직 레벨 변환기(4채널, BSS138)'
+    description: '3.3 V 핀과 5 V 부품을 양방향으로 이어 줘요(I2C, 시리얼). LV는 3.3 V, HV는 5 V, GND는 GND에 연결하고 LV1은 HV1과 짝이에요.'
+  zh-cn:
+    name: '逻辑电平转换器（4 通道，BSS138）'
+    description: '双向连接 3.3 V 引脚和 5 V 元件（I2C、串口）。LV 接 3.3 V，HV 接 5 V，GND 接地；LV1 对应 HV1。'
+  zh-tw:
+    name: '邏輯電位轉換器（4 通道，BSS138）'
+    description: '雙向連接 3.3 V 腳位和 5 V 元件（I2C、序列埠）。LV 接 3.3 V，HV 接 5 V，GND 接地；LV1 對應 HV1。'
