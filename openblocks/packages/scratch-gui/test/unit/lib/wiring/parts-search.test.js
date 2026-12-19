@@ -22,9 +22,11 @@ const ids = results => results.map(result => result.id);
 describe('the MakeCode extensions a result can be imported from', () => {
     const repos = (result, target) => makecodeImports(result, target).map(request => request.repo);
     const byId = id => index.find(result => result.id === id);
+    const byKey = key => index.find(result => result.key === key);
 
     test('a driver entry with MakeCode routes: those for the board, Microsoft-approved first, then by blocks', () => {
-        const ssd = byId('ssd1306');
+        // the fixture's entry is still a driver entry; the bundled ssd1306 part is a result of its own (part:ssd1306)
+        const ssd = byKey('listing:ssd1306');
         expect(ssd.status).toBe('driver');
         expect(repos(ssd, 'esp32')).toEqual(['Tinkertanker/pxt-oled-ssd1306', 'makecode-extensions/OLED12864_I2C']);
         // the unapproved one works on the micro:bit only; the one whose import failed has no route
