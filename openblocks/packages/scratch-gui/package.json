@@ -78,6 +78,7 @@
     "moduleNameMapper": {
       "^@spotpear/device-link$": "<rootDir>/../../../device-link/dist/index.cjs",
       "^@spotpear/web-serial-ble$": "<rootDir>/test/__mocks__/web-serial-ble-mock.js",
+      "^spotpear-parts-listing$": "<rootDir>/test/fixtures/parts-listing.json",
       "^web-serial-polyfill$": "<rootDir>/test/__mocks__/web-serial-ble-mock.js",
       "\\.(jpg|jpeg|png|gif|eot|otf|webp|svg|ttf|woff|woff2|mp4|webm|wav|mp3|m4a|aac|oga)\\??$": "<rootDir>/test/__mocks__/fileMock.js",
       "\\.(css|less)$": "<rootDir>/test/__mocks__/styleMock.js",

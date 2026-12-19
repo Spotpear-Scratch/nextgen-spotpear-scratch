@@ -43,7 +43,8 @@ import {copyItems, pasteItems, readClipboard, writeClipboard} from '../../lib/wi
 import {connectionLines, fileNameFor, partLines, saveDiagramPicture} from '../../lib/wiring/export';
 import {applyUpdate} from '../../lib/wiring/library';
 import {translateText, translateVerdicts} from '../../lib/spotpear-l10n';
-import PartCatalogue from './part-catalogue.jsx';
+import PartCatalogue, {CATEGORY_MESSAGES} from './part-catalogue.jsx';
+import {PartListDetails} from './part-details.jsx';
 import WiringLibrary from './wiring-library.jsx';
 import WiringCanvas from './wiring-canvas.jsx';
 import WiringIcon from './wiring-icons.jsx';
@@ -133,6 +134,7 @@ const WiringTab = props => {
     const {
         boardName,
         boardState,
+        canImport,
         canRedo,
         canUndo,
         catalogue,
@@ -143,10 +145,12 @@ const WiringTab = props => {
         onChange,
         onChangeCatalogues,
         onChooseBoard,
+        onImportExtension,
         onRedo,
         onUndo,
         projectTitle,
-        rules
+        rules,
+        target
     } = props;
     const intl = useIntl();
     // Everything selected. One thing alone is `selection`: what the details pane shows and the turn and flip
@@ -162,6 +166,8 @@ const WiringTab = props => {
     const [toast, setToast] = useState(null);
     const [partDrag, setPartDrag] = useState(null);
     const [libraryOpen, setLibraryOpen] = useState(false);
+    // The part of the parts list whose details (its ⓘ) are shown
+    const [detailsOf, setDetailsOf] = useState(null);
 
     const nets = useMemo(() => buildNets(diagram, catalogue), [diagram, catalogue]);
     // The checker speaks English; its sentences are shown in the app's language where there is a translation.
@@ -414,14 +420,31 @@ const WiringTab = props => {
                 categories={library.categories}
                 onAdd={handleAdd}
                 onOpenLibrary={() => setLibraryOpen(true)}
+                onShowDetails={setDetailsOf}
             />
             {libraryOpen ? (
                 <WiringLibrary
+                    canImport={canImport}
                     catalogues={catalogues}
                     library={library}
+                    target={target}
                     onChangeCatalogues={onChangeCatalogues}
                     onClose={() => setLibraryOpen(false)}
+                    onImportExtension={url => {
+                        setLibraryOpen(false);
+                        onImportExtension(url);
+                    }}
                     onUpdatePart={update => onChange(applyUpdate(diagram, update))}
+                />
+            ) : null}
+            {detailsOf ? (
+                <PartListDetails
+                    categoryName={id => (CATEGORY_MESSAGES[id] ?
+                        intl.formatMessage(CATEGORY_MESSAGES[id]) : library.categories[id] || id)}
+                    library={library}
+                    partId={detailsOf}
+                    target={target}
+                    onClose={() => setDetailsOf(null)}
                 />
             ) : null}
             <div className={styles.middle}>
@@ -528,11 +551,14 @@ const WiringTab = props => {
 WiringTab.propTypes = {
     boardName: PropTypes.string,
     boardState: PropTypes.oneOf(['none', 'unsupported', 'ready']).isRequired,
+    /** Whether the parts library's "Import this extension" can open the MakeCode importer */
+    canImport: PropTypes.bool,
     canRedo: PropTypes.bool,
     canUndo: PropTypes.bool,
     catalogue: PropTypes.objectOf(PropTypes.object).isRequired,
     catalogues: PropTypes.arrayOf(PropTypes.object).isRequired,
     library: PropTypes.shape({
+        catalogue: PropTypes.objectOf(PropTypes.object),
         categories: PropTypes.objectOf(PropTypes.string),
         collections: PropTypes.arrayOf(PropTypes.object)
     }).isRequired,
@@ -545,9 +571,13 @@ WiringTab.propTypes = {
     }).isRequired,
     onChange: PropTypes.func.isRequired,
     onChooseBoard: PropTypes.func.isRequired,
+    /** Opens the MakeCode importer with an extension's GitHub address */
+    onImportExtension: PropTypes.func,
     onRedo: PropTypes.func.isRequired,
     onUndo: PropTypes.func.isRequired,
-    rules: PropTypes.shape({matrix: PropTypes.arrayOf(PropTypes.object)}).isRequired
+    rules: PropTypes.shape({matrix: PropTypes.arrayOf(PropTypes.object)}).isRequired,
+    /** The board in use as a target of the parts listing (`targetOfBoard`) */
+    target: PropTypes.string
 };
 
 export default WiringTab;

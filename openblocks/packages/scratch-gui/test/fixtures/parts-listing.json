@@ -1,0 +1,510 @@
+{
+  "listing": 1,
+  "generated": "2026-12-19",
+  "sources": {
+    "spotpear": {"name": "SpotPear Blocks"},
+    "adafruit": {
+      "name": "Adafruit CircuitPython bundle",
+      "version": "20261219",
+      "url": "https://github.com/adafruit/Adafruit_CircuitPython_Bundle"
+    },
+    "micropython-lib": {
+      "name": "micropython-lib",
+      "version": "0123456789abcdef",
+      "url": "https://github.com/micropython/micropython-lib"
+    },
+    "makecode": {
+      "name": "MakeCode extensions",
+      "version": "2026-12-18",
+      "url": "https://makecode.microbit.org/extensions"
+    }
+  },
+  "entries": [
+    {
+      "id": "bmp280-aht20",
+      "name": "BMP280 + AHT20",
+      "title": "Temperature, humidity and air pressure module",
+      "description": "A small board with a BMP280 pressure sensor and an AHT20 humidity sensor on one I2C bus.",
+      "category": "sensors",
+      "kind": "module",
+      "chips": ["BMP280", "AHT20"],
+      "bus": ["i2c"],
+      "i2cAddresses": ["0x77", "0x38"],
+      "keywords": ["temperature", "humidity", "pressure", "weather"],
+      "status": "ready",
+      "part": "bmp280-aht20",
+      "boards": {"bbc-microbit": "yes", "esp32": "yes"},
+      "sources": [
+        {"kind": "spotpear", "module": "bmp280-aht20", "licence": "Apache-2.0"},
+        {
+          "kind": "adafruit",
+          "module": "adafruit_bmp280",
+          "licence": "MIT",
+          "url": "https://github.com/adafruit/Adafruit_CircuitPython_BMP280",
+          "tier": "portable",
+          "needs": ["adafruit_bus_device"],
+          "lines": 612
+        }
+      ]
+    },
+    {
+      "id": "servo",
+      "name": "Servo",
+      "title": "Hobby servo",
+      "description": "Turns to an angle from 0 to 180 degrees. Driven by a PWM signal.",
+      "category": "motors",
+      "kind": "module",
+      "chips": [],
+      "bus": ["pwm"],
+      "keywords": ["sg90", "angle", "motor"],
+      "status": "ready",
+      "part": "servo",
+      "boards": {"bbc-microbit": "yes", "esp32": "yes"},
+      "sources": [{"kind": "spotpear", "module": "servo", "licence": "Apache-2.0"}]
+    },
+    {
+      "id": "ds18b20",
+      "name": "DS18B20",
+      "title": "Waterproof temperature probe",
+      "description": "A digital thermometer on a single data wire (1-Wire).",
+      "category": "sensors",
+      "kind": "chip",
+      "chips": ["DS18B20"],
+      "bus": ["onewire"],
+      "keywords": ["temperature", "probe", "waterproof"],
+      "status": "ready",
+      "part": "ds18b20",
+      "boards": {"bbc-microbit": "maybe", "esp32": "yes"},
+      "reason": "On the micro:bit the 1-Wire timing is unchecked.",
+      "sources": [
+        {"kind": "spotpear", "module": "ds18b20", "licence": "Apache-2.0"},
+        {
+          "kind": "micropython-lib",
+          "module": "ds18x20",
+          "licence": "MIT",
+          "url": "https://github.com/micropython/micropython-lib/tree/master/micropython/drivers/sensor/ds18x20"
+        }
+      ]
+    },
+    {
+      "id": "bme280",
+      "name": "BME280",
+      "title": "Temperature, humidity and air pressure sensor",
+      "description": "Bosch environmental sensor for weather stations: temperature, humidity and barometric pressure.",
+      "category": "sensors",
+      "kind": "chip",
+      "chips": ["BME280"],
+      "bus": ["i2c", "spi"],
+      "i2cAddresses": ["0x76", "0x77"],
+      "keywords": ["temperature", "humidity", "pressure", "weather"],
+      "status": "driver",
+      "boards": {"bbc-microbit": "maybe", "esp32": "yes"},
+      "reason": "Needs the importer of drivers: the Adafruit library runs on MicroPython but is not a block pack yet.",
+      "sources": [
+        {
+          "kind": "adafruit",
+          "module": "adafruit_bme280",
+          "licence": "MIT",
+          "url": "https://github.com/adafruit/Adafruit_CircuitPython_BME280",
+          "tier": "portable",
+          "needs": ["adafruit_bus_device"],
+          "lines": 853
+        },
+        {
+          "kind": "makecode",
+          "repo": "makecode-extensions/BME280",
+          "licence": "MIT",
+          "approved": true,
+          "url": "https://github.com/makecode-extensions/BME280",
+          "tags": ["Science"],
+          "import": {"outcome": "valid", "blocks": 12, "bbc-microbit": "all", "esp32": "some"}
+        }
+      ]
+    },
+    {
+      "id": "sht31d",
+      "name": "SHT31-D",
+      "title": "Temperature and humidity sensor",
+      "description": "Sensirion humidity sensor with a heater, accurate to 2 percent.",
+      "category": "sensors",
+      "kind": "chip",
+      "chips": ["SHT31"],
+      "bus": ["i2c"],
+      "i2cAddresses": ["0x44", "0x45"],
+      "keywords": ["humidity", "temperature"],
+      "status": "driver",
+      "boards": {"bbc-microbit": "maybe", "esp32": "yes"},
+      "reason": "Needs the importer of drivers.",
+      "sources": [
+        {
+          "kind": "adafruit",
+          "module": "adafruit_sht31d",
+          "licence": "MIT",
+          "url": "https://github.com/adafruit/Adafruit_CircuitPython_SHT31D",
+          "tier": "portable",
+          "needs": ["adafruit_bus_device"],
+          "lines": 402
+        }
+      ]
+    },
+    {
+      "id": "ssd1306",
+      "name": "SSD1306",
+      "title": "Small OLED display, 128 by 64 pixels",
+      "description": "Monochrome OLED driver chip used by most 0.96 inch displays.",
+      "category": "displays",
+      "kind": "chip",
+      "chips": ["SSD1306"],
+      "bus": ["i2c", "spi"],
+      "i2cAddresses": ["0x3C", "0x3D"],
+      "keywords": ["oled", "screen", "display"],
+      "status": "driver",
+      "boards": {"bbc-microbit": "maybe", "esp32": "yes"},
+      "reason": "Needs the importer of drivers.",
+      "sources": [
+        {
+          "kind": "micropython-lib",
+          "module": "ssd1306",
+          "licence": "MIT",
+          "url": "https://github.com/micropython/micropython-lib/tree/master/micropython/drivers/display/ssd1306"
+        }
+      ]
+    },
+    {
+      "id": "lsm6dsox",
+      "name": "LSM6DSOX",
+      "title": "Accelerometer and gyroscope",
+      "description": "Six-axis motion sensor with a machine learning core.",
+      "category": "sensors",
+      "kind": "chip",
+      "chips": ["LSM6DSOX"],
+      "bus": ["i2c", "spi"],
+      "i2cAddresses": ["0x6A", "0x6B"],
+      "keywords": ["imu", "motion", "tilt"],
+      "status": "driver",
+      "boards": {"bbc-microbit": "maybe", "esp32": "yes"},
+      "reason": "Needs the importer of drivers.",
+      "sources": [
+        {
+          "kind": "micropython-lib",
+          "module": "lsm6dsox",
+          "licence": "MIT",
+          "url": "https://github.com/micropython/micropython-lib/tree/master/micropython/drivers/imu/lsm6dsox"
+        }
+      ]
+    },
+    {
+      "id": "vl53l0x",
+      "name": "VL53L0X",
+      "title": "Laser distance sensor",
+      "description": "Time-of-flight sensor that measures distances up to 2 metres.",
+      "category": "sensors",
+      "kind": "chip",
+      "chips": ["VL53L0X"],
+      "bus": ["i2c"],
+      "i2cAddresses": ["0x29"],
+      "keywords": ["distance", "range", "tof", "lidar"],
+      "status": "driver",
+      "boards": {"bbc-microbit": "maybe", "esp32": "yes"},
+      "reason": "Needs the importer of drivers.",
+      "sources": [
+        {
+          "kind": "adafruit",
+          "module": "adafruit_vl53l0x",
+          "licence": "MIT",
+          "url": "https://github.com/adafruit/Adafruit_CircuitPython_VL53L0X",
+          "tier": "portable",
+          "needs": ["adafruit_bus_device"],
+          "lines": 640
+        }
+      ]
+    },
+    {
+      "id": "max7219",
+      "name": "MAX7219",
+      "title": "LED matrix and 7-segment driver",
+      "description": "Drives an 8 by 8 LED matrix or eight 7-segment digits over SPI.",
+      "category": "displays",
+      "kind": "chip",
+      "chips": ["MAX7219"],
+      "bus": ["spi"],
+      "keywords": ["matrix", "segment", "led"],
+      "status": "driver",
+      "boards": {"bbc-microbit": "maybe", "esp32": "yes"},
+      "reason": "Needs the importer of drivers.",
+      "sources": [
+        {
+          "kind": "adafruit",
+          "module": "adafruit_max7219",
+          "licence": "MIT",
+          "url": "https://github.com/adafruit/Adafruit_CircuitPython_MAX7219",
+          "tier": "portable",
+          "needs": ["adafruit_bus_device", "adafruit_framebuf"],
+          "lines": 310
+        }
+      ]
+    },
+    {
+      "id": "pxt-pybit",
+      "name": "Pybit",
+      "title": "Siyeenove Pybit robot car",
+      "description": "A two-wheeled robot car for the micro:bit with line tracking, an ultrasonic sensor and RGB lights.",
+      "category": "kits",
+      "kind": "kit",
+      "chips": [],
+      "bus": ["i2c", "gpio"],
+      "keywords": ["robot", "car", "line", "ultrasonic"],
+      "status": "makecode",
+      "boards": {"bbc-microbit": "yes", "esp32": "maybe"},
+      "reason": "On the ESP32 boards the blocks wired to the micro:bit's own pins are left out.",
+      "sources": [
+        {
+          "kind": "makecode",
+          "repo": "siyeenove/pxt_pybit",
+          "licence": "MIT",
+          "approved": true,
+          "url": "https://github.com/siyeenove/pxt_pybit",
+          "tags": ["Robotics"],
+          "import": {"outcome": "valid", "blocks": 26, "bbc-microbit": "all", "esp32": "some"}
+        }
+      ]
+    },
+    {
+      "id": "kitronik-move-motor",
+      "name": ":MOVE motor",
+      "title": "Kitronik :MOVE motor robot buggy",
+      "description": "A buggy with two stepper motors, a pen holder, ultrasonic sensor and ZIP LEDs.",
+      "category": "kits",
+      "kind": "kit",
+      "chips": [],
+      "bus": ["i2c"],
+      "keywords": ["robot", "buggy", "stepper"],
+      "status": "makecode",
+      "boards": {"bbc-microbit": "yes", "esp32": "no"},
+      "reason": "Its C++ reads the nRF timers directly: only the micro:bit runs it.",
+      "sources": [
+        {
+          "kind": "makecode",
+          "repo": "KitronikLtd/pxt-kitronik-move-motor",
+          "licence": "MIT",
+          "approved": true,
+          "url": "https://github.com/KitronikLtd/pxt-kitronik-move-motor",
+          "tags": ["Robotics"],
+          "import": {"outcome": "valid", "blocks": 31, "bbc-microbit": "all", "esp32": "none"}
+        }
+      ]
+    },
+    {
+      "id": "wukong",
+      "name": "Wukong",
+      "title": "ELECFREAKS Wukong expansion board",
+      "description": "A breakout board for the micro:bit with motor drivers, servo headers and a buzzer.",
+      "category": "expansion",
+      "kind": "expansion",
+      "chips": [],
+      "bus": ["i2c"],
+      "keywords": ["breakout", "motor", "servo"],
+      "status": "makecode",
+      "boards": {"bbc-microbit": "yes", "esp32": "yes"},
+      "sources": [
+        {
+          "kind": "makecode",
+          "repo": "elecfreaks/pxt-wukong",
+          "licence": "MIT",
+          "approved": true,
+          "url": "https://github.com/elecfreaks/pxt-wukong",
+          "tags": ["Robotics"],
+          "import": {"outcome": "valid", "blocks": 14, "bbc-microbit": "all", "esp32": "all"}
+        }
+      ]
+    },
+    {
+      "id": "tm1637",
+      "name": "TM1637",
+      "title": "Four-digit 7-segment display",
+      "description": "The Grove 4-digit display and similar clocks: four digits and a colon on two wires.",
+      "category": "displays",
+      "kind": "chip",
+      "chips": ["TM1637"],
+      "bus": ["gpio"],
+      "keywords": ["clock", "digits", "segment", "grove"],
+      "status": "makecode",
+      "boards": {"bbc-microbit": "yes", "esp32": "yes"},
+      "sources": [
+        {
+          "kind": "makecode",
+          "repo": "microbit-makecode-packages/TM1637",
+          "licence": "MIT",
+          "approved": true,
+          "url": "https://github.com/microbit-makecode-packages/TM1637",
+          "tags": ["Lights and Display"],
+          "import": {"outcome": "valid", "blocks": 9, "bbc-microbit": "all", "esp32": "all"}
+        }
+      ]
+    },
+    {
+      "id": "dht11",
+      "name": "DHT11",
+      "title": "Basic temperature and humidity sensor",
+      "description": "The blue humidity sensor of many starter kits, read on one data wire.",
+      "category": "sensors",
+      "kind": "chip",
+      "chips": ["DHT11", "DHT22"],
+      "bus": ["gpio"],
+      "keywords": ["humidity", "temperature"],
+      "status": "makecode",
+      "boards": {"bbc-microbit": "yes", "esp32": "maybe"},
+      "reason": "Its timing loop is unchecked on the ESP32 boards.",
+      "sources": [
+        {
+          "kind": "makecode",
+          "repo": "alankrantas/pxt-DHT11_DHT22",
+          "licence": "MIT",
+          "approved": false,
+          "url": "https://github.com/alankrantas/pxt-DHT11_DHT22",
+          "tags": [],
+          "import": {"outcome": "valid", "blocks": 4, "bbc-microbit": "all", "esp32": "some"}
+        }
+      ]
+    },
+    {
+      "id": "ili9341",
+      "name": "ILI9341",
+      "title": "Colour TFT display, 320 by 240 pixels",
+      "description": "A 2.4 or 2.8 inch colour touch screen.",
+      "category": "displays",
+      "kind": "chip",
+      "chips": ["ILI9341"],
+      "bus": ["spi"],
+      "keywords": ["tft", "lcd", "screen", "colour"],
+      "status": "unsupported",
+      "boards": {"bbc-microbit": "no", "esp32": "unknown"},
+      "reason": "The Adafruit driver needs CircuitPython's displayio.",
+      "sources": [
+        {
+          "kind": "adafruit",
+          "module": "adafruit_ili9341",
+          "licence": "MIT",
+          "url": "https://github.com/adafruit/Adafruit_CircuitPython_ILI9341",
+          "tier": "displayio",
+          "needs": ["displayio"],
+          "lines": 96
+        }
+      ]
+    },
+    {
+      "id": "max98357a",
+      "name": "MAX98357A",
+      "title": "I2S audio amplifier",
+      "description": "A class D amplifier that plays digital audio on a small speaker.",
+      "category": "sound",
+      "kind": "chip",
+      "chips": ["MAX98357A"],
+      "bus": ["i2s"],
+      "keywords": ["speaker", "amplifier", "audio"],
+      "status": "unsupported",
+      "boards": {"bbc-microbit": "no", "esp32": "unknown"},
+      "reason": "Needs CircuitPython's audio modules.",
+      "sources": [
+        {
+          "kind": "adafruit",
+          "module": "adafruit_max98357a",
+          "licence": "MIT",
+          "url": "https://github.com/adafruit/Adafruit_Learning_System_Guides",
+          "tier": "audio",
+          "needs": ["audiobusio"]
+        }
+      ]
+    },
+    {
+      "id": "bluefruit-spi",
+      "name": "Bluefruit LE SPI",
+      "title": "Bluetooth LE radio module",
+      "description": "A Bluetooth Low Energy radio on an SPI bus.",
+      "category": "communication",
+      "kind": "module",
+      "chips": ["nRF51822"],
+      "bus": ["spi"],
+      "keywords": ["bluetooth", "ble", "radio"],
+      "status": "unsupported",
+      "boards": {"bbc-microbit": "no", "esp32": "no"},
+      "reason": "Needs CircuitPython's BLE library.",
+      "sources": [
+        {
+          "kind": "adafruit",
+          "module": "adafruit_bluefruitspi",
+          "licence": "MIT",
+          "url": "https://github.com/adafruit/Adafruit_CircuitPython_BluefruitSPI",
+          "tier": "ble",
+          "needs": ["adafruit_ble"]
+        }
+      ]
+    },
+    {
+      "id": "grove-shield",
+      "name": "Grove Shield",
+      "title": "Grove shield for the micro:bit",
+      "description": "Grove sockets for the micro:bit's pins.",
+      "category": "expansion",
+      "kind": "expansion",
+      "chips": [],
+      "bus": ["gpio", "i2c"],
+      "keywords": ["grove", "seeed", "breakout"],
+      "status": "unsupported",
+      "boards": {"bbc-microbit": "no", "esp32": "no"},
+      "reason": "The MakeCode import failed: nRF registers in its C++.",
+      "sources": [
+        {
+          "kind": "makecode",
+          "repo": "Seeed-Studio/pxt-grove",
+          "licence": "MIT",
+          "approved": true,
+          "url": "https://github.com/Seeed-Studio/pxt-grove",
+          "tags": ["Science"],
+          "import": {"outcome": "failed", "blocks": 0, "bbc-microbit": "none", "esp32": "none"}
+        }
+      ]
+    },
+    {
+      "id": "pn532",
+      "name": "PN532",
+      "title": "NFC and RFID reader",
+      "description": "Reads and writes NFC tags and MIFARE cards.",
+      "category": "communication",
+      "kind": "chip",
+      "chips": ["PN532"],
+      "bus": ["i2c", "spi", "uart"],
+      "i2cAddresses": ["0x24"],
+      "keywords": ["nfc", "rfid", "card", "tag"],
+      "status": "driver",
+      "boards": {"bbc-microbit": "maybe", "esp32": "yes"},
+      "reason": "Needs the importer of drivers.",
+      "sources": [
+        {
+          "kind": "adafruit",
+          "module": "adafruit_pn532",
+          "licence": "MIT",
+          "url": "https://github.com/adafruit/Adafruit_CircuitPython_PN532",
+          "tier": "portable",
+          "needs": ["adafruit_bus_device"],
+          "lines": 980
+        }
+      ]
+    },
+    {
+      "id": "neopixel",
+      "name": "NeoPixel",
+      "title": "Addressable RGB LED strip",
+      "description": "WS2812 LEDs, each set to any colour over one data wire.",
+      "category": "lights",
+      "kind": "chip",
+      "chips": ["WS2812"],
+      "bus": ["gpio"],
+      "keywords": ["rgb", "led", "strip", "ws2812"],
+      "status": "ready",
+      "part": "neopixel",
+      "boards": {"bbc-microbit": "yes", "esp32": "yes"},
+      "sources": [{"kind": "spotpear", "module": "neopixel", "licence": "Apache-2.0"}]
+    }
+  ]
+}
