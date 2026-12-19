@@ -156,7 +156,15 @@ export {
   validatePackIndex,
   validatePackTranslation,
 } from './validate-pack'
-export { checkFetch, COMPAT_MODULES, COMPAT_NEEDS, compatModules, fetchedModuleNames } from './pack-fetch'
+export {
+  checkFetch,
+  COMPAT_MODULES,
+  COMPAT_NEEDS,
+  compatModules,
+  compatTarget,
+  fetchedModuleNames,
+} from './pack-fetch'
+export type { CompatTarget } from './pack-fetch'
 export {
   engineItems,
   manifestEngines,

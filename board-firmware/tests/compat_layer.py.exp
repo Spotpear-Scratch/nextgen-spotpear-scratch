@@ -20,6 +20,10 @@ no VL53L0X at 0x29 on this I2C bus (found: nothing)
 measured once 1
 measured again 2
 no answer from the DHT22
+-- spotpear_parts.i2c(n): an engine's number
+engine #1 is its bus True True
+engine #2 True []
+address on #1 0x76
 -- busio.SPI
 inits 2 [('baudrate', 500000), ('bits', 8), ('phase', 1), ('polarity', 1)] 500000
 write b'\x02\x03'

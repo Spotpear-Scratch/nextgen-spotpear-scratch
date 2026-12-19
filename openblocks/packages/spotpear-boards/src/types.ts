@@ -775,6 +775,11 @@ export interface PackTarget {
   unavailable?: Record<string, string>
   /** The board's settings the pack needs (`manifest.settings`): setting id -> option value. */
   settings?: Record<string, string>
+  /**
+   * The board API version the pack needs on this board, in place of `requires.api` (boards number their APIs
+   * apart: the micro:bit's is not the ESP32 boards').
+   */
+  api?: string
 }
 
 /** `index.json`: a list of packs at URLs, added all at once. */
