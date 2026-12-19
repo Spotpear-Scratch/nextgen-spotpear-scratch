@@ -1,0 +1,41 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# A logic-level N-channel MOSFET in TO-220, legs G, D, S from the left with the printed face towards you (the
+# tab is D). Read in the Infineon IRLZ44N datasheet: VGS(th) 1-2 V, RDS(on) 25 mΩ at 5 V and 35 mΩ at 4 V, 55 V,
+# 47 A, VGS ±16 V. At 3.3 V on G it is only partly on: fine for LED strips and small motors, warm with amps.
+# Order also in fritzing-parts 27535f2 core/basic_fet_n.fzp (gate, drain, source). The AO3400A (SOT-23, VGS(th) 0.65-1.45 V)
+# switches fully at 3.3 V but has its legs 1 G, 2 S, 3 D: on an adapter board, wire by the printed names.
+# A plain IRF520/IRFZ44N needs 10 V on G and is not this part. The pins are passive.
+part: 1
+id: n-mosfet
+name: 'N-channel MOSFET (logic level, IRLZ44N)'
+kind: passive
+category: basics
+description: 'Switches a motor, a lamp or an LED strip from a pin: S to ground, D to the load, G to the pin (add 10 kΩ G to S).'
+art: art.svg
+outline: { shape: rect, width: 6, height: 4 }
+headers:
+  - { id: legs, side: bottom, step: 2, pins: [G, D, S] }
+pins:
+  G: { type: passive, note: 'The gate: the pin that switches it.' }
+  D: { type: passive, note: 'The drain, joined to the metal tab: to the load.' }
+  S: { type: passive, note: 'The source: to ground.' }
+# The part in other languages. Machine-drafted on 2026-12-20 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'N-Kanal-MOSFET (Logikpegel, IRLZ44N)'
+    description: 'Schaltet einen Motor, eine Lampe oder einen LED-Streifen über einen Pin: S an Masse, D an die Last, G an den Pin (10 kΩ von G nach S dazu).'
+  es:
+    name: 'MOSFET de canal N (nivel lógico, IRLZ44N)'
+    description: 'Conmuta un motor, una lámpara o una tira de LED desde un pin: S a tierra, D a la carga y G al pin (añade 10 kΩ de G a S).'
+  ja:
+    name: 'NチャネルMOSFET（ロジックレベル、IRLZ44N）'
+    description: 'モーター、ランプ、LEDテープをピンでオン・オフします。SをGND、Dを負荷、Gをピンにつなぎます（GとSの間に10 kΩを入れます）。'
+  ko:
+    name: 'N채널 MOSFET(로직 레벨, IRLZ44N)'
+    description: '핀으로 모터, 램프, LED 스트립을 켜고 꺼요. S는 GND, D는 부하, G는 핀에 연결해요(G와 S 사이에 10 kΩ 추가).'
+  zh-cn:
+    name: 'N 沟道 MOSFET（逻辑电平，IRLZ44N）'
+    description: '用引脚开关电机、灯或 LED 灯带：S 接地，D 接负载，G 接引脚（G 与 S 之间加 10 kΩ）。'
+  zh-tw:
+    name: 'N 通道 MOSFET（邏輯電位，IRLZ44N）'
+    description: '用腳位開關馬達、燈或 LED 燈條：S 接地，D 接負載，G 接腳位（G 與 S 之間加 10 kΩ）。'

@@ -44,8 +44,36 @@ groups:
     name: Robot cars
     description: Car bases the board plugs into.
     parts: [siyeenove-pybit]
+  - id: components
+    name: Components
+    description: Diodes, transistors and other single parts for your own circuits.
+    parts:
+      [
+        diode,
+        zener-diode,
+        npn-transistor-ebc,
+        npn-transistor-cbe,
+        pnp-transistor-ebc,
+        pnp-transistor-cbe,
+        n-mosfet,
+        inductor,
+        pc817-optocoupler,
+      ]
+  - id: knobs-and-switches
+    name: Knobs and switches
+    description: Inputs read with the pin blocks.
+    parts: [slide-potentiometer, trimmer-potentiometer, slide-switch, toggle-switch, dip-switch-4, dip-switch-8]
+  - id: simple-sensors
+    name: Simple sensors
+    description: Sensors that are a single part, read on a pin with a resistor.
+    parts: [force-sensing-resistor, flex-sensor, ntc-thermistor, reed-switch, hall-sensor-a3144]
+  - id: lights-and-sound
+    name: Lights and sound
+    description: Colour light and a loudspeaker.
+    parts: [rgbled, speaker]
 # The catalogue in other languages. Machine-drafted on 2026-12-14 (the robots group on 2026-12-17, the sensor-kit and
-# switch-and-serial groups on 2026-12-19) and not yet read by a native speaker.
+# switch-and-serial groups on 2026-12-19, the groups from components on 2026-12-20) and not yet read by a native
+# speaker.
 i18n:
   de:
     name: 'SpotPear-Bauteile'
@@ -69,6 +97,18 @@ i18n:
       switch-and-serial:
         name: 'Relais und Bluetooth'
         description: 'Einen anderen Stromkreis schalten oder über eine serielle Verbindung mit einem Handy sprechen.'
+      components:
+        name: 'Bauelemente'
+        description: 'Dioden, Transistoren und andere einzelne Bauteile für eigene Schaltungen.'
+      knobs-and-switches:
+        name: 'Regler und Schalter'
+        description: 'Eingaben, gelesen mit den Pin-Blöcken.'
+      simple-sensors:
+        name: 'Einfache Sensoren'
+        description: 'Sensoren aus einem einzigen Bauteil, gelesen an einem Pin mit einem Widerstand.'
+      lights-and-sound:
+        name: 'Licht und Ton'
+        description: 'Farbiges Licht und ein Lautsprecher.'
   es:
     name: 'Componentes SpotPear'
     description: 'Los componentes que vienen con el editor.'
@@ -91,6 +131,18 @@ i18n:
       switch-and-serial:
         name: 'Relé y Bluetooth'
         description: 'Conmuta otro circuito o comunícate con un móvil por un enlace serie.'
+      components:
+        name: 'Componentes'
+        description: 'Diodos, transistores y otras piezas sueltas para tus propios circuitos.'
+      knobs-and-switches:
+        name: 'Mandos e interruptores'
+        description: 'Entradas que se leen con los bloques de pines.'
+      simple-sensors:
+        name: 'Sensores sencillos'
+        description: 'Sensores de una sola pieza, que se leen en un pin con una resistencia.'
+      lights-and-sound:
+        name: 'Luz y sonido'
+        description: 'Luz de colores y un altavoz.'
   ja:
     name: 'SpotPearのパーツ'
     description: 'エディターに付属するパーツです。'
@@ -113,6 +165,18 @@ i18n:
       switch-and-serial:
         name: 'リレーとBluetooth'
         description: '別の回路を切り替えたり、シリアル通信でスマホとやりとりしたりします。'
+      components:
+        name: '電子部品'
+        description: 'ダイオードやトランジスターなど、自分で回路を作るための部品です。'
+      knobs-and-switches:
+        name: 'つまみとスイッチ'
+        description: 'ピンのブロックで読む入力です。'
+      simple-sensors:
+        name: 'シンプルなセンサー'
+        description: '部品1つだけのセンサーで、抵抗といっしょにピンで読みます。'
+      lights-and-sound:
+        name: '光と音'
+        description: 'カラーの光とスピーカーです。'
   ko:
     name: 'SpotPear 부품'
     description: '편집기에 기본으로 들어 있는 부품이에요.'
@@ -135,6 +199,18 @@ i18n:
       switch-and-serial:
         name: '릴레이와 블루투스'
         description: '다른 회로를 켜고 끄거나, 시리얼 연결로 휴대폰과 통신해요.'
+      components:
+        name: '전자 부품'
+        description: '다이오드, 트랜지스터 등 직접 회로를 만들 때 쓰는 낱개 부품이에요.'
+      knobs-and-switches:
+        name: '손잡이와 스위치'
+        description: '핀 블록으로 읽는 입력이에요.'
+      simple-sensors:
+        name: '간단한 센서'
+        description: '부품 하나로 된 센서로, 저항과 함께 핀으로 읽어요.'
+      lights-and-sound:
+        name: '빛과 소리'
+        description: '색깔 빛과 스피커예요.'
   zh-cn:
     name: 'SpotPear 元件'
     description: '编辑器自带的元件。'
@@ -157,6 +233,18 @@ i18n:
       switch-and-serial:
         name: '继电器和蓝牙'
         description: '控制另一个电路的通断，或通过串口连接与手机通信。'
+      components:
+        name: '电子元件'
+        description: '二极管、三极管等单个元件，用来搭建自己的电路。'
+      knobs-and-switches:
+        name: '旋钮和开关'
+        description: '用引脚积木读取的输入。'
+      simple-sensors:
+        name: '简单传感器'
+        description: '只有一个元件的传感器，配合电阻用引脚读取。'
+      lights-and-sound:
+        name: '灯光和声音'
+        description: '彩色灯光和扬声器。'
   zh-tw:
     name: 'SpotPear 元件'
     description: '編輯器內建的元件。'
@@ -179,3 +267,16 @@ i18n:
       switch-and-serial:
         name: '繼電器和藍牙'
         description: '控制另一個電路的通斷，或透過序列埠連線與手機通訊。'
+
+      components:
+        name: '電子元件'
+        description: '二極體、電晶體等單個元件，用來搭建自己的電路。'
+      knobs-and-switches:
+        name: '旋鈕和開關'
+        description: '用腳位積木讀取的輸入。'
+      simple-sensors:
+        name: '簡單感測器'
+        description: '只有一個元件的感測器，搭配電阻用腳位讀取。'
+      lights-and-sound:
+        name: '燈光和聲音'
+        description: '彩色燈光和喇叭。'

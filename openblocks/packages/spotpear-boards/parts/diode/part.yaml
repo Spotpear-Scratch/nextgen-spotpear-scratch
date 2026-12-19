@@ -1,0 +1,61 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# A rectifier, signal or Schottky diode: current flows from A (anode) to K (cathode, the end with the band).
+# Pins from fritzing-parts 27535f2 core/diode_1N4001_300mil.fzp, core/diode_schottky_1N5817_300mil.fzp and
+# core/sparkfun-discretesemi-diode-1n4148_v2.fzp (cathode and anode). From memory, not from a datasheet read
+# for this part: 1N4001 50 V and 1N4007 1000 V, both 1 A, about 0.7-1 V forward; 1N4148 100 V, 200 mA, fast,
+# for signals; 1N5819 Schottky 40 V, 1 A, about 0.4 V forward. Across a motor, relay coil or solenoid it is the
+# flyback diode: K to the supply side, A to the side the transistor switches.
+part: 1
+id: diode
+name: Diode
+kind: passive
+category: basics
+description: 'Lets current through one way only, from A to the banded end K. Across a motor or relay coil: K to +.'
+art: art.svg
+element: diode
+polarity: { plus: A, minus: K }
+outline: { shape: rect, width: 5, height: 2 }
+params:
+  type:
+    type: choice
+    label: Type
+    default: '1N4007'
+    options: ['1N4007', '1N4001', '1N4148', '1N5819']
+headers:
+  - { id: a, side: left, pins: [A] }
+  - { id: k, side: right, pins: [K] }
+pins:
+  A: { type: passive }
+  K: { type: passive }
+# The part in other languages. Machine-drafted on 2026-12-20 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Diode'
+    description: 'Lässt Strom nur in eine Richtung durch, von A zum Ende mit dem Ring (K). Über einem Motor oder einer Relaisspule: K an +.'
+    params:
+      type: 'Typ'
+  es:
+    name: 'Diodo'
+    description: 'Deja pasar la corriente en un solo sentido, de A al extremo con la banda (K). En paralelo con un motor o la bobina de un relé: K a +.'
+    params:
+      type: 'Tipo'
+  ja:
+    name: 'ダイオード'
+    description: '電流をAから帯のある側（K）への一方向にだけ流します。モーターやリレーのコイルにつなぐときはKを＋側にします。'
+    params:
+      type: '型番'
+  ko:
+    name: '다이오드'
+    description: '전류를 A에서 띠가 있는 쪽(K)으로 한 방향으로만 흘려요. 모터나 릴레이 코일에 달 때는 K를 + 쪽에 연결해요.'
+    params:
+      type: '모델'
+  zh-cn:
+    name: '二极管'
+    description: '只让电流单向通过，从 A 流向带色环的一端（K）。并在电机或继电器线圈两端时：K 接 +。'
+    params:
+      type: '型号'
+  zh-tw:
+    name: '二極體'
+    description: '只讓電流單向通過，從 A 流向有色環的一端（K）。並聯在馬達或繼電器線圈上時：K 接 +。'
+    params:
+      type: '型號'

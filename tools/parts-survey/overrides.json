@@ -24,11 +24,46 @@
     "capacitor": {
       "title": "Capacitor"
     },
+    "diode": {
+      "chips": [
+        "1N4001",
+        "1N4007",
+        "1N4148",
+        "1N5819"
+      ],
+      "title": "Rectifier, signal or Schottky diode"
+    },
+    "dip-switch-4": {
+      "title": "DIP switch, 4 positions",
+      "pinLevel": true
+    },
+    "dip-switch-8": {
+      "title": "DIP switch, 8 positions",
+      "pinLevel": true
+    },
     "ds18b20": {
       "chips": [
         "DS18B20"
       ],
       "title": "Temperature sensor on one data wire (OneWire)"
+    },
+    "flex-sensor": {
+      "title": "Flex (bend) sensor",
+      "pinLevel": true
+    },
+    "force-sensing-resistor": {
+      "title": "Force-sensing resistor",
+      "pinLevel": true
+    },
+    "hall-sensor-a3144": {
+      "chips": [
+        "A3144"
+      ],
+      "title": "Hall-effect magnet switch",
+      "pinLevel": true
+    },
+    "inductor": {
+      "title": "Inductor (coil)"
     },
     "junction": {
       "title": "Wire junction"
@@ -41,6 +76,12 @@
       "title": "LED module with its resistor",
       "pinLevel": true
     },
+    "n-mosfet": {
+      "chips": [
+        "IRLZ44N"
+      ],
+      "title": "Logic-level N-channel MOSFET"
+    },
     "neopixel": {
       "chips": [
         "WS2812",
@@ -48,6 +89,47 @@
         "SK6812"
       ],
       "title": "Addressable RGB LED strip or ring"
+    },
+    "npn-transistor-cbe": {
+      "chips": [
+        "BC547",
+        "BC548",
+        "P2N2222A"
+      ],
+      "title": "NPN transistor, legs C-B-E"
+    },
+    "npn-transistor-ebc": {
+      "chips": [
+        "2N3904",
+        "PN2222A",
+        "S8050"
+      ],
+      "title": "NPN transistor, legs E-B-C"
+    },
+    "ntc-thermistor": {
+      "pinLevel": true
+    },
+    "pc817-optocoupler": {
+      "chips": [
+        "PC817"
+      ],
+      "title": "Optocoupler",
+      "pinLevel": true
+    },
+    "pnp-transistor-cbe": {
+      "chips": [
+        "BC557",
+        "P2N2907A"
+      ],
+      "title": "PNP transistor, legs C-B-E"
+    },
+    "pnp-transistor-ebc": {
+      "chips": [
+        "2N3906",
+        "PN2907A",
+        "S8550"
+      ],
+      "title": "PNP transistor, legs E-B-C"
     },
     "potentiometer": {
       "title": "Knob (variable resistor)",
@@ -60,8 +142,16 @@
       "title": "Push button",
       "pinLevel": true
     },
+    "reed-switch": {
+      "title": "Reed switch (magnet switch)",
+      "pinLevel": true
+    },
     "resistor": {
       "title": "Resistor"
+    },
+    "rgbled": {
+      "title": "Four-leg RGB LED",
+      "pinLevel": true
     },
     "servo": {
       "title": "Hobby servo motor"
@@ -73,6 +163,28 @@
         "Pybit"
       ],
       "title": "Robot car for the micro:bit"
+    },
+    "slide-potentiometer": {
+      "title": "Slide potentiometer",
+      "pinLevel": true
+    },
+    "slide-switch": {
+      "title": "Slide switch",
+      "pinLevel": true
+    },
+    "speaker": {
+      "title": "Small loudspeaker"
+    },
+    "toggle-switch": {
+      "title": "Toggle switch",
+      "pinLevel": true
+    },
+    "trimmer-potentiometer": {
+      "title": "Trimmer potentiometer",
+      "pinLevel": true
+    },
+    "zener-diode": {
+      "title": "Zener diode"
     }
   },
   "micropython-lib": {

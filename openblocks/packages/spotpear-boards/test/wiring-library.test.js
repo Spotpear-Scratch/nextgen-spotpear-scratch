@@ -85,6 +85,10 @@ describe('index.yaml', () => {
       'sensor-kit',
       'switch-and-serial',
       'robots',
+      'components',
+      'knobs-and-switches',
+      'simple-sensors',
+      'lights-and-sound',
     ])
   })
 })

@@ -1,0 +1,39 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# A force-sensing resistor: very high resistance untouched, down to a few hundred ohms when pressed. Two legs, either way round; with a fixed resistor to ground it makes a divider whose middle goes to
+# an analog pin (the reading rises as the resistance falls). Pins as in fritzing-parts 27535f2 core/force_sensor_resistor_circular_05in_5.fzp (pin 1, pin 2). The legs are
+# passive; A carries the analog role so a block can name it: wire A to the pin and to the fixed resistor.
+# 10 kΩ to ground suits it.
+part: 1
+id: force-sensing-resistor
+name: Force-sensing resistor (FSR)
+kind: passive
+category: sensors
+description: 'Senses a press. One leg to 3.3 V, A to an analog pin and through 10 kΩ to ground.'
+art: art.svg
+outline: { shape: rect, width: 6, height: 2 }
+headers:
+  - { id: a, side: left, pins: [A] }
+  - { id: b, side: right, pins: [B] }
+pins:
+  A: { type: passive, role: analog.out }
+  B: { type: passive }
+# The part in other languages. Machine-drafted on 2026-12-20 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Kraftsensor (FSR)'
+    description: 'Erkennt Druck. Ein Bein an 3,3 V, A an einen Analogeingang und über 10 kΩ an Masse (GND).'
+  es:
+    name: 'Sensor de fuerza (FSR)'
+    description: 'Detecta una presión. Una pata a 3.3 V, A a una entrada analógica y a tierra (GND) a través de 10 kΩ.'
+  ja:
+    name: '感圧センサー（FSR）'
+    description: '押す力を感じます。片方の足を3.3 Vに、Aをアナログ入力と10 kΩを通してGNDにつなぎます。'
+  ko:
+    name: '압력 센서(FSR)'
+    description: '누르는 힘을 감지해요. 한쪽 다리는 3.3 V에, A는 아날로그 입력과 10 kΩ을 거쳐 GND에 연결해요.'
+  zh-cn:
+    name: '压力传感电阻（FSR）'
+    description: '感应按压。一只脚接 3.3 V，A 接模拟输入并经 10 kΩ 接地。'
+  zh-tw:
+    name: '壓力感測電阻（FSR）'
+    description: '感應按壓。一隻腳接 3.3 V，A 接類比輸入並經 10 kΩ 接地。'

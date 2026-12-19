@@ -28,33 +28,55 @@ describe('bundled parts', () => {
       'button-module',
       'buzzer',
       'capacitor',
+      'diode',
+      'dip-switch-4',
+      'dip-switch-8',
       'ds18b20',
       'flame-sensor',
+      'flex-sensor',
+      'force-sensing-resistor',
+      'hall-sensor-a3144',
       'hc-05-bluetooth',
+      'inductor',
       'joystick-module',
       'junction',
       'led',
       'led-module',
       'lm35-tmp36',
       'mq-gas-sensor',
+      'n-mosfet',
       'neopixel',
+      'npn-transistor-cbe',
+      'npn-transistor-ebc',
+      'ntc-thermistor',
+      'pc817-optocoupler',
       'photoresistor',
       'pir-motion-sensor',
+      'pnp-transistor-cbe',
+      'pnp-transistor-ebc',
       'potentiometer',
       'power-supply',
       'push-button',
       'raindrop-sensor',
+      'reed-switch',
       'relay',
       'resistor',
+      'rgbled',
       'servo',
       'siyeenove-pybit',
+      'slide-potentiometer',
+      'slide-switch',
       'sound-sensor',
+      'speaker',
       'spotpear-c3-minitv-144',
       'spotpear-s3-lcd-128-box',
       'tcrt5000',
       'tilt-switch',
+      'toggle-switch',
+      'trimmer-potentiometer',
       'ttp223-touch',
       'water-level-sensor',
+      'zener-diode',
     ])
   })
   test('a board pin takes its GPIO, firmware id, capabilities and note from the manifest', () => {
@@ -254,5 +276,125 @@ describe('parts the pin blocks drive', () => {
     )
     expect(bt.buses).toEqual([{ protocol: 'uart', pins: { rx: '2', tx: '5' }, names: ['Part'] }])
     expect(bt.pins.map((p) => p.name)).toEqual(['Part EN', 'Part STATE'])
+  })
+})
+
+describe('generic components', () => {
+  // Parts placed beside the MiniTV (id, part id, settings), wired as given.
+  const circuit = (placed, wires) => ({
+    version: 1,
+    parts: [
+      { id: 'board', part: 'spotpear-c3-minitv-144', name: 'Board', x: 0, y: 0 },
+      ...placed.map(([id, part, config], i) => ({
+        id,
+        part,
+        name: id,
+        x: 30,
+        y: i * 10,
+        ...(config ? { config } : {}),
+      })),
+    ],
+    wires: wires.map(([from, to], i) => ({ id: `w${i}`, from, to })),
+  })
+  const found = (d) => checkDiagram(d, parts, rules).map((v) => v.code)
+
+  test('a diode the wrong way round is a warning; a Zener, which is used reversed, says nothing', () => {
+    const reversed = () => [
+      ['board:3V3', 'd:K'],
+      ['d:A', 'r:A'],
+      ['r:B', 'board:GND'],
+    ]
+    expect(
+      found(
+        circuit(
+          [
+            ['d', 'diode'],
+            ['r', 'resistor'],
+          ],
+          reversed(),
+        ),
+      ),
+    ).toContain('REVERSED-POLARITY')
+    expect(
+      found(
+        circuit(
+          [
+            ['d', 'zener-diode'],
+            ['r', 'resistor'],
+          ],
+          reversed(),
+        ),
+      ),
+    ).toEqual([])
+  })
+
+  test("the optocoupler's LED needs a resistor in its line", () => {
+    const direct = circuit(
+      [['u', 'pc817-optocoupler']],
+      [
+        ['board:IO6', 'u:A'],
+        ['u:K', 'board:GND'],
+      ],
+    )
+    expect(found(direct)).toContain('NO-SERIES-RESISTOR')
+    const fine = circuit(
+      [
+        ['u', 'pc817-optocoupler'],
+        ['r', 'resistor'],
+      ],
+      [
+        ['board:IO6', 'r:A'],
+        ['r:B', 'u:A'],
+        ['u:K', 'board:GND'],
+      ],
+    )
+    expect(found(fine)).toEqual([])
+  })
+
+  test('the TO-92 transistors put their legs in the order their name says', () => {
+    const order = (id) =>
+      Object.entries(layoutPart(parts[id]).pins)
+        .sort((a, b) => a[1].x - b[1].x)
+        .map(([pin]) => pin)
+        .join('')
+    expect(order('npn-transistor-ebc')).toBe('EBC')
+    expect(order('pnp-transistor-ebc')).toBe('EBC')
+    expect(order('npn-transistor-cbe')).toBe('CBE')
+    expect(order('pnp-transistor-cbe')).toBe('CBE')
+    expect(order('n-mosfet')).toBe('GDS')
+    expect(order('rgbled')).toBe('RCOMGB')
+  })
+
+  test('the A3144 needs 4.5 V; its open-collector output on a pin with its pull-up is fine', () => {
+    const hall = (supply) =>
+      circuit(
+        [['h', 'hall-sensor-a3144']],
+        [
+          [`board:${supply}`, 'h:VCC'],
+          ['h:GND', 'board:GND'],
+          ['h:OUT', 'board:IO6'],
+        ],
+      )
+    expect(found(hall('3V3'))).toEqual(['UNDER-VOLTAGE'])
+    expect(found(hall('5V'))).toEqual([])
+  })
+
+  test('a resistive sensor reads on an analog pin; the switches read on any pin', () => {
+    const fsr = circuit([['f', 'force-sensing-resistor']], [])
+    expect(checkConnection(fsr, parts, rules, { from: 'f:A', to: 'board:IO1' }).allowed).toBe(true)
+    expect(checkConnection(fsr, parts, rules, { from: 'f:A', to: 'board:IO6' }).verdicts[0].code).toBe(
+      'NO-CAPABILITY',
+    )
+    for (const [id, pin] of [
+      ['slide-switch', 'COM'],
+      ['toggle-switch', 'COM'],
+      ['reed-switch', 'S'],
+    ]) {
+      const d = circuit([['s', id]], [])
+      expect(checkConnection(d, parts, rules, { from: `s:${pin}`, to: 'board:IO6' }), id).toEqual({
+        allowed: true,
+        verdicts: [],
+      })
+    }
   })
 })

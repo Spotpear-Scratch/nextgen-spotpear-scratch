@@ -1,0 +1,54 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# A DIP switch with 8 small slide switches in a DIP-16 body. Switch k joins the two pads of its column
+# (pin k and pin 17-k of the package) while it is ON. The pads are named 1A..8A on the side marked
+# with the numbers and 1B..8B on the side marked ON; that naming and the layout are from memory (fritzing-parts 27535f2
+# core/sparkfun-electromechanical-sw_dip-8-.fzp numbers the 8-position part's pads 1..16 only).
+# Each switch is passive: one pad to a pin with its pull-up on, the other to ground.
+part: 1
+id: dip-switch-8
+name: DIP switch (8 positions)
+kind: passive
+category: input
+description: '8 small switches in a row, each joining the two pads of its column. One pad to a pin, the other to ground; use the pull-up.'
+art: art.svg
+outline: { shape: rect, width: 9, height: 5 }
+headers:
+  - { id: b, side: top, pins: ['1B', '2B', '3B', '4B', '5B', '6B', '7B', '8B'] }
+  - { id: a, side: bottom, pins: ['1A', '2A', '3A', '4A', '5A', '6A', '7A', '8A'] }
+pins:
+  '1A': { type: passive, label: '1' }
+  '2A': { type: passive, label: '2' }
+  '3A': { type: passive, label: '3' }
+  '4A': { type: passive, label: '4' }
+  '5A': { type: passive, label: '5' }
+  '6A': { type: passive, label: '6' }
+  '7A': { type: passive, label: '7' }
+  '8A': { type: passive, label: '8' }
+  '1B': { type: passive, label: '1' }
+  '2B': { type: passive, label: '2' }
+  '3B': { type: passive, label: '3' }
+  '4B': { type: passive, label: '4' }
+  '5B': { type: passive, label: '5' }
+  '6B': { type: passive, label: '6' }
+  '7B': { type: passive, label: '7' }
+  '8B': { type: passive, label: '8' }
+# The part in other languages. Machine-drafted on 2026-12-20 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'DIP-Schalter (8 Stellungen)'
+    description: '8 kleine Schalter in einer Reihe; jeder verbindet die zwei Pads seiner Spalte. Ein Pad an einen Pin, das andere an Masse (GND); Pull-up verwenden.'
+  es:
+    name: 'Interruptor DIP (8 posiciones)'
+    description: '8 pequeños interruptores en fila; cada uno une los dos pads de su columna. Un pad a un pin y el otro a tierra (GND); usa la resistencia pull-up.'
+  ja:
+    name: 'DIPスイッチ（8個）'
+    description: '小さなスイッチが8個並んでいて、それぞれ同じ列の2つの端子をつなぎます。片方をピンに、もう片方をGNDにつなぎ、プルアップを使います。'
+  ko:
+    name: 'DIP 스위치(8개)'
+    description: '작은 스위치 8개가 한 줄로 있고, 각각 같은 열의 두 단자를 이어요. 한 단자는 핀에, 다른 단자는 GND에 연결하고 풀업을 써요.'
+  zh-cn:
+    name: '拨码开关（8 位）'
+    description: '一排 8 个小开关，每个接通同一列的两个焊盘。一个焊盘接引脚，另一个接地；使用上拉。'
+  zh-tw:
+    name: '指撥開關（8 位）'
+    description: '一排 8 個小開關，每個接通同一列的兩個焊墊。一個焊墊接腳位，另一個接地；使用上拉。'

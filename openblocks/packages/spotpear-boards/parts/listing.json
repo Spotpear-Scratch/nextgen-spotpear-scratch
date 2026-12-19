@@ -7002,6 +7002,139 @@
       ]
     },
     {
+      "id": "diode",
+      "name": "Diode",
+      "title": "Rectifier, signal or Schottky diode",
+      "description": "Lets current through one way only, from A to the banded end K. Across a motor or relay coil: K to +.",
+      "descriptionFrom": {
+        "source": 0,
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/Spotpear-Scratch/nextgen-spotpear-scratch/main/openblocks/packages/spotpear-boards/parts/diode/part.yaml"
+      },
+      "category": "basics",
+      "kind": "part",
+      "chips": [
+        "1N4001",
+        "1N4007",
+        "1N4148",
+        "1N5819"
+      ],
+      "bus": [],
+      "i2cAddresses": [],
+      "keywords": [
+        "motor",
+        "relay"
+      ],
+      "status": "ready",
+      "part": "diode",
+      "boards": {
+        "bbc-microbit": "yes",
+        "esp32": "yes"
+      },
+      "sources": [
+        {
+          "kind": "spotpear",
+          "part": "diode",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/diode"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dip-switch-4",
+      "name": "DIP switch (4 positions)",
+      "title": "DIP switch, 4 positions",
+      "description": "4 small switches in a row, each joining the two pads of its column. One pad to a pin, the other to ground; use the pull-up.",
+      "descriptionFrom": {
+        "source": 0,
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/Spotpear-Scratch/nextgen-spotpear-scratch/main/openblocks/packages/spotpear-boards/parts/dip-switch-4/part.yaml"
+      },
+      "category": "input",
+      "kind": "part",
+      "chips": [],
+      "bus": [],
+      "i2cAddresses": [],
+      "keywords": [],
+      "status": "ready",
+      "part": "dip-switch-4",
+      "pinLevel": true,
+      "boards": {
+        "bbc-microbit": "yes",
+        "esp32": "yes"
+      },
+      "sources": [
+        {
+          "kind": "spotpear",
+          "part": "dip-switch-4",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/dip-switch-4"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dip-switch-8",
+      "name": "DIP switch (8 positions)",
+      "title": "DIP switch, 8 positions",
+      "description": "8 small switches in a row, each joining the two pads of its column. One pad to a pin, the other to ground; use the pull-up.",
+      "descriptionFrom": {
+        "source": 0,
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/Spotpear-Scratch/nextgen-spotpear-scratch/main/openblocks/packages/spotpear-boards/parts/dip-switch-8/part.yaml"
+      },
+      "category": "input",
+      "kind": "part",
+      "chips": [],
+      "bus": [],
+      "i2cAddresses": [],
+      "keywords": [],
+      "status": "ready",
+      "part": "dip-switch-8",
+      "pinLevel": true,
+      "boards": {
+        "bbc-microbit": "yes",
+        "esp32": "yes"
+      },
+      "sources": [
+        {
+          "kind": "spotpear",
+          "part": "dip-switch-8",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/dip-switch-8"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
+    },
+    {
       "id": "dotstar",
       "name": "DotStar (APA102)",
       "title": "LED driver",
@@ -9580,6 +9713,48 @@
       ]
     },
     {
+      "id": "flex-sensor",
+      "name": "Flex sensor",
+      "title": "Flex (bend) sensor",
+      "description": "Senses bending. One leg to 3.3 V, A to an analog pin and through 47 kΩ to ground.",
+      "descriptionFrom": {
+        "source": 0,
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/Spotpear-Scratch/nextgen-spotpear-scratch/main/openblocks/packages/spotpear-boards/parts/flex-sensor/part.yaml"
+      },
+      "category": "sensors",
+      "kind": "part",
+      "chips": [],
+      "bus": [],
+      "i2cAddresses": [],
+      "keywords": [],
+      "status": "ready",
+      "part": "flex-sensor",
+      "pinLevel": true,
+      "boards": {
+        "bbc-microbit": "yes",
+        "esp32": "yes"
+      },
+      "sources": [
+        {
+          "kind": "spotpear",
+          "part": "flex-sensor",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/flex-sensor"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
+    },
+    {
       "id": "floppy",
       "name": "Floppy drive",
       "title": "Module",
@@ -9724,6 +9899,48 @@
         }
       ],
       "routes": []
+    },
+    {
+      "id": "force-sensing-resistor",
+      "name": "Force-sensing resistor (FSR)",
+      "title": "Force-sensing resistor",
+      "description": "Senses a press. One leg to 3.3 V, A to an analog pin and through 10 kΩ to ground.",
+      "descriptionFrom": {
+        "source": 0,
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/Spotpear-Scratch/nextgen-spotpear-scratch/main/openblocks/packages/spotpear-boards/parts/force-sensing-resistor/part.yaml"
+      },
+      "category": "sensors",
+      "kind": "part",
+      "chips": [],
+      "bus": [],
+      "i2cAddresses": [],
+      "keywords": [],
+      "status": "ready",
+      "part": "force-sensing-resistor",
+      "pinLevel": true,
+      "boards": {
+        "bbc-microbit": "yes",
+        "esp32": "yes"
+      },
+      "sources": [
+        {
+          "kind": "spotpear",
+          "part": "force-sensing-resistor",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/force-sensing-resistor"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
     },
     {
       "id": "forward-education-dep-mauritania",
@@ -10952,6 +11169,50 @@
       "routes": [
         {
           "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hall-sensor-a3144",
+      "name": "Hall-effect sensor (A3144)",
+      "title": "Hall-effect magnet switch",
+      "description": "Senses a magnet. VCC to 5 V, OUT to a pin with its pull-up on: low while a magnet is near.",
+      "descriptionFrom": {
+        "source": 0,
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/Spotpear-Scratch/nextgen-spotpear-scratch/main/openblocks/packages/spotpear-boards/parts/hall-sensor-a3144/part.yaml"
+      },
+      "category": "sensors",
+      "kind": "module",
+      "chips": [
+        "A3144"
+      ],
+      "bus": [],
+      "i2cAddresses": [],
+      "keywords": [],
+      "status": "ready",
+      "part": "hall-sensor-a3144",
+      "pinLevel": true,
+      "boards": {
+        "bbc-microbit": "yes",
+        "esp32": "yes"
+      },
+      "sources": [
+        {
+          "kind": "spotpear",
+          "part": "hall-sensor-a3144",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/hall-sensor-a3144"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
           "source": 0,
           "targets": [
             "bbc-microbit",
@@ -12810,6 +13071,47 @@
         }
       ],
       "routes": []
+    },
+    {
+      "id": "inductor",
+      "name": "Inductor",
+      "title": "Inductor (coil)",
+      "description": "A coil that resists changes of current: in filters and in switching supplies.",
+      "descriptionFrom": {
+        "source": 0,
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/Spotpear-Scratch/nextgen-spotpear-scratch/main/openblocks/packages/spotpear-boards/parts/inductor/part.yaml"
+      },
+      "category": "basics",
+      "kind": "part",
+      "chips": [],
+      "bus": [],
+      "i2cAddresses": [],
+      "keywords": [],
+      "status": "ready",
+      "part": "inductor",
+      "boards": {
+        "bbc-microbit": "yes",
+        "esp32": "yes"
+      },
+      "sources": [
+        {
+          "kind": "spotpear",
+          "part": "inductor",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/inductor"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
     },
     {
       "id": "ines-hpmm-luma-matrix",
@@ -20878,6 +21180,52 @@
       ]
     },
     {
+      "id": "n-mosfet",
+      "name": "N-channel MOSFET (logic level, IRLZ44N)",
+      "title": "Logic-level N-channel MOSFET",
+      "description": "Switches a motor, a lamp or an LED strip from a pin: S to ground, D to the load, G to the pin (add 10 kΩ G to S).",
+      "descriptionFrom": {
+        "source": 0,
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/Spotpear-Scratch/nextgen-spotpear-scratch/main/openblocks/packages/spotpear-boards/parts/n-mosfet/part.yaml"
+      },
+      "category": "basics",
+      "kind": "part",
+      "chips": [
+        "IRLZ44N"
+      ],
+      "bus": [],
+      "i2cAddresses": [],
+      "keywords": [
+        "led",
+        "motor"
+      ],
+      "status": "ready",
+      "part": "n-mosfet",
+      "boards": {
+        "bbc-microbit": "yes",
+        "esp32": "yes"
+      },
+      "sources": [
+        {
+          "kind": "spotpear",
+          "part": "n-mosfet",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/n-mosfet"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
+    },
+    {
       "id": "nau7802",
       "name": "NAU7802",
       "title": "Sensor",
@@ -21278,6 +21626,102 @@
       "routes": []
     },
     {
+      "id": "npn-transistor-cbe",
+      "name": "NPN transistor (C-B-E: BC547, BC548)",
+      "title": "NPN transistor, legs C-B-E",
+      "description": "A switch or amplifier for small loads. Legs C-B-E from the left, flat face to you: check the printed number. E to ground, C to the load, B to the pin through 1 kΩ.",
+      "descriptionFrom": {
+        "source": 0,
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/Spotpear-Scratch/nextgen-spotpear-scratch/main/openblocks/packages/spotpear-boards/parts/npn-transistor-cbe/part.yaml"
+      },
+      "category": "basics",
+      "kind": "part",
+      "chips": [
+        "BC547",
+        "BC548",
+        "P2N2222A"
+      ],
+      "bus": [],
+      "i2cAddresses": [],
+      "keywords": [
+        "amplifier",
+        "music"
+      ],
+      "status": "ready",
+      "part": "npn-transistor-cbe",
+      "boards": {
+        "bbc-microbit": "yes",
+        "esp32": "yes"
+      },
+      "sources": [
+        {
+          "kind": "spotpear",
+          "part": "npn-transistor-cbe",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/npn-transistor-cbe"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "npn-transistor-ebc",
+      "name": "NPN transistor (E-B-C: 2N3904, PN2222A)",
+      "title": "NPN transistor, legs E-B-C",
+      "description": "A switch or amplifier for small loads. Legs E-B-C from the left, flat face to you: check the printed number. E to ground, C to the load, B to the pin through 1 kΩ.",
+      "descriptionFrom": {
+        "source": 0,
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/Spotpear-Scratch/nextgen-spotpear-scratch/main/openblocks/packages/spotpear-boards/parts/npn-transistor-ebc/part.yaml"
+      },
+      "category": "basics",
+      "kind": "part",
+      "chips": [
+        "2N3904",
+        "PN2222A",
+        "S8050"
+      ],
+      "bus": [],
+      "i2cAddresses": [],
+      "keywords": [
+        "amplifier",
+        "music"
+      ],
+      "status": "ready",
+      "part": "npn-transistor-ebc",
+      "boards": {
+        "bbc-microbit": "yes",
+        "esp32": "yes"
+      },
+      "sources": [
+        {
+          "kind": "spotpear",
+          "part": "npn-transistor-ebc",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/npn-transistor-ebc"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
+    },
+    {
       "id": "nrf24l01",
       "name": "nRF24L01",
       "title": "Radio module",
@@ -21321,17 +21765,11 @@
       "id": "ntc-thermistor",
       "name": "NTC thermistor",
       "title": "Temperature-dependent resistor",
-      "description": "CircuitPython library for Thermistor thermal resistor temperature sensor. A thermistor is a resistor that varies with temperature. This driver takes the parameters of that resistor and its series resistor to determine the current temperature.",
+      "description": "Senses temperature. One leg to 3.3 V, A to an analog pin and through a resistor of the same value to ground.",
       "descriptionFrom": {
         "source": 0,
-        "field": "pyproject.description",
-        "url": "https://raw.githubusercontent.com/adafruit/Adafruit_CircuitPython_Thermistor/3.4.18/pyproject.toml",
-        "also": [
-          {
-            "field": "docstring",
-            "url": "https://raw.githubusercontent.com/adafruit/Adafruit_CircuitPython_Thermistor/3.4.18/adafruit_thermistor.py"
-          }
-        ]
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/Spotpear-Scratch/nextgen-spotpear-scratch/main/openblocks/packages/spotpear-boards/parts/ntc-thermistor/part.yaml"
       },
       "category": "sensors",
       "kind": "part",
@@ -21343,13 +21781,20 @@
       "keywords": [
         "temperature"
       ],
-      "status": "driver",
+      "status": "ready",
+      "part": "ntc-thermistor",
+      "pinLevel": true,
       "boards": {
         "bbc-microbit": "yes",
         "esp32": "yes"
       },
-      "reason": "The CircuitPython driver adafruit_thermistor uses only buses MicroPython has; it needs the driver importer (a busio/adafruit_bus_device layer) before it is a part.",
       "sources": [
+        {
+          "kind": "spotpear",
+          "part": "ntc-thermistor",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/ntc-thermistor"
+        },
         {
           "kind": "adafruit",
           "module": "adafruit_thermistor",
@@ -21377,8 +21822,16 @@
       ],
       "routes": [
         {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        },
+        {
           "kind": "makecode",
-          "source": 1,
+          "source": 2,
           "targets": [
             "bbc-microbit",
             "esp32"
@@ -21786,6 +22239,50 @@
       "routes": [
         {
           "kind": "makecode",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pc817-optocoupler",
+      "name": "Optocoupler (PC817)",
+      "title": "Optocoupler",
+      "description": "Switches a separate circuit with light. A through a resistor to the pin, K to ground; C and E act as a switch.",
+      "descriptionFrom": {
+        "source": 0,
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/Spotpear-Scratch/nextgen-spotpear-scratch/main/openblocks/packages/spotpear-boards/parts/pc817-optocoupler/part.yaml"
+      },
+      "category": "basics",
+      "kind": "part",
+      "chips": [
+        "PC817"
+      ],
+      "bus": [],
+      "i2cAddresses": [],
+      "keywords": [],
+      "status": "ready",
+      "part": "pc817-optocoupler",
+      "pinLevel": true,
+      "boards": {
+        "bbc-microbit": "yes",
+        "esp32": "yes"
+      },
+      "sources": [
+        {
+          "kind": "spotpear",
+          "part": "pc817-optocoupler",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/pc817-optocoupler"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
           "source": 0,
           "targets": [
             "bbc-microbit",
@@ -23258,6 +23755,101 @@
       "routes": []
     },
     {
+      "id": "pnp-transistor-cbe",
+      "name": "PNP transistor (C-B-E: BC557, P2N2907A)",
+      "title": "PNP transistor, legs C-B-E",
+      "description": "A switch or amplifier for small loads. Legs C-B-E from the left, flat face to you: check the printed number. E to +, C to the load, B to the pin through 1 kΩ; low turns it on.",
+      "descriptionFrom": {
+        "source": 0,
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/Spotpear-Scratch/nextgen-spotpear-scratch/main/openblocks/packages/spotpear-boards/parts/pnp-transistor-cbe/part.yaml"
+      },
+      "category": "basics",
+      "kind": "part",
+      "chips": [
+        "BC557",
+        "P2N2907A"
+      ],
+      "bus": [],
+      "i2cAddresses": [],
+      "keywords": [
+        "amplifier",
+        "music"
+      ],
+      "status": "ready",
+      "part": "pnp-transistor-cbe",
+      "boards": {
+        "bbc-microbit": "yes",
+        "esp32": "yes"
+      },
+      "sources": [
+        {
+          "kind": "spotpear",
+          "part": "pnp-transistor-cbe",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/pnp-transistor-cbe"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pnp-transistor-ebc",
+      "name": "PNP transistor (E-B-C: 2N3906, PN2907A)",
+      "title": "PNP transistor, legs E-B-C",
+      "description": "A switch or amplifier for small loads. Legs E-B-C from the left, flat face to you: check the printed number. E to +, C to the load, B to the pin through 1 kΩ; low turns it on.",
+      "descriptionFrom": {
+        "source": 0,
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/Spotpear-Scratch/nextgen-spotpear-scratch/main/openblocks/packages/spotpear-boards/parts/pnp-transistor-ebc/part.yaml"
+      },
+      "category": "basics",
+      "kind": "part",
+      "chips": [
+        "2N3906",
+        "PN2907A",
+        "S8550"
+      ],
+      "bus": [],
+      "i2cAddresses": [],
+      "keywords": [
+        "amplifier",
+        "music"
+      ],
+      "status": "ready",
+      "part": "pnp-transistor-ebc",
+      "boards": {
+        "bbc-microbit": "yes",
+        "esp32": "yes"
+      },
+      "sources": [
+        {
+          "kind": "spotpear",
+          "part": "pnp-transistor-ebc",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/pnp-transistor-ebc"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
+    },
+    {
       "id": "potentiometer",
       "name": "Potentiometer",
       "title": "Knob (variable resistor)",
@@ -23594,6 +24186,48 @@
       ]
     },
     {
+      "id": "reed-switch",
+      "name": "Reed switch",
+      "title": "Reed switch (magnet switch)",
+      "description": "A switch closed by a magnet. S to the pin, the other leg to ground; use the pull-up.",
+      "descriptionFrom": {
+        "source": 0,
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/Spotpear-Scratch/nextgen-spotpear-scratch/main/openblocks/packages/spotpear-boards/parts/reed-switch/part.yaml"
+      },
+      "category": "sensors",
+      "kind": "part",
+      "chips": [],
+      "bus": [],
+      "i2cAddresses": [],
+      "keywords": [],
+      "status": "ready",
+      "part": "reed-switch",
+      "pinLevel": true,
+      "boards": {
+        "bbc-microbit": "yes",
+        "esp32": "yes"
+      },
+      "sources": [
+        {
+          "kind": "spotpear",
+          "part": "reed-switch",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/reed-switch"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
+    },
+    {
       "id": "relay",
       "name": "Relay module",
       "title": "Relay that switches a separate circuit",
@@ -23859,12 +24493,12 @@
     {
       "id": "rgbled",
       "name": "RGB LED",
-      "title": "LED lights",
-      "description": "CircuitPython driver for RGB LEDs",
+      "title": "Four-leg RGB LED",
+      "description": "Three LEDs in one: mix colours with PWM. Legs R, common (longest), G, B; one resistor per colour.",
       "descriptionFrom": {
         "source": 0,
-        "field": "pyproject.description",
-        "url": "https://raw.githubusercontent.com/adafruit/Adafruit_CircuitPython_RGBLED/1.2.7/pyproject.toml"
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/Spotpear-Scratch/nextgen-spotpear-scratch/main/openblocks/packages/spotpear-boards/parts/rgbled/part.yaml"
       },
       "category": "lights",
       "kind": "part",
@@ -23874,15 +24508,23 @@
       ],
       "i2cAddresses": [],
       "keywords": [
+        "colour",
         "led"
       ],
-      "status": "driver",
+      "status": "ready",
+      "part": "rgbled",
+      "pinLevel": true,
       "boards": {
-        "bbc-microbit": "maybe",
-        "esp32": "maybe"
+        "bbc-microbit": "yes",
+        "esp32": "yes"
       },
-      "reason": "The CircuitPython driver adafruit_rgbled uses only buses MicroPython has; it needs the driver importer (a busio/adafruit_bus_device layer) before it is a part.",
       "sources": [
+        {
+          "kind": "spotpear",
+          "part": "rgbled",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/rgbled"
+        },
         {
           "kind": "adafruit",
           "module": "adafruit_rgbled",
@@ -23896,7 +24538,16 @@
           "version": "1.2.7"
         }
       ],
-      "routes": []
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
     },
     {
       "id": "robobloq",
@@ -26485,6 +27136,90 @@
       ]
     },
     {
+      "id": "slide-potentiometer",
+      "name": "Slide potentiometer",
+      "title": "Slide potentiometer",
+      "description": "A slider. Ends to 3.3 V and ground, W to an analog input.",
+      "descriptionFrom": {
+        "source": 0,
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/Spotpear-Scratch/nextgen-spotpear-scratch/main/openblocks/packages/spotpear-boards/parts/slide-potentiometer/part.yaml"
+      },
+      "category": "input",
+      "kind": "part",
+      "chips": [],
+      "bus": [],
+      "i2cAddresses": [],
+      "keywords": [],
+      "status": "ready",
+      "part": "slide-potentiometer",
+      "pinLevel": true,
+      "boards": {
+        "bbc-microbit": "yes",
+        "esp32": "yes"
+      },
+      "sources": [
+        {
+          "kind": "spotpear",
+          "part": "slide-potentiometer",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/slide-potentiometer"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "slide-switch",
+      "name": "Slide switch",
+      "title": "Slide switch",
+      "description": "A two-position switch. Middle leg to the pin, an outer leg to ground; use the pull-up.",
+      "descriptionFrom": {
+        "source": 0,
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/Spotpear-Scratch/nextgen-spotpear-scratch/main/openblocks/packages/spotpear-boards/parts/slide-switch/part.yaml"
+      },
+      "category": "input",
+      "kind": "part",
+      "chips": [],
+      "bus": [],
+      "i2cAddresses": [],
+      "keywords": [],
+      "status": "ready",
+      "part": "slide-switch",
+      "pinLevel": true,
+      "boards": {
+        "bbc-microbit": "yes",
+        "esp32": "yes"
+      },
+      "sources": [
+        {
+          "kind": "spotpear",
+          "part": "slide-switch",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/slide-switch"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
+    },
+    {
       "id": "smarthon-iot-bit",
       "name": "Smarthon iot:bit",
       "title": "Expansion board",
@@ -27586,6 +28321,52 @@
         }
       ],
       "routes": []
+    },
+    {
+      "id": "speaker",
+      "name": "Loudspeaker (8 Ω)",
+      "title": "Small loudspeaker",
+      "description": "Plays sound louder than a buzzer. Never straight from a pin: use a transistor or an amplifier.",
+      "descriptionFrom": {
+        "source": 0,
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/Spotpear-Scratch/nextgen-spotpear-scratch/main/openblocks/packages/spotpear-boards/parts/speaker/part.yaml"
+      },
+      "category": "sound",
+      "kind": "part",
+      "chips": [],
+      "bus": [],
+      "i2cAddresses": [],
+      "keywords": [
+        "amplifier",
+        "buzzer",
+        "music",
+        "sound"
+      ],
+      "status": "ready",
+      "part": "speaker",
+      "boards": {
+        "bbc-microbit": "yes",
+        "esp32": "yes"
+      },
+      "sources": [
+        {
+          "kind": "spotpear",
+          "part": "speaker",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/speaker"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
     },
     {
       "id": "sphero-rvr",
@@ -30909,6 +31690,48 @@
       "routes": []
     },
     {
+      "id": "toggle-switch",
+      "name": "Toggle switch",
+      "title": "Toggle switch",
+      "description": "A lever switch. Middle leg to the pin, an outer leg to ground; use the pull-up.",
+      "descriptionFrom": {
+        "source": 0,
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/Spotpear-Scratch/nextgen-spotpear-scratch/main/openblocks/packages/spotpear-boards/parts/toggle-switch/part.yaml"
+      },
+      "category": "input",
+      "kind": "part",
+      "chips": [],
+      "bus": [],
+      "i2cAddresses": [],
+      "keywords": [],
+      "status": "ready",
+      "part": "toggle-switch",
+      "pinLevel": true,
+      "boards": {
+        "bbc-microbit": "yes",
+        "esp32": "yes"
+      },
+      "sources": [
+        {
+          "kind": "spotpear",
+          "part": "toggle-switch",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/toggle-switch"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
+    },
+    {
       "id": "tomato-bit",
       "name": "tomato:bit",
       "title": "Robot kit",
@@ -31105,6 +31928,48 @@
         }
       ],
       "routes": []
+    },
+    {
+      "id": "trimmer-potentiometer",
+      "name": "Trimmer potentiometer",
+      "title": "Trimmer potentiometer",
+      "description": "A small knob turned with a screwdriver. Ends to 3.3 V and ground, W to an analog input.",
+      "descriptionFrom": {
+        "source": 0,
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/Spotpear-Scratch/nextgen-spotpear-scratch/main/openblocks/packages/spotpear-boards/parts/trimmer-potentiometer/part.yaml"
+      },
+      "category": "input",
+      "kind": "part",
+      "chips": [],
+      "bus": [],
+      "i2cAddresses": [],
+      "keywords": [],
+      "status": "ready",
+      "part": "trimmer-potentiometer",
+      "pinLevel": true,
+      "boards": {
+        "bbc-microbit": "yes",
+        "esp32": "yes"
+      },
+      "sources": [
+        {
+          "kind": "spotpear",
+          "part": "trimmer-potentiometer",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/trimmer-potentiometer"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
     },
     {
       "id": "tsc2007",
@@ -33517,6 +34382,47 @@
         {
           "kind": "makecode",
           "source": 1,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "zener-diode",
+      "name": "Zener diode",
+      "title": "Zener diode",
+      "description": "Holds a voltage: K (band) to + through a resistor, A to ground. Set its Zener voltage.",
+      "descriptionFrom": {
+        "source": 0,
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/Spotpear-Scratch/nextgen-spotpear-scratch/main/openblocks/packages/spotpear-boards/parts/zener-diode/part.yaml"
+      },
+      "category": "basics",
+      "kind": "part",
+      "chips": [],
+      "bus": [],
+      "i2cAddresses": [],
+      "keywords": [],
+      "status": "ready",
+      "part": "zener-diode",
+      "boards": {
+        "bbc-microbit": "yes",
+        "esp32": "yes"
+      },
+      "sources": [
+        {
+          "kind": "spotpear",
+          "part": "zener-diode",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Spotpear-Scratch/nextgen-spotpear-scratch/tree/main/openblocks/packages/spotpear-boards/parts/zener-diode"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
           "targets": [
             "bbc-microbit",
             "esp32"
