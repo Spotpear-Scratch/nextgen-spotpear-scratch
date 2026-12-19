@@ -87,3 +87,14 @@ print("-- 128x32")
 narrow = spotpear_screens.Screen(Panel(64, 32))
 flush(narrow, 0, 0, 63, 31, 0xFFFF)
 print("centred columns", narrow.panel.cmds[:6], "bytes", len(narrow.panel.data[0]))
+
+print("-- byte order")
+p3 = Panel()
+s3 = spotpear_screens.Screen(p3)
+s3._calibrating = True
+flush(s3, 0, 0, 127, 15, 0x00F8)  # red as a build that swaps the bytes hands it over
+s3._calibrating = False
+print("swapped", hex(s3.mask), "nothing sent", p3.cmds, p3.data, "frame clear", not any(p3.buffer))
+flush(s3, 0, 0, 0, 0, 0xCA01)  # 0x003a57 swapped: dark, unlit
+flush(s3, 1, 0, 1, 0, 0x00F8)  # red swapped: lit
+print("swapped dark", p3.buffer[0], "swapped red", p3.buffer[1])

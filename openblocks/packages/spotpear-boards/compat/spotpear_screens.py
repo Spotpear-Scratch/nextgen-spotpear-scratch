@@ -15,8 +15,10 @@ import lvgl as lv
 import micropython
 import spotpear_draw
 
-# An RGB565 pixel is lit when red >= 16/32, green >= 32/64 or blue >= 16/32.
+# An RGB565 pixel is lit when red >= 16/32, green >= 32/64 or blue >= 16/32: these bits in native order. Some
+# builds hand the flush its pixels byte-swapped (the C3's); the first frame, a red one, tells which (_calibrate).
 LIT_MASK = 0x8410
+LIT_MASK_SWAPPED = 0x1084
 
 
 @micropython.viper
@@ -46,6 +48,8 @@ class Screen:
         self.width = w = width or panel.width
         self.height = h = height or panel.height
         self.flushes = 0
+        self.mask = LIT_MASK
+        self._calibrating = False
         self._out = bytearray(w * ((h + 7) // 8))
         if not lv.is_initialized():
             lv.init()
@@ -66,18 +70,32 @@ class Screen:
             scr = lv.obj()
             lv.screen_load(scr)
             self.canvas = spotpear_draw.Canvas(scr, w, h)
-            self.canvas.fill(0)
         finally:
             if board is not None:
                 board.set_default()
+        self._calibrate()
+
+    def _calibrate(self):
+        # One red frame, never sent to the panel: native RGB565 red is 0xF800, swapped it reads 0x00F8.
+        self.canvas.fill(0xFF0000)
+        self._calibrating = True
+        try:
+            lv.refr_now(self.disp)
+        finally:
+            self._calibrating = False
+        self.canvas.fill(0)
 
     def _flush(self, disp, area, color_p):
         # flush_ready() must run whatever happens here, or LVGL waits for it for ever.
         try:
             w = area.x2 - area.x1 + 1
             h = area.y2 - area.y1 + 1
-            _threshold(color_p.__dereference__(w * h * 2), w, h, area.x1, area.y1, self.panel.buffer,
-                       self.width, self.height, LIT_MASK)
+            pixels = color_p.__dereference__(w * h * 2)
+            if self._calibrating:
+                if area.x1 == 0 and area.y1 == 0:
+                    self.mask = LIT_MASK_SWAPPED if pixels[0] == 0xF8 and pixels[1] == 0x00 else LIT_MASK
+                return
+            _threshold(pixels, w, h, area.x1, area.y1, self.panel.buffer, self.width, self.height, self.mask)
             self.send(max(0, area.x1), max(0, area.y1), min(self.width - 1, area.x2), min(self.height - 1, area.y2))
             self.flushes += 1
         finally:

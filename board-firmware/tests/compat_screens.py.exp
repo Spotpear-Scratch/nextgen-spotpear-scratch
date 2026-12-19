@@ -13,3 +13,6 @@ refreshed True
 contrast [127] invert [1]
 -- 128x32
 centred columns [33, 32, 95, 34, 0, 3] bytes 256
+-- byte order
+swapped 0x1084 nothing sent [] [] frame clear True
+swapped dark 0 swapped red 1
