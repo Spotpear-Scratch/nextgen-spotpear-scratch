@@ -1266,6 +1266,60 @@ test('the official micro:bit firmware, a compiler turned off, a module the board
     t.end();
 });
 
+test('a fetched driver goes to a micro:bit compiled, or not at all, and says why', async t => {
+    const program = 'import adafruit_bme280.basic\n';
+    const text = 'class Adafruit_BME280_I2C:\n    pass\n';
+    const drivers = [
+        {path: '/lib/busio.py', module: 'busio', pack: 'drv-bme280', text: 'import microbit\n'},
+        {path: '/lib/adafruit_bme280.py', module: 'adafruit_bme280', pack: 'drv-bme280', text, mustCompile: true}
+    ];
+    const spotpear = await discoverMicrobit({machine: 'micro:bit with nRF52833 (SpotPear ABI 1)', mpy: MPY_MICROBIT});
+    let result = await uploadTo(spotpear, program, {drivers, compileModule: fakeCompiler([])});
+    t.equal(result.done.method, 'uploadSuccess');
+    t.ok(spotpear.port.board.exists('/adafruit_bme280.mpy'), 'compiled on the SpotPear firmware');
+    spotpear.socket.close();
+
+    const official = await discoverMicrobit();
+    result = await uploadTo(official, program, {drivers, compileModule: fakeCompiler([])});
+    t.equal(result.done.method, 'uploadError');
+    t.equal(result.done.params.kind, 'driver');
+    t.match(result.done.params.message, 'adafruit_bme280.py has to go to this board compiled, and its firmware ' +
+        'does not load compiled modules: install the SpotPear micro:bit firmware from the board information (i) ' +
+        'button.');
+    t.notOk(official.port.board.exists('/busio.py'), 'nothing was sent');
+    t.equal(official.port.board.readText('/main.py'), 'print("old")\n', 'the program on the board is untouched');
+    official.socket.close();
+
+    const off = await discoverMicrobit({mpy: MPY_MICROBIT});
+    result = await uploadTo(off, program, {drivers, compileModule: fakeCompiler([], {off: true})});
+    t.match(result.done.params.message, 'adafruit_bme280.py has to go to this board compiled: turn compiled pack ' +
+        'drivers back on in the settings.');
+    off.socket.close();
+
+    const broken = await discoverMicrobit({mpy: MPY_MICROBIT});
+    const fail = {message: 'SyntaxError on line 3: invalid syntax', kind: 'SyntaxError', line: 3};
+    result = await uploadTo(broken, program, {drivers, compileModule: fakeCompiler([], {fail})});
+    t.match(result.done.params.message, 'adafruit_bme280.py has to go to this board compiled, and it does not ' +
+        'compile (SyntaxError on line 3: invalid syntax).');
+    t.notOk(broken.port.board.exists('/adafruit_bme280.py'));
+    broken.socket.close();
+    t.end();
+});
+
+test('a driver the VM could not make for the board stops the upload before anything is sent', async t => {
+    const rig = await discoverMicrobit({mpy: MPY_MICROBIT});
+    const drivers = [
+        {path: '/lib/busio.py', text: 'import microbit\n'},
+        {path: '/lib/chip.py', module: 'chip', pack: 'drv-x', error: 'The X pack cannot go to this board: why.'}
+    ];
+    const {done} = await uploadTo(rig, 'import chip\n', {drivers});
+    t.equal(done.method, 'uploadError');
+    t.same(done.params, {message: 'The X pack cannot go to this board: why.', kind: 'driver'});
+    t.notOk(rig.port.board.exists('/busio.py'), 'nothing was sent');
+    rig.socket.close();
+    t.end();
+});
+
 test('an ESP32 board gets the compiled driver in /lib/ with its own architecture', async t => {
     const rig = await discover({boardInfo: INFO, boardApi: API('1.2.0'), mpy: MPY_C3});
     const calls = [];
