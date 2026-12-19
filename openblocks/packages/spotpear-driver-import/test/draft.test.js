@@ -82,8 +82,8 @@ describe('draftPack', () => {
       instance: {
         name: 'chipI2c',
         code:
-          'chip.Chip_I2C(spotpear_parts.i2c(i2c(${ENGINE:field})), ' +
-          'spotpear_parts.address(i2c(${ENGINE:field}), (0x77, 0x76), "CHIP"))',
+          'chip.Chip_I2C(spotpear_parts.i2c(${ENGINE:field}), ' +
+          'spotpear_parts.address(spotpear_parts.i2c(${ENGINE:field}), (0x77, 0x76), "CHIP"))',
       },
     })
     expect(blocks[2].python.code).toBe('${INSTANCE}.sea_level_pressure = ${SEA_LEVEL_PRESSURE=0}\n')
