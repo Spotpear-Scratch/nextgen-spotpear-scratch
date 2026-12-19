@@ -1,0 +1,43 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# A BME280 breakout: temperature, humidity and air pressure over I2C, with pull-ups on the board. Its blocks come
+# from the drv-bme280 pack, which fetches Adafruit's CircuitPython driver at a pinned version.
+# BME280: 1.71 to 3.6 V, under 1 mA, address 0x76 or 0x77 (a solder bridge or the SDO pin). Some breakouts add a
+# regulator and take 5 V; the chip's 3.6 V is written here so that the checker never lets 5 V reach a bare chip.
+part: 1
+id: bme280
+name: BME280
+kind: module
+category: sensors
+description: Temperature, humidity and air pressure over I2C.
+art: art.svg
+pack: drv-bme280
+onboard: [i2c-pullups]
+i2c:
+  addresses: [0x76, 0x77]
+headers:
+  - { id: J1, side: left, pins: [VCC, GND, SCL, SDA] }
+pins:
+  VCC: { type: power-in, needs: [1.71, 3.6], current: 1 }
+  GND: { type: ground }
+  SCL: { type: open-drain, role: i2c.scl, tolerates: 3.6 }
+  SDA: { type: open-drain, role: i2c.sda, tolerates: 3.6 }
+# The part in other languages. Machine-drafted on 2026-12-19 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'BME280'
+    description: 'Temperatur, Luftfeuchtigkeit und Luftdruck über I2C.'
+  es:
+    name: 'BME280'
+    description: 'Temperatura, humedad y presión del aire por I2C.'
+  ja:
+    name: 'BME280'
+    description: '温度・湿度・気圧をI2Cで測ります。'
+  ko:
+    name: 'BME280'
+    description: 'I2C로 온도, 습도, 기압을 측정해요.'
+  zh-cn:
+    name: 'BME280'
+    description: '通过 I2C 测量温度、湿度和气压。'
+  zh-tw:
+    name: 'BME280'
+    description: '透過 I2C 測量溫度、濕度和氣壓。'

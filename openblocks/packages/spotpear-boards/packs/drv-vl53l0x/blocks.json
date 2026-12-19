@@ -1,0 +1,125 @@
+{
+  "categories": [
+    {
+      "id": "vl53l0x",
+      "name": "VL53L0X",
+      "color1": "#0FBD8C",
+      "color2": "#0DA57A",
+      "color3": "#0B8E69",
+      "blocks": [
+        {
+          "opcode": "range",
+          "blockType": "reporter",
+          "text": "VL53L0X [ENGINE] distance (mm)",
+          "arguments": {
+            "ENGINE": {
+              "type": "string",
+              "menu": "i2c",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "${INSTANCE}.range",
+            "order": "ATOMIC",
+            "imports": ["import spotpear_parts", "import adafruit_vl53l0x"],
+            "instance": {
+              "name": "vl53l0x",
+              "code": "adafruit_vl53l0x.VL53L0X(spotpear_parts.i2c(i2c(${ENGINE:field})), spotpear_parts.address(i2c(${ENGINE:field}), (0x29,), \"VL53L0X\"))"
+            }
+          }
+        },
+        {
+          "opcode": "distance",
+          "blockType": "reporter",
+          "text": "VL53L0X [ENGINE] distance (cm)",
+          "arguments": {
+            "ENGINE": {
+              "type": "string",
+              "menu": "i2c",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "${INSTANCE}.distance",
+            "order": "ATOMIC",
+            "imports": ["import spotpear_parts", "import adafruit_vl53l0x"],
+            "instance": {
+              "name": "vl53l0x",
+              "code": "adafruit_vl53l0x.VL53L0X(spotpear_parts.i2c(i2c(${ENGINE:field})), spotpear_parts.address(i2c(${ENGINE:field}), (0x29,), \"VL53L0X\"))"
+            }
+          }
+        },
+        "---",
+        {
+          "opcode": "startContinuous",
+          "blockType": "command",
+          "text": "VL53L0X [ENGINE] start measuring all the time",
+          "arguments": {
+            "ENGINE": {
+              "type": "string",
+              "menu": "i2c",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "${INSTANCE}.start_continuous()\n",
+            "imports": ["import spotpear_parts", "import adafruit_vl53l0x"],
+            "instance": {
+              "name": "vl53l0x",
+              "code": "adafruit_vl53l0x.VL53L0X(spotpear_parts.i2c(i2c(${ENGINE:field})), spotpear_parts.address(i2c(${ENGINE:field}), (0x29,), \"VL53L0X\"))"
+            }
+          }
+        },
+        {
+          "opcode": "stopContinuous",
+          "blockType": "command",
+          "text": "VL53L0X [ENGINE] stop measuring all the time",
+          "arguments": {
+            "ENGINE": {
+              "type": "string",
+              "menu": "i2c",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "${INSTANCE}.stop_continuous()\n",
+            "imports": ["import spotpear_parts", "import adafruit_vl53l0x"],
+            "instance": {
+              "name": "vl53l0x",
+              "code": "adafruit_vl53l0x.VL53L0X(spotpear_parts.i2c(i2c(${ENGINE:field})), spotpear_parts.address(i2c(${ENGINE:field}), (0x29,), \"VL53L0X\"))"
+            }
+          }
+        },
+        {
+          "opcode": "setTimePerMeasurement",
+          "blockType": "command",
+          "text": "set VL53L0X [ENGINE] time per measurement to [MS] ms",
+          "arguments": {
+            "ENGINE": {
+              "type": "string",
+              "menu": "i2c",
+              "default": "1"
+            },
+            "MS": {
+              "type": "number",
+              "default": "33"
+            }
+          },
+          "python": {
+            "code": "${INSTANCE}.measurement_timing_budget = int(${MS=33} * 1000)\n",
+            "imports": ["import spotpear_parts", "import adafruit_vl53l0x"],
+            "instance": {
+              "name": "vl53l0x",
+              "code": "adafruit_vl53l0x.VL53L0X(spotpear_parts.i2c(i2c(${ENGINE:field})), spotpear_parts.address(i2c(${ENGINE:field}), (0x29,), \"VL53L0X\"))"
+            }
+          }
+        }
+      ],
+      "menus": {
+        "i2c": {
+          "source": "engines:i2c:enabled"
+        }
+      }
+    }
+  ]
+}

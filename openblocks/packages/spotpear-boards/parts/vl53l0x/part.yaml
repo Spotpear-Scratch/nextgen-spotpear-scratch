@@ -1,0 +1,46 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# A VL53L0X time-of-flight distance module (up to about 2 m) over I2C. Its blocks come from the drv-vl53l0x pack,
+# which fetches Adafruit's CircuitPython driver at a pinned version.
+# The common modules carry a 2.8 V regulator and level shifting: VIN 2.6 to 5.5 V, about 20 mA while measuring,
+# I2C pulled up on the module. Address 0x29 (the driver can move it; the part does not). XSHUT (shutdown, low
+# = off) and GPIO1 (interrupt) are pulled up on the module and may stay unconnected.
+part: 1
+id: vl53l0x
+name: VL53L0X
+kind: module
+category: sensors
+description: Distance with a laser (time of flight), up to about 2 m, over I2C.
+art: art.svg
+pack: drv-vl53l0x
+onboard: [i2c-pullups, regulator, level-shifter]
+i2c:
+  addresses: [0x29]
+headers:
+  - { id: J1, side: left, pins: [VIN, GND, SCL, SDA, GPIO1, XSHUT] }
+pins:
+  VIN: { type: power-in, needs: [2.6, 5.5], current: 20 }
+  GND: { type: ground }
+  SCL: { type: open-drain, role: i2c.scl, tolerates: 5.5 }
+  SDA: { type: open-drain, role: i2c.sda, tolerates: 5.5 }
+  GPIO1: { type: open-drain }
+  XSHUT: { type: in, tolerates: 5.5 }
+# The part in other languages. Machine-drafted on 2026-12-19 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'VL53L0X'
+    description: 'Entfernung per Laser (Lichtlaufzeit), bis etwa 2 m, über I2C.'
+  es:
+    name: 'VL53L0X'
+    description: 'Distancia con un láser (tiempo de vuelo), hasta unos 2 m, por I2C.'
+  ja:
+    name: 'VL53L0X'
+    description: 'レーザー（光の往復時間）で約2 mまでの距離をI2Cで測ります。'
+  ko:
+    name: 'VL53L0X'
+    description: '레이저(빛의 비행 시간)로 약 2 m까지의 거리를 I2C로 측정해요.'
+  zh-cn:
+    name: 'VL53L0X'
+    description: '通过 I2C 用激光（飞行时间）测量约 2 米以内的距离。'
+  zh-tw:
+    name: 'VL53L0X'
+    description: '透過 I2C 用雷射（飛行時間）測量約 2 公尺以內的距離。'

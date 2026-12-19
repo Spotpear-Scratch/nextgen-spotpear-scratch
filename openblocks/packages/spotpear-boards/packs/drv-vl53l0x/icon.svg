@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 186" width="300" height="186">
+  <title>VL53L0X</title>
+  <rect width="300" height="186" rx="12" fill="#2b2f3a"/>
+  <g transform="translate(52.0 13.0) scale(2.800)">
+  <rect x="22" y="15" width="18" height="12" rx="2.5" fill="#122338" stroke="rgba(255,255,255,0.75)" stroke-width="1.5"/>
+  <circle cx="27.5" cy="21" r="2.3" fill="#ea5378"/>
+  <circle cx="34.5" cy="21" r="2.3" fill="#c1ccda"/>
+  <path d="M42 21H60M56 17L60 21L56 25" fill="none" stroke="#ea5378" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="3 2.5"/>
+  </g>
+  <text x="150" y="176" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#e8ebf2" text-anchor="middle">VL53L0X</text>
+</svg>

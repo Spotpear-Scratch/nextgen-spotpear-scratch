@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 186" width="300" height="186">
+  <title>SHT3x</title>
+  <rect width="300" height="186" rx="12" fill="#2b2f3a"/>
+  <g transform="translate(52.0 13.0) scale(2.800)">
+  <rect x="24" y="12" width="14" height="14" rx="2.5" fill="#122338" stroke="rgba(255,255,255,0.75)" stroke-width="1.5"/>
+  <circle cx="31" cy="19" r="3" fill="#c1ccda"/>
+  <path d="M51 10C54.5 15 57 18 57 21.5A6 6 0 0 1 45 21.5C45 18 47.5 15 51 10Z" fill="#4285fa" stroke="#ffffff" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M24 36H58" fill="none" stroke="#ea5378" stroke-width="2.2" stroke-linecap="round"/>
+  </g>
+  <text x="150" y="176" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#e8ebf2" text-anchor="middle">SHT3x</text>
+</svg>

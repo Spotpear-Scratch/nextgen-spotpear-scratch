@@ -1,0 +1,127 @@
+{
+  "categories": [
+    {
+      "id": "bme280",
+      "name": "BME280",
+      "color1": "#0FBD8C",
+      "color2": "#0DA57A",
+      "color3": "#0B8E69",
+      "blocks": [
+        {
+          "opcode": "temperature",
+          "blockType": "reporter",
+          "text": "BME280 [ENGINE] temperature (°C)",
+          "arguments": {
+            "ENGINE": {
+              "type": "string",
+              "menu": "i2c",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "${INSTANCE}.temperature",
+            "order": "ATOMIC",
+            "imports": ["import spotpear_parts", "import adafruit_bme280.basic"],
+            "instance": {
+              "name": "adafruitBme280I2c",
+              "code": "adafruit_bme280.basic.Adafruit_BME280_I2C(spotpear_parts.i2c(i2c(${ENGINE:field})), spotpear_parts.address(i2c(${ENGINE:field}), (0x77, 0x76), \"BME280\"))"
+            }
+          }
+        },
+        {
+          "opcode": "relativeHumidity",
+          "blockType": "reporter",
+          "text": "BME280 [ENGINE] humidity (%)",
+          "arguments": {
+            "ENGINE": {
+              "type": "string",
+              "menu": "i2c",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "${INSTANCE}.relative_humidity",
+            "order": "ATOMIC",
+            "imports": ["import spotpear_parts", "import adafruit_bme280.basic"],
+            "instance": {
+              "name": "adafruitBme280I2c",
+              "code": "adafruit_bme280.basic.Adafruit_BME280_I2C(spotpear_parts.i2c(i2c(${ENGINE:field})), spotpear_parts.address(i2c(${ENGINE:field}), (0x77, 0x76), \"BME280\"))"
+            }
+          }
+        },
+        {
+          "opcode": "pressure",
+          "blockType": "reporter",
+          "text": "BME280 [ENGINE] air pressure (hPa)",
+          "arguments": {
+            "ENGINE": {
+              "type": "string",
+              "menu": "i2c",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "${INSTANCE}.pressure",
+            "order": "ATOMIC",
+            "imports": ["import spotpear_parts", "import adafruit_bme280.basic"],
+            "instance": {
+              "name": "adafruitBme280I2c",
+              "code": "adafruit_bme280.basic.Adafruit_BME280_I2C(spotpear_parts.i2c(i2c(${ENGINE:field})), spotpear_parts.address(i2c(${ENGINE:field}), (0x77, 0x76), \"BME280\"))"
+            }
+          }
+        },
+        {
+          "opcode": "altitude",
+          "blockType": "reporter",
+          "text": "BME280 [ENGINE] altitude (m)",
+          "arguments": {
+            "ENGINE": {
+              "type": "string",
+              "menu": "i2c",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "${INSTANCE}.altitude",
+            "order": "ATOMIC",
+            "imports": ["import spotpear_parts", "import adafruit_bme280.basic"],
+            "instance": {
+              "name": "adafruitBme280I2c",
+              "code": "adafruit_bme280.basic.Adafruit_BME280_I2C(spotpear_parts.i2c(i2c(${ENGINE:field})), spotpear_parts.address(i2c(${ENGINE:field}), (0x77, 0x76), \"BME280\"))"
+            }
+          }
+        },
+        "---",
+        {
+          "opcode": "setSeaLevelPressure",
+          "blockType": "command",
+          "text": "set BME280 [ENGINE] sea level pressure to [HPA] hPa",
+          "arguments": {
+            "ENGINE": {
+              "type": "string",
+              "menu": "i2c",
+              "default": "1"
+            },
+            "HPA": {
+              "type": "number",
+              "default": "1013.25"
+            }
+          },
+          "python": {
+            "code": "${INSTANCE}.sea_level_pressure = ${HPA=1013.25}\n",
+            "imports": ["import spotpear_parts", "import adafruit_bme280.basic"],
+            "instance": {
+              "name": "adafruitBme280I2c",
+              "code": "adafruit_bme280.basic.Adafruit_BME280_I2C(spotpear_parts.i2c(i2c(${ENGINE:field})), spotpear_parts.address(i2c(${ENGINE:field}), (0x77, 0x76), \"BME280\"))"
+            }
+          }
+        }
+      ],
+      "menus": {
+        "i2c": {
+          "source": "engines:i2c:enabled"
+        }
+      }
+    }
+  ]
+}

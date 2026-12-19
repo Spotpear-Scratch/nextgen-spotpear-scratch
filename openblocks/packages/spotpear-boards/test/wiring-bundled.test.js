@@ -20,12 +20,14 @@ describe('bundled parts', () => {
   test('the catalogue has the boards with pads and the first parts', () => {
     expect(Object.keys(parts).sort()).toEqual([
       'bbc-microbit',
+      'bme280',
       'bmp280-aht20',
       'breadboard',
       'breadboard-rails',
       'button-module',
       'buzzer',
       'capacitor',
+      'dht',
       'ds18b20',
       'junction',
       'led',
@@ -36,9 +38,12 @@ describe('bundled parts', () => {
       'push-button',
       'resistor',
       'servo',
+      'sht3x',
       'siyeenove-pybit',
       'spotpear-c3-minitv-144',
       'spotpear-s3-lcd-128-box',
+      'ssd1306',
+      'vl53l0x',
     ])
   })
   test('a board pin takes its GPIO, firmware id, capabilities and note from the manifest', () => {

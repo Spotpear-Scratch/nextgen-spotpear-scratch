@@ -1,0 +1,41 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# A DHT11 or DHT22 (AM2302) module: temperature and humidity on one data pin, with the pull-up on the module. Its
+# blocks come from the drv-dht pack (micropython-lib's driver, fetched at a pinned version). The protocol is
+# the DHT's own single-wire one, not OneWire, and only one sensor may sit on a pin; onewire.data is the closest
+# signal the rule set has.
+# DHT11: 3.3 to 5.5 V, up to 2.5 mA while measuring. DHT22: 3.3 to 6 V, up to 1.5 mA. The data pin follows VCC.
+part: 1
+id: dht
+name: DHT11 / DHT22
+kind: module
+category: sensors
+description: Temperature and humidity on one data pin.
+art: art.svg
+pack: drv-dht
+onboard: [pullup]
+headers:
+  - { id: J1, side: left, pins: [VCC, DATA, GND] }
+pins:
+  VCC: { type: power-in, needs: [3.3, 5.5], current: 2.5 }
+  DATA: { type: open-drain, role: onewire.data }
+  GND: { type: ground }
+# The part in other languages. Machine-drafted on 2026-12-19 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'DHT11 / DHT22'
+    description: 'Temperatur und Luftfeuchtigkeit an einem Datenpin.'
+  es:
+    name: 'DHT11 / DHT22'
+    description: 'Temperatura y humedad por un solo pin de datos.'
+  ja:
+    name: 'DHT11 / DHT22'
+    description: '1本のデータピンで温度と湿度を測ります。'
+  ko:
+    name: 'DHT11 / DHT22'
+    description: '데이터 핀 하나로 온도와 습도를 측정해요.'
+  zh-cn:
+    name: 'DHT11 / DHT22'
+    description: '用一个数据引脚测量温度和湿度。'
+  zh-tw:
+    name: 'DHT11 / DHT22'
+    description: '用一個資料腳位測量溫度和濕度。'

@@ -9,7 +9,14 @@ import type { BlockPack } from './types'
 import type { Checker } from './validation'
 
 /** The modules of the compatibility layer, in the order an upload writes them. */
-export const COMPAT_MODULES = ['spotpear_time', 'spotpear_parts', 'busio', 'digitalio', 'board', 'spotpear_screens'] as const
+export const COMPAT_MODULES = [
+  'spotpear_time',
+  'spotpear_parts',
+  'busio',
+  'digitalio',
+  'board',
+  'spotpear_screens',
+] as const
 
 const FETCH_KEYS = ['module', 'sources', 'compat']
 const SOURCE_KEYS = ['name', 'repo', 'version', 'licence', 'files']
