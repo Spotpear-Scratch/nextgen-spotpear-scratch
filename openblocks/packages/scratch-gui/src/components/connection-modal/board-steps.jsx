@@ -1942,6 +1942,69 @@ const NotBackStep = props => (
 NotBackStep.propTypes = {onCancel: PropTypes.func.isRequired, onRetry: PropTypes.func.isRequired, seconds: PropTypes.number}; // eslint-disable-line @stylistic/max-len
 
 /**
+ * The flasher refused the board before writing anything: its chip is not the one the firmware is built for, or its
+ * flash memory is smaller than the firmware needs (device-link `ChipMismatchError`, `FlashSizeError`). Installing
+ * again cannot help, so the step offers only the way out.
+ * @param {object} props - `kind` chip | flashSize, `board` and `firmware` (chip names or sizes: what the board has
+ * and what the firmware needs), `boardName` (the board chosen in the editor), `onCancel`
+ * @returns {React.ReactElement} the step
+ */
+const FlashRefusedStep = props => (
+    <BoardStep footer={<StayOfflineButton onClick={props.onCancel} />}>
+        <Verdict
+            glyph="bang"
+            outcome={props.kind === 'chip' ? 'flashWrongChip' : 'flashTooSmall'}
+            text={props.kind === 'chip' ? (
+                <FormattedMessage
+                    defaultMessage="The board on the cable has an {board} chip, but the firmware for {boardName} is built for an {firmware}. Nothing was written, so the board still runs what it ran before." // eslint-disable-line @stylistic/max-len
+                    description="Sentence of the connection dialog when the flasher refused the board because its chip is not the one the firmware is built for. {board} and {firmware} are chip names such as ESP32-C3; {boardName} is the board chosen in the editor." // eslint-disable-line @stylistic/max-len
+                    id="gui.connection.flashRefused.chipText"
+                    values={{board: props.board, boardName: props.boardName, firmware: props.firmware}}
+                />
+            ) : (
+                <FormattedMessage
+                    defaultMessage="The board on the cable has {board} of flash memory, but the firmware for {boardName} needs {firmware}. Nothing was written, so the board still runs what it ran before." // eslint-disable-line @stylistic/max-len
+                    description="Sentence of the connection dialog when the flasher refused the board because its flash memory is smaller than the firmware needs. {board} and {firmware} are sizes such as 4 MB; {boardName} is the board chosen in the editor." // eslint-disable-line @stylistic/max-len
+                    id="gui.connection.flashRefused.sizeText"
+                    values={{board: props.board, boardName: props.boardName, firmware: props.firmware}}
+                />
+            )}
+            title={(
+                <FormattedMessage
+                    defaultMessage="This firmware is not for the board on the cable"
+                    description="Heading of the connection dialog when the flasher refused the board (another chip, or too little flash memory)" // eslint-disable-line @stylistic/max-len
+                    id="gui.connection.flashRefused.title"
+                />
+            )}
+            tone="blocked"
+        />
+        <ol className={styles.stepsList}>
+            <li>
+                <FormattedMessage
+                    defaultMessage="Check that the board you chose in the editor is the one on the cable."
+                    description="First thing to do when the flasher refused the board"
+                    id="gui.connection.flashRefused.step1"
+                />
+            </li>
+            <li>
+                <FormattedMessage
+                    defaultMessage="A board that looks the same can have a different chip or less memory. If yours is not in the board list, this editor has no firmware for it yet." // eslint-disable-line @stylistic/max-len
+                    description="Second thing to know when the flasher refused the board: look-alike boards differ"
+                    id="gui.connection.flashRefused.step2"
+                />
+            </li>
+        </ol>
+    </BoardStep>
+);
+FlashRefusedStep.propTypes = {
+    board: PropTypes.string.isRequired,
+    boardName: PropTypes.string,
+    firmware: PropTypes.string.isRequired,
+    kind: PropTypes.oneOf(['chip', 'flashSize']).isRequired,
+    onCancel: PropTypes.func.isRequired
+};
+
+/**
  * The firmware could not be downloaded, or a download did not match the board's manifest (the flash fallback,
  * docs/design-repo-migration.md decision 7). The board was not touched: device-link checks every image before it
  * puts the board into its bootloader. Offers "Try again", the image's GitHub release and a file chooser.
@@ -2485,6 +2548,7 @@ export {
     FilesReadyStep,
     FlashFailedStep,
     FlashingStep,
+    FlashRefusedStep,
     HexInstallFailedStep,
     NoBrowserStep,
     NotBackStep,

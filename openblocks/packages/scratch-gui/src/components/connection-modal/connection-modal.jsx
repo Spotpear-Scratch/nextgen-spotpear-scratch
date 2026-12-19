@@ -14,9 +14,9 @@ import ErrorStep from './error-step.jsx';
 import UnavailableStep from './unavailable-step.jsx';
 import UpdatePeripheralStep from './update-peripheral-step.jsx';
 import {
-    FilesReadyStep, FlashFailedStep, FlashingStep, HexInstallFailedStep, IdentifyStep, InBootloaderStep,
-    NoBrowserStep, NotBackStep, ReconnectingStep, SwitchBoardStep, TransportStep, UnknownBoardStep, UnknownSoftwareStep,
-    VersionStep
+    FilesReadyStep, FlashFailedStep, FlashingStep, FlashRefusedStep, HexInstallFailedStep, IdentifyStep,
+    InBootloaderStep, NoBrowserStep, NotBackStep, ReconnectingStep, SwitchBoardStep, TransportStep, UnknownBoardStep,
+    UnknownSoftwareStep, VersionStep
 } from './board-steps.jsx';
 
 import styles from './connection-modal.css';
@@ -40,6 +40,7 @@ const PHASES = keyMirror({
     reconnecting: null, // installed; the board restarts and the editor reconnects (decision 20)
     notBack: null, //  ... it did not come back in time (decision 21)
     flashFailed: null, // the flash fallback: an image could not be downloaded or did not match
+    flashRefused: null, // the flasher refused the board: another chip, or too little flash memory
     filesReady: null, //  ... the files the user chose, checked
     noBrowser: null // this browser cannot reach boards (TODO 24)
 });
@@ -206,6 +207,15 @@ const ConnectionModalComponent = props => {
                     onCancel={props.onCancel}
                     onChooseFiles={props.onChooseFirmwareFiles}
                     onRetry={props.onFlash}
+                />
+            )}
+            {props.phase === PHASES.flashRefused && (
+                <FlashRefusedStep
+                    board={props.flashFailure.board}
+                    boardName={props.name}
+                    firmware={props.flashFailure.firmware}
+                    kind={props.flashFailure.kind}
+                    onCancel={props.onCancel}
                 />
             )}
             {props.phase === PHASES.noBrowser && <NoBrowserStep onCancel={props.onCancel} />}

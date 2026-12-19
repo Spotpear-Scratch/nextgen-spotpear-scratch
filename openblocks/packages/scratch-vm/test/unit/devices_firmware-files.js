@@ -33,3 +33,19 @@ test('a failure names its kind and the image for the dialog', t => {
         {message: 'failed part-way', kind: 'usb', url: null, touched: true});
     t.end();
 });
+
+test('a refused flash names the board and the firmware: another chip, or too little flash', t => {
+    const {ChipMismatchError, FlashSizeError} = require('@spotpear/device-link');
+    t.same(flashFailure(new ChipMismatchError('ESP32-C3', 'esp32s3')), {
+        message: 'This is an ESP32-C3; the selected board needs an ESP32-S3. Select the right board and try again.',
+        kind: 'chip',
+        url: null,
+        touched: false,
+        board: 'ESP32-C3',
+        firmware: 'ESP32-S3'
+    });
+    const tooSmall = flashFailure(new FlashSizeError(4 * 1024 * 1024, 16 * 1024 * 1024));
+    t.match(tooSmall, {kind: 'flashSize', url: null, touched: false, board: '4 MB', firmware: '16 MB'});
+    t.match(tooSmall.message, /4 MB of flash; this firmware needs 16 MB/);
+    t.end();
+});

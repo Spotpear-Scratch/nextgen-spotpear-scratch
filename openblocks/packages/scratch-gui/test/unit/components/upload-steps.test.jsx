@@ -227,12 +227,29 @@ describe('upload step, firmware mode (an install from Board information, the ban
         expect(screen.getByTestId('version-verdict').textContent).toMatch(/stopped answering during the install/);
     });
 
+    test('a refused install says what the board has and what the firmware needs', () => {
+        let view = install({phase: 'error', cause: 'flashTooSmall', causeValues: {board: '4 MB', firmware: '16 MB'}});
+        expect(screen.getByTestId('version-verdict').textContent).toBe('This board has 4 MB of flash memory, but ' +
+            'this firmware needs 16 MB. Nothing was written, so the board still runs its previous firmware. Check ' +
+            'that the board you chose is the one on the cable.');
+        view.unmount();
+        view = install({phase: 'error', cause: 'wrongChip', causeValues: {board: 'ESP32-C3', firmware: 'ESP32-S3'}});
+        expect(screen.getByTestId('version-verdict').textContent)
+            .toMatch(/has an ESP32-C3 chip, but this firmware is for an ESP32-S3\./);
+        view.unmount();
+        // without its values (an older link) it reads as the generic failure
+        install({phase: 'error', cause: 'flashTooSmall'});
+        expect(screen.getByTestId('version-verdict').textContent).toMatch(/did not finish/);
+    });
+
     test('firmwareCause reads the flash failure', () => {
         expect(firmwareCause({kind: 'download', message: 'HTTP 404'})).toBe('notWritten');
         expect(firmwareCause({kind: 'integrity'})).toBe('notWritten');
         expect(firmwareCause({kind: 'usb', touched: false})).toBe('notWritten');
         expect(firmwareCause({kind: 'usb', touched: true})).toBe('partial');
         expect(firmwareCause({kind: 'other', message: 'Failed to connect'})).toBe('other');
+        expect(firmwareCause({kind: 'chip', board: 'ESP32-C3', firmware: 'ESP32-S3'})).toBe('wrongChip');
+        expect(firmwareCause({kind: 'flashSize', board: '4 MB', firmware: '16 MB'})).toBe('flashTooSmall');
         expect(firmwareCause(null)).toBe('other');
     });
 });
