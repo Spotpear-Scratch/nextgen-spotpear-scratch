@@ -930,7 +930,8 @@ i18n:
 - `element` (`resistor`, `capacitor`, `diode`, `switch`) and `polarity` (`plus`, `minus`, optional `when` and
   `seriesResistor`) say what a two-pin part is where a check depends on it.
 - `i2c` lists the addresses of an I2C part (`addresses`, the first is the default, and `fixed`); `onboard` says
-  what a module carries (`i2c-pullups`).
+  what a module carries (`i2c-pullups`; `pullup` on its open-drain pins; `supply-level`: its `out` pins that
+  state no `volts` follow its supply, as a sensor module's analog output does).
 - `controls` lists keys and lamps that cannot be wired (`kind`: `button`, `switch`, `led`, `knob`; `at`;
   optional `label`, `gpio`, `note`).
 - `profiles` names bundled rule sets the part asks for besides the default one.

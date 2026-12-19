@@ -1,0 +1,41 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# The KY-023 thumb joystick: two 10 kΩ potentiometers across the supply, one per axis, and a push button from SW
+# to ground pressed by pushing the stick down (no pull-up fitted on most boards: switch on the pin's pull-up). It
+# prints +5V but works from 3.3 V; the axes go up to the supply, so feed it 3.3 V for 3.3 V pins. The axes rest
+# near the middle of the range.
+part: 1
+id: joystick-module
+name: Joystick module (KY-023)
+kind: module
+category: input
+description: Two analog axes (VRx, VRy) and a button (SW) pressed by pushing the stick down. Feed it 3.3 V.
+art: art.svg
+onboard: [supply-level]
+headers:
+  - { id: J1, side: left, pins: [GND, VCC, VRX, VRY, SW] }
+pins:
+  GND: { type: ground }
+  VCC: { type: power-in, needs: [3.0, 5.5], current: 1, label: +5V }
+  VRX: { type: out, role: analog.out, label: VRx }
+  VRY: { type: out, role: analog.out, label: VRy }
+  SW: { type: open-drain, role: digital.out, mustConnect: false }
+# The part in other languages. Machine-drafted on 2026-12-19 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Joystick-Modul (KY-023)'
+    description: 'Zwei analoge Achsen (VRx, VRy) und ein Taster (SW), der durch Drücken des Sticks ausgelöst wird. Mit 3,3 V versorgen.'
+  es:
+    name: 'Módulo joystick (KY-023)'
+    description: 'Dos ejes analógicos (VRx, VRy) y un pulsador (SW) que se activa al presionar la palanca. Aliméntalo con 3.3 V.'
+  ja:
+    name: 'ジョイスティックモジュール（KY-023）'
+    description: '2本のアナログ軸（VRx、VRy）と、スティックを押しこむと押されるボタン（SW）です。3.3 Vをつなぎます。'
+  ko:
+    name: '조이스틱 모듈(KY-023)'
+    description: '아날로그 축 두 개(VRx, VRy)와 스틱을 눌러서 누르는 버튼(SW)이 있어요. 3.3 V를 연결해요.'
+  zh-cn:
+    name: '摇杆模块（KY-023）'
+    description: '两个模拟轴（VRx、VRy）和一个按下摇杆即可触发的按钮（SW）。接 3.3 V 电源。'
+  zh-tw:
+    name: '搖桿模組（KY-023）'
+    description: '兩個類比軸（VRx、VRy）和一個按下搖桿即可觸發的按鈕（SW）。接 3.3 V 電源。'

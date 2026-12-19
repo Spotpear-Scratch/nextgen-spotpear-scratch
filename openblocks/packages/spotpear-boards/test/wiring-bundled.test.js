@@ -6,6 +6,8 @@ import { describe, expect, test } from 'vitest'
 import {
   bundledRules,
   checkConnection,
+  checkDiagram,
+  codeWiring,
   layoutPart,
   loadBundledBoards,
   loadBundledPacks,
@@ -27,18 +29,32 @@ describe('bundled parts', () => {
       'buzzer',
       'capacitor',
       'ds18b20',
+      'flame-sensor',
+      'hc-05-bluetooth',
+      'joystick-module',
       'junction',
       'led',
       'led-module',
+      'lm35-tmp36',
+      'mq-gas-sensor',
       'neopixel',
+      'photoresistor',
+      'pir-motion-sensor',
       'potentiometer',
       'power-supply',
       'push-button',
+      'raindrop-sensor',
+      'relay',
       'resistor',
       'servo',
       'siyeenove-pybit',
+      'sound-sensor',
       'spotpear-c3-minitv-144',
       'spotpear-s3-lcd-128-box',
+      'tcrt5000',
+      'tilt-switch',
+      'ttp223-touch',
+      'water-level-sensor',
     ])
   })
   test('a board pin takes its GPIO, firmware id, capabilities and note from the manifest', () => {
@@ -119,5 +135,124 @@ describe('bundled rules', () => {
       allowed: true,
       verdicts: [],
     })
+  })
+})
+
+describe('parts the pin blocks drive', () => {
+  // The part on the MiniTV (or another board), fed from `supply`, with `wires` besides power and ground.
+  const onBoard = (partId, supply, wires, board = 'spotpear-c3-minitv-144', power = ['VCC', 'GND']) => ({
+    version: 1,
+    parts: [
+      { id: 'board', part: board, name: 'Board', x: 0, y: 0 },
+      { id: 'p', part: partId, name: 'Part', x: 30, y: 0 },
+    ],
+    wires: [...(supply ? [[`board:${supply}`, `p:${power[0]}`]] : []), ['board:GND', `p:${power[1]}`], ...wires].map(
+      ([from, to], i) => ({ id: `w${i}`, from, to }),
+    ),
+  })
+  const found = (d) => checkDiagram(d, parts, rules).map((v) => v.code)
+
+  test('a 5 V module on 3.3 V may not work: relay, HC-SR501, MQ heater, LM35, HC-05', () => {
+    const cases = [
+      ['relay', [['p:IN', 'board:IO6']]],
+      ['pir-motion-sensor', [['p:OUT', 'board:IO6']]],
+      ['mq-gas-sensor', [['p:AO', 'board:IO1']]],
+      ['lm35-tmp36', [['p:VOUT', 'board:IO1']], ['VS', 'GND']],
+      [
+        'hc-05-bluetooth',
+        [
+          ['p:TXD', 'board:IO6'],
+          ['p:RXD', 'board:IO7'],
+        ],
+      ],
+    ]
+    for (const [id, wires, power] of cases) {
+      expect(found(onBoard(id, '3V3', wires, undefined, power)), id).toContain('UNDER-VOLTAGE')
+      expect(found(onBoard(id, '5V', wires, undefined, power)), id).not.toContain('UNDER-VOLTAGE')
+    }
+  })
+
+  test("outputs that follow a 5 V supply warn on a 3.3 V pin; the HC-SR501's 3.3 V output does not", () => {
+    const pullup = (d) => checkDiagram(d, parts, rules).filter((v) => v.code === 'PULLUP-VOLTAGE')
+    expect(pullup(onBoard('mq-gas-sensor', '5V', [['p:AO', 'board:IO1']])).map((v) => v.pins)).toEqual([
+      ['p:AO', 'board:IO1'],
+    ])
+    expect(pullup(onBoard('mq-gas-sensor', '5V', [['p:DO', 'board:IO6']])).map((v) => v.pins)).toEqual([
+      ['p:DO', 'board:IO6'],
+    ])
+    for (const [id, pin] of [
+      ['flame-sensor', 'AO'],
+      ['sound-sensor', 'DO'],
+      ['raindrop-sensor', 'AO'],
+      ['tcrt5000', 'DO'],
+      ['ttp223-touch', 'IO'],
+      ['photoresistor', 'S'],
+      ['water-level-sensor', 'S'],
+      ['joystick-module', 'VRX'],
+    ]) {
+      const target = pin === 'DO' || pin === 'IO' ? 'IO6' : 'IO1'
+      expect(pullup(onBoard(id, '5V', [[`p:${pin}`, `board:${target}`]])).length, id).toBe(1)
+      expect(pullup(onBoard(id, '3V3', [[`p:${pin}`, `board:${target}`]])), id).toEqual([])
+    }
+    expect(pullup(onBoard('pir-motion-sensor', '5V', [['p:OUT', 'board:IO6']]))).toEqual([])
+  })
+
+  test('an analog output needs an ADC pin; the HC-05 needs UART pins, which the micro:bit does not offer', () => {
+    const joystick = onBoard('joystick-module', '3V3', [])
+    expect(checkConnection(joystick, parts, rules, { from: 'p:VRX', to: 'board:IO1' }).allowed).toBe(true)
+    const io6 = checkConnection(joystick, parts, rules, { from: 'p:VRY', to: 'board:IO6' })
+    expect(io6.allowed).toBe(false)
+    expect(io6.verdicts[0].code).toBe('NO-CAPABILITY')
+    const bt = onBoard('hc-05-bluetooth', '3V', [], 'bbc-microbit')
+    expect(checkConnection(bt, parts, rules, { from: 'p:TXD', to: 'board:P1' }).verdicts[0].code).toBe(
+      'NO-CAPABILITY',
+    )
+  })
+
+  test('a module with two outputs works with either one wired; the relay works with its contacts open', () => {
+    expect(found(onBoard('flame-sensor', '3V3', [['p:DO', 'board:IO6']]))).toEqual([])
+    expect(found(onBoard('sound-sensor', '3V3', [['p:AO', 'board:IO1']]))).toEqual([])
+    expect(found(onBoard('relay', '5V', [['p:IN', 'board:IO6']]))).toEqual([])
+    expect(
+      found(
+        onBoard('hc-05-bluetooth', '5V', [
+          ['p:TXD', 'board:IO6'],
+          ['p:RXD', 'board:IO7'],
+        ]),
+      ),
+    ).toEqual([])
+    expect(found(onBoard('joystick-module', '3V3', [['p:VRX', 'board:IO1']]))).toContain('MUST-CONNECT')
+  })
+
+  test('in the Code tab each signal pin is offered by name, and the HC-05 is a UART', () => {
+    const code = (d) => codeWiring(d, parts, rules)
+    const named = (d) => code(d).pins.map((p) => [p.name, p.role, p.boardPin])
+    expect(named(onBoard('pir-motion-sensor', '5V', [['p:OUT', 'board:IO6']]))).toEqual([
+      ['Part', 'digital.out', '2'],
+    ])
+    expect(named(onBoard('mq-gas-sensor', '5V', [['p:AO', 'board:IO1']]))).toEqual([
+      ['Part D0', 'digital.out', null],
+      ['Part A0', 'analog.out', '1'],
+    ])
+    const tilt = {
+      version: 1,
+      parts: [
+        { id: 'board', part: 'spotpear-c3-minitv-144', name: 'Board', x: 0, y: 0 },
+        { id: 't', part: 'tilt-switch', name: 'Tilt', x: 30, y: 0 },
+      ],
+      wires: [
+        { id: 'a', from: 't:S', to: 'board:IO7' },
+        { id: 'b', from: 't:G', to: 'board:GND' },
+      ],
+    }
+    expect(named(tilt)).toEqual([['Tilt', 'digital.out', '5']])
+    const bt = code(
+      onBoard('hc-05-bluetooth', '5V', [
+        ['p:TXD', 'board:IO6'],
+        ['p:RXD', 'board:IO7'],
+      ]),
+    )
+    expect(bt.buses).toEqual([{ protocol: 'uart', pins: { rx: '2', tx: '5' }, names: ['Part'] }])
+    expect(bt.pins.map((p) => p.name)).toEqual(['Part EN', 'Part STATE'])
   })
 })

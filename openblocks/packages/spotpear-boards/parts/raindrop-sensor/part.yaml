@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# A raindrop sensor: a plate of interleaved tracks on a two-wire lead to an LM393 comparator module (YL-83, FC-37
+# and look-alikes), 3.3 to 5 V. The plate's lead is part of the module here. A0 is the plate and a resistor as a
+# divider across the supply (lower when wet on most modules); D0 is pulled up to VCC by 10 kΩ and goes low when the
+# plate is wetter than the screw's level. Powering it only while reading slows the corrosion of the tracks.
+part: 1
+id: raindrop-sensor
+name: Raindrop sensor
+kind: module
+category: sensors
+description: Notices water drops on its plate. D0 switches at the screw's level; A0 tells how wet it is.
+art: art.svg
+onboard: [pullup, supply-level]
+headers:
+  - { id: J1, side: left, pins: [VCC, GND, DO, AO] }
+pins:
+  VCC: { type: power-in, needs: [3.3, 5.5], current: 5 }
+  GND: { type: ground }
+  DO: { type: open-drain, role: digital.out, label: D0, mustConnect: false }
+  AO: { type: out, role: analog.out, label: A0, mustConnect: false }
+# The part in other languages. Machine-drafted on 2026-12-19 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Regensensor'
+    description: 'Bemerkt Wassertropfen auf seiner Platte. D0 schaltet bei der mit der Schraube eingestellten Schwelle, A0 zeigt, wie nass sie ist.'
+  es:
+    name: 'Sensor de lluvia'
+    description: 'Detecta gotas de agua sobre su placa. D0 cambia en el nivel ajustado con el tornillo; A0 indica lo mojada que está.'
+  ja:
+    name: '雨滴センサー'
+    description: '板の上の水滴に反応します。D0はねじで決めたレベルで切り替わり、A0はぬれ具合を出します。'
+  ko:
+    name: '빗방울 센서'
+    description: '판 위의 물방울을 감지해요. D0은 나사로 정한 기준에서 바뀌고, A0은 얼마나 젖었는지 알려 줘요.'
+  zh-cn:
+    name: '雨滴传感器'
+    description: '检测感应板上的水滴。D0 在螺丝设定的阈值处切换，A0 表示潮湿程度。'
+  zh-tw:
+    name: '雨滴感測器'
+    description: '偵測感應板上的水滴。D0 在螺絲設定的門檻切換，A0 表示潮濕程度。'

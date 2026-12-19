@@ -1,0 +1,45 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# The common one-channel relay module (SRD-05VDC-SL-C relay, a transistor or an opto-coupler driving its coil):
+# VCC, GND and IN on one side, the switched contacts NO, COM and NC on a screw terminal. SRD-05VDC figures: 5 V
+# coil of about 70 Ω (some 72 mA), pulls in from 3.75 V. With its LEDs the module draws about 80 mA.
+# Modules for 3 V (SRD-03VDC) exist; this part is the 5 V one. IN switches the coil: most modules switch on while
+# IN is high, those with an opto-coupler often while it is low (a jumper chooses on some). NO is joined to COM while
+# the relay is on, NC while it is off; the contacts are isolated from the board. Never mains voltage in a classroom.
+part: 1
+id: relay
+name: Relay module
+kind: module
+category: motors
+description: A switch for a separate circuit (a lamp, a pump, a fan), worked by one pin. Feed VCC from 5 V; never switch mains.
+art: art.svg
+outline: { shape: rect, width: 10, height: 4 }
+headers:
+  - { id: J1, side: left, pins: [VCC, GND, IN] }
+  - { id: K1, side: right, pins: [NO, COM, NC] }
+pins:
+  VCC: { type: power-in, needs: [4.5, 5.5], current: 80 }
+  GND: { type: ground }
+  IN: { type: in, role: digital.in }
+  NO: { type: passive }
+  COM: { type: passive }
+  NC: { type: passive }
+# The part in other languages. Machine-drafted on 2026-12-19 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Relais-Modul'
+    description: 'Ein Schalter für einen eigenen Stromkreis (Lampe, Pumpe, Lüfter), gesteuert über einen Pin. VCC mit 5 V versorgen; niemals Netzspannung schalten.'
+  es:
+    name: 'Módulo de relé'
+    description: 'Un interruptor para otro circuito (una lámpara, una bomba, un ventilador) que se controla con un pin. Alimenta VCC con 5 V; nunca conmutes la tensión de red.'
+  ja:
+    name: 'リレーモジュール'
+    description: '別の回路（ランプ、ポンプ、ファン）を1本のピンでオン・オフするスイッチです。VCCには5 Vをつなぎます。家庭用コンセントの電気は絶対に切り替えないでください。'
+  ko:
+    name: '릴레이 모듈'
+    description: '다른 회로(램프, 펌프, 팬)를 핀 하나로 켜고 끄는 스위치예요. VCC에는 5 V를 연결하고, 가정용 전기(콘센트)는 절대 연결하지 마세요.'
+  zh-cn:
+    name: '继电器模块'
+    description: '用一个引脚控制另一个电路（灯、水泵、风扇）通断的开关。VCC 接 5 V；切勿用于市电。'
+  zh-tw:
+    name: '繼電器模組'
+    description: '用一個腳位控制另一個電路（燈、水泵、風扇）通斷的開關。VCC 接 5 V；切勿用於市電。'

@@ -1,0 +1,38 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# The HC-SR501 passive infrared motion sensor (BISS0001 controller). Its regulator wants 4.5 to 20 V on VCC, but
+# the chip and the output run at 3.3 V, so OUT is safe for a 3.3 V pin. It draws about 65 µA at rest. Two knobs set
+# the delay (about 3 s to 5 min) and the range; a jumper chooses single or repeated triggering. After power-on it
+# needs about a minute to settle.
+part: 1
+id: pir-motion-sensor
+name: PIR motion sensor (HC-SR501)
+kind: module
+category: sensors
+description: Notices people and animals moving. OUT goes high (3.3 V) for a while. Feed VCC from 5 V.
+art: art.svg
+headers:
+  - { id: J1, side: left, pins: [VCC, OUT, GND] }
+pins:
+  VCC: { type: power-in, needs: [4.5, 20], current: 0.065 }
+  OUT: { type: out, role: digital.out, volts: 3.3 }
+  GND: { type: ground }
+# The part in other languages. Machine-drafted on 2026-12-19 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'PIR-Bewegungsmelder (HC-SR501)'
+    description: 'Bemerkt, wenn sich Menschen oder Tiere bewegen. OUT geht für eine Weile auf HIGH (3,3 V). VCC mit 5 V versorgen.'
+  es:
+    name: 'Sensor de movimiento PIR (HC-SR501)'
+    description: 'Detecta personas y animales en movimiento. OUT pasa a nivel alto (3.3 V) durante un rato. Alimenta VCC con 5 V.'
+  ja:
+    name: '人感センサー（HC-SR501）'
+    description: '人や動物の動きに反応します。OUTがしばらくHIGH（3.3 V）になります。VCCには5 Vをつなぎます。'
+  ko:
+    name: 'PIR 움직임 센서(HC-SR501)'
+    description: '사람이나 동물의 움직임을 감지해요. OUT이 잠시 HIGH(3.3 V)가 돼요. VCC에는 5 V를 연결해요.'
+  zh-cn:
+    name: '人体红外传感器（HC-SR501）'
+    description: '检测人或动物的移动。OUT 会输出一段时间的高电平（3.3 V）。VCC 接 5 V。'
+  zh-tw:
+    name: '人體紅外線感測器（HC-SR501）'
+    description: '偵測人或動物的移動。OUT 會輸出一段時間的高電位（3.3 V）。VCC 接 5 V。'
