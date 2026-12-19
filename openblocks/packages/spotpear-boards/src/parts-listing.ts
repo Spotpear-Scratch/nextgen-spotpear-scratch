@@ -28,8 +28,13 @@ export const LISTING_CATEGORIES = [
 ] as const
 export const LISTING_KINDS = ['chip', 'module', 'kit', 'expansion', 'part'] as const
 export const LISTING_BUSES = ['gpio', 'pwm', 'adc', 'i2c', 'spi', 'uart', 'onewire', 'i2s'] as const
-/** Best first: a bundled part, a MicroPython driver, a MakeCode extension that imports, nothing yet. */
-export const LISTING_STATUSES = ['ready', 'driver', 'makecode', 'unsupported'] as const
+/**
+ * Best first: a bundled part; the editor's own pin blocks (no part to wire yet); a MicroPython driver; a MakeCode
+ * extension that imports; nothing yet.
+ */
+export const LISTING_STATUSES = ['ready', 'pins', 'driver', 'makecode', 'unsupported'] as const
+/** The statuses an entry that needs no driver (`pinLevel`) can have. */
+const PIN_LEVEL_STATUSES: readonly ListingStatus[] = ['ready', 'pins']
 export const LISTING_SUPPORT = ['yes', 'maybe', 'no', 'unknown'] as const
 /** The targets of `boards`: the micro:bit V2, and the SpotPear ESP32-C3 and S3 boards together. */
 export const LISTING_TARGETS = ['bbc-microbit', 'esp32'] as const
@@ -174,9 +179,14 @@ export interface ListingEntry {
   status: ListingStatus
   /** Only for `ready`: the bundled part's id. */
   part?: string
+  /**
+   * Added 2026-12-19, only for `ready` and `pins` (always for `pins`): the part needs no driver and no pack, the
+   * board's own blocks drive it (the pin blocks, or the UART blocks for a serial module). Written only when true.
+   */
+  pinLevel?: true
   boards: Record<ListingTarget, ListingSupport>
   reason?: string
-  /** At least one, except for an unsupported entry no source covers (then `reason` says why). */
+  /** At least one, except for an unsupported or pins entry no source covers (then `reason` says why). */
   sources: ListingSource[]
   /** The routes that work today, whatever the status (added 2026-12-19; the survey writes it for every entry). */
   routes?: ListingRoute[]
@@ -209,6 +219,7 @@ const ENTRY_KEYS = [
   'keywords',
   'status',
   'part',
+  'pinLevel',
   'boards',
   'reason',
   'sources',
@@ -323,9 +334,10 @@ function checkDescriptionFrom(c: Checker, path: string, raw: unknown, sourceCoun
 
 /**
  * Checks a parsed `listing.json`: the shape of `schema/parts-listing.schema.json`, and what a schema cannot say:
- * ids are unique, `part` is given exactly for status `ready`, every source's kind is declared in `sources`, a
+ * ids are unique, `part` is given exactly for status `ready`, `pinLevel` (true) only for `ready` and `pins` and
+ * always for `pins`, a `pins` entry gives its reason, every source's kind is declared in `sources`, a
  * description says where it came from (`descriptionFrom`, pointing at one of the entry's sources), an entry
- * without sources (only an unsupported one) gives its reason, and each route points at a source of the kind it
+ * without sources (only an unsupported or pins one) gives its reason, and each route points at a source of the kind it
  * takes (a makecode route at an extension whose import is valid) on targets the entry does not answer "no" for.
  * @param input - the parsed document
  * @returns the listing (typed) or the list of errors
@@ -393,10 +405,22 @@ export function validatePartsListing(input: unknown): ValidationResult<PartsList
       for (const t of LISTING_TARGETS) c.oneOf(`${path}.boards.${t}`, boards[t], LISTING_SUPPORT)
     }
     c.string(`${path}.reason`, e.reason, false)
-    const entrySources = c.array(`${path}.sources`, e.sources, true, status !== 'unsupported')
+    if (e.pinLevel !== undefined && e.pinLevel !== true) {
+      c.fail(`${path}.pinLevel`, 'expected true (left out when the entry needs a driver)')
+    } else if (e.pinLevel === true && status !== null && !PIN_LEVEL_STATUSES.includes(status)) {
+      c.fail(`${path}.pinLevel`, 'only an entry with status "ready" or "pins" uses the pin blocks')
+    }
+    if (status === 'pins') {
+      if (e.pinLevel !== true) c.fail(`${path}.pinLevel`, 'required for status "pins": it needs no driver')
+      if (typeof e.reason !== 'string' || e.reason === '') {
+        c.fail(`${path}.reason`, 'required for status "pins": what to watch, and that no part is there to wire')
+      }
+    }
+    const unsourced = status === 'unsupported' || status === 'pins'
+    const entrySources = c.array(`${path}.sources`, e.sources, true, !unsourced)
     entrySources?.forEach((s, j) => checkSource(c, `${path}.sources[${j}]`, s, declared))
     if (entrySources?.length === 0 && !e.reason) {
-      c.fail(`${path}.reason`, 'required for an entry no source covers: why it is unsupported')
+      c.fail(`${path}.reason`, 'required for an entry no source covers: why it is unsupported or what to watch')
     }
     c.array(`${path}.routes`, e.routes, false)?.forEach((r, j) =>
       checkRoute(c, `${path}.routes[${j}]`, r, entrySources ?? [], boards),

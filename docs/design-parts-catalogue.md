@@ -55,10 +55,13 @@ hand; hand corrections go in the tool's override file), checked by `schema/parts
       "bus": ["i2c", "spi"],             // gpio pwm adc i2c spi uart onewire i2s
       "i2cAddresses": ["0x76", "0x77"],
       "keywords": ["temperature", "humidity", "pressure", "weather"],   // the survey's own vocabulary
-      "status": "driver",                // ready | driver | makecode | unsupported
+      "status": "driver",                // ready | pins | driver | makecode | unsupported (pins added 2026-12-19)
       "part": "bme280",                  // only for "ready": the bundled part.yaml id
+      "pinLevel": true,                  // added 2026-12-19, only for "ready" and "pins" (always for "pins"),
+                                         // written only when true: needs no driver, the board's own blocks drive it
       "boards": { "bbc-microbit": "maybe", "esp32": "yes" },   // yes | maybe | no | unknown per target
-      "reason": "…",                     // why not (unsupported), or what is still missing (driver/makecode)
+      "reason": "…",                     // why not (unsupported), or what is still missing (driver/makecode),
+                                         // or what to watch (ready/pins: a 5 V supply, levels); required for pins
       "sources": [
         { "kind": "adafruit", "module": "adafruit_bme280", "licence": "MIT",
           "url": "https://github.com/adafruit/Adafruit_CircuitPython_BME280",
@@ -81,6 +84,9 @@ hand; hand corrections go in the tool's override file), checked by `schema/parts
 
 **Status**, best first, one per entry:
 - `ready`: a bundled part (and its pack) exists: it can be put on the parts list and wired.
+- `pins` (added 2026-12-19): works today with the editor's own pin blocks (digital output, digital and analog
+  read; the UART blocks for a serial module), but there is no wireable part for it yet, so the Wiring tab cannot
+  check it or name it in the Code tab. `pinLevel` is true and `reason` (required) says what to watch.
 - `driver`: a driver that runs on MicroPython exists (micropython-lib, or an Adafruit library of the portable
   tiers): it can be made ready by the importer of drivers (next step), not yet in the editor.
 - `makecode`: a MakeCode extension for it imports with blocks that work on at least one of our targets: it is
@@ -88,14 +94,28 @@ hand; hand corrections go in the tool's override file), checked by `schema/parts
 - `unsupported`: known, but none of the routes works yet; `reason` says why (needs CircuitPython's displayio, BLE,
   audio, chip-specific hardware, Linux only, the MakeCode import failed, nRF registers in its C++…).
 
+Why `pins` sits second (decided 2026-12-19): the order is how close an entry is to being used in a lesson today.
+A `pins` part runs now, on both targets, with blocks every board has and nothing to import; it lacks only what
+`ready` adds (the part on the Wiring tab, its checks and its name in the pin menus). A `driver` entry does not run
+until the driver importer exists, and a `makecode` entry needs an import and brings another extension's blocks, so
+both come after it. A pin-level part that also has a MakeCode extension stays `pins`, with that extension among
+its `routes`.
+
+**Uses the pin blocks** (`pinLevel`, added 2026-12-19): `true` on every `pins` entry and on each `ready` entry whose
+bundled part needs no pack (a relay, a PIR sensor, the LED module, a joystick); the editor shows it as "uses the
+pin blocks". It is not written when false. The survey takes it from the overrides (`pinLevel` on a curated entry
+or on a bundled part).
+
 **Parts no source covers** (added 2026-12-19): a popular classroom part with no driver and no MakeCode extension
 anywhere (PAJ7620, MAX30102, relay modules, PIR and other pin-level sensor modules) is listed as `unsupported`
 with **no sources**, its name, title, keywords and description in our own words (`descriptionFrom` `ours`) and a
 `reason` that is required then. A part the editor's own pin blocks already drive (a relay, a PIR sensor, a
-photoresistor) keeps `unsupported` (there is no bundled part to wire yet, and no driver is needed), with `maybe`
-per target and a reason that says so and names its electrical limits (5 V supplies, currents). The survey
-writes these from curated entries of its overrides that give a `reason`; a curated entry with neither a source
-nor a reason stops the build.
+photoresistor) is `pins` (changed 2026-12-19; it was `unsupported`): no bundled part to wire yet, and no driver
+needed, with its answer per target and a reason that names its electrical limits (5 V supplies, currents). The
+survey writes these from curated entries of its overrides that give a `reason` (and `pinLevel` for `pins`); a
+curated entry with neither a source nor a reason stops the build. Once a bundled part exists the entry is `ready`
+(the fourteen pin-level parts of 2026-12-19 are); the curated `boards` then caps the part's own answer per target
+(the micro:bit has no 5 V pin for an MQ heater and no UART pins for an HC-05).
 
 **Routes** (added 2026-12-19): `routes` lists, for every entry, the routes that work today among its sources,
 whatever its status: `part` for a bundled part (on the targets it is for), `makecode` for each MakeCode
@@ -122,7 +142,9 @@ not hardware) are not entries.
   description, chips, bus, I2C addresses, support per target, the reason, and each source with its link and
   licence.
 - **Actions by status**: `ready` keeps today's add/remove; `makecode` offers "Import this extension", which opens
-  the MakeCode importer with the repository filled in; `driver` and `unsupported` show what is missing. Added
+  the MakeCode importer with the repository filled in; `driver` and `unsupported` show what is missing; `pins`
+  (added 2026-12-19) says it works with the pin blocks and shows the reason. An entry with `pinLevel` shows a
+  "uses the pin blocks" badge. Added
   2026-12-19: any entry with a `makecode` route for the current board (`routes`) can offer the import as well.
 - The listing is loaded only when the library opens (a separate chunk), not with the editor.
 - All the editor's own text in the seven languages. The listing's titles and descriptions come from the sources

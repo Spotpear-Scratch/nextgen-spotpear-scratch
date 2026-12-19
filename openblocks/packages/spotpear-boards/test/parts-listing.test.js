@@ -23,6 +23,7 @@ import { clone } from './helpers'
 
 const here = (path) => new URL(`../${path}`, import.meta.url)
 const LISTING = JSON.parse(readFileSync(here('parts/listing.json'), 'utf8'))
+const PINS_FIXTURE = JSON.parse(readFileSync(here('test/fixtures/parts-listing-pins.json'), 'utf8'))
 const SCHEMA = JSON.parse(readFileSync(here('schema/parts-listing.schema.json'), 'utf8'))
 const check = new Ajv2020({ strict: true, allErrors: true }).compile(SCHEMA)
 
@@ -105,6 +106,43 @@ describe('the bundled listing', () => {
     const listing = await loadPartsListing()
     expect(listing.entries.length).toBe(LISTING.entries.length)
   })
+})
+
+describe('the pins status and the pinLevel flag', () => {
+  test('sit second in the order of statuses, after ready', () => {
+    expect([...LISTING_STATUSES]).toEqual(['ready', 'pins', 'driver', 'makecode', 'unsupported'])
+  })
+
+  test('a fixture with pins entries (with and without sources) and a ready entry that uses the pin blocks passes', () => {
+    expect(problems(PINS_FIXTURE)).toEqual({ validator: [], schema: [] })
+    expect(PINS_FIXTURE.entries.map((e) => [e.status, e.pinLevel])).toEqual([
+      ['pins', true],
+      ['pins', true],
+      ['ready', true],
+    ])
+  })
+
+  const BOTH = { validator: true, schema: true }
+  const PINS_CHANGES = {
+    'a pins entry without a reason': [(d) => delete d.entries[0].reason, BOTH],
+    'a pins entry with an empty reason': [(d) => (d.entries[0].reason = ''), BOTH],
+    'a pins entry without pinLevel': [(d) => delete d.entries[0].pinLevel, BOTH],
+    'a pins entry that names a part': [
+      (d) => (d.entries[0].part = 'reed-switch'),
+      { validator: true, schema: false },
+    ],
+    'pinLevel false': [(d) => (d.entries[2].pinLevel = false), BOTH],
+    'pinLevel on a driver entry': [(d) => Object.assign(d.entries[1], { status: 'driver' }), BOTH],
+    'pinLevel on an unsupported entry': [(d) => Object.assign(d.entries[0], { status: 'unsupported' }), BOTH],
+  }
+  for (const [what, [change, expected]] of Object.entries(PINS_CHANGES)) {
+    test(`refuses ${what}`, () => {
+      const doc = clone(PINS_FIXTURE)
+      change(doc)
+      const found = problems(doc)
+      expect({ validator: found.validator.length > 0, schema: found.schema.length > 0 }).toEqual(expected)
+    })
+  }
 })
 
 describe('the schema says what the code says', () => {
