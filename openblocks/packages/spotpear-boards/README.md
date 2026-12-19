@@ -596,6 +596,22 @@ the same bytes (one read per driver; no hash sidecar). A board without folders (
 `require_api("<major.minor>")` of the manifest's `firmware.apiVersion` only when the board's `api.json` lists
 `require_api` in its main module (`requireApiVersion` in the generator); a board API without it gets no such line.
 
+### Fetched drivers (`fetch`) and the compatibility layer
+
+A format-2 pack may name a driver that lives in its own repository instead of shipping one
+(docs/design-driver-import.md): `fetch: {module, sources: [{name, repo, version, licence, files: [{url, sha256,
+as}]}], compat}`. The editor fetches every file when the pack is added, refuses one whose sha256 differs, and the
+VM uploads them to `/lib/<as>` (folders made as needed) when the program imports `module` (or another of the
+fetched top-level modules), together with the named modules of the compatibility layer. `version` is a tag or a
+commit and a `raw.githubusercontent.com` URL must be at it; `as` paths are unique. None of the fetched code is in
+this package. `fetchedModuleNames(pack)` lists the top-level modules a fetch list provides.
+
+The compatibility layer is ours, in `compat/` (`compatModules()`, `COMPAT_MODULES`): `busio` (I2C and SPI over
+`machine.I2C` / `machine.SPI`), `digitalio` (over `machine.Pin`), `board` (engine #1 buses, pin names),
+`spotpear_time` (`time` plus `monotonic()`) and `spotpear_parts` (installs `spotpear_time` as `time` when the
+built-in has no `monotonic`, finds an I2C address with a clear error, throttles `measure()`). Its host test is
+`board-firmware/tests/compat_layer.py`.
+
 ### Engines: how a pack borrows a bus, and how it adds a sound output (format 2)
 
 `docs/design-engines-and-packs.md`. A program creates numbered **engines** with the common Engines

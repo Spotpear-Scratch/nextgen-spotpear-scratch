@@ -156,6 +156,7 @@ export {
   validatePackIndex,
   validatePackTranslation,
 } from './validate-pack'
+export { checkFetch, COMPAT_MODULES, compatModules, fetchedModuleNames } from './pack-fetch'
 export {
   engineItems,
   manifestEngines,
@@ -254,6 +255,9 @@ export {
   PY_ORDER_NAMES,
   PYTHON_BUILTINS,
   type BlockPack,
+  type PackFetch,
+  type PackFetchFile,
+  type PackFetchSource,
   type BlockSet,
   type BoardApi,
   type BoardApiFunction,

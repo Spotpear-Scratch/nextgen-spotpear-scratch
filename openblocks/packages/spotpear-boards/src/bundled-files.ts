@@ -37,6 +37,12 @@ export const packDriverFiles = import.meta.glob<string>('../packs/*/*.py', {
   query: '?raw',
   import: 'default',
 })
+/** `compat/*.py` text: the driver importer's compatibility layer (docs/design-driver-import.md), keyed by path. */
+export const compatFiles = import.meta.glob<string>('../compat/*.py', {
+  eager: true,
+  query: '?raw',
+  import: 'default',
+})
 /** `boards/<id>/icon.svg` text, keyed by path. */
 export const iconFiles = import.meta.glob<string>('../boards/*/icon.svg', {
   eager: true,

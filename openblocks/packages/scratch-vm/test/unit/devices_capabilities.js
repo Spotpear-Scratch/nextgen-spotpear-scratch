@@ -541,3 +541,72 @@ test('markNativeBlocks leaves a report alone when no pack reaches C++', t => {
     t.equal(markNativeBlocks(report, 'a', [{nativeBlocks: [], natives: []}], null), report);
     t.end();
 });
+
+const fetchedPack = () => {
+    const sensors = sensorPack();
+    const raw = 'https://raw.githubusercontent.com/o/r/1.0.0/';
+    return {
+        pack: Object.assign({}, sensors.pack, {
+            packVersion: 2,
+            id: 'drv-test',
+            driver: void 0,
+            fetch: {
+                module: 'chip',
+                sources: [{
+                    name: 'r',
+                    repo: 'https://github.com/o/r',
+                    version: '1.0.0',
+                    licence: 'MIT',
+                    files: [
+                        {url: `${raw}chip/__init__.py`, sha256: 'a'.repeat(64), as: 'chip/__init__.py'},
+                        {url: `${raw}chip/basic.py`, sha256: 'b'.repeat(64), as: 'chip/basic.py'}
+                    ]
+                }],
+                compat: ['spotpear_parts', 'busio']
+            }
+        }),
+        blocks: Object.assign({}, sensors.blocks, {
+            categories: sensors.blocks.categories.map(c => Object.assign({}, c, {id: 'chip'}))
+        }),
+        libraries: [{as: 'chip/__init__.py', text: ''}, {as: 'chip/basic.py', text: 'X = 1\n'}]
+    };
+};
+
+test('driversForProgram: a fetched driver goes with the compat modules it needs, in its folders', async t => {
+    const vm = await loadC3();
+    const drv = fetchedPack();
+    vm.addBlockPack(drv.pack, drv.blocks, {libraries: drv.libraries});
+    const compat = require('@spotpear/boards').compatModules();
+    t.same(driversForProgram(vm.runtime, C3, 'import spotpear_parts\nimport chip.basic\n'), [
+        {path: '/lib/spotpear_parts.py', module: 'spotpear_parts', pack: 'drv-test', text: compat.spotpear_parts},
+        {path: '/lib/busio.py', module: 'busio', pack: 'drv-test', text: compat.busio},
+        {path: '/lib/chip/__init__.py', module: 'chip', pack: 'drv-test', text: ''},
+        {path: '/lib/chip/basic.py', module: 'chip.basic', pack: 'drv-test', text: 'X = 1\n'}
+    ]);
+    t.same(driversForProgram(vm.runtime, C3, 'from chip import basic\n').length, 4);
+    t.same(driversForProgram(vm.runtime, C3, 'import spotpear_parts\n'), [], 'only with the module');
+    t.equal(programImports('import chip.basic', 'chip'), true);
+    t.equal(programImports('import chip.basic as b, os', 'chip'), true);
+    t.end();
+});
+
+test('driversForProgram: two fetched packs share a compat module and a file of the same path once', async t => {
+    const vm = await loadC3();
+    const one = fetchedPack();
+    vm.addBlockPack(one.pack, one.blocks, {libraries: one.libraries});
+    const two = fetchedPack();
+    two.pack.id = 'drv-test-two';
+    two.blocks.categories[0].id = 'chiptwo';
+    vm.addBlockPack(two.pack, two.blocks, {libraries: two.libraries});
+    t.same(driversForProgram(vm.runtime, C3, 'import chip.basic\n').map(d => d.path),
+        ['/lib/spotpear_parts.py', '/lib/busio.py', '/lib/chip/__init__.py', '/lib/chip/basic.py']);
+    t.end();
+});
+
+test('a fetched pack is refused without the text of every file it lists', async t => {
+    const vm = await loadC3();
+    const drv = fetchedPack();
+    t.throws(() => vm.addBlockPack(drv.pack, drv.blocks, {libraries: drv.libraries.slice(1)}),
+        /chip\/__init__\.py was not fetched/);
+    t.end();
+});
