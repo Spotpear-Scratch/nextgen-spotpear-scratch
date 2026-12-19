@@ -16,7 +16,7 @@ shift 3
 MPREMOTE=${MPREMOTE:-$HOME/.cache/spotpear/venv/bin/mpremote}
 mp() { timeout 60 "$MPREMOTE" connect "$PORT" resume "$@"; }
 names() { mp exec "import os
-for n in sorted(os.listdir()): print(n, os.size(n))"; }
+for n in sorted(os.listdir()): print(n, os.size(n))" | tr -d '\r'; }  # the REPL ends lines with CR LF
 put() { # put <local file> <name>: copy, read the size back, three tries
   local want got
   want=$(stat -c %s "$1")
@@ -38,7 +38,10 @@ names > "$BACKUP/listing.txt" || { echo "cannot list the board's files"; exit 1;
 cat "$BACKUP/listing.txt"
 if [ ! -f "$BACKUP/SHA256SUMS.before" ]; then
   while read -r name size; do
-    mp cp ":$name" "$BACKUP/$name" >/dev/null
+    for _ in 1 2 3; do  # a USB transfer is sometimes cut short: copy again
+      mp cp ":$name" "$BACKUP/$name" >/dev/null 2>&1
+      [ "$(stat -c %s "$BACKUP/$name" 2>/dev/null)" = "$size" ] && break
+    done
     [ "$(stat -c %s "$BACKUP/$name")" = "$size" ] || { echo "backup of $name is short: stopping"; exit 1; }
   done < "$BACKUP/listing.txt"
   (cd "$BACKUP" && sha256sum $(awk '{print $1}' listing.txt) > SHA256SUMS.before)
@@ -67,7 +70,12 @@ done
 echo "=== restoring"
 while read -r name size; do put "$BACKUP/$name" "$name" || echo "  $name: NOT RESTORED"; done < "$BACKUP/listing.txt"
 mkdir -p "$BACKUP/verify"
-while read -r name size; do mp cp ":$name" "$BACKUP/verify/$name" >/dev/null; done < "$BACKUP/listing.txt"
+while read -r name size; do
+  for _ in 1 2 3; do
+    mp cp ":$name" "$BACKUP/verify/$name" >/dev/null 2>&1
+    [ "$(stat -c %s "$BACKUP/verify/$name" 2>/dev/null)" = "$size" ] && break
+  done
+done < "$BACKUP/listing.txt"
 names > "$BACKUP/listing.after.txt"
 (cd "$BACKUP/verify" && sha256sum $(awk '{print $1}' ../listing.txt) > ../SHA256SUMS.after)
 if diff <(awk '{print $1}' "$BACKUP/SHA256SUMS.before") <(awk '{print $1}' "$BACKUP/SHA256SUMS.after") >/dev/null &&
