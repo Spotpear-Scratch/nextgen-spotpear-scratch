@@ -18,8 +18,8 @@ shape). The micropython-lib drivers of the first packs do not: `ssd1306` needs `
 
 ## The adapter (ours, MIT): `compat/microbit/`
 
-`busio`, `digitalio` and `board` have a micro:bit version in `openblocks/packages/spotpear-boards/compat/microbit/`;
-`spotpear_time` and `spotpear_parts` are the same file on every board. `compatModules('microbit')` gives the
+`busio`, `digitalio`, `board` and `spotpear_time` have a micro:bit version in
+`openblocks/packages/spotpear-boards/compat/microbit/`; `spotpear_parts` is the same file on every board. `compatModules('microbit')` gives the
 layer with the micro:bit versions in place of the ESP32 ones, under the same module names, so a pack's
 `fetch.compat` list is the same on both boards.
 
@@ -38,19 +38,26 @@ layer with the micro:bit versions in place of the ESP32 ones, under the same mod
 | `SPI.configure(baudrate=, polarity=, phase=, bits=)` | `spi.init(...)`, only when something changed | `frequency` is what was asked |
 | `SPI.write`, `readinto(write_value=)`, `write_readinto` | `spi.write`, `spi.read(n, value)` + copy, `spi.write_readinto` | |
 | `busio.UART(tx, rx, baudrate=, bits=, parity=, stop=, timeout=)` | `microbit.uart.init(baudrate=, bits=, parity=, stop=, tx=, rx=)` | **Takes the USB serial line**: the editor's console is gone until `deinit()` (which gives the UART back to USB at 115200) or a reset |
-| `UART.read(n)`, `readinto`, `readline`, `write` | `uart.read/readinto/readline/write`, waiting up to `timeout` s | |
-| `UART.in_waiting` | `uart.any()` | 1 or 0: the micro:bit does not say how many bytes |
-| `UART.reset_input_buffer()`, `deinit()`, `baudrate` | reads until empty; `uart.init(115200)` | |
+| `UART.read(n)`, `readinto`, `readline`, `write` | `uart.read()` into the adapter's buffer, waiting up to `timeout` s for `n` bytes or a line | |
+| `UART.in_waiting` | the length of that buffer, after moving what `uart.any()` says is waiting into it | `uart.any()` is only true or false; drivers want a count (a GPS parses nothing below 11 bytes) |
+| `UART.reset_input_buffer()`, `deinit()`, `baudrate` | empties the buffer; `uart.init(115200)` | |
 | `digitalio.DigitalInOut(pin)` | `microbit.pinN` (or a number) | |
 | `switch_to_output(value, drive_mode)`, `value =` | `pin.write_digital` | `OPEN_DRAIN` is emulated: 0 drives low, 1 lets go (`read_digital`) |
 | `switch_to_input(pull)`, `value` | `pin.read_digital()`, `pin.set_pull(PULL_UP / PULL_DOWN / NO_PULL)` | The value of an output pin is the last one written (reading it would make it an input) |
 | `board.I2C()`, `board.SPI()` | the bus wrappers above | |
 | `board.P0` ... `board.P16`, `board.P19`, `board.P20`, `board.D0`..., `board.SCL`, `board.SDA`, `board.SCK`, `board.MOSI`, `board.MISO` | `microbit.pinN` | through the module's `__getattr__` |
+| `time.monotonic()`, `time.time()` | `spotpear_time`, put in `sys.modules["time"]` by `spotpear_parts` | the micro:bit's `time` has neither; `time()` counts seconds from the import (the micro:bit has no clock) |
 
 Not covered: `busio.I2C` on a second bus (the internal bus of the accelerometer and compass is CODAL's, not
 MicroPython's), I2C clock stretching settings, `SPI` with `half_duplex`, `board.UART()` (the micro:bit has no
 default UART pins), `pwmio`, `analogio`, `pulseio`, `rotaryio`, `countio`, and anything that needs descriptors
 (`adafruit_register`'s `RWBit` style fields: the firmware is built without `__get__` / `__set__`).
+
+Measured since on the board for 20 more parts (`~/claude-work/research/spotpear/microbit-driver-gap/report.md`),
+and left for the packs that need them: `struct.unpack_from(..., offset=)` (the firmware's `struct` takes no keyword
+arguments: LTR390, BNO08x), a `spotpear_reg.fix(module)` that turns `adafruit_register` descriptors into
+properties after import (6 parts), an empty `__future__`, and a `busio` split per bus (I2C only saves heap and
+file system: `busio.mpy` with all three buses is 2,947 bytes).
 
 ### Engines and the bus the blocks name
 
@@ -91,7 +98,14 @@ Rules:
    file system, so the program's `import adafruit_bme280.basic` loads `adafruit_bme280.py` and finds
    `adafruit_bme280.basic` registered; another package's `from adafruit_bus_device.i2c_device import I2CDevice`
    does the same with the joined `adafruit_bus_device.py`. `import adafruit_bme280.basic` inside the package is
-   left as it is for the same reason.
+   left as it is for the same reason. The header also sets each submodule's name in the module
+   (`basic = protocol = <the module>`): newer MicroPython (1.30) does not set the attribute when the name is
+   already loaded, and `adafruit_bme280.basic.X` must still resolve there.
+
+   Renaming each file instead (`adafruit_bme280/basic.py` -> `adafruit_bme280_basic.py`) and rewriting the import
+   lines to the new names also works on the micro:bit, and would let a pack leave out the submodules a program
+   does not use. Joining was kept: one file per package keeps the editor's one-module-per-import bookkeeping
+   (`/lib/<module>.py`) as it is, and the rewritten imports are the same either way.
 4. **Names.** The top-level names each file defines (`def`, `class`, `NAME = ...`, `NAME = const(...)`) are
    collected. A name defined again with the same text is dropped from the later file (the BME280's files repeat
    their register constants; a repeated `_X = const(...)` would even be a syntax error, as the compiler replaces
@@ -128,7 +142,11 @@ On the micro:bit fetched files **must** go compiled:
 - compiling a 15 KB source needs more heap than the program then has left; a `.mpy` is loaded without a parse.
 
 The upload refuses a fetched file for the micro:bit that did not compile (the official firmware, which loads no
-`.mpy`; compiled uploads turned off in the settings; a compile error) and says which and why. Sizes: see "Numbers".
+`.mpy`; compiled uploads turned off in the settings; a compile error) and says which and why, before anything is
+written: the VM marks the joined module `mustCompile`, and the serial link stops with an `uploadError` of kind
+`driver` (the upload dialog says, in the app's language, that a pack driver cannot go to this board and opens the
+log, where the English sentence says which file and what to do). A pack the flattener refuses stops the upload the
+same way. Sizes: see "Numbers".
 
 ## Upload layout on the flat file system
 
@@ -159,7 +177,22 @@ are package names: `adafruit_bus_device.mpy` is 23 characters, under the file sy
 
 ## Numbers
 
-Filled in from the measurements below (host and board).
+Sizes with mpy-cross 1.18 (bytes, source / `.mpy`), from `tools/driver-import/boardcheck/prepare-microbit.mjs`:
+
+| File | drv-bme280 | drv-sht3x |
+|---|---|---|
+| `adafruit_bme280` (joined: `__init__`, `protocol`, `basic`) | 17,262 / 4,499 | |
+| `adafruit_sht31d` | | 13,214 / 4,183 |
+| `adafruit_bus_device` (joined: `__init__`, `i2c_device`, `spi_device`) | 11,000 / 1,968 | 11,000 / 1,968 |
+| `busio` (micro:bit) | 6,381 / 2,947 | 6,381 / 2,947 |
+| `digitalio` (micro:bit) | 2,646 / 1,182 | |
+| `spotpear_parts` | 2,043 / 885 | 2,043 / 885 |
+| `spotpear_time` (micro:bit) | 785 / 178 | 785 / 178 |
+| **total** | **40,117 / 11,659** | **33,423 / 10,161** |
+
+As source neither pack fits the micro:bit's file system (about 19.6 KB in all, shared with `main.py` and the
+person's own files); compiled, each takes a little over half of it. There is no check of the space before the
+upload yet: a full file system stops the upload with the board's error.
 
 ## Tests
 
@@ -171,7 +204,11 @@ Filled in from the measurements below (host and board).
   with `bbc-microbit`.
 - scratch-vm: on a flat board a fetched package goes as one module, the micro:bit layer is used, a missing
   flattener or a clash stops the upload with the reason, an uncompiled fetched file is refused.
-- Host (`board-firmware/tests/compat_microbit.py`, unix MicroPython): the micro:bit layer against a fake
-  `microbit` module, and the joined BME280 against a fake bus, imported the way the program imports it.
-- Board (`tools/driver-import/boardcheck`, files only, no flashing): the generated micro:bit programs against fake
-  devices, as on the C3.
+- scratch-gui: the editor hands `flattenLibraries` to the VM; the upload dialog's `driver` cause.
+- spotpear-python-generator: the two packs on the micro:bit offer I2C `#1` and build on `spotpear_parts.i2c(1)`.
+- Host (unix MicroPython): `board-firmware/tests/compat_microbit.py`, the micro:bit layer against a fake
+  `microbit` module; `flat_import.py`, a joined package of our own (`test/fixtures/flat/joined/demo_pkg.py`)
+  imported every way a program or another package imports it. Fetched code is never run on the host.
+- Board (`tools/driver-import/boardcheck/prepare-microbit.mjs` and `run-microbit.sh`, files only, no flashing):
+  the micro:bit programs of the two packs against fake devices on a fake `microbit.i2c`, and on the real bus,
+  where they stop at the address scan.

@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: MIT
 # Fake devices for the driver importer's board check (tools/driver-import/boardcheck/run.sh): a generated program
 # runs on the board with the real fetched driver and our compatibility layer, against these instead of a sensor.
-# setup() points the board's i2c(n) at a fake bus and the DHT driver at a fake reader; restore() undoes it.
-import spotpear
+# setup() points the board's i2c(n) at a fake bus and the DHT driver at a fake reader; restore() undoes it. On the
+# micro:bit (boardcheck/run-microbit.sh) setup_microbit() points spotpear_parts' I2C #1 at a fake bus with
+# microbit.i2c's interface instead.
 
 
 def _crc8(data):
@@ -161,6 +162,28 @@ class Bus:
         buf[:] = self.readfrom_mem(addr, reg, len(buf))
 
 
+class MicrobitBus:
+    """microbit.i2c's interface over the fake devices: {address: device}."""
+
+    def __init__(self, devices):
+        self.devices = devices
+
+    def _dev(self, addr):
+        dev = self.devices.get(addr)
+        if dev is None:
+            raise OSError(19)  # ENODEV, as the micro:bit raises it
+        return dev
+
+    def scan(self):
+        return sorted(self.devices)
+
+    def write(self, addr, buf, repeat=False):
+        self._dev(addr).write(bytes(buf))
+
+    def read(self, addr, n, repeat=False):
+        return bytes(self._dev(addr).read(n))
+
+
 _saved = {}
 DHT_READINGS = []  # 5-byte frames, one per measure; an Exception is raised instead
 
@@ -174,6 +197,8 @@ def _dht_readinto(pin, buf):
 
 def setup(devices):
     """The board's i2c(n) gives one fake bus with these devices; the DHT driver reads DHT_READINGS."""
+    import spotpear
+
     bus = Bus(devices)
     _saved["i2c"] = spotpear.i2c
     spotpear.i2c = lambda n=1: bus
@@ -187,9 +212,25 @@ def setup(devices):
     return bus
 
 
+def setup_microbit(devices):
+    """spotpear_parts' I2C #1 (microbit.i2c) is one fake bus with these devices; the real bus is not used."""
+    import spotpear_parts
+
+    bus = MicrobitBus(devices)
+    _saved["engine_bus"] = spotpear_parts._engine_bus
+    spotpear_parts._engine_bus = lambda n: bus
+    return bus
+
+
 def restore():
     if "i2c" in _saved:
+        import spotpear
+
         spotpear.i2c = _saved.pop("i2c")
+    if "engine_bus" in _saved:
+        import spotpear_parts
+
+        spotpear_parts._engine_bus = _saved.pop("engine_bus")
     if "dht" in _saved:
         import dht
 
