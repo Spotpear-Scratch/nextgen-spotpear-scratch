@@ -13,7 +13,7 @@ is regenerated.
 | Adafruit CircuitPython bundle, py source release | `20261219` | 309 library records (of 422 libraries: 138 helpers are not parts); tiers: portable 286, displayio 76, ble 17, chip-specific 16, pulse 10, network 9, audio 6, linux 2 |
 | micropython-lib `micropython/drivers`, `micropython/lora` | commit `0fe96b4d29c5` | 18 drivers (of 20: `onewire` is a bus, `lora-stm32wl5` is a microcontroller's own radio) |
 | MakeCode extensions (tools/makecode-survey, corpus of 2026-12-17) | 573 folders, 558 repositories, 341 approved by Microsoft | 377 extensions (299 approved, 78 not approved) |
-| C++ coverage snapshot (`tools/parts-survey/cpp-coverage.json`) | the coverage tool's run of 18 December | only softens a target's answer for an extension with C++ |
+| C++ coverage snapshot (`tools/parts-survey/cpp-coverage.json`) | the coverage tool's run of 19 December: the released header bundles of `fw-bbc-microbit-2.1.2_spotpear3` and the ESP32 firmware `f9a1239e72` (micro:bit 126 of 192 link, 123 with every function; C3 and S3 123 and 119) | only softens a target's answer for an extension with C++ |
 
 The importer's regression over the 573 folders gave the same numbers as `tools/makecode-survey/regression-baseline.json`
 (527 valid, 20 without blocks, 26 not imported, no crash; 7506 blocks).
@@ -52,7 +52,7 @@ Source records: MakeCode 377, Adafruit 309, micropython-lib 18, SpotPear 17.
 
 | Target | yes | maybe | no |
 |---|---|---|---|
-| `bbc-microbit` | 175 | 369 | 33 |
+| `bbc-microbit` | 184 | 360 | 33 |
 | `esp32` | 76 | 430 | 71 |
 
 A target's answer is the best of the entry's routes: a `driver` entry is `yes` on a target when a MakeCode

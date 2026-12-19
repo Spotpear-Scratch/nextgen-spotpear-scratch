@@ -1614,7 +1614,7 @@
             "esp32": "some"
           },
           "cpp": {
-            "bbc-microbit": "compile-error",
+            "bbc-microbit": "linked",
             "esp32": "linked"
           }
         }
@@ -3767,7 +3767,7 @@
             "esp32": "some"
           },
           "cpp": {
-            "bbc-microbit": "link-error",
+            "bbc-microbit": "linked",
             "esp32": "linked"
           }
         }
@@ -6544,7 +6544,7 @@
             "esp32": "none"
           },
           "cpp": {
-            "bbc-microbit": "link-error",
+            "bbc-microbit": "linked",
             "esp32": "linked"
           }
         },
@@ -6565,7 +6565,7 @@
             "esp32": "none"
           },
           "cpp": {
-            "bbc-microbit": "link-error",
+            "bbc-microbit": "linked",
             "esp32": "linked"
           }
         },
@@ -6583,7 +6583,7 @@
             "esp32": "none"
           },
           "cpp": {
-            "bbc-microbit": "compile-error",
+            "bbc-microbit": "linked",
             "esp32": "linked"
           }
         }
@@ -7460,7 +7460,7 @@
             "esp32": "some"
           },
           "cpp": {
-            "bbc-microbit": "link-error",
+            "bbc-microbit": "linked",
             "esp32": "linked"
           }
         }
@@ -10386,10 +10386,10 @@
       ],
       "status": "makecode",
       "boards": {
-        "bbc-microbit": "maybe",
+        "bbc-microbit": "yes",
         "esp32": "maybe"
       },
-      "reason": "Import the MakeCode extension imq-open/pxt-icm42670p: 9 blocks (micro:bit: all, ESP32: none work). Note: its C++ did not build for the micro:bit in the C++ coverage snapshot; its C++ builds for the ESP32 (C++ coverage snapshot), so its blocks work once the native module is built on import.",
+      "reason": "Import the MakeCode extension imq-open/pxt-icm42670p: 9 blocks (micro:bit: all, ESP32: none work). Note: its C++ builds for the ESP32 (C++ coverage snapshot), so its blocks work once the native module is built on import.",
       "sources": [
         {
           "kind": "makecode",
@@ -10405,7 +10405,7 @@
             "esp32": "none"
           },
           "cpp": {
-            "bbc-microbit": "link-error",
+            "bbc-microbit": "linked",
             "esp32": "linked"
           }
         }
@@ -10877,10 +10877,10 @@
       "keywords": [],
       "status": "makecode",
       "boards": {
-        "bbc-microbit": "maybe",
+        "bbc-microbit": "yes",
         "esp32": "no"
       },
-      "reason": "Import the MakeCode extension imagimaker/pxt-imagimaker: 16 blocks (micro:bit: all, ESP32: none work). Note: its C++ did not build for the micro:bit in the C++ coverage snapshot.",
+      "reason": "Import the MakeCode extension imagimaker/pxt-imagimaker: 16 blocks (micro:bit: all, ESP32: none work).",
       "sources": [
         {
           "kind": "makecode",
@@ -10899,7 +10899,7 @@
             "esp32": "none"
           },
           "cpp": {
-            "bbc-microbit": "compile-error",
+            "bbc-microbit": "linked",
             "esp32": "linked"
           }
         }
@@ -12554,10 +12554,10 @@
       "keywords": [],
       "status": "makecode",
       "boards": {
-        "bbc-microbit": "maybe",
+        "bbc-microbit": "yes",
         "esp32": "no"
       },
-      "reason": "Import the MakeCode extension kitronikltd/pxt-kitronik-fischertechnik: 5 blocks (micro:bit: all, ESP32: none work). Note: its C++ did not build for the micro:bit in the C++ coverage snapshot.",
+      "reason": "Import the MakeCode extension kitronikltd/pxt-kitronik-fischertechnik: 5 blocks (micro:bit: all, ESP32: none work).",
       "sources": [
         {
           "kind": "makecode",
@@ -12576,7 +12576,7 @@
             "esp32": "none"
           },
           "cpp": {
-            "bbc-microbit": "link-error",
+            "bbc-microbit": "linked",
             "esp32": "linked"
           }
         }
@@ -13496,10 +13496,10 @@
       "keywords": [],
       "status": "makecode",
       "boards": {
-        "bbc-microbit": "maybe",
+        "bbc-microbit": "yes",
         "esp32": "maybe"
       },
-      "reason": "Import the MakeCode extension kittenbothk/pxt-SensorPlus: 22 blocks (micro:bit: all, ESP32: some work). Note: its C++ did not build for the micro:bit in the C++ coverage snapshot.",
+      "reason": "Import the MakeCode extension kittenbothk/pxt-SensorPlus: 22 blocks (micro:bit: all, ESP32: some work).",
       "sources": [
         {
           "kind": "makecode",
@@ -13515,7 +13515,7 @@
             "esp32": "some"
           },
           "cpp": {
-            "bbc-microbit": "link-error",
+            "bbc-microbit": "linked",
             "esp32": "linked"
           }
         }
@@ -14222,10 +14222,10 @@
       "keywords": [],
       "status": "makecode",
       "boards": {
-        "bbc-microbit": "maybe",
+        "bbc-microbit": "yes",
         "esp32": "maybe"
       },
-      "reason": "Import the MakeCode extension labplus-cn/pxt-blueBitKit: 54 blocks (micro:bit: all, ESP32: some work). Note: its C++ did not build for the micro:bit in the C++ coverage snapshot.",
+      "reason": "Import the MakeCode extension labplus-cn/pxt-blueBitKit: 54 blocks (micro:bit: all, ESP32: some work).",
       "sources": [
         {
           "kind": "makecode",
@@ -14241,7 +14241,7 @@
             "esp32": "some"
           },
           "cpp": {
-            "bbc-microbit": "compile-error",
+            "bbc-microbit": "linked",
             "esp32": "linked"
           }
         }
@@ -16861,10 +16861,10 @@
       "keywords": [],
       "status": "makecode",
       "boards": {
-        "bbc-microbit": "maybe",
+        "bbc-microbit": "yes",
         "esp32": "maybe"
       },
-      "reason": "Import the MakeCode extension minodekit/pxt-minode: 10 blocks (micro:bit: all, ESP32: none work). Note: its C++ did not build for the micro:bit in the C++ coverage snapshot; its C++ builds for the ESP32 (C++ coverage snapshot), so its blocks work once the native module is built on import.",
+      "reason": "Import the MakeCode extension minodekit/pxt-minode: 10 blocks (micro:bit: all, ESP32: none work). Note: its C++ builds for the ESP32 (C++ coverage snapshot), so its blocks work once the native module is built on import.",
       "sources": [
         {
           "kind": "makecode",
@@ -16883,7 +16883,7 @@
             "esp32": "none"
           },
           "cpp": {
-            "bbc-microbit": "compile-error",
+            "bbc-microbit": "linked",
             "esp32": "linked"
           }
         }
@@ -18847,7 +18847,7 @@
       ],
       "status": "driver",
       "boards": {
-        "bbc-microbit": "maybe",
+        "bbc-microbit": "yes",
         "esp32": "maybe"
       },
       "reason": "The CircuitPython driver adafruit_motorkit uses only buses MicroPython has; it needs the driver importer (a busio/adafruit_bus_device layer) before it is a part. The CircuitPython driver adafruit_pca9685 uses only buses MicroPython has; it needs the driver importer (a busio/adafruit_bus_device layer) before it is a part. The CircuitPython driver adafruit_servokit uses only buses MicroPython has; it needs the driver importer (a busio/adafruit_bus_device layer) before it is a part.",
@@ -18926,7 +18926,7 @@
             "esp32": "none"
           },
           "cpp": {
-            "bbc-microbit": "compile-error",
+            "bbc-microbit": "linked",
             "esp32": "linked"
           }
         }
@@ -23835,7 +23835,7 @@
             "esp32": "none"
           },
           "cpp": {
-            "bbc-microbit": "compile-error",
+            "bbc-microbit": "linked",
             "esp32": "linked"
           }
         },
@@ -23853,8 +23853,8 @@
             "esp32": "some"
           },
           "cpp": {
-            "bbc-microbit": "compile-error",
-            "esp32": "linked"
+            "bbc-microbit": "link-error",
+            "esp32": "link-error"
           }
         },
         {
@@ -23902,7 +23902,7 @@
             "esp32": "none"
           },
           "cpp": {
-            "bbc-microbit": "compile-error",
+            "bbc-microbit": "linked",
             "esp32": "linked"
           }
         },
@@ -23989,7 +23989,7 @@
             "esp32": "none"
           },
           "cpp": {
-            "bbc-microbit": "compile-error",
+            "bbc-microbit": "linked",
             "esp32": "linked"
           }
         }
@@ -25828,10 +25828,10 @@
       ],
       "status": "makecode",
       "boards": {
-        "bbc-microbit": "maybe",
+        "bbc-microbit": "yes",
         "esp32": "maybe"
       },
-      "reason": "Import the MakeCode extension tinkertanker/pxt-tinkercademy-microbot: 8 blocks (micro:bit: all, ESP32: none work). Note: its C++ did not build for the micro:bit in the C++ coverage snapshot; its C++ builds for the ESP32 (C++ coverage snapshot), so its blocks work once the native module is built on import.",
+      "reason": "Import the MakeCode extension tinkertanker/pxt-tinkercademy-microbot: 8 blocks (micro:bit: all, ESP32: none work). Note: its C++ builds for the ESP32 (C++ coverage snapshot), so its blocks work once the native module is built on import.",
       "sources": [
         {
           "kind": "makecode",
@@ -25847,7 +25847,7 @@
             "esp32": "none"
           },
           "cpp": {
-            "bbc-microbit": "compile-error",
+            "bbc-microbit": "linked",
             "esp32": "linked"
           }
         }
@@ -26645,7 +26645,7 @@
             "esp32": "some"
           },
           "cpp": {
-            "bbc-microbit": "compile-error",
+            "bbc-microbit": "linked",
             "esp32": "linked"
           }
         }
@@ -28576,7 +28576,7 @@
             "esp32": "none"
           },
           "cpp": {
-            "bbc-microbit": "compile-error",
+            "bbc-microbit": "link-error",
             "esp32": "linked"
           }
         }
@@ -28619,7 +28619,7 @@
             "esp32": "none"
           },
           "cpp": {
-            "bbc-microbit": "compile-error",
+            "bbc-microbit": "link-error",
             "esp32": "linked"
           }
         }
@@ -28645,10 +28645,10 @@
       ],
       "status": "makecode",
       "boards": {
-        "bbc-microbit": "maybe",
+        "bbc-microbit": "yes",
         "esp32": "maybe"
       },
-      "reason": "Import the MakeCode extension xinabox/pxt-SL03: 4 blocks (micro:bit: all, ESP32: none work). Note: its C++ did not build for the micro:bit in the C++ coverage snapshot; its C++ builds for the ESP32 (C++ coverage snapshot), so its blocks work once the native module is built on import.",
+      "reason": "Import the MakeCode extension xinabox/pxt-SL03: 4 blocks (micro:bit: all, ESP32: none work). Note: its C++ builds for the ESP32 (C++ coverage snapshot), so its blocks work once the native module is built on import.",
       "sources": [
         {
           "kind": "makecode",
@@ -28664,7 +28664,7 @@
             "esp32": "none"
           },
           "cpp": {
-            "bbc-microbit": "compile-error",
+            "bbc-microbit": "linked",
             "esp32": "linked"
           }
         }
@@ -28844,7 +28844,7 @@
             "esp32": "some"
           },
           "cpp": {
-            "bbc-microbit": "link-error",
+            "bbc-microbit": "linked",
             "esp32": "linked"
           }
         }
@@ -28908,7 +28908,7 @@
             "esp32": "some"
           },
           "cpp": {
-            "bbc-microbit": "compile-error",
+            "bbc-microbit": "linked",
             "esp32": "linked"
           }
         }
