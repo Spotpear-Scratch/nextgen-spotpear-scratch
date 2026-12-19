@@ -1,8 +1,9 @@
 /**
  * OpenBlock / SpotPear: the Wiring tab's parts list: everything the catalogue offers besides boards, in folding
  * categories. A part is placed by dragging it onto the canvas or by clicking it; the round X on a card takes
- * the part off the list, and the "+" under the list opens the library, where it can be put back and further
- * parts are found. While a placed part is dragged, the list is the bin: dropping the part on it deletes it.
+ * the part off the list, its ⓘ shows the part's details, and the "+" under the list opens the library, where
+ * it can be put back and further parts are found. While a placed part is dragged, the list is the bin: dropping
+ * the part on it deletes it.
  */
 /* eslint-disable react/jsx-no-bind -- function components: the handlers close over hook state */
 import classNames from 'classnames';
@@ -13,6 +14,7 @@ import {defineMessages, useIntl} from 'react-intl';
 import {layoutOf} from '../../lib/wiring/diagram';
 import {HIDDEN_KEY} from '../../lib/wiring/library';
 import {readPreference, usePreference, writePreference} from '../../lib/wiring/preferences';
+import {InfoButton} from './part-details.jsx';
 import {PartBody, PartPads} from './part-shape.jsx';
 import {BIN_ATTRIBUTE, PART_MIME} from './wiring-canvas.jsx';
 import WiringIcon from './wiring-icons.jsx';
@@ -78,12 +80,23 @@ const CATEGORY_MESSAGES = defineMessages({
         description: 'Part category'
     },
     prototyping: {id: 'gui.wiring.category.prototyping', defaultMessage: 'Breadboards', description: 'Part category'},
+    kits: {
+        id: 'gui.wiring.category.kits',
+        defaultMessage: 'Kits',
+        description: 'Part category: robot cars, starter sets and other kits'
+    },
+    expansion: {
+        id: 'gui.wiring.category.expansion',
+        defaultMessage: 'Expansion boards',
+        description: 'Part category: boards the micro:bit or another board plugs into, with sockets and drivers'
+    },
     other: {id: 'gui.wiring.category.other', defaultMessage: 'Other', description: 'Part category'}
 });
 
 /** The standard categories, in the order they are listed; a catalogue's own categories follow by name. */
 const CATEGORY_ORDER = [
-    'basics', 'power', 'sensors', 'motors', 'sound', 'lights', 'displays', 'input', 'communication', 'prototyping'
+    'basics', 'power', 'sensors', 'motors', 'sound', 'lights', 'displays', 'input', 'communication', 'prototyping',
+    'kits', 'expansion'
 ];
 
 const Thumbnail = ({part}) => {
@@ -111,7 +124,7 @@ Thumbnail.propTypes = {
     part: PropTypes.shape({id: PropTypes.string}).isRequired
 };
 
-const PartCatalogue = ({bin, catalogue, categories, onAdd, onOpenLibrary}) => {
+const PartCatalogue = ({bin, catalogue, categories, onAdd, onOpenLibrary, onShowDetails}) => {
     const intl = useIntl();
     const [query, setQuery] = useState('');
     const [folded, setFolded] = useState(() => readPreference('folded', []));
@@ -226,6 +239,12 @@ const PartCatalogue = ({bin, catalogue, categories, onAdd, onOpenLibrary}) => {
                                             size={12}
                                         />
                                     </button>
+                                    <span className={styles.cardInfo}>
+                                        <InfoButton
+                                            name={part.name}
+                                            onClick={() => onShowDetails(part.id)}
+                                        />
+                                    </span>
                                     {menu && menu.id === part.id ? (
                                         <div
                                             className={styles.contextMenu}
@@ -284,7 +303,9 @@ PartCatalogue.propTypes = {
     catalogue: PropTypes.objectOf(PropTypes.object).isRequired,
     categories: PropTypes.objectOf(PropTypes.string),
     onAdd: PropTypes.func.isRequired,
-    onOpenLibrary: PropTypes.func.isRequired
+    onOpenLibrary: PropTypes.func.isRequired,
+    /** Shows the details of a part (its ⓘ) */
+    onShowDetails: PropTypes.func.isRequired
 };
 
 PartCatalogue.defaultProps = {

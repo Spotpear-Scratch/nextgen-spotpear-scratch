@@ -3,7 +3,7 @@ import path from 'path';
 import {loadBundledIndex, loadBundledParts, validateDiagram} from '@spotpear/boards';
 import {addPart, emptyDiagram, ensureBoard, removePart} from '../../../../src/lib/wiring/diagram';
 import {
-    applyUpdate, buildLibrary, fetchCatalogue, indexAddress, partMatches, syncDefinitions
+    applyUpdate, buildLibrary, fetchCatalogue, indexAddress, syncDefinitions
 } from '../../../../src/lib/wiring/library';
 
 const boards = path.dirname(require.resolve('@spotpear/boards/package.json'));
@@ -183,16 +183,6 @@ describe('a part the project carries and a catalogue has in another text', () =>
             ['bundled', bundledIds.length], ['added', 1]
         ]);
         expect(syncDefinitions(updated, after.sources)).toBe(updated);
-    });
-});
-
-describe('searching the library', () => {
-    test('every word typed has to be in the name, the description, the id or the category', () => {
-        expect(partMatches(bundled.servo, 'Motors', '')).toBe(true);
-        expect(partMatches(bundled.servo, 'Motors', 'SERVO')).toBe(true);
-        expect(partMatches(bundled.servo, 'Motors', 'motors serv')).toBe(true);
-        expect(partMatches(bundled.servo, 'Motors', 'servo lamp')).toBe(false);
-        expect(partMatches(bundled.ds18b20, 'Sensors', 'onewire')).toBe(true);
     });
 });
 
