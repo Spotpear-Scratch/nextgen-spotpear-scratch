@@ -24,7 +24,8 @@ import {pearAddIcon as packIcon} from '../components/spotpear-branding'; // Open
  * the bundled packs that apply to the selected board and for the packs added this session; selecting a card adds
  * the pack to the palette (and remembers it in this browser), "Add from URL" fetches a pack or an index of packs,
  * "Remove" forgets a pack. A GitHub URL is a MakeCode extension: it is imported into a draft pack, its report is
- * shown, and "Add as draft" adds it with source `makecode` (marked "imported, not checked").
+ * shown, and "Add as draft" adds it with source `makecode` (marked "imported, not checked"). Opened with an
+ * `importUrl`, the library starts with that address in "Add from URL".
  */
 class PackLibrary extends React.Component {
     constructor (props) {
@@ -42,8 +43,10 @@ class PackLibrary extends React.Component {
         this.state = {
             data: [],
             loaded: false,
-            addPackVisible: false,
-            url: '',
+            // A MakeCode extension to import (the parts library's "Import this extension") opens the importer with
+            // its address filled in; the person starts the import.
+            addPackVisible: Boolean(props.importUrl),
+            url: props.importUrl || '',
             busy: false,
             error: null,
             notice: null,
@@ -297,6 +300,8 @@ class PackLibrary extends React.Component {
 PackLibrary.propTypes = {
     /** Asks the user to confirm a new origin (defaults to window.confirm); injectable for tests. */
     confirm: PropTypes.func,
+    /** The GitHub address of a MakeCode extension to open the importer with. */
+    importUrl: PropTypes.string,
     onCategorySelected: PropTypes.func,
     onRequestClose: PropTypes.func.isRequired,
     onSetDeviceData: PropTypes.func.isRequired,
