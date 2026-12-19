@@ -223,7 +223,7 @@
         "compat": {
           "type": "array",
           "description": "modules of the compatibility layer (compat/) uploaded with the files",
-          "items": { "enum": ["spotpear_time", "spotpear_parts", "busio", "digitalio", "board"] }
+          "items": { "enum": ["spotpear_time", "spotpear_parts", "busio", "digitalio", "board", "spotpear_screens"] }
         }
       }
     }
