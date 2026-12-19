@@ -3,18 +3,13 @@
   "name": "SHT3x",
   "category": "sensors",
   "description": "The SHT30 / SHT31 / SHT35 temperature and humidity sensor on an I2C engine of the board, with Adafruit's CircuitPython driver fetched from its repository.",
-  "boards": [
-    "spotpear-c3-minitv-144"
-  ],
+  "boards": ["spotpear-c3-minitv-144"],
   "bus": "i2c",
   "part": "i2c",
   "module": "adafruit_sht31d",
   "className": "SHT31D",
   "classFile": "adafruit_sht31d.py",
-  "addresses": [
-    "0x44",
-    "0x45"
-  ],
+  "addresses": ["0x44", "0x45"],
   "circuitpython": true,
   "fetch": {
     "module": "adafruit_sht31d",
@@ -56,10 +51,6 @@
         ]
       }
     ],
-    "compat": [
-      "spotpear_time",
-      "spotpear_parts",
-      "busio"
-    ]
+    "compat": ["spotpear_time", "spotpear_parts", "busio"]
   }
 }

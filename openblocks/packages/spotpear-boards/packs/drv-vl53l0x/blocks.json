@@ -10,7 +10,7 @@
         {
           "opcode": "range",
           "blockType": "reporter",
-          "text": "VL53L0X [ENGINE] distance (mm)",
+          "text": "VL53L0X on I2C [ENGINE] distance (mm)",
           "arguments": {
             "ENGINE": {
               "type": "string",
@@ -31,7 +31,7 @@
         {
           "opcode": "distance",
           "blockType": "reporter",
-          "text": "VL53L0X [ENGINE] distance (cm)",
+          "text": "VL53L0X on I2C [ENGINE] distance (cm)",
           "arguments": {
             "ENGINE": {
               "type": "string",
@@ -53,7 +53,7 @@
         {
           "opcode": "startContinuous",
           "blockType": "command",
-          "text": "VL53L0X [ENGINE] start measuring all the time",
+          "text": "VL53L0X on I2C [ENGINE] start measuring all the time",
           "arguments": {
             "ENGINE": {
               "type": "string",
@@ -73,7 +73,7 @@
         {
           "opcode": "stopContinuous",
           "blockType": "command",
-          "text": "VL53L0X [ENGINE] stop measuring all the time",
+          "text": "VL53L0X on I2C [ENGINE] stop measuring all the time",
           "arguments": {
             "ENGINE": {
               "type": "string",
@@ -93,7 +93,7 @@
         {
           "opcode": "setTimePerMeasurement",
           "blockType": "command",
-          "text": "set VL53L0X [ENGINE] time per measurement to [MS] ms",
+          "text": "set VL53L0X on I2C [ENGINE] time per measurement to [MS] ms",
           "arguments": {
             "ENGINE": {
               "type": "string",

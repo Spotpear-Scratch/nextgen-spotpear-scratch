@@ -609,8 +609,11 @@ this package. `fetchedModuleNames(pack)` lists the top-level modules a fetch lis
 The compatibility layer is ours, in `compat/` (`compatModules()`, `COMPAT_MODULES`): `busio` (I2C and SPI over
 `machine.I2C` / `machine.SPI`), `digitalio` (over `machine.Pin`), `board` (engine #1 buses, pin names),
 `spotpear_time` (`time` plus `monotonic()`) and `spotpear_parts` (installs `spotpear_time` as `time` when the
-built-in has no `monotonic`, finds an I2C address with a clear error, throttles `measure()`). Its host test is
-`board-firmware/tests/compat_layer.py`.
+built-in has no `monotonic`, finds an I2C address with a clear error, throttles `measure()`), and
+`spotpear_screens` (an attached display as an LVGL screen of its own, for the drawing blocks or beside the board's
+screen). A pack that lists one module lists the modules it imports too (`COMPAT_NEEDS`: `spotpear_parts` needs
+`spotpear_time` and `busio`). Its host tests are `board-firmware/tests/compat_layer.py` and `compat_screens.py`;
+`tools/driver-import/boardcheck` runs the curated packs on a board against fake devices.
 
 ### Engines: how a pack borrows a bus, and how it adds a sound output (format 2)
 

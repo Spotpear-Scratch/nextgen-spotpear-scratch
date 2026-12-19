@@ -3,17 +3,13 @@
   "name": "VL53L0X",
   "category": "sensors",
   "description": "The VL53L0X time-of-flight distance sensor on an I2C engine of the board, with Adafruit's CircuitPython driver fetched from its repository.",
-  "boards": [
-    "spotpear-c3-minitv-144"
-  ],
+  "boards": ["spotpear-c3-minitv-144"],
   "bus": "i2c",
   "part": "i2c",
   "module": "adafruit_vl53l0x",
   "className": "VL53L0X",
   "classFile": "adafruit_vl53l0x.py",
-  "addresses": [
-    "0x29"
-  ],
+  "addresses": ["0x29"],
   "circuitpython": true,
   "fetch": {
     "module": "adafruit_vl53l0x",
@@ -55,10 +51,6 @@
         ]
       }
     ],
-    "compat": [
-      "spotpear_time",
-      "spotpear_parts",
-      "busio"
-    ]
+    "compat": ["spotpear_time", "spotpear_parts", "busio"]
   }
 }

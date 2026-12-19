@@ -6,10 +6,10 @@
     "color3": "#0B8E69"
   },
   "texts": {
-    "range": "VL53L0X [ENGINE] distance (mm)",
-    "distance": "VL53L0X [ENGINE] distance (cm)",
-    "startContinuous": "VL53L0X [ENGINE] start measuring all the time",
-    "stopContinuous": "VL53L0X [ENGINE] stop measuring all the time"
+    "range": "VL53L0X on I2C [ENGINE] distance (mm)",
+    "distance": "VL53L0X on I2C [ENGINE] distance (cm)",
+    "startContinuous": "VL53L0X on I2C [ENGINE] start measuring all the time",
+    "stopContinuous": "VL53L0X on I2C [ENGINE] stop measuring all the time"
   },
   "hide": [
     "signalRateLimit",
@@ -35,7 +35,7 @@
     {
       "opcode": "setTimePerMeasurement",
       "blockType": "command",
-      "text": "set VL53L0X [ENGINE] time per measurement to [MS] ms",
+      "text": "set VL53L0X on I2C [ENGINE] time per measurement to [MS] ms",
       "arguments": {
         "ENGINE": {
           "type": "string",

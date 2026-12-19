@@ -2,7 +2,7 @@
   "packVersion": 2,
   "id": "drv-ssd1306",
   "name": "OLED SSD1306",
-  "description": "A 128x64 or 128x32 SSD1306 OLED on an I2C engine of the board, as a second screen or as the screen of the drawing blocks, with micropython-lib's driver fetched from its repository.",
+  "description": "A 128x64 SSD1306 OLED on an I2C engine of the board, as a second screen or as the screen of the drawing blocks, with micropython-lib's driver fetched from its repository.",
   "version": "1.0.0",
   "icon": "icon.svg",
   "boards": ["spotpear-c3-minitv-144"],
@@ -36,6 +36,6 @@
         ]
       }
     ],
-    "compat": ["spotpear_time", "spotpear_parts", "spotpear_screens"]
+    "compat": ["spotpear_time", "spotpear_parts", "busio", "spotpear_screens"]
   }
 }

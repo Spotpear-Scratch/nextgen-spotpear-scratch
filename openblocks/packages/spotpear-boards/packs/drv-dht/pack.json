@@ -28,6 +28,6 @@
         ]
       }
     ],
-    "compat": ["spotpear_parts"]
+    "compat": ["spotpear_time", "spotpear_parts", "busio"]
   }
 }

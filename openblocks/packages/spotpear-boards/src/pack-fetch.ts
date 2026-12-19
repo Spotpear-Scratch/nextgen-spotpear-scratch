@@ -18,6 +18,16 @@ export const COMPAT_MODULES = [
   'spotpear_screens',
 ] as const
 
+/**
+ * The compatibility modules each one imports: a pack that lists one lists these too (spotpear_parts installs
+ * spotpear_time as `time` where the firmware's has no monotonic(); board builds its buses with busio and
+ * spotpear_parts).
+ */
+export const COMPAT_NEEDS: Readonly<Partial<Record<(typeof COMPAT_MODULES)[number], readonly string[]>>> = {
+  spotpear_parts: ['spotpear_time', 'busio'],
+  board: ['busio', 'spotpear_parts'],
+}
+
 const FETCH_KEYS = ['module', 'sources', 'compat']
 const SOURCE_KEYS = ['name', 'repo', 'version', 'licence', 'files']
 const FILE_KEYS = ['url', 'sha256', 'as']
@@ -112,6 +122,9 @@ export function checkFetch(c: Checker, value: unknown, version: number | null): 
         `pack.fetch.compat[${i}]`,
         `unknown compatibility module "${name}" (known: ${COMPAT_MODULES.join(', ')})`,
       )
+    }
+    for (const need of COMPAT_NEEDS[name as keyof typeof COMPAT_NEEDS] ?? []) {
+      if (!compat.includes(need)) c.fail('pack.fetch.compat', `${name} needs ${need}: list it too`)
     }
   })
 }

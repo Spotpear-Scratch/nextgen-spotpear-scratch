@@ -69,11 +69,11 @@ describe('draftPack', () => {
     expect(validateBlocks(draft.blocks).errors).toEqual([])
     const blocks = draft.blocks.categories[0].blocks
     expect(blocks.map((b) => [b.opcode, b.blockType, b.text])).toEqual([
-      ['temperature', 'reporter', 'CHIP [ENGINE] temperature'],
-      ['seaLevelPressure', 'reporter', 'CHIP [ENGINE] sea level pressure'],
-      ['setSeaLevelPressure', 'command', 'set CHIP [ENGINE] sea level pressure to [SEA_LEVEL_PRESSURE]'],
-      ['readRaw', 'reporter', 'CHIP [ENGINE] read raw channel [CHANNEL]'],
-      ['reset', 'command', 'CHIP [ENGINE] reset'],
+      ['temperature', 'reporter', 'CHIP on I2C [ENGINE] temperature'],
+      ['seaLevelPressure', 'reporter', 'CHIP on I2C [ENGINE] sea level pressure'],
+      ['setSeaLevelPressure', 'command', 'set CHIP on I2C [ENGINE] sea level pressure to [SEA_LEVEL_PRESSURE]'],
+      ['readRaw', 'reporter', 'CHIP on I2C [ENGINE] read raw channel [CHANNEL]'],
+      ['reset', 'command', 'CHIP on I2C [ENGINE] reset'],
     ])
     expect(blocks[0].python).toEqual({
       code: '${INSTANCE}.temperature',

@@ -140,7 +140,7 @@ export function draftPack(api: PythonApi, options: DraftOptions): Draft {
   const cls = withInherited(found, api)
   const engineArg = options.bus === 'i2c' ? 'ENGINE' : 'PIN'
   const engineMenu = options.bus === 'i2c' ? 'i2c' : 'pins'
-  const engineText = options.bus === 'i2c' ? `[${engineArg}]` : `on pin [${engineArg}]`
+  const engineText = options.bus === 'i2c' ? `on I2C [${engineArg}]` : `on pin [${engineArg}]`
   const instance = { name: camel(options.className).replace(/^_+/, ''), code: instanceCode(cls, options) }
   const imports = [
     ...(options.circuitpython || options.bus === 'i2c' ? ['import spotpear_parts'] : []),

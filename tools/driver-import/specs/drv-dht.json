@@ -3,9 +3,7 @@
   "name": "DHT11 / DHT22",
   "category": "sensors",
   "description": "DHT11 and DHT22 temperature and humidity sensors on one pin, with micropython-lib's driver fetched from its repository.",
-  "boards": [
-    "spotpear-c3-minitv-144"
-  ],
+  "boards": ["spotpear-c3-minitv-144"],
   "bus": "pin",
   "part": "data-pin",
   "module": "dht",
@@ -28,8 +26,6 @@
         ]
       }
     ],
-    "compat": [
-      "spotpear_parts"
-    ]
+    "compat": ["spotpear_time", "spotpear_parts", "busio"]
   }
 }

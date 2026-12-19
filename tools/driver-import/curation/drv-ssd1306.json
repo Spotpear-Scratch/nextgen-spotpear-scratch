@@ -46,7 +46,7 @@
     {
       "opcode": "useOled",
       "blockType": "command",
-      "text": "draw on OLED [ENGINE] instead of the board's screen",
+      "text": "draw on the OLED on I2C [ENGINE] instead of the board's screen",
       "arguments": {
         "ENGINE": {
           "type": "string",
@@ -81,7 +81,7 @@
     {
       "opcode": "clear",
       "blockType": "command",
-      "text": "clear OLED [ENGINE]",
+      "text": "clear OLED on I2C [ENGINE]",
       "arguments": {
         "ENGINE": {
           "type": "string",
@@ -105,7 +105,7 @@
     {
       "opcode": "text",
       "blockType": "command",
-      "text": "OLED [ENGINE] show text [TEXT] at x [X] y [Y]",
+      "text": "OLED on I2C [ENGINE] show text [TEXT] at x [X] y [Y]",
       "arguments": {
         "ENGINE": {
           "type": "string",
@@ -141,7 +141,7 @@
     {
       "opcode": "line",
       "blockType": "command",
-      "text": "OLED [ENGINE] draw line from x [X1] y [Y1] to x [X2] y [Y2] [COLOUR]",
+      "text": "OLED on I2C [ENGINE] draw line from x [X1] y [Y1] to x [X2] y [Y2] [COLOUR]",
       "arguments": {
         "ENGINE": {
           "type": "string",
@@ -186,7 +186,7 @@
     {
       "opcode": "rect",
       "blockType": "command",
-      "text": "OLED [ENGINE] fill rectangle x [X] y [Y] width [W] height [H] [COLOUR]",
+      "text": "OLED on I2C [ENGINE] fill rectangle x [X] y [Y] width [W] height [H] [COLOUR]",
       "arguments": {
         "ENGINE": {
           "type": "string",
@@ -231,7 +231,7 @@
     {
       "opcode": "brightness",
       "blockType": "command",
-      "text": "set OLED [ENGINE] brightness to [PERCENT] %",
+      "text": "set OLED on I2C [ENGINE] brightness to [PERCENT] %",
       "arguments": {
         "ENGINE": {
           "type": "string",
@@ -259,7 +259,7 @@
     {
       "opcode": "invertColours",
       "blockType": "command",
-      "text": "OLED [ENGINE] colours inverted [ONOFF]",
+      "text": "OLED on I2C [ENGINE] colours inverted [ONOFF]",
       "arguments": {
         "ENGINE": {
           "type": "string",

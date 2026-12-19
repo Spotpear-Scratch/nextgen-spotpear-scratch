@@ -6,7 +6,14 @@ import fs from 'node:fs'
 import path from 'node:path'
 import Ajv2020 from 'ajv/dist/2020'
 import { describe, expect, test } from 'vitest'
-import { compatModules, fetchedModuleNames, loadBundledPacks, validatePack, COMPAT_MODULES } from '../src/index.ts'
+import {
+  compatModules,
+  fetchedModuleNames,
+  loadBundledPacks,
+  validatePack,
+  COMPAT_MODULES,
+  COMPAT_NEEDS,
+} from '../src/index.ts'
 import { BOARDS_DIR, clone, setAt } from './helpers.js'
 
 const packSchema = new Ajv2020({ strict: false, allErrors: true }).compile(
@@ -35,7 +42,7 @@ const fetchPack = () => ({
         ],
       },
     ],
-    compat: ['busio', 'spotpear_parts'],
+    compat: ['spotpear_time', 'spotpear_parts', 'busio'],
   },
 })
 
@@ -81,6 +88,7 @@ describe('pack.fetch', () => {
     ['fetch.sources[0].files[0].as', '../boot.py', 'path'],
     ['fetch.sources[0].files[1].as', 'adafruit_bme280/__init__.py', 'twice'],
     ['fetch.compat', ['busio', 'os'], 'unknown compatibility module'],
+    ['fetch.compat', ['spotpear_parts', 'busio'], 'spotpear_parts needs spotpear_time'],
   ])('%s = %j is refused', (path, value, message) => {
     const errors = errorsOf(setAt(clone(fetchPack()), path, value))
     expect(errors.join('\n')).toContain(message)
@@ -108,6 +116,14 @@ describe('the compatibility layer', () => {
     const modules = compatModules()
     expect(Object.keys(modules).sort()).toEqual([...COMPAT_MODULES].sort())
     for (const text of Object.values(modules)) expect(text).toMatch(/^# SPDX-License-Identifier: MIT$/m)
+  })
+
+  test('COMPAT_NEEDS names every compatibility module another one imports', () => {
+    for (const [name, text] of Object.entries(compatModules())) {
+      const imported = [...text.matchAll(/^\s*import (\w+)/gm)].map((m) => m[1])
+      const needs = imported.filter((m) => m !== name && COMPAT_MODULES.includes(m)).sort()
+      expect([...(COMPAT_NEEDS[name] ?? [])].sort(), name).toEqual(needs)
+    }
   })
 })
 

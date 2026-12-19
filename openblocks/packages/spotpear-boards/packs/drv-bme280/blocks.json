@@ -10,7 +10,7 @@
         {
           "opcode": "temperature",
           "blockType": "reporter",
-          "text": "BME280 [ENGINE] temperature (°C)",
+          "text": "BME280 on I2C [ENGINE] temperature (°C)",
           "arguments": {
             "ENGINE": {
               "type": "string",
@@ -31,7 +31,7 @@
         {
           "opcode": "relativeHumidity",
           "blockType": "reporter",
-          "text": "BME280 [ENGINE] humidity (%)",
+          "text": "BME280 on I2C [ENGINE] humidity (%)",
           "arguments": {
             "ENGINE": {
               "type": "string",
@@ -52,7 +52,7 @@
         {
           "opcode": "pressure",
           "blockType": "reporter",
-          "text": "BME280 [ENGINE] air pressure (hPa)",
+          "text": "BME280 on I2C [ENGINE] air pressure (hPa)",
           "arguments": {
             "ENGINE": {
               "type": "string",
@@ -73,7 +73,7 @@
         {
           "opcode": "altitude",
           "blockType": "reporter",
-          "text": "BME280 [ENGINE] altitude (m)",
+          "text": "BME280 on I2C [ENGINE] altitude (m)",
           "arguments": {
             "ENGINE": {
               "type": "string",
@@ -95,7 +95,7 @@
         {
           "opcode": "setSeaLevelPressure",
           "blockType": "command",
-          "text": "set BME280 [ENGINE] sea level pressure to [HPA] hPa",
+          "text": "set BME280 on I2C [ENGINE] sea level pressure to [HPA] hPa",
           "arguments": {
             "ENGINE": {
               "type": "string",
