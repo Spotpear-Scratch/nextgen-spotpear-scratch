@@ -157,7 +157,9 @@ describe('the parts library search', () => {
         await openLibrary();
         warn.mockRestore();
         search('servo');
-        await waitFor(() => expect(rows()).toEqual(['part:servo']));
+        // the servo, and parts that mention servos (the 4 x AA battery holder powers them)
+        await waitFor(() => expect(rows()).toContain('part:servo'));
+        expect(rows().every(key => key.startsWith('part:'))).toBe(true);
     });
 });
 
